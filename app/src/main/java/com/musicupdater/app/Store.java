@@ -1628,12 +1628,13 @@ public final class Store extends SQLiteOpenHelper {
                     Long length = song.size<=0?cachedProbe(song, System.currentTimeMillis()):null;
                     if (song.size<=0 && length != null && length > 0) song.size = length;
                     Song previous = searchSizeCandidate(validated,song.id);
-                    Song stored = previous==null||"bot".equals(song.source)?song(song.id):null;
+                    Song stored = previous==null||previous.durationMs<=0||previous.size<=0||"bot".equals(song.source)?song(song.id):null;
                     // Date precision must survive live rows and enrichment, even
                     // when both size and duration are already populated.
                     if(song.sameFile(previous))song.retainDriveDate(previous);
                     if(song.sameFile(stored))song.retainDriveDate(stored);
-                    if(previous==null)previous=stored;
+                    for(Song observed:new Song[]{previous,stored}){
+                    previous=observed;
                     if (previous != null && previous.source.equals(song.source) && previous.url.equals(song.url) && previous.revision.equals(song.revision)
                             && (song.size<=0||previous.size<=0||song.size==previous.size)
                             && (song.observedMd5.isEmpty()||previous.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(previous.observedMd5))) {
@@ -1646,6 +1647,7 @@ public final class Store extends SQLiteOpenHelper {
                         if(song.sizeCheckedAt<=0)song.sizeCheckedAt=previous.sizeCheckedAt;
                         if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=previous.fileInfoMethod;
                         PreparedDuplicates.retain(song,previous);
+                    }
                     }
                 }
                 String json = song.toJson().toString();
@@ -1692,6 +1694,15 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     // Read the exact search membership, not the possibly different automatic catalog record.
+    synchronized List<String> searchMissingMetadataIds(String query,int limit){
+        List<String> ids=new ArrayList<>();
+        if(!query.equals(searchQuery()))return ids;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM search_results WHERE query=? AND (sort_duration<=0 OR sort_size<=0) ORDER BY sort_date DESC,CASE WHEN sort_duration<=0 THEN 0 ELSE 1 END,position,id LIMIT ?",
+                new String[]{query,Integer.toString(Math.max(1,limit))})){
+            while(c.moveToNext())ids.add(c.getString(0));
+        }
+        return ids;
+    }
     synchronized Song searchSizeCandidate(String query, String id) {
         if (!query.equals(searchQuery())) return null;
         try (Cursor c = getReadableDatabase().rawQuery("SELECT json FROM search_results WHERE query=? AND id=?", new String[]{query,id})) {

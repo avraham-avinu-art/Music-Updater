@@ -261,9 +261,6 @@ public final class SyncSession {
                             long now=android.os.SystemClock.elapsedRealtime();
                             if(statuses!=null || pendingSearchRows.size()>=128 || lastPublication[0]==0 || now-lastPublication[0]>=250) {
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
-                                if(searchSizes!=null)for(Song song:pendingSearchRows)
-                                    if(song.catalogSize()<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
-                                        searchSizes.offer(song.id);
                                 pendingSearchRows.clear();lastPublication[0]=now;
                             }
                             if (statuses != null) state("searching", message, 0, true);
@@ -273,11 +270,10 @@ public final class SyncSession {
                 check();
                 if(!pendingSearchRows.isEmpty()){
                     store.appendSearchResults(songId,pendingSearchRows,null,AppText.sync_search_active);
-                    if(searchSizes!=null)for(Song song:pendingSearchRows)
-                        if(song.catalogSize()<=0||SearchSizeResolver.durationDue(song,System.currentTimeMillis()))
-                            searchSizes.offer(song.id);
                     pendingSearchRows.clear();
                 }
+                // Newest missing fields first, after online source discovery.
+                if(searchSizes!=null)for(String id:store.searchMissingMetadataIds(songId,256))searchSizes.offer(id);
                 int enabled = 0, usable = 0;
                 for (int i = 0; i < search.statuses.length(); i++) {
                     String status = search.statuses.getJSONObject(i).optString("status");
@@ -376,7 +372,7 @@ public final class SyncSession {
                 // Enrich newly observed live candidates, not the whole historical archive.
                 // Bounds protect scan latency and the user\u2019s data quota.
                 if("refresh".equals(mode)){preparedMetadata=true;state("sizes","בדיקת נפח ומשך של הרשימה מתבצעת",0,true);}
-                if(settings.lookupUpdateDetails)resolveLiveMetadata(catalog.liveIds);
+                if(settings.lookupUpdateDetails)resolveLiveMetadata(catalog.liveIds,storage,detector);
                 if ("refresh".equals(mode)) {
                     if(needsFileLengths(settings)&&store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
                         resolveSizes(store.candidates(settings,""),"catalog");
@@ -440,7 +436,7 @@ public final class SyncSession {
                         store.state("sources", recent.statuses.toString());
                     });
                     SourceRepository.commitCheckpoints(ctx, recent);
-                    if(settings.lookupUpdateDetails)resolveLiveMetadata(recent.liveIds);
+                    if(settings.lookupUpdateDetails)resolveLiveMetadata(recent.liveIds,storage,detector);
                     if (needsFileLengths(settings)) resolveSizes(arrivals, "catalog");
                     synchronized (store) {
                         check();
@@ -724,7 +720,7 @@ public final class SyncSession {
     static boolean needsFileLengths(AppSettings settings) {
         return settings.preferSmaller||settings.deferFileMb>0||settings.maxFileMb>0;
     }
-    private void resolveLiveMetadata(java.util.Set<String> liveIds) throws Exception {
+    private void resolveLiveMetadata(java.util.Set<String> liveIds,Storage storage,DuplicateDetector detector) throws Exception {
         if(liveIds.isEmpty()||store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())return;
         List<Song> candidates=store.candidates(settings,"");
         // Newest live rows first. Older archive gaps belong to the repository's
@@ -745,15 +741,18 @@ public final class SyncSession {
             probes++;
             try{
                 if(durationDue){
-                    NetClient.HeaderDetails details=NetClient.probeAudioDetails(song.url,()->cancelled()||preparedDownload);
+                    NetClient.HeaderDetails details=NetClient.probeMissingAudioDetails(song.url,()->cancelled()||preparedDownload);
                     store.recordProbedDetails(song,details.size,details.duration,now);
                     if(details.duration<=0)store.recordMissingProbe(song,true,now);
                     if(details.size<=0&&song.size<=0)store.recordMissingProbe(song,false,now);
                     if(details.size>0){
                         if(song.size<=0||song.size==details.size){
                             song.size=details.size;
-                            if(details.duration>0)SearchArchive.rememberHeaderDetails(ctx,song,details.size,details.duration);
-                            else SearchArchive.rememberSize(ctx,song,details.size);
+                            if(details.duration>0){
+                                song.durationMs=details.duration;
+                                SearchArchive.rememberHeaderDetails(ctx,song,details.size,details.duration);
+                                store.updateCatalog(()->precheckDuplicates(storage,detector,Collections.singletonList(song)));
+                            }else SearchArchive.rememberSize(ctx,song,details.size);
                         }
                         store.cacheProbe(song,now);
                     }

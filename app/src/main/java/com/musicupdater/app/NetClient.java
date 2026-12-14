@@ -287,19 +287,48 @@ public final class NetClient {
         return probeDetails(address,cancelled,scope,remainingMs,false);
     }
     private static HeaderDetails probeDetails(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked) throws IOException {
-        final int limit=65536;
+        return probeDetails(address,cancelled,scope,remainingMs,tracked,false);
+    }
+    /** Explicit duration lookups may use a bounded public audio range after the
+     * metadata-only route. Size-only probes retain their no-media contract. */
+    static HeaderDetails probeMissingAudioDetails(String address,BooleanSupplier cancelled) throws IOException {
+        SizeProbeScope scope=new SizeProbeScope();
+        try{return probeMissingDuration(address,cancelled,scope,12000,true);}
+        finally{scope.close();}
+    }
+    static HeaderDetails probeSearchMissingDuration(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs) throws IOException {
+        return probeMissingDuration(address,cancelled,scope,remainingMs,false);
+    }
+    private static HeaderDetails probeMissingDuration(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked) throws IOException {
+        if(BUDGET.get()==null)throw new IllegalStateException("Audio metadata requires a quota budget");
+        long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(12000,Math.max(0,remainingMs)));
+        HeaderDetails first=probeDetails(address,cancelled,scope,Math.min(4000,remainingMs),tracked);
+        if(first.duration>0||scope.closed||cancelled.getAsBoolean())return first;
+        long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+        if(left<=0)return first;
+        HeaderDetails media;
+        try{media=probeDetails(address,cancelled,scope,left,tracked,true);}
+        catch(IOException unavailable){checkCancelled(cancelled);return first;}
+        if(media.size<=0||(first.size>0&&first.size!=media.size))return first;
+        if(media.duration>0)return media;
+        if(System.nanoTime()>=deadline||cancelled.getAsBoolean())return media;
+        long measured=rangePlayerDuration(address,media.size,scope,deadline,cancelled,BUDGET.get());
+        return new HeaderDetails(media.size,measured);
+    }
+    private static HeaderDetails probeDetails(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked,boolean directMedia) throws IOException {
+        final int limit=directMedia?131072:65536;
         final long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(7000,Math.max(0,remainingMs)));
         BooleanSupplier stopped=()->scope.closed||cancelled.getAsBoolean();
         HttpURLConnection response=null;
         try {
-            response=openInternal(address,Collections.singletonMap("Range","bytes=0-"+(limit-1)),stopped,tracked,"GET",true,scope,deadline);
+            response=openInternal(address,Collections.singletonMap("Range","bytes=0-"+(limit-1)),stopped,tracked,"GET",!directMedia,scope,deadline);
             int code=responseCode(response);
             if(code==405||code==501){
                 response.disconnect();scope.release(response);
                 if(tracked&&currentConnection==response)currentConnection=null;
                 response=null;
                 checkCancelled(stopped);
-                response=openInternal(address,Collections.emptyMap(),stopped,tracked,"HEAD",true,scope,deadline);
+                response=openInternal(address,Collections.emptyMap(),stopped,tracked,"HEAD",!directMedia,scope,deadline);
                 return new HeaderDetails(audioLength(response,responseCode(response)),0);
             }
             long size=audioLength(response,code);
@@ -344,6 +373,81 @@ public final class NetClient {
             if(response!=null){response.disconnect();scope.release(response);if(tracked&&currentConnection==response)currentConnection=null;}
         }
     }
+    private static long rangePlayerDuration(String address,long length,SizeProbeScope scope,long deadline,BooleanSupplier cancelled,Budget budget){
+        if(length<65536||budget==null)return 0;
+        android.media.MediaMetadataRetriever player=null;
+        try(RangeAudioSource source=new RangeAudioSource(address,length,scope,deadline,cancelled,budget)){
+            player=new android.media.MediaMetadataRetriever();player.setDataSource(source);
+            String raw=player.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+            long duration=raw==null?0:Long.parseLong(raw);
+            return !source.failed&&source.received>0&&duration>0&&duration<=86400000L&&!cancelled.getAsBoolean()?duration:0;
+        }catch(Exception|LinkageError unavailable){return 0;}
+        finally{if(player!=null)try{player.release();}catch(Exception|LinkageError ignored){}}
+    }
+    /** Native metadata reader backed only by verified, quota-accounted ranges.
+     * No cookies, authentication workaround, full-file download or unbounded
+     * MediaMetadataRetriever network connection. */
+    private static final class RangeAudioSource extends android.media.MediaDataSource{
+        private final String address;
+        private final long length,deadline,maxBytes;
+        private final SizeProbeScope scope;
+        private final BooleanSupplier cancelled;
+        private final Budget budget;
+        private byte[] cache=new byte[0];
+        private long cacheStart=-1,received;
+        private int requests;
+        private boolean failed,closed;
+        RangeAudioSource(String address,long length,SizeProbeScope scope,long deadline,BooleanSupplier cancelled,Budget budget){
+            this.address=address;this.length=length;this.scope=scope;this.deadline=deadline;this.cancelled=cancelled;this.budget=budget;
+            maxBytes=Math.min(512L*1024,length-1);
+        }
+        private boolean stopped(){return closed||scope.closed||cancelled.getAsBoolean()||System.nanoTime()>=deadline;}
+        @Override public long getSize(){return length;}
+        @Override public synchronized int readAt(long position,byte[] target,int offset,int size) throws IOException{
+            if(size==0)return 0;
+            if(position<0||offset<0||size<0||offset>target.length-size)throw new IOException("Invalid metadata read");
+            if(position>=length)return -1;
+            try{
+                if(stopped())throw new InterruptedIOException("Metadata deadline");
+                if(cacheStart<0||position<cacheStart||position>=cacheStart+cache.length)fill(position);
+                int at=(int)(position-cacheStart),count=Math.min(size,cache.length-at);
+                if(count<=0)return -1;
+                System.arraycopy(cache,at,target,offset,count);return count;
+            }catch(IOException unavailable){failed=true;throw unavailable;}
+        }
+        private void fill(long position) throws IOException{
+            if(requests++>=12||received>=maxBytes||stopped())throw new IOException("Metadata range budget exhausted");
+            long start=position,remaining=maxBytes-received;
+            int wanted=(int)Math.min(65536,Math.min(length-start,remaining));
+            if(wanted<=0)throw new IOException("Metadata range unavailable");
+            long end=start+wanted-1;
+            HttpURLConnection c=null;
+            try{
+                c=openInternal(address,Collections.singletonMap("Range","bytes="+start+"-"+end),this::stopped,false,"GET",false,scope,deadline);
+                if(responseCode(c)!=206||!possibleAudio(c.getContentType()))throw new IOException("Source does not support audio range");
+                String encoding=c.getHeaderField("Content-Encoding");
+                if(encoding!=null&&!encoding.isEmpty()&&!"identity".equalsIgnoreCase(encoding))throw new IOException("Encoded range");
+                String raw=c.getHeaderField("Content-Range");
+                java.util.regex.Matcher m=java.util.regex.Pattern.compile("(?i)^bytes\\s+([0-9]+)-([0-9]+)/([0-9]+)$").matcher(raw==null?"":raw.trim());
+                if(!m.matches()||Long.parseLong(m.group(1))!=start||Long.parseLong(m.group(2))!=end||Long.parseLong(m.group(3))!=length
+                        ||c.getContentLengthLong()>=0&&c.getContentLengthLong()!=wanted)throw new IOException("Mismatched audio range");
+                byte[] bytes=new byte[wanted];int used=0;
+                try(InputStream in=responseBody(c);TransferReader reader=new TransferReader(in,budget,wanted,AppText.net_client_check_cancelled)){
+                    while(used<wanted){
+                        checkCancelled(this::stopped);
+                        long left=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime());
+                        c.setReadTimeout((int)Math.max(1,Math.min(5000,left)));
+                        int n=reader.read(bytes,used,wanted-used);if(n<=0)break;used+=n;received+=n;
+                    }
+                }
+                if(used!=wanted)throw new IOException("Incomplete audio range");
+                cacheStart=start;cache=bytes;
+            }catch(NumberFormatException malformed){throw new IOException("Invalid range",malformed);}
+            finally{if(c!=null){c.disconnect();scope.release(c);}}
+        }
+        @Override public synchronized void close(){closed=true;cache=new byte[0];}
+    }
+
     private static boolean possibleAudio(String type) {
         if (type == null || type.trim().isEmpty()) return false;
         String mime = type.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);

@@ -85,6 +85,26 @@ public class NetClientTest {
         assertEquals(0,NetClient.publicDrivePreviewSize(html,"another-id"));
         assertEquals(0,NetClient.publicDrivePreviewSize(driveHtml(id,0),id));
     }
+    @Test public void explicitDurationLookupUsesBoundedDriveAudioRangeAfterViewer() throws Exception{
+        String id="durationFixture123",media="https://drive.google.com/uc?id="+id;
+        String viewer="https://drive.google.com/file/d/"+id+"/view";
+        long length=1000000;
+        String html=driveHtml(id,length);
+        FakeConnection view=response(viewer,html,html.getBytes(StandardCharsets.UTF_8).length);view.contentType="text/html";
+        byte[] prefix=new byte[131072];
+        prefix[0]=(byte)0xff;prefix[1]=(byte)0xfb;prefix[2]=(byte)0x90;prefix[3]=0;
+        byte[] xing="Xing".getBytes(StandardCharsets.US_ASCII);System.arraycopy(xing,0,prefix,36,4);
+        prefix[43]=1;prefix[46]=0x10;prefix[47]=0;
+        FakeConnection audio=new FakeConnection(new URL(media),prefix,prefix.length);
+        audio.status=206;audio.contentType="audio/mpeg";audio.contentRange="bytes 0-131071/"+length;ROUTES.put(media,audio);
+        RecordingBudget budget=budget(200000);
+        NetClient.HeaderDetails details=NetClient.probeMissingAudioDetails(media,()->false);
+        assertEquals(length,details.size);assertTrue(details.duration>0);
+        assertEquals(List.of(viewer,media),OPENED);
+        assertEquals("bytes=0-131071",audio.header("Range"));
+        assertEquals(prefix.length+html.getBytes(StandardCharsets.UTF_8).length,budget.used);
+        assertTrue(audio.disconnected);
+    }
     @Test public void redirectedDriveMetadataNeverOpensMediaTarget() throws Exception {
         String id="abcdefghij123",media="https://drive.usercontent.google.com/download?id="+id;
         String viewer="https://drive.google.com/file/d/"+id+"/view";

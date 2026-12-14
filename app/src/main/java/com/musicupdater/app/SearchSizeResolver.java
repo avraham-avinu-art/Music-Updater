@@ -111,7 +111,7 @@ final class SearchSizeResolver {
             });
             attempted=true;
             if(duration){
-                NetClient.HeaderDetails details=NetClient.probeSearchDetails(song.url,this::stopped,scope,remaining());
+                NetClient.HeaderDetails details=NetClient.probeSearchMissingDuration(song.url,this::stopped,scope,remaining());
                 length=details.size;seconds=details.duration;
             }else length=NetClient.probeSearchSize(song.url,this::stopped,scope,remaining());
         }catch(java.io.IOException unavailable){
