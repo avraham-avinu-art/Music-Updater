@@ -774,6 +774,12 @@ public final class MusicIdentity {
         }
         return hebrew > 0 && latin == 0 && other == 0 ? 1 : latin > 0 && hebrew == 0 && other == 0 ? 2 : 0;
     }
+    static boolean sameRomanization(String hebrew,String latin){
+        if(script(hebrew)!=1||script(latin)!=2||hebrew.length()>64||latin.length()>64)return false;
+        String key=latinKey(latin);
+        if(hebrew.endsWith("ה")&&key.endsWith("h"))key=key.substring(0,key.length()-1);
+        return key.length()>=3&&phoneticKeys(hebrew,1).contains(key);
+    }
     private static Set<String> phoneticKeys(String text, int script) {
         if (script == 2) return Collections.singleton(latinKey(text));
         if (script != 1) return Collections.emptySet();

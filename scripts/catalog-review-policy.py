@@ -18,6 +18,17 @@ def java_string(s):
     if not isinstance(s,str) or any(ord(c)<32 for c in s):raise ValueError("Invalid reviewed field")
     return json.dumps(s,ensure_ascii=False)
 def generate(output):
+    data=json.loads((ROOT/"catalog-seed/artist-aliases.json").read_text(encoding="utf-8"))
+    directory=output/"com/musicupdater/app"
+    directory.mkdir(parents=True,exist_ok=True)
+    source=["package com.musicupdater.app;", "final class ArtistAliases {"]
+    for key,name in [("spellings","SPELLINGS"),("aliases","FORMS"),("initials","INITIALS")]:
+        source.append("    static final String[][] "+name+" = {")
+        for row in data[key]:
+            if len(row)<2 or not all(v.strip() for v in row):raise ValueError("Invalid artist alias")
+            source.append("        {"+", ".join(map(java_string,row))+"},")
+        source.append("    };")
+    (directory/"ArtistAliases.java").write_text("\n".join(source+["}",""]),encoding="utf-8")
     def array(name,rows,fields):
         return "    static final String[][] "+name+" = {\n"+",\n".join(
             "        {"+", ".join(java_string(r.get(k,"")) for k in fields)+"}" for r in rows)+"\n    };\n"
