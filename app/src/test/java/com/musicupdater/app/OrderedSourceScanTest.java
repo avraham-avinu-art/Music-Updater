@@ -29,6 +29,29 @@ public class OrderedSourceScanTest {
         assertEquals(Arrays.asList(0,1,2,3,4),results);
         assertEquals(2,peak.get());assertEquals(0,active.get());
     }
+    @Test public void discoveredPageReachesCallerBeforeOptionalMetadataAndLaterProviderWaits() throws Exception {
+        CountDownLatch metadataRelease=new CountDownLatch(1),secondReady=new CountDownLatch(1);
+        List<String> publication=new ArrayList<>();Thread caller=Thread.currentThread();
+        List<OrderedSourceScan.StreamTask<String,String>> tasks=Arrays.asList(
+                emit->{emit.accept("first-page");assertTrue(metadataRelease.await(3,TimeUnit.SECONDS));return "first-final";},
+                emit->{emit.accept("second-page");secondReady.countDown();return "second-final";});
+        OrderedSourceScan.runStreaming(tasks,()->true,()->false,()->{},page->{
+            assertSame(caller,Thread.currentThread());
+            if(page.equals("first-page")){assertTrue(secondReady.await(3,TimeUnit.SECONDS));metadataRelease.countDown();}
+            publication.add(page);
+        },value->{assertSame(caller,Thread.currentThread());publication.add(value);});
+        assertEquals(Arrays.asList("first-page","first-final","second-page","second-final"),publication);
+    }
+    @Test public void cancellationJoinsWorkerBlockedByBoundedPreviewQueue() throws Exception {
+        AtomicBoolean cancelled=new AtomicBoolean();AtomicInteger active=new AtomicInteger();
+        CountDownLatch buffered=new CountDownLatch(1);
+        List<OrderedSourceScan.StreamTask<Integer,Integer>> tasks=Arrays.asList(
+                emit->{active.incrementAndGet();try{assertTrue(buffered.await(3,TimeUnit.SECONDS));cancelled.set(true);Thread.sleep(10000);return 0;}finally{active.decrementAndGet();}},
+                emit->{active.incrementAndGet();try{for(int i=0;i<4;i++)emit.accept(i);buffered.countDown();emit.accept(4);return 1;}finally{active.decrementAndGet();}});
+        assertThrows(InterruptedIOException.class,()->OrderedSourceScan.runStreaming(tasks,()->true,cancelled::get,()->{},
+                ignored->fail("No later source may publish before the first source"),ignored->fail("Cancelled source published")));
+        assertEquals(0,active.get());
+    }
     @Test public void lowQuotaPolicyUsesOneWorkerAtATime() throws Exception {
         AtomicInteger active=new AtomicInteger(),peak=new AtomicInteger();
         List<Callable<Integer>> tasks=new ArrayList<>();

@@ -319,7 +319,7 @@ public final class NativeOnlinePipelineInstrumentedTest {
     }
     @Test public void durableResumeSurvivesStartupCleanupOfAbandonedStaging() throws Exception {
         try(ManualUpdateProbe p=probe(false)){
-            p.server.releaseCatalog();p.server.releaseAudio();p.server.resumeTone=true;
+            p.server.releaseCatalog();p.server.releaseAudio();p.server.resumeTone=true;p.server.truncateTone=true;
             AppSettings settings=AppSettings.load(context);
             Song song=transferFixture(p.server.songId,p.server.title,p.server.artist,"/tone.wav",p.server.wave.length);
             String address=SourceRepository.transferAddress(song);
@@ -348,6 +348,7 @@ public final class NativeOnlinePipelineInstrumentedTest {
                     assertTrue("Android SHA-256 provider must support a durable digest snapshot",checkpoint.saveProgress(stage,validator,prefix.length,digest));
                     assertArrayEquals(ResumePolicy.digest().digest(prefix),digest.digest());
                 }finally{c.disconnect();NetClient.releaseTracked(c);}
+                p.server.truncateTone=false;
                 DownloadEngine.cleanInterrupted(context);
                 assertFalse(stage.exists());assertNotNull(checkpoint.inspect());
                 long before=store.todayBytes();

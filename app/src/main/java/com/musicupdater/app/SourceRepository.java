@@ -68,6 +68,7 @@ public final class SourceRepository {
     private boolean retainSearchSongs=true;
     private java.util.function.Supplier<NetClient.Budget> scanBudgets;
     private LocalCatalogReady liveReady;
+    private LocalCatalogReady earlyPageReady;
     private long nextSearchNetworkCheck;
     private String searchNetworkBlock = "";
     // Once blocked, this repository run stays local. An explicit later run
@@ -343,7 +344,7 @@ public final class SourceRepository {
      * a provider thread. With little remaining quota, keep the serial path. */
     private void loadParallel(Result result,Map<String,Batch> local) throws Exception {
         List<String> order=new ArrayList<>(settings.sourceOrder);
-        List<java.util.concurrent.Callable<Result>> work=new ArrayList<>();
+        List<OrderedSourceScan.StreamTask<Result,List<Song>>> work=new ArrayList<>();
         for(String id:order) {
             final Batch rows=local.remove(id);
             final AppSettings snapshot=copySettings();
@@ -351,7 +352,8 @@ public final class SourceRepository {
             snapshot.botMonthPolicy.putAll(settings.botMonthPolicy);
             final SourceRepository worker=new SourceRepository(this,snapshot,searchKey);
             worker.recentPass=recentPass;
-            work.add(()->{
+            work.add(emit->{
+                worker.earlyPageReady=liveReady==null?null:emit::accept;
                 NetClient.setBudget(scanBudgets.get());
                 try {
                     Result one=new Result();
@@ -362,8 +364,8 @@ public final class SourceRepository {
                 }finally{NetClient.setBudget(null);}
             });
         }
-        OrderedSourceScan.run(work,()->appContext==null || observationStore.remainingGeneralBytes(settings)>4L*TransferReader.BLOCK_BYTES,
-                cancelled,NetClient::cancelActive,one->{
+        OrderedSourceScan.runStreaming(work,()->appContext==null || observationStore.remainingGeneralBytes(settings)>4L*TransferReader.BLOCK_BYTES,
+                cancelled,NetClient::cancelActive,page->{if(liveReady!=null)liveReady.publish(page);},one->{
                     result.songs.addAll(one.songs);
                     for(int i=0;i<one.statuses.length();i++)result.statuses.put(one.statuses.get(i));
                     result.botArchiveSnapshots.addAll(one.botArchiveSnapshots);
@@ -680,6 +682,23 @@ public final class SourceRepository {
         },()->false);
     }
 
+    /** Deliver the unmodified, discovered provider identities before an
+     * optional metadata request can block. The consumer is the ordered
+     * caller-thread merge, which performs duplicate and visibility checks.
+     * Deep copies isolate the preview from concurrent provider enrichment. */
+    private void previewDiscoveryPage(List<Song> songs,Batch batch) throws Exception {
+        if(earlyPageReady==null||songs.isEmpty())return;
+        List<Song> preview=new ArrayList<>();
+        for(Song song:songs){
+            NetClient.checkCancelled(cancelled);
+            if(CatalogRecordPolicy.excluded(song)||!batch.matches(song)||!settings.matchesUpdate(song))continue;
+            Song snapshot=Song.fromJson(new JSONObject(song.toJson().toString()));
+            if(snapshot.duplicateStamp.isEmpty())CatalogRecordPolicy.normalize(snapshot);
+            preview.add(snapshot);
+            if(preview.size()==64){earlyPageReady.publish(preview);preview=new ArrayList<>();}
+        }
+        if(!preview.isEmpty())earlyPageReady.publish(preview);
+    }
     private void rememberPage(String source,List<Song> songs) throws Exception {
         SearchArchive archive=archive(source);
         if(archive!=null) archive.save(source,songs,0,0,false,cancelled);
@@ -769,6 +788,7 @@ public final class SourceRepository {
             int count=latest.getInt("count");
             if(count<0||count>40||count!=fresh.select("article.song").size())throw new UserMessage.Io(AppText.source_repository_ioexception);
             List<Song> recent=parseNigun(fresh);
+            previewDiscoveryPage(recent,batch);
             publishedPage.enrich(recent,batch);
             rememberPage("nigun",recent);
             for(Song item:recent)batch.add(item);
@@ -789,6 +809,7 @@ public final class SourceRepository {
             if (count < 0 || count > 40 || count != document.select("article.song").size())
                 throw new UserMessage.Io(AppText.source_repository_ioexception);
             List<Song> songs=parseNigun(document);
+            previewDiscoveryPage(songs,batch);
             publishedPage.enrich(songs,batch);
             rememberPage("nigun",songs);
             for (Song item : songs) batch.add(item);
@@ -875,6 +896,7 @@ public final class SourceRepository {
                 throw new UserMessage.Io(AppText.source_repository_ioexception_5);
             }
             List<Song> songs=parseNewsPosts(posts);
+            previewDiscoveryPage(songs,batch);
             publishedFiles.enrich(songs,batch);
             rememberPage("news",songs);
             for (Song song : songs) batch.add(song);
@@ -1207,6 +1229,7 @@ public final class SourceRepository {
     }
 
     private void publishShmilPage(Batch batch,Set<String> files,List<Song> observations) throws Exception {
+        previewDiscoveryPage(observations,batch);
         rememberPage("shmil",observations);
         for(Song song:observations) {
             NetClient.checkCancelled(cancelled);

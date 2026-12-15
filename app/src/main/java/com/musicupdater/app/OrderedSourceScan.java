@@ -11,9 +11,23 @@ import java.util.function.BooleanSupplier;
  * A canceled session never releases its outer lock while a provider is alive. */
 final class OrderedSourceScan {
     interface Accept<T> { void accept(T value) throws Exception; }
+    interface StreamTask<T,P> { T call(Accept<P> preview) throws Exception; }
+    private static final class Pending<T,P> {
+        final BlockingQueue<P> pages=new ArrayBlockingQueue<>(4);
+        Future<T> future;
+    }
     private OrderedSourceScan() {}
     static <T> void run(List<Callable<T>> sources, BooleanSupplier allowPair,
             BooleanSupplier cancelled, Runnable disconnect, Accept<T> accept) throws Exception {
+        List<StreamTask<T,Void>> work=new ArrayList<>();
+        for(Callable<T> source:sources)work.add(ignored->source.call());
+        runStreaming(work,allowPair,cancelled,disconnect,ignored->{},accept);
+    }
+    /** The second worker can read ahead by at most four pages. Only the
+     * caller drains the current priority source; neither optional metadata
+     * work nor the second source can delay already discovered head pages. */
+    static <T,P> void runStreaming(List<StreamTask<T,P>> sources, BooleanSupplier allowPair,
+            BooleanSupplier cancelled, Runnable disconnect, Accept<P> preview, Accept<T> accept) throws Exception {
         if(sources.isEmpty())return;
         ExecutorService executor=Executors.newFixedThreadPool(2);
         boolean complete=false;
@@ -21,22 +35,41 @@ final class OrderedSourceScan {
             for(int next=0;next<sources.size();) {
                 check(cancelled);
                 int end=Math.min(sources.size(),next+(allowPair.getAsBoolean()?2:1));
-                List<Future<T>> pending=new ArrayList<>(2);
-                for(;next<end;next++)pending.add(executor.submit(sources.get(next)));
-                for(Future<T> future:pending) {
-                    T value;
+                List<Pending<T,P>> pending=new ArrayList<>(2);
+                for(;next<end;next++){
+                    StreamTask<T,P> source=sources.get(next);
+                    Pending<T,P> slot=new Pending<>();
+                    slot.future=executor.submit(()->source.call(page->{
+                        java.util.Objects.requireNonNull(page);
+                        for(;;){
+                            check(cancelled);
+                            if(slot.pages.offer(page,200,TimeUnit.MILLISECONDS))return;
+                        }
+                    }));
+                    pending.add(slot);
+                }
+                for(Pending<T,P> slot:pending) {
                     for(;;) {
                         check(cancelled);
-                        try { value=future.get(200,TimeUnit.MILLISECONDS);break; }
-                        catch(TimeoutException waiting) { /* Recheck session cancellation. */ }
-                        catch(ExecutionException failure) {
-                            Throwable cause=failure.getCause();
-                            if(cause instanceof Exception)throw (Exception)cause;
-                            if(cause instanceof Error)throw (Error)cause;
-                            throw new IllegalStateException(cause);
+                        P page=slot.pages.poll();
+                        if(page!=null){preview.accept(page);continue;}
+                        if(slot.future.isDone()){
+                            T value;
+                            try{value=slot.future.get();}
+                            catch(ExecutionException failure){
+                                Throwable cause=failure.getCause();
+                                if(cause instanceof Exception)throw (Exception)cause;
+                                if(cause instanceof Error)throw (Error)cause;
+                                throw new IllegalStateException(cause);
+                            }
+                            // A worker may have enqueued a page between the
+                            // empty poll and the completion observation.
+                            while((page=slot.pages.poll())!=null){check(cancelled);preview.accept(page);}
+                            check(cancelled);accept.accept(value);break;
                         }
+                        page=slot.pages.poll(200,TimeUnit.MILLISECONDS);
+                        if(page!=null){check(cancelled);preview.accept(page);}
                     }
-                    check(cancelled);accept.accept(value);
                 }
             }
             complete=true;

@@ -43,6 +43,21 @@ public class ComparePipeline {
         if(!baseline.equals(candidate)||peak.get()!=2||serialPeak!=1)throw new AssertionError("Source priority or concurrency changed");
         System.out.printf(Locale.ROOT,"SOURCE_SCAN baseline_ms=%.3f candidate_ms=%.3f baseline_peak=%d candidate_peak=%d first_ordered_result_ms=%.3f baseline_all_results_ms=%.3f ordered=PASS%n",ms(serial),ms(paired),serialPeak,peak.get(),ms(first[0]),ms(serial));
     }
+    static void discovery() throws Exception{
+        // Identical controlled discovery/metadata delays. The released policy
+        // returned the page only after its metadata operation completed.
+        long start=now();Thread.sleep(30);Thread.sleep(150);long baseline=now()-start;
+        final long began=now();final long[] first={0};
+        java.util.concurrent.CountDownLatch release=new java.util.concurrent.CountDownLatch(1);
+        List<OrderedSourceScan.StreamTask<Integer,Integer>> work=Collections.singletonList(emit->{
+            Thread.sleep(30);emit.accept(1);
+            if(!release.await(2,java.util.concurrent.TimeUnit.SECONDS))throw new AssertionError("Discovery waited for metadata");
+            Thread.sleep(150);return 1;
+        });
+        OrderedSourceScan.runStreaming(work,()->false,()->false,()->{},page->{first[0]=now()-began;release.countDown();},result->{});
+        if(first[0]<=0)throw new AssertionError("Missing discovery preview");
+        System.out.printf(Locale.ROOT,"DISCOVERY_PREVIEW baseline_ms=%.3f candidate_ms=%.3f metadata_independent=PASS%n",ms(baseline),ms(first[0]));
+    }
     static class Counted extends ByteArrayOutputStream{
         int calls;
         @Override public synchronized void write(byte[] b,int off,int len){calls++;super.write(b,off,len);}
@@ -62,7 +77,7 @@ public class ComparePipeline {
         if(!Arrays.equals(old.toByteArray(),candidate.toByteArray())||candidate.calls>=old.calls)throw new AssertionError("Copy mismatch");
         System.out.printf(Locale.ROOT,"STAGED_COPY bytes=%d baseline_write_calls=%d candidate_write_calls=%d baseline_ms=%.3f candidate_ms=%.3f identity=PASS%n",input.length,old.calls,candidate.calls,ms(previous),ms(current));
     }
-    public static void main(String[] args)throws Exception{scan();copy();}
+    public static void main(String[] args)throws Exception{scan();discovery();copy();}
 }
 '''
 with tempfile.TemporaryDirectory(prefix="music-updater-pipeline-") as temp:
