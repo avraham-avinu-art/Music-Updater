@@ -7,7 +7,7 @@ import re
 import subprocess
 import tempfile
 
-BASE = "462edfb65a2b026116c01c4f1da067f46d529df1"
+BASE = "ee7a76bfad9a240b49b09761ee0a92d81c9279c5"
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REL = "app/src/main/java/com/musicupdater/app/AudioHasher.java"
 old = subprocess.check_output(["git", "show", BASE + ":" + REL], cwd=ROOT, text=True)

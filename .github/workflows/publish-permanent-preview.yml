@@ -12,7 +12,7 @@ on:
         required: false
         type: string
         default: ''
-      shirbot_live_deferred_v166:
+      shirbot_live_deferred_v168:
         required: false
         type: boolean
         default: false
@@ -46,7 +46,7 @@ jobs:
           SOURCE_RUN: ${{ inputs.source_run }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           EXPECTED_VERSION: ${{ inputs.expected_version }}
-          SHIRBOT_DEFERRED: ${{ inputs.shirbot_live_deferred_v166 }}
+          SHIRBOT_DEFERRED: ${{ inputs.shirbot_live_deferred_v168 }}
         run: |
           set -euo pipefail
           [[ "$SOURCE_RUN" =~ ^[0-9]+$ && "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
@@ -56,11 +56,11 @@ jobs:
           # Backfill and direct callers must satisfy the same QA gate as the native workflow.
           python3 scripts/verify-native-qa-gate.py --self-test
           if [ "$SHIRBOT_DEFERRED" = true ]; then
-            test "$EXPECTED_VERSION" = 1.0.166-native-preview
+            test "$EXPECTED_VERSION" = 1.0.168-native-preview
             test "$GITHUB_REF_NAME" = work/runtime-performance-v166
             test "$SOURCE_SHA" = "$GITHUB_SHA"
             test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" --jq .head_branch)" = work/runtime-performance-v166
-            python3 scripts/verify-native-qa-gate.py --shirbot-live-deferred-v166 jobs.json
+            python3 scripts/verify-native-qa-gate.py --shirbot-live-deferred-v168 jobs.json
           else
             python3 scripts/verify-native-qa-gate.py jobs.json
           fi
@@ -150,7 +150,7 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
           SOURCE_RUN: ${{ inputs.source_run }}
           SOURCE_SHA: ${{ inputs.source_sha }}
-          SHIRBOT_DEFERRED: ${{ inputs.shirbot_live_deferred_v166 }}
+          SHIRBOT_DEFERRED: ${{ inputs.shirbot_live_deferred_v168 }}
         run: |
           set -euo pipefail
           # Verify the immutable catalog that was built and passed QA, not a moving branch.
@@ -191,7 +191,7 @@ jobs:
                 jq -r 'if .reuse_run == "" then "Responsive QA: executed in this run." else "Responsive QA: verified identical inputs from successful run " + .reuse_run + "." end' deliver/qa-responsive.json
               fi
               if [ "$SHIRBOT_DEFERRED" = true ]; then
-                echo 'Known verification limitation: actual public ShirBot download was deferred at the owner request for this 1.0.166 release after HTTP 404 responses. It has NOT been verified; no claim of live download success. Other required QA, including controlled audio transfers and source parser tests, passed.'
+                echo 'Known verification limitation: actual public ShirBot download was deferred at the owner request for this 1.0.168 release after HTTP 404 responses. It has NOT been verified; no claim of live download success. Other required QA, including controlled audio transfers and source parser tests, passed.'
               fi
               echo 'Test status at publication:'
               jq -r '.jobs[] | "- " + .name + ": " + (.conclusion // .status)' jobs.json

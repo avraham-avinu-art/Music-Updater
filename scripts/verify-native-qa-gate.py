@@ -20,9 +20,9 @@ GESHER_OPTIONAL=GESHER_REQUIRED|{'gesher'}
 # The performance release is a stricter matrix, never an exception to it.
 PERFORMANCE_EXTRA={'performance-compare','bot-download','verification-gate'}
 PERFORMANCE_REQUIRED=DARK_REQUIRED|GESHER_REQUIRED|PERFORMANCE_EXTRA
-# Explicit owner-authorized external ShirBot deferral for 1.0.166 only.
+# Explicit owner-authorized external ShirBot deferral for 1.0.168 only.
 # A failed/missing normal bot-download job still never passes the ordinary gate.
-SHIRBOT_DEFERRED="shirbot-live-deferred-v166"
+SHIRBOT_DEFERRED="shirbot-live-deferred-v168"
 PERFORMANCE_DEFERRED_REQUIRED=(PERFORMANCE_REQUIRED-{"bot-download"})|{SHIRBOT_DEFERRED}
 REQUIRED=DARK_REQUIRED
 PATTERN=re.compile(r"^(responsive-established|responsive-extended) \((\d+), [^,]+, ([a-z0-9-]+), ")
@@ -84,7 +84,7 @@ class Tests(unittest.TestCase):
         for failed in PERFORMANCE_EXTRA:
             with self.assertRaisesRegex(ValueError,"failed="):verify([dict(j,conclusion="failure") if j["name"]==failed else j for j in jobs])
         with self.assertRaisesRegex(ValueError,"missing="):verify(self.sample(DARK_REQUIRED|GESHER_REQUIRED),True)
-    def test_explicit_v166_shirbot_deferral(self):
+    def test_explicit_v168_shirbot_deferral(self):
         jobs=self.sample(PERFORMANCE_DEFERRED_REQUIRED)
         self.assertEqual(verify(jobs,False,True),42)
         self.assertEqual(verify(jobs,True,True),41)
@@ -120,9 +120,9 @@ if __name__=="__main__":
     else:
         args=sys.argv[1:]
         before="--before-performance-merge" in args
-        deferred="--shirbot-live-deferred-v166" in args
-        positional=[a for a in args if a not in ("--before-performance-merge","--shirbot-live-deferred-v166")]
+        deferred="--shirbot-live-deferred-v168" in args
+        positional=[a for a in args if a not in ("--before-performance-merge","--shirbot-live-deferred-v168")]
         if len(positional)!=1 or any(a.startswith("--") for a in positional):raise SystemExit("Invalid QA gate arguments")
         count=verify(json.load(open(positional[0],encoding="utf-8"))["jobs"],before,deferred)
-        if deferred:print("External ShirBot live download: DEFERRED at owner's request for 1.0.166 only; not verified")
+        if deferred:print("External ShirBot live download: DEFERRED at owner's request for 1.0.168 only; not verified")
         print("Verified required QA jobs:",count)

@@ -85,5 +85,5 @@ with tempfile.TemporaryDirectory(prefix="music-updater-pipeline-") as temp:
     (work/"ComparePipeline.java").write_text(HARNESS,encoding="utf-8")
     (work/"AppText.java").write_text('package com.musicupdater.app; class AppText { static final String download_engine_check="Cancelled"; }',encoding="utf-8")
     subprocess.run(["javac","-encoding","UTF-8","-d",temp,str(PACKAGE/"OrderedSourceScan.java"),str(PACKAGE/"StagedCopy.java"),str(work/"ComparePipeline.java"),str(work/"AppText.java")],check=True)
-    print("Baseline policy: released 1.0.165 serial source loop and 64 KiB copy",flush=True)
+    print("Baseline policy: released 1.0.167 serial source loop and 64 KiB copy",flush=True)
     subprocess.run(["java","-cp",temp,"com.musicupdater.app.ComparePipeline"],check=True)
