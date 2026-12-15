@@ -25,30 +25,30 @@ final class CatalogDuplicateMatch {
     private static final Pattern SPACE=Pattern.compile(" +");
     private static final Pattern DIGITS=Pattern.compile("\\d+");
     private static String clean(String value){
-        String text=MusicIdentity.normalize(QUOTES.matcher(value).replaceAll(""));
-        return SPACE.matcher(NOISE.matcher(text).replaceAll("")).replaceAll(" ").trim();
+        String text=MusicIdentity.normalize(MusicIdentity.batchMatcher(QUOTES,value).replaceAll(""));
+        return MusicIdentity.batchMatcher(SPACE,MusicIdentity.batchMatcher(NOISE,text).replaceAll("")).replaceAll(" ").trim();
     }
     private static String loose(String text){
-        return SPELLING.matcher(PREFIX.matcher(text).replaceAll("")).replaceAll("").replace(" ","");
+        return MusicIdentity.batchMatcher(SPELLING,MusicIdentity.batchMatcher(PREFIX,text).replaceAll("")).replaceAll("").replace(" ","");
     }
     private static final class Recording {
         final String title,artist;
         final Set<String> hebrew=new LinkedHashSet<>(),civil=new LinkedHashSet<>();
         Recording(String raw,String credit){
-            Matcher years=YEAR.matcher(QUOTES.matcher(raw).replaceAll(""));
+            Matcher years=MusicIdentity.batchMatcher(YEAR,MusicIdentity.batchMatcher(QUOTES,raw).replaceAll(""));
             while(years.find()){
                 String y=years.group();
                 if(Character.isDigit(y.charAt(0)))civil.add(y);
                 else hebrew.add(y.startsWith("ה")?y.substring(1):y);
             }
             artist=clean(credit);
-            String text=TRACK.matcher(clean(years.replaceAll(" "))).replaceFirst("");
+            String text=MusicIdentity.batchMatcher(TRACK,clean(years.replaceAll(" "))).replaceFirst("");
             if(!artist.isEmpty()){
                 if(text.startsWith(artist+" "))text=text.substring(artist.length()+1);
                 else if(text.endsWith(" "+artist))text=text.substring(0,text.length()-artist.length()-1);
             }
             // A year or a promotional word may itself be the entire title.
-            title=text.isEmpty()?MusicIdentity.normalize(raw):TRACK.matcher(text).replaceFirst("");
+            title=text.isEmpty()?MusicIdentity.normalize(raw):MusicIdentity.batchMatcher(TRACK,text).replaceFirst("");
         }
         boolean conflicts(Recording other){
             return (!civil.isEmpty()&&!other.civil.isEmpty()&&!civil.equals(other.civil))
@@ -91,7 +91,7 @@ final class CatalogDuplicateMatch {
         for(int i=0;i<pieces.length;i++){
             String part=pieces[i].trim();
             if(i>0&&part.matches("^ו[א-ת]{2,}\\s+.+$"))part=part.substring(1);
-            Matcher joined=JOINED_ARTIST.matcher(part);
+            Matcher joined=MusicIdentity.batchMatcher(JOINED_ARTIST,part);
             if(joined.matches()){
                 addName(names,joined.group(1));addName(names,joined.group(2));
             }else addName(names,part);
@@ -107,7 +107,7 @@ final class CatalogDuplicateMatch {
     // of medial Hebrew spelling letters in the surname. Never drop consonants.
     private static String weakName(String name){
         String[] words=name.split(" ");
-        if(words.length!=2||!HEBREW.matcher(words[0]).matches()||!HEBREW.matcher(words[1]).matches()
+        if(words.length!=2||!MusicIdentity.batchMatcher(HEBREW,words[0]).matches()||!MusicIdentity.batchMatcher(HEBREW,words[1]).matches()
                 ||words[0].length()<2||words[1].length()<3||words[1].length()>20)return "";
         String last=words[1];
         String skeleton=last.substring(0,1)+last.substring(1).replaceAll("[אעוי]","");
@@ -137,7 +137,7 @@ final class CatalogDuplicateMatch {
         List<String> names=names(song.artist);
 
         Set<String> keys=new LinkedHashSet<>(original);
-        addArtistHints(keys,song.title,song.artist);
+        addArtistHints(keys,song.title,song.artist,names);
         for(String name:names){
             keys.add("a:recording:"+name);
             String weak=weakName(name);if(!weak.isEmpty())keys.add("a:recording-weak:"+weak);
@@ -145,10 +145,13 @@ final class CatalogDuplicateMatch {
         return keys;
     }
     static void addArtistHints(Set<String> keys,String title,String artist){
+        addArtistHints(keys,title,artist,names(artist));
+    }
+    private static void addArtistHints(Set<String> keys,String title,String artist,List<String> people){
         String name=clean(artist);
         if(!name.isEmpty())keys.add("a:credit:"+loose(name));
         else if(!title.isEmpty())keys.add("a:unsigned:"+loose(new Recording(title,artist).title));
-        for(String part:names(artist))keys.add("a:person:"+loose(part));
+        for(String part:people)keys.add("a:person:"+loose(part));
     }
     static void addTitleHints(Set<String> keys,String title,String artist){
         String key=loose(new Recording(title,artist).title);
@@ -160,8 +163,9 @@ final class CatalogDuplicateMatch {
         Set<String> keys=new LinkedHashSet<>(original);
         String base=recording(song).title;
         if(!base.isEmpty())keys.add("t:recording:"+base);
-        addTitleHints(keys,song.title,song.artist);
-        String core=recordingCore(song);
+        String hint=loose(base);
+        if(!hint.isEmpty())keys.add("t:clean:"+hint);
+        String core=recordingCore(song,base);
         if(!core.isEmpty())keys.add("t:recording-full:"+core);
         String normalized=MusicIdentity.normalize(song.title);
         if(MusicIdentity.nonGenericTitle(normalized))keys.add("t:recording-exact:"+normalized);
@@ -171,15 +175,14 @@ final class CatalogDuplicateMatch {
         }
         return keys;
     }
-    private static String recordingCore(Song song){
-        String base=recording(song).title;
+    private static String recordingCore(Song song,String base){
         if(song.durationMs>=600000&&base.startsWith("סט "))base=base.substring(3);
         if(song.durationMs>=600000&&base.startsWith("א "))base=base.substring(2);
         return base.replace(" ","").length()>=7?base:"";
     }
     private static List<String> editionNumbers(String core){
         List<String> result=new ArrayList<>();
-        Matcher digits=DIGITS.matcher(core);
+        Matcher digits=MusicIdentity.batchMatcher(DIGITS,core);
         while(digits.find())result.add(digits.group());
         return result;
     }
@@ -187,7 +190,7 @@ final class CatalogDuplicateMatch {
         if(!support(a,b))return false;
         List<String> an=names(a.artist),bn=names(b.artist);
         if(an.isEmpty()||!new LinkedHashSet<>(an).equals(new LinkedHashSet<>(bn)))return false;
-        String ac=recordingCore(a),bc=recordingCore(b);
+        String ac=recordingCore(a,recording(a).title),bc=recordingCore(b,recording(b).title);
         if(ac.isEmpty()||bc.isEmpty())return false;
         if(ac.equals(bc))return true;
         String shorter=ac.length()<=bc.length()?ac:bc,longer=ac.length()<=bc.length()?bc:ac;
@@ -233,7 +236,7 @@ final class CatalogDuplicateMatch {
         if(sameTitle&&sameCredit&&ap.meaningfulTitle&&bp.meaningfulTitle
                 &&a.title.equals(b.title)&&!x.title.isEmpty())return true;
         if(sameTitle&&sameCredit&&x.title.length()==2&&Character.isLetter(x.title.charAt(0)))return true;
-        if(sameTitle&&sameCredit&&YEAR.matcher(x.title).matches())return true;
+        if(sameTitle&&sameCredit&&MusicIdentity.batchMatcher(YEAR,x.title).matches())return true;
         if(sameTitle&&sameCredit&&!x.civil.isEmpty()&&x.civil.equals(y.civil)
                 &&x.title.length()>=4&&a.title.equals(b.title))return true;
         if(sameTitle&&(MusicIdentity.nonGenericTitle(x.title)
