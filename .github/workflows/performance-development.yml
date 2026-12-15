@@ -1,7 +1,7 @@
 name: Performance development checks
 on:
-  push:
-    branches: ['work/runtime-performance-v166']
+  # The mandatory push gate runs the same comparisons and all JVM tests in
+  # performance-full-qa.yml. This remains an optional quick host-only run.
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,21 +32,3 @@ jobs:
           path: |
             audio-hash-comparison.txt
             pipeline-comparison.txt
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Run existing and new JVM regressions
-        run: |
-          set -euo pipefail
-          for attempt in 1 2 3; do
-            if ./gradlew --no-daemon :app:testDebugUnitTest > "$RUNNER_TEMP/performance-tests.log" 2>&1; then
-              cat "$RUNNER_TEMP/performance-tests.log"
-              break
-            fi
-            cat "$RUNNER_TEMP/performance-tests.log"
-            if [ "$attempt" = 3 ] || ! grep -Eq 'Received status code (429|502|503|504) from server|Could not find .*\.jar \(' "$RUNNER_TEMP/performance-tests.log"; then exit 1; fi
-            sleep $((20 * attempt))
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: performance-unit-test-results
-          path: app/build/test-results/testDebugUnitTest/

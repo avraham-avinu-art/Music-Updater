@@ -10,6 +10,30 @@ concurrency:
   group: performance-full-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  performance-compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compare released baseline and candidate host implementations
+        run: |
+          set -euo pipefail
+          python3 scripts/performance/compare-audio-hash.py | tee audio-hash-comparison.txt
+          python3 scripts/performance/compare-pipeline.py | tee pipeline-comparison.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: performance-host-comparison
+          path: |
+            audio-hash-comparison.txt
+            pipeline-comparison.txt
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -282,10 +306,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Download and verify the pinned previous APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/qa/download-verified-artifact.py --run 47550931128 --name idle-build --destination old
+      - name: Download and verify exact permanently signed 1.0.165 release
+        run: |
+          set -euo pipefail
+          mkdir -p old
+          curl --fail --location --retry 3 --max-time 180 'https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.165-native-preview/Music-Updater-1.0.165-native-preview.apk' -o old/previous.apk
+          echo '7a20cc3f9257800b89d51c9a57dcdc7ce6e9a354d93f25ff893f2381699ab436  old/previous.apk' | sha256sum -c -
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$signer" verify --verbose --print-certs old/previous.apk > old/signing.txt
+          grep -F 'Signer #1 certificate SHA-256 digest: bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4' old/signing.txt
+          if grep -q 'Signer #2 certificate' old/signing.txt; then exit 1; fi
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging old/previous.apk | grep -F "versionName='1.0.165-native-preview'"
       - name: Download and verify native-preview-apks
         env:
           GH_TOKEN: ${{ github.token }}
@@ -302,7 +333,7 @@ jobs:
           keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/pair.p12" -alias pair -storepass:env QA_PASS -keypass:env QA_PASS -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Upgrade QA'
           signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
           for name in previous current; do
-            if [ "$name" = previous ]; then input=old/Music-Updater-idle.apk; else input=current/Music-Updater-native-preview.apk; fi
+            if [ "$name" = previous ]; then input=old/previous.apk; else input=current/Music-Updater-native-preview.apk; fi
             unzip -tq "$input"
             "$signer" verify "$input"
             "$signer" sign --ks "$RUNNER_TEMP/pair.p12" --ks-key-alias pair --ks-pass env:QA_PASS --key-pass env:QA_PASS --v2-signing-enabled true --v3-signing-enabled true --out "deliver/$name.apk" "$input"
@@ -657,7 +688,7 @@ jobs:
           if-no-files-found: error
   verification-gate:
     if: always()
-    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher]
+    needs: [performance-compare, build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every verification job to succeed
@@ -668,7 +699,7 @@ jobs:
           import json, os
           results=json.loads(os.environ["RESULTS"])
           print(json.dumps({k:v["result"] for k,v in results.items()},indent=2))
-          assert len(results)==12 and all(v["result"]=="success" for v in results.values())
+          assert len(results)==13 and all(v["result"]=="success" for v in results.values())
           PY
       - name: Confirm no publication is performed by this development workflow
         run: echo 'All verification jobs passed; separate authorized release gate still required.'

@@ -174,7 +174,7 @@ public final class DownloadEngine {
             validator=resumed?prior.validator:ResumePolicy.fromFull(code,connection.getURL().toExternalForm(),
                     connection.getHeaderField("ETag"),connection.getHeaderField("Content-Encoding"),length);
             if(!resumed&&validator!=null)prefixDigest=ResumePolicy.digest();
-            long initial=received,lastProgress=0;
+            long initial=received,lastProgress=0,lastCheckpointAttempt=received;
             check(true); // Headers may have taken time: recheck before the first body byte.
             // The first request is accepted before its successor starts.
             if(admitted!=null&&length>0)admitted.accept(expected);
@@ -198,6 +198,14 @@ public final class DownloadEngine {
                     written+=n;
                     if(prefixDigest!=null){
                         if(written<=ResumeCheckpoint.MAX_PREFIX)prefixDigest.update(buffer,0,n);else prefixDigest=null;
+                    }
+                    // Preserve a private verified prefix even if the process is
+                    // killed without running a catch/finally block. Only
+                    // eligible strong-validator transfers pay for snapshots.
+                    if(prefixDigest!=null&&validator!=null&&ResumeCheckpoint.progressDue(written,lastCheckpointAttempt,validator.total)){
+                        lastCheckpointAttempt=written;
+                        try{checkpoint.saveProgress(file,validator,written,prefixDigest);}
+                        catch(IOException unavailable){android.util.Log.w("MusicUpdater","Durable progress checkpoint unavailable",unavailable);}
                     }
                     if (SystemClock.elapsedRealtime() - lastProgress > 1000) {
                         progress.update(received, expected); lastProgress = SystemClock.elapsedRealtime();

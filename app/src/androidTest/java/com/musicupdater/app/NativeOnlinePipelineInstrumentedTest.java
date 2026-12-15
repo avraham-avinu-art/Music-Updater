@@ -317,6 +317,48 @@ public final class NativeOnlinePipelineInstrumentedTest {
     @Test public void verifiedHttpRangeSavesPreviouslyReceivedBytes() throws Exception {
         exerciseResume(false);
     }
+    @Test public void durableResumeSurvivesStartupCleanupOfAbandonedStaging() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){
+            p.server.releaseCatalog();p.server.releaseAudio();p.server.resumeTone=true;
+            AppSettings settings=AppSettings.load(context);
+            Song song=transferFixture(p.server.songId,p.server.title,p.server.artist,"/tone.wav",p.server.wave.length);
+            String address=SourceRepository.transferAddress(song);
+            File stageDir=new File(context.getCacheDir(),"staging");
+            assertTrue(stageDir.isDirectory()||stageDir.mkdirs());
+            File stage=File.createTempFile("download-",".part",stageDir),result=null;
+            ResumeCheckpoint checkpoint=new ResumeCheckpoint(new File(context.getCacheDir(),"download-resume"),
+                    new JSONArray().put(song.source).put(song.id).put(song.url).put(song.driveId)
+                    .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString());
+            checkpoint.discard();
+            try {
+                // Obtain the exact prefix and validator over the actual TLS
+                // fixture connection before simulating an abandoned stage.
+                java.net.HttpURLConnection c=NetClient.open(address,java.util.Collections.emptyMap(),()->false);
+                try {
+                    int code=NetClient.responseCode(c);
+                    ResumePolicy.Validator validator=ResumePolicy.fromFull(code,c.getURL().toExternalForm(),
+                            c.getHeaderField("ETag"),c.getHeaderField("Content-Encoding"),c.getContentLengthLong());
+                    assertNotNull(validator);
+                    byte[] prefix=new byte[32768];int at=0;
+                    try(java.io.InputStream input=NetClient.responseBody(c);java.io.FileOutputStream out=new java.io.FileOutputStream(stage)){
+                        while(at<prefix.length){int n=input.read(prefix,at,prefix.length-at);assertTrue(n>0);at+=n;}
+                        out.write(prefix);
+                    }
+                    java.security.MessageDigest digest=ResumePolicy.digest();digest.update(prefix);
+                    assertTrue("Android SHA-256 provider must support a durable digest snapshot",checkpoint.saveProgress(stage,validator,prefix.length,digest));
+                    assertArrayEquals(ResumePolicy.digest().digest(prefix),digest.digest());
+                }finally{c.disconnect();NetClient.releaseTracked(c);}
+                DownloadEngine.cleanInterrupted(context);
+                assertFalse(stage.exists());assertNotNull(checkpoint.inspect());
+                long before=store.todayBytes();
+                result=new DownloadEngine(context,store,settings,()->false,false).download(song,(received,total)->{});
+                assertEquals(1,p.server.resumedRequests.get());assertEquals(32768,p.server.resumedOffset.get());
+                assertEquals(song.size-32768,store.todayBytes()-before);
+                assertEquals(p.server.sha256,AudioHasher.hash(result,()->false).fullSha256);
+                assertNull(checkpoint.inspect());assertEquals("",store.uriForSong(song.id));
+            }finally{stage.delete();checkpoint.discard();DownloadEngine.discardStagedFile(store,result);}
+        }
+    }
     @Test public void changedHttpValidatorRestartsRatherThanSplicingAudio() throws Exception {
         exerciseResume(true);
     }

@@ -14,6 +14,9 @@ import java.util.function.BooleanSupplier;
 final class ResumeCheckpoint {
     private static final int MAGIC=0x4d555231;
     static final long MAX_PREFIX=256L*1024*1024;
+    // The first durable prefix is small; geometric spacing bounds extra disk
+    // copying during long transfers rather than rewriting the prefix each read.
+    static final long FIRST_PROGRESS=256L*1024;
     private static final long MAX_CACHE=512L*1024*1024;
     private static final long MAX_AGE=7L*24*60*60*1000;
     private static final Object CACHE_LOCK=new Object();
@@ -85,6 +88,24 @@ final class ResumeCheckpoint {
                 pruneLocked(directory,file,false);
             }finally{temp.delete();}
         }
+    }
+    static boolean progressDue(long written,long previous,long total){
+        if(written<=0||written>=total||written>MAX_PREFIX||previous>=MAX_PREFIX)return false;
+        long next=Math.min(MAX_PREFIX,Math.max(FIRST_PROGRESS,previous*4));
+        return written>=next;
+    }
+    /** Snapshot the rolling digest without consuming it. A failed/unsupported
+     * snapshot never invalidates the active transfer or trusts staged bytes.
+     * The previous durable checkpoint, if any, remains usable. */
+    boolean saveProgress(File staging,ResumePolicy.Validator validator,long count,MessageDigest rolling) throws IOException {
+        if(rolling==null||validator==null||!validator.valid()||count<=0||count>=validator.total||count>MAX_PREFIX)return false;
+        final byte[] digest;
+        try{digest=((MessageDigest)rolling.clone()).digest();}
+        catch(CloneNotSupportedException unsupported){return false;}
+        save(staging,validator,count,digest);
+        Record saved=inspect();
+        return saved!=null&&saved.count==count&&saved.validator.tag.equals(validator.tag)
+                &&saved.validator.resource.equals(validator.resource)&&saved.validator.total==validator.total;
     }
     void discard(){synchronized(CACHE_LOCK){file.delete();}}
     static void prune(File directory){synchronized(CACHE_LOCK){pruneLocked(directory,null,true);}}

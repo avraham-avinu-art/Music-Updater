@@ -51,6 +51,31 @@ public class ResumeCheckpointTest {
         assertThrows(IOException.class,()->checkpoint.restore(record,output,ResumePolicy.digest(),()->false));
         checkpoint.discard();assertNull(checkpoint.inspect());
     }
+    @Test public void durableProgressSurvivesAbandonedStageWithoutConsumingRollingDigest() throws Exception {
+        File dir=folder.newFolder("durable"),stage=folder.newFile("abandoned"),restored=folder.newFile("reopened");
+        byte[] prefix=new byte[(int)ResumeCheckpoint.FIRST_PROGRESS],suffix=new byte[65536];
+        new java.util.Random(13).nextBytes(prefix);new java.util.Random(14).nextBytes(suffix);
+        Files.write(stage.toPath(),prefix);
+        ResumePolicy.Validator v=ResumePolicy.fromFull(200,URL,TAG,null,prefix.length+suffix.length+100);
+        MessageDigest rolling=ResumePolicy.digest();rolling.update(prefix);
+        ResumeCheckpoint first=new ResumeCheckpoint(dir,"same-transfer");
+        assertTrue(ResumeCheckpoint.progressDue(prefix.length,0,v.total));
+        assertTrue(first.saveProgress(stage,v,prefix.length,rolling));
+        try(FileOutputStream out=new FileOutputStream(stage,true)){out.write(suffix);}
+        rolling.update(suffix);
+        MessageDigest expected=ResumePolicy.digest();expected.update(prefix);expected.update(suffix);
+        assertArrayEquals(expected.digest(),rolling.digest());
+        // Simulate the stage being removed on startup, with no interruption
+        // handler executed; the private committed checkpoint is independent.
+        assertTrue(stage.delete());
+        ResumeCheckpoint reopened=new ResumeCheckpoint(dir,"same-transfer");
+        ResumeCheckpoint.Record record=reopened.inspect();assertNotNull(record);assertEquals(prefix.length,record.count);
+        reopened.restore(record,restored,ResumePolicy.digest(),()->false);
+        assertArrayEquals(prefix,Files.readAllBytes(restored.toPath()));
+        assertFalse(ResumeCheckpoint.progressDue(prefix.length+suffix.length,prefix.length,v.total));
+        assertFalse(ResumeCheckpoint.progressDue(v.total,0,v.total));
+        assertFalse(ResumeCheckpoint.progressDue(ResumeCheckpoint.MAX_PREFIX+1,0,ResumeCheckpoint.MAX_PREFIX+2));
+    }
     @Test public void externallyAlteredStagingCannotCreateCheckpoint() throws Exception {
         File dir=folder.newFolder("changed"),input=folder.newFile("staged");
         byte[] prefix=new byte[]{1,2,3,4};Files.write(input.toPath(),prefix);
