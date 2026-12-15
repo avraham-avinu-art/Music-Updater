@@ -254,11 +254,20 @@ final class CatalogDuplicateMatch {
         return x.equals(y);
     }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
-        if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited
-                ||!sameVersion(ap,bp))return false;
+        if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited)return false;
         Recording x=recording(a),y=recording(b);
         if(x.conflicts(y))return false;
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
+        if(!sameVersion(ap,bp)){
+            boolean caption=ap.versions.isEmpty()&&bp.versions.equals(Collections.singleton("live"))
+                    ||bp.versions.isEmpty()&&ap.versions.equals(Collections.singleton("live"));
+            return caption&&SingerCredits.contextual(a,b,close,dated,true);
+        }
+        boolean sameLabel=a.title.equals(b.title)&&a.title.contains(" ")&&(a.artist.contains("סימפונית")||b.artist.contains("סימפונית"))
+                ||a.title.startsWith("מחרוזת ")&&b.title.startsWith("מחרוזת ")
+                ||a.title.contains("והסימפונית ")||b.title.contains("והסימפונית ");
+        if((close||dated||evidence(a,b)>=3||sameLabel)&&SingerCredits.contextual(a,b,close,dated,false)
+                &&(editionNumbers(x.title).equals(editionNumbers(y.title))||SingerCredits.captionNumber(a.title,b.title)))return true;
         if(!editionNumbers(x.title).equals(editionNumbers(y.title))){
             // A literal "(1)" suffix can be a download copy marker. Do not
             // generalize to other edition numbers or to uncorroborated rows.

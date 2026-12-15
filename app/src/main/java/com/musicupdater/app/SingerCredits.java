@@ -131,8 +131,118 @@ final class SingerCredits {
         }
         return rest.toString().trim();
     }
+    // Index translations too: these labels can have no word in common.
+    private static String translation(String t){
+        if(t.equals("three little words")||t.endsWith("3 מילימ קטנות"))return "three little words";
+        if(t.equals("rise")||t.endsWith("לעלות אנגלית חסידי"))return "rise";
+        if(t.equals("מחרוזת נוסטלגיה")||t.equals("מחרוזת להיטימ ישנימ"))return "oldies";
+        return "";
+    }
+    private static final Pattern TAIL=Pattern.compile(" (?:מתוכ .+|התזמורת .+|קמפיינ בחירות .+)$");
+    private static final Pattern FOREIGN=Pattern.compile("[a-z]+");
+    private static final Pattern HEBREW=Pattern.compile("[א-ת]+");
+    private static final Pattern DECORATION=Pattern.compile("^(?:בדואט מיוחד|שואלימ) | (?:גרסה אקוסטית|אקוסטי|ו?פריילכ|וידידימ)$");
+    private static Set<String> variants(Label label){
+        Set<String> result=new HashSet<>();
+
+        for(String t:label.titles){
+            String v=t.replaceFirst(" 13[46]$","");
+            v=TAIL.matcher(v).replaceFirst("");
+            v=DECORATION.matcher(v).replaceAll("");
+            v=v.replace("ועוד במחרוזת שירי ","מחרוזת ").replace("אליי","אלי");
+            result.add(v);
+            if(HEBREW.matcher(v).find()&&FOREIGN.matcher(v).find()){
+                result.add(norm(FOREIGN.matcher(v).replaceAll(" ")));
+                result.add(norm(HEBREW.matcher(v).replaceAll(" ")));
+            }
+        }
+        return result;
+    }
+    private static String repaired(String artist,String title){
+        String a=norm(artist),t=norm(title);
+        if(a.endsWith(" פריד")&&(t.startsWith("מנ ")||t.startsWith("פרידמנ ")))
+            return a+"מנ "+t.substring(t.indexOf(' ')+1);
+        return a+" "+t;
+    }
+    static boolean captionNumber(String a,String b){
+        return captionHasNumber(a)||captionHasNumber(b);
+    }
+    private static boolean captionHasNumber(String a){
+        return a.endsWith(".136")||a.endsWith(".134")
+                ||a.contains("מתוך ")||translation(norm(a)).equals("three little words")
+                ||TRACK.matcher(norm(a)).find();
+    }
+    private static boolean sameRepairedName(String a,String b){
+        return a.equals(b)||a.startsWith(b+" בנ ")||b.startsWith(a+" בנ ");
+    }
+    // Short devotional titles can inflect the last syllable before an invocation.
+    private static boolean invocation(String shortForm,String full){
+        return shortForm.endsWith("י")&&!shortForm.contains(" ")
+                &&full.equals(shortForm.substring(0,shortForm.length()-1)+"ני א ל חי");
+    }
+    static boolean contextual(Song a,Song b,boolean close,boolean dated,boolean liveCaption){
+        boolean tight=close&&Math.abs(a.durationMs-b.durationMs)<=1000;
+        Label x=new Label(a),y=new Label(b);
+        Set<String> shared=new HashSet<>(x.credits);
+        shared.retainAll(y.credits);
+        if(shared.isEmpty()){
+            return close&&!liveCaption&&!norm(a.artist).equals(norm(b.artist))
+                    &&sameRepairedName(repaired(a.artist,a.title),repaired(b.artist,b.title));
+        }
+        String tx=norm(a.title),ty=norm(b.title);
+        if(liveCaption)return tight&&dated&&x.structured.equals(y.structured)&&!x.structured.isEmpty()
+                &&(tx.startsWith(ty+" מתוכ הופעה חיה ")||ty.startsWith(tx+" מתוכ הופעה חיה "));
+        if(norm(a.artist).equals(norm(b.artist))&&tx.contains(" ")&&ty.contains(" ")
+                &&(tx.startsWith("והסימפונית ")&&tx.endsWith(" "+ty)||ty.startsWith("והסימפונית ")&&ty.endsWith(" "+tx)))return true;
+        if(tx.equals(ty)){
+            // A shared backing choir alone is not the lead credit.
+            String ax=" "+norm(a.artist)+" ",ay=" "+norm(b.artist)+" ";
+            if(!ax.contains(ay)&&!ay.contains(ax))return false;
+            if(tx.startsWith("מחרוזת ")&&!close&&!dated
+                    &&!(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=Math.max(a.durationMs,b.durationMs)/10))return false;
+            return tx.contains(" ")&&MusicIdentity.nonGenericTitle(tx)
+                    &&(x.structured.containsAll(y.structured)||y.structured.containsAll(x.structured))
+                    &&!Collections.disjoint(x.structured,y.structured);
+        }
+        if(tight&&tx.startsWith("מחרוזת ")&&ty.startsWith("מחרוזת ")&&shared.size()>=2
+                &&tx.replace("להיטי ","").replace(" באנגלית","").equals(ty.replace("להיטי ","").replace(" באנגלית","")))return true;
+        if(tight&&tx.length()>=4&&ty.length()>=4&&!Collections.disjoint(x.structured,y.structured)
+                &&(invocation(ty,tx)||invocation(tx,ty)))return true;
+        String tr=translation(tx);
+        if(!tr.isEmpty()&&tr.equals(translation(ty))&&!tx.equals(ty))
+            return tight&&shared.size()>=2
+                    ||tr.equals("oldies")&&x.structured.size()+y.structured.size()>=3
+                    &&a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=20000
+                    ||tr.equals("oldies")&&dated&&norm(a.artist).contains("זמירות")&&norm(b.artist).contains("זמירות");
+        if(tight&&a.durationMs>=600000&&a.durationMs==b.durationMs
+                &&(norm(a.artist+" "+a.title).contains("מקהלת "+ty)
+                ||norm(b.artist+" "+b.title).contains("מקהלת "+tx))
+                &&Math.min(x.credits.size(),y.credits.size())>=2)return true;
+        if(!close&&!dated&&!(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=10000))return false;
+        if(!tight&&(Collections.disjoint(shared,x.structured)||Collections.disjoint(shared,y.structured)))return false;
+        if(Collections.disjoint(x.structured,y.structured)
+                &&(!x.structured.isEmpty()&&!y.structured.isEmpty()||!tight))return false;
+        if(close||dated){x.sections();y.sections();}
+        Set<String> left=variants(x),right=variants(y);
+        for(String l:left)for(String r:right){
+            if(l.length()<3||r.length()<3)continue;
+            if(l.equals(r)&&MusicIdentity.nonGenericTitle(l)){
+                if(shared.size()==Math.min(x.credits.size(),y.credits.size())&&(tight||l.contains(" ")||close&&dated))return true;
+                if(tight&&l.contains(" ")&&(x.structured.equals(y.structured)||tx.contains("שירו של ")||ty.contains("שירו של ")))return true;
+            }
+            if(norm(a.artist).equals(norm(b.artist))&&l.length()>=5&&r.length()>=5
+                    &&(l.startsWith(r+" בנ ")||r.startsWith(l+" בנ ")||l.equals(r+" ישראל חי")||r.equals(l+" ישראל חי")))return true;
+        }
+        return false;
+    }
+
     static void titleHints(Set<String> keys,String title){
-        String t=norm(title);
+        String tr=translation(norm(title));
+        String basic=norm(title);
+        if(basic.endsWith(" א ל חי")||basic.length()>=4&&basic.endsWith("י")&&!basic.contains(" "))
+            keys.add("t:stem:"+basic.substring(0,3));
+        if(!tr.isEmpty())keys.add("t:translation:"+tr);
+        String t=basic;
         if(t.contains("מחרוזת חנוכה")||t.contains("chanukah medley")||t.contains("hanukkah medley"))
             keys.add("t:medley:hanukkah");
     }
@@ -141,6 +251,9 @@ final class SingerCredits {
             keys.add("a:full-title:"+norm(title));
         Set<String> credits=new HashSet<>();
         structured(artist,credits);extract(title,credits);
+        String identity=repaired(artist,title);
+        int space=identity.indexOf(' ');
+        if(space>0&&identity.substring(space).startsWith(" פרידמנ "))keys.add("a:repair:"+identity.substring(0,space));
         for(String credit:credits)keys.add("a:ner:"+credit);
     }
     private static final class Label {

@@ -388,4 +388,15 @@ public final class BuildDuplicateIndexTest {
         assertEquals(m.get(0).smart,m.get(1).smart);
         assertEquals(m.get(0).smart,m.get(2).smart);
     }
+    @Test public void bilingualTitlesAndEventCaptions(){
+        Song a=song("a","nigun","מרדכי שפירא","אש (Fire)",144000);
+        Song b=song("b","nigun","מרדכי שפירא","Fire",144200);
+        bothPaths(a,b,true);
+        a.title="חננו - Chaneinu";b.title="חננו";
+        bothPaths(a,b,true);
+        a.title="על הסלע הך";b.title="על הסלע הך מתוך מופע צמאה.136";
+        bothPaths(a,b,true);
+        b.title="על הסלע הך - רמיקס";
+        bothPaths(a,b,false);
+    }
 }

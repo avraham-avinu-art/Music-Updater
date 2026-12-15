@@ -799,6 +799,32 @@ public final class HistoricalSearchInstrumentedTest {
             "s:71490 h:8a98871cdbe29dfe988bdbf9 n:1kormc4 s:71852 n:15euhgo",
             "s:72474 n:xs52e6",
             "h:62347ab9a3e7ec5d52ac5be9 n:g8epzy",
+            "h:0bf633b6dc9c69f4e4aa6332 s:2586",
+            "n:lanc3y s:2605 n:1xdzdn5",
+            "n:4pavhl s:1875",
+            "n:1797cul n:99xzpd",
+            "n:1eimfci s:3595 n:3wssox",
+            "n:dx5t5l s:3589 n:o6c6y1",
+            "n:zyg2t3 s:3580",
+            "n:11rxosm n:1e7cgr8 h:a1e74947130af994a34fed6b",
+            "h:fca566769b51b42208de0d5e n:1uyws7b n:2w293l",
+            "n:1oar97k n:yeucmi",
+            "h:3596439899a4207a05b7a0d3 s:2425 s:2360",
+            "n:42p7oe s:2446 h:7d1f8d0dc426892dbd0498cd",
+            "n:1ilrzhz n:hdho4y h:706e5e788ce50187331526c0",
+            "s:2321 n:19w02ec s:2468 s:2436",
+            "s:2443 n:j4e9oo",
+            "n:1rd6i08 s:2469",
+            "s:2311 s:2379 h:b422b2d6f379da2b24be87aa",
+            "n:q8dc3t s:2407",
+            "h:49e392b45ef93f487298bdfe s:2402 h:d28b40e29d7dbc72172cc414",
+            "n:w497cc n:1nrw317",
+            "n:v1ire2 s:3003",
+            "n:lmk80z s:2396 n:1n8n7xw",
+            "s:6843 n:17rinhk",
+            "n:teiq3l n:hpa8dj s:2516",
+            "h:d05b6722314b42bd64620475 s:2527 n:vnsymw",
+            "n:gtrn35 shmil:1007",
         };
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(context);
@@ -833,6 +859,14 @@ public final class HistoricalSearchInstrumentedTest {
                     Integer g=groups.get(id);
                     counts.put(g,counts.getOrDefault(g,0)+1);
                 }
+                if(i>=262){
+                    String[] expected={"00","002","00","00","011","002","00","011","002","00","002","000","010",
+                            "0113","00","00","011","00","002","00","00","002","00","010","002","00"};
+                    String partition=expected[i-262];
+                    String[] ids=cases[i].split(" ");
+                    for(int j=0;j<ids.length;j++)for(int k=0;k<j;k++)
+                        assertEquals(cases[i],partition.charAt(j)==partition.charAt(k),groups.get(ids[j]).equals(groups.get(ids[k])));
+                }
                 store.beginSearch(query);
                 store.appendSearchResults(query,songs,null,"");
                 store.finishSearch(query,"complete","fixture");
@@ -847,8 +881,8 @@ public final class HistoricalSearchInstrumentedTest {
                 assertTrue(counts.isEmpty());
                 if(page.rows.length()<songs.size())grouped++;
                 JSONObject evidence=new JSONObject();
-                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":"context");
-                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i-258);
+                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":i<262?"context":"new174");
+                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i<262?i-258:i-261);
                 org.json.JSONArray entries=new org.json.JSONArray();
                 for(Song item:songs)entries.put(new JSONObject().put("id",item.id)
                         .put("artist",item.artist).put("title",item.title).put("group",groups.get(item.id)));
