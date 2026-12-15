@@ -107,4 +107,11 @@ public final class AcousticSignatureTest {
         assertFalse(AcousticSignature.compare(signature, "x".repeat(25000)).sameRecording);
         assertFalse(AcousticSignature.compare(null, signature).sameRecording);
     }
+    @Test public void alignmentChecksBeginningMiddleAndEndAfterPadding() {
+        String original=signature(16000,60000,t->sound(t,1));
+        String padded=signature(16000,64096,t->sound(t-4.096,1));
+        String excerpt=signature(16000,64096,t->sound(t-4.096,t<40?1:900));
+        assertTrue(AcousticSignature.compare(original,padded).sameRecording);
+        assertFalse(AcousticSignature.compare(original,excerpt).sameRecording);
+    }
 }

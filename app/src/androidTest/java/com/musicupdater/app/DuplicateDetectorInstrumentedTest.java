@@ -330,4 +330,26 @@ public final class DuplicateDetectorInstrumentedTest {
         assertEquals(historyRef, store.historicalDuplicateUri(retagged));
         assertEquals(retagged.fullSha256, AudioHasher.hash(tagged, () -> false).fullSha256);
     }
+    @Test public void indexedHebrewRecordingMatchesAlternateSingerSpellingBeforeDownload() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("duplicate-hebrew")){
+            Store store=fixture.open();
+            Context context=storageContext(fixture);
+            AppSettings settings=settings(context);
+            Storage storage=new Storage(context,store,settings);
+            File audio=AcousticFingerprintInstrumentedTest.wave(fixture.directory,"hebrew.wav",16,
+                    t->AcousticFingerprintInstrumentedTest.sound(t,1));
+            Song existing=song("ארשת","דודי קאליש & שלום לעממער",16000);
+            store.merge(Collections.singletonList(existing));
+            String saved=storage.save(audio,existing,AudioHasher.hash(audio,()->false),()->false);
+            Storage.IndexResult indexed=storage.index(()->false,ignored->{});
+            assertEquals(0,indexed.failed);
+            DuplicateDetector detector=new DuplicateDetector(store,storage,settings,()->false);
+            Song incoming=song("ארשת","דודי קאליש & שלום למר & מקהלת ידידים",16081);
+            DuplicateDetector.Match match=detector.beforeDownload(incoming);
+            assertTrue(match.reason,match.found());
+            assertEquals(saved,match.uri);
+            assertEquals("metadata",match.kind);
+            assertFalse(detector.beforeDownload(song("ארשת - ווקאלי",incoming.artist,16081)).found());
+        }
+    }
 }

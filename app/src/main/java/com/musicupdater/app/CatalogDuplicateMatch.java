@@ -156,6 +156,7 @@ final class CatalogDuplicateMatch {
     }
     private static void addArtistHints(Set<String> keys,String title,String artist,List<String> people){
         RecordingText.artistHints(keys,title,artist);
+        SingerCredits.hints(keys,title,artist);
         String name=clean(artist);
         if(!name.isEmpty())keys.add("a:credit:"+loose(name));
         else if(!title.isEmpty())keys.add("a:unsigned:"+loose(new Recording(title,artist).title));
@@ -214,10 +215,29 @@ final class CatalogDuplicateMatch {
     static String literalKey(Song s){
         return s.artist.length()+":"+s.artist+s.title;
     }
-    // A provider may label the exact same file incorrectly. Only another
-    // label for those very bytes can resolve disagreement with a literal copy.
+    // Preserve all-pairs checks. Accept disjoint partial credits only if
+    // a full credit independently verifies both with sub-second agreement.
     static boolean literalAlias(Song incoming,MusicIdentity.Profile profile,Song conflict,List<Song> group){
         if(group.size()<2||CompressedFile.is(conflict))return false;
+        if(closeAudio(incoming,conflict)
+                &&Math.abs(incoming.durationMs-conflict.durationMs)<=500&&!CompressedFile.is(incoming)
+                &&!recording(incoming).conflicts(recording(conflict))
+                &&sameVersion(profile,CatalogAnalysis.profile(conflict))){
+            for(Song full:group)if(full!=conflict&&full.durationMs>0
+                    &&Math.abs(full.durationMs-incoming.durationMs)<=500
+                    &&Math.abs(full.durationMs-conflict.durationMs)<=500
+                    &&SingerCredits.corroborates(incoming,conflict,full)
+                    &&compatible(incoming,profile,full,CatalogAnalysis.profile(full))
+                    &&compatible(conflict,CatalogAnalysis.profile(conflict),full,CatalogAnalysis.profile(full)))return true;
+        }
+        // If two entries have identical title and full credit, a third
+        // source can corroborate the label using the closer duration.
+        for(Song full:group)if(full!=conflict&&full.artist.equals(conflict.artist)
+                &&full.title.equals(conflict.title)&&closeAudio(full,incoming)
+                &&Math.abs(full.durationMs-incoming.durationMs)<=1000
+                &&sameVersion(profile,CatalogAnalysis.profile(conflict))
+                &&!recording(incoming).conflicts(recording(conflict))
+                &&compatible(incoming,profile,full,CatalogAnalysis.profile(full)))return true;
         List<String> exact=UpdateQueue.exactKeys(conflict);
         if(exact.isEmpty())return false;
         for(Song alias:group){

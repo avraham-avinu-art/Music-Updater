@@ -310,4 +310,25 @@ public final class BuildDuplicateIndexTest {
         a.date=b.date=1561939200000L;
         bothPaths(a,b,false);
     }
+    @Test public void offlineSingerModelAndAliasEvidence(){
+        assertTrue(SingerCredits.inferred("מוטי","דויטש"));
+        assertFalse(SingerCredits.inferred("שיר","חדש"));
+        Song a=song("a","bot","דודי קאליש & שלום לעממער","ארשת",216000);
+        Song b=song("b","shmil","דודי קאליש & שלום למר & מקהלת ידידים","ארשת",216081);
+        bothPaths(a,b,true);
+        b.title="ארשת - ווקאלי";bothPaths(a,b,false);
+        a.artist="מוטי ויזל";a.title="דודי קאליש ומוטי ויזל ויוסי פריד - מים בוכים - חסידי אידיש";
+        b.artist="מוטי ויזל יוסי פריד ודודי קאליש";b.title="מים בוכים";
+        bothPaths(a,b,true);
+        b.title="מים שקטים";bothPaths(a,b,false);
+    }
+    @Test public void corroborationRequiresCompleteCreditAndCloseDuration(){
+        Song a=song("a","bot","מקהלת מלכות","הכל טוב",397394);
+        Song b=song("b","bot","מקהלת מלכות","עקיבא גרומן ומקהלת מלכות - הכל טוב (1)",397394);
+        Song c=song("c","news","עקיבא גרומן","הכל טוב",397060);
+        bothPaths(a,c,false);
+        assertTrue(CatalogDuplicateMatch.literalAlias(c,CatalogAnalysis.profile(c),a,Arrays.asList(a,b)));
+        c.durationMs=405000;
+        assertFalse(CatalogDuplicateMatch.literalAlias(c,CatalogAnalysis.profile(c),a,Arrays.asList(a,b)));
+    }
 }
