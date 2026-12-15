@@ -379,4 +379,13 @@ public final class BuildDuplicateIndexTest {
         assertTrue(MusicIdentity.nearTitleWords(Arrays.asList("העולמ","שלנוו"),Arrays.asList("העולמ","שלנווו")));
         assertFalse(MusicIdentity.nearTitleWords(Arrays.asList("השירה","טוב"),Arrays.asList("השירה","שוב")));
     }
+    @Test public void spellingCorrectionDoesNotStrandAnAdditionalChoirCredit(){
+        Song a=song("a","bot","אהרלה סאמעט & מוטי גולדמן","ניגון באיאן",289672);
+        Song b=song("b","news","מוטי גולדמן & אהרלה סמט","ניגון בויאן",289430);
+        Song c=song("c","nigun","מוטי גולדמן & אהרלע סאמעט & מקהלת נרננה",b.title,289667);
+        bothPaths(a,c,true);
+        List<BuildDuplicateIndex.Membership> m=BuildDuplicateIndex.compile(Arrays.asList(a,b,c));
+        assertEquals(m.get(0).smart,m.get(1).smart);
+        assertEquals(m.get(0).smart,m.get(2).smart);
+    }
 }
