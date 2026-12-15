@@ -35,6 +35,7 @@ final class CatalogDuplicateMatch {
         final String title,artist;
         final Set<String> hebrew=new LinkedHashSet<>(),civil=new LinkedHashSet<>();
         Recording(String raw,String credit){
+            raw=RecordingText.filename(raw);
             Matcher years=MusicIdentity.batchMatcher(YEAR,MusicIdentity.batchMatcher(QUOTES,raw).replaceAll(""));
             while(years.find()){
                 String y=years.group();
@@ -58,14 +59,20 @@ final class CatalogDuplicateMatch {
     private static Recording recording(Song s){return new Recording(s.title,s.artist);}
     // Only positive signals. Resolve competing matches (e.g. an undated
     // edition) using the strongest individual observation in each group.
+    private static boolean nearDate(Song a,Song b){
+        return a.date>0&&b.date>0&&!Song.ARCHIVE_ARRIVAL.equals(a.dateKind)
+                &&!Song.ARCHIVE_ARRIVAL.equals(b.dateKind)&&Math.abs(a.date-b.date)<=31L*86400000;
+    }
+    private static boolean closeAudio(Song a,Song b){
+        return a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=5000;
+    }
     static int evidence(Song a,Song b){
         long x=a.catalogSize(),y=b.catalogSize();
         int score=0;
         if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
         if(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=10000)
-            score+=Math.abs(a.durationMs-b.durationMs)<=1000?4:3;
-        if(a.date>0&&b.date>0&&!Song.ARCHIVE_ARRIVAL.equals(a.dateKind)
-                &&!Song.ARCHIVE_ARRIVAL.equals(b.dateKind)&&Math.abs(a.date-b.date)<=7L*86400000)score++;
+            score+=Math.abs(a.durationMs-b.durationMs)<=1000?6:closeAudio(a,b)?5:3;
+        if(nearDate(a,b))score+=Math.abs(a.date-b.date)<=7L*86400000?3:2;
         return score;
     }
     static int bestEvidence(Song incoming,List<Song> group){
@@ -83,7 +90,7 @@ final class CatalogDuplicateMatch {
     private static final Pattern HEBREW=Pattern.compile("[א-ת]+");
     private CatalogDuplicateMatch(){}
 
-    private static List<String> names(String raw){
+    static List<String> names(String raw){
         if(raw==null||raw.isEmpty()||raw.length()>512||MusicIdentity.websiteCredit(raw))return Collections.emptyList();
         LinkedHashSet<String> names=new LinkedHashSet<>();
         String[] pieces=ARTIST_SEPARATOR.split(raw.trim(),-1);
@@ -148,12 +155,14 @@ final class CatalogDuplicateMatch {
         addArtistHints(keys,title,artist,names(artist));
     }
     private static void addArtistHints(Set<String> keys,String title,String artist,List<String> people){
+        RecordingText.artistHints(keys,title,artist);
         String name=clean(artist);
         if(!name.isEmpty())keys.add("a:credit:"+loose(name));
         else if(!title.isEmpty())keys.add("a:unsigned:"+loose(new Recording(title,artist).title));
         for(String part:people)keys.add("a:person:"+loose(part));
     }
     static void addTitleHints(Set<String> keys,String title,String artist){
+        RecordingText.titleHints(keys,title,artist);
         String key=loose(new Recording(title,artist).title);
         if(!key.isEmpty())keys.add("t:clean:"+key);
     }
@@ -161,6 +170,7 @@ final class CatalogDuplicateMatch {
         Set<String> original=MusicIdentity.candidateTitleKeys(profile);
         if(CompressedFile.is(song))return original;
         Set<String> keys=new LinkedHashSet<>(original);
+        RecordingText.titleHints(keys,song.title,song.artist);
         String base=recording(song).title;
         if(!base.isEmpty())keys.add("t:recording:"+base);
         String hint=loose(base);
@@ -227,7 +237,17 @@ final class CatalogDuplicateMatch {
         if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited
                 ||!sameVersion(ap,bp))return false;
         Recording x=recording(a),y=recording(b);
-        if(x.conflicts(y)||!editionNumbers(x.title).equals(editionNumbers(y.title)))return false;
+        if(x.conflicts(y))return false;
+        boolean close=closeAudio(a,b),dated=nearDate(a,b);
+        if(!editionNumbers(x.title).equals(editionNumbers(y.title))){
+            // A literal "(1)" suffix can be a download copy marker. Do not
+            // generalize to other edition numbers or to uncorroborated rows.
+            if(!close)return false;
+            String at=RecordingText.withoutCopy(RecordingText.filename(a.title));
+            String bt=RecordingText.withoutCopy(RecordingText.filename(b.title));
+            if(!editionNumbers(new Recording(at,a.artist).title).equals(editionNumbers(new Recording(bt,b.artist).title)))return false;
+            return RecordingText.matches(a,b,true,dated);
+        }
         boolean supported=support(a,b);
         boolean sameTitle=x.title.replace(" ","").equals(y.title.replace(" ",""));
         boolean sameCredit=x.artist.equals(y.artist)&&ap.meaningfulArtist&&bp.meaningfulArtist;
@@ -250,10 +270,11 @@ final class CatalogDuplicateMatch {
             boolean extraCredit=common>0&&common==Math.min(an.size(),bn.size());
             boolean closeCredit=!x.artist.isEmpty()&&loose(x.artist).equals(loose(y.artist));
             if(supported&&(extraCredit||closeCredit))return true;
-            if(common>0&&!extraCredit)return false;
+            if(common>0&&!extraCredit)return RecordingText.matches(a,b,close,dated);
         }
         if(sameCredit&&supported&&Math.min(x.title.length(),y.title.length())>=5
                 &&loose(x.title).equals(loose(y.title)))return true;
-        return MusicIdentity.compare(ap,bp).automaticMatch()||matchingDescription(a,b);
+        return MusicIdentity.compare(ap,bp).automaticMatch()||matchingDescription(a,b)
+                ||RecordingText.matches(a,b,close,dated);
     }
 }

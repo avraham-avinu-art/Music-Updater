@@ -267,13 +267,21 @@ public final class HistoricalSearchInstrumentedTest {
         assertFalse(archive.recentNameObservation("news",query,now+1000,60000));
     }
     @Test public void sameBotCopiesFromArchiveAndLiveResultsKeepAnAlternative() throws Exception {
+        Song archived=fixture("qa:bot-archive","bot","נחמן פילמר - סט ווקאלי חסידי תשפ״ו","נחמן פילמר",5839000);
+        Song live=fixture("qa:bot-live","bot","03. סט ווקאלי חסידי","נחמן פילמר",5846000);
+        verifyArchiveAndSearch(archived,live);
+    }
+    @Test public void mixedArtistCreditsInNativeResultsAndPreparedArchive() throws Exception {
+        Song archived=fixture("qa:mixed-old","bot","שושנת יעקב לבדיקה - דודי קאליש ומוטי פיקסלר.mp3","דודי קאליש",414452);
+        Song live=fixture("qa:mixed-new","bot","שושנת יעקב לבדיקה","מוטי פיקסלר & דודי קאליש",419452);
+        verifyArchiveAndSearch(archived,live);
+    }
+    private void verifyArchiveAndSearch(Song archived,Song live) throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
         Store store=Store.get(ctx);
         AppSettings settings=new AppSettings();
         settings.sourceBot=true;
-        Song archived=fixture("qa:bot-archive","bot","נחמן פילמר - סט ווקאלי חסידי תשפ״ו","נחמן פילמר",5839000);
-        Song live=fixture("qa:bot-live","bot","03. סט ווקאלי חסידי","נחמן פילמר",5846000);
         live.size=9500000;
         String query="qa bot duplicate";
         try{
