@@ -1,0 +1,144 @@
+{
+  "snapshot": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "queries": [
+    [
+      "s:882",
+      "Avraham Dovid Bella Ciao Jewish parody",
+      "l",
+      "200",
+      68630
+    ],
+    [
+      "s:3377",
+      "01 Daled Boves Chabad niggun",
+      "l",
+      "200",
+      56711
+    ],
+    [
+      "s:3368",
+      "שלמים קאבר חרדי שלמים 2020",
+      "l",
+      "200",
+      82653
+    ],
+    [
+      "n:1k3ag2a",
+      "Bentzion Cohen Shabbat Shel Kodesh",
+      "l",
+      "200",
+      91557
+    ],
+    [
+      "s:882",
+      "Avraham Dovid Bella Ciao Jewish parody",
+      "n",
+      "200",
+      312609
+    ],
+    [
+      "s:3377",
+      "01 Daled Boves Chabad niggun",
+      "n",
+      "200",
+      309336
+    ],
+    [
+      "s:3368",
+      "שלמים קאבר חרדי שלמים 2020",
+      "n",
+      "200",
+      310428
+    ],
+    [
+      "n:1k3ag2a",
+      "Bentzion Cohen Shabbat Shel Kodesh",
+      "n",
+      "200",
+      282697
+    ],
+    [
+      "s:882",
+      "Avraham Dovid Bella Ciao Jewish parody",
+      "h",
+      "200",
+      93438
+    ],
+    [
+      "s:3377",
+      "01 Daled Boves Chabad niggun",
+      "h",
+      "200",
+      93336
+    ],
+    [
+      "s:3368",
+      "שלמים קאבר חרדי שלמים 2020",
+      "h",
+      "200",
+      93666
+    ],
+    [
+      "n:1k3ag2a",
+      "Bentzion Cohen Shabbat Shel Kodesh",
+      "h",
+      "200",
+      93396
+    ],
+    [
+      "s:882",
+      "Avraham Dovid Bella Ciao Jewish parody",
+      "a",
+      "200",
+      1595
+    ],
+    [
+      "s:3377",
+      "01 Daled Boves Chabad niggun",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:3368",
+      "שלמים קאבר חרדי שלמים 2020",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:1k3ag2a",
+      "Bentzion Cohen Shabbat Shel Kodesh",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "driveRangeThenView": [
+    "s:70397 404 1652 text/html; charset=utf-8 ",
+    "s:70397 404 8058 text/html; charset=utf-8 ",
+    "s:882 416 1695 text/html; charset=utf-8 ",
+    "s:882 200 80039 text/html; charset=utf-8 ",
+    "s:1542 416 1695 text/html; charset=utf-8 ",
+    "s:1542 200 80157 text/html; charset=utf-8 ",
+    "s:2475 206 8192 audio/mpeg bytes 0-8191/65524",
+    "s:2475 200 80550 text/html; charset=utf-8 ",
+    "s:3368 206 8192 audio/mpeg bytes 0-8191/9548122",
+    "s:3368 200 79786 text/html; charset=utf-8 ",
+    "s:3377 206 8192 audio/mpeg bytes 0-8191/1476949",
+    "s:3377 200 79698 text/html; charset=utf-8 ",
+    "s:7269 206 8192 audio/mpeg bytes 0-8191/4089888",
+    "s:7269 200 80138 text/html; charset=utf-8 "
+  ],
+  "unchangedFolderEntries": 5,
+  "unchangedNigun": 44,
+  "appleCandidate": {
+    "artistName": "Avraham David",
+    "trackName": "Melech Hai (Bella Ciao)",
+    "trackViewUrl": "https://music.apple.com/il/album/melech-hai-bella-ciao/1400190650?i=1400191296&uo=4",
+    "trackTimeMillis": 208525
+  },
+  "uniqueLobbyIds": 200,
+  "decision": "Bella Ciao still lacks source version confirmation. Piano cover cannot establish Shlemim edition.",
+  "accepted": []
+}
