@@ -420,4 +420,18 @@ public final class BuildDuplicateIndexTest {
         b.artist="יעקב שוואקי";b.title="שערי הלב";
         bothPaths(a,b,true);
     }
+    @Test public void generalCatalogLanguageRules(){
+        Song a=song("x","bot","יעקב שוואקי & בני פרידמן","מחרוזת פורים",248000);
+        Song b=song("y","news","בני פרידמן & יעקב שוואקי & מרדכי שפירא","Purim Medley",251000);
+        bothPaths(a,b,true);
+        b.title="Sukkot Medley";
+        bothPaths(a,b,false);
+        a.artist=b.artist="יעקב שוואקי";
+        a.title="רק 50%";b.title="רק חמישים אחוזים";
+        bothPaths(a,b,true);
+        b.title="רק שישים אחוזים";
+        bothPaths(a,b,false);
+        a.title="עולם וועלט";b.title="עולם";b.durationMs=a.durationMs;
+        bothPaths(a,b,true);
+    }
 }

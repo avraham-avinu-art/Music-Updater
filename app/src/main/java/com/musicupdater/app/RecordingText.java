@@ -29,12 +29,32 @@ final class RecordingText {
             "בסינגל","בסינגלימ","סינגל","חדש","החדש","בביצוע","בקליפ","הקליפ","רשמי","הרשמי",
             "מקורי","במקור","הזמר","מגיש","במחרוזת","מתוכ","הלהיט","משחרר","מארח","מארחימ",
             "עמ","בשיתופ","לקראת","הפלא","ילד","וחברימ","קליפ","מחדש","קאבר","בדואט","720p","1080p"));
+    private static final Pattern PERCENT=Pattern.compile("(?<![0-9.,])([0-9]{1,3}) *%");
+    private static final String[] UNITS={"אפס","אחד","שני","שלושה","ארבעה","חמישה","שישה","שבעה","שמונה","תשעה"};
+    private static final String[] TENS={"","עשרה","עשרים","שלושים","ארבעים","חמישים","שישים","שבעים","שמונים","תשעים"};
+    private static String count(int n){
+        if(n==100)return "מאה";
+        if(n<10)return UNITS[n];
+        if(n%10==0)return TENS[n/10];
+        if(n<20)return (n==12?"שנים":UNITS[n%10])+" עשר";
+        return TENS[n/10]+" ו"+UNITS[n%10];
+    }
+    private static String percentages(String text){
+        if(text.indexOf('%')<0)return text;
+        java.util.regex.Matcher m=PERCENT.matcher(text);
+        StringBuffer result=new StringBuffer();
+        while(m.find()){
+            int n=Integer.parseInt(m.group(1));
+            if(n<=100)m.appendReplacement(result,n==1?"אחוז אחד":count(n)+(n==100?" אחוז":" אחוזים"));
+        }
+        return m.appendTail(result).toString();
+    }
     static String filename(String raw){
         String text=MusicIdentity.batchMatcher(AUDIO,raw).replaceFirst("");
         String base=MusicIdentity.batchMatcher(COPY_WORD,text).replaceFirst("");
         if(!base.equals(text)&&MusicIdentity.nonGenericTitle(base))text=base;
         text=MusicIdentity.batchMatcher(METADATA,text).replaceFirst("");
-        return MusicIdentity.batchMatcher(TRANSLATION,text).replaceFirst("").replace("100%","מאה אחוז")
+        return percentages(MusicIdentity.batchMatcher(TRANSLATION,text).replaceFirst(""))
                 .replace("וואקלי","ווקאלי").replace("ווקלי","ווקאלי");
     }
     static String withoutCopy(String raw){return MusicIdentity.batchMatcher(COPY,raw).replaceFirst("");}
@@ -163,7 +183,7 @@ final class RecordingText {
         if(extra.isEmpty())return true;
         if(close&&extra.size()==1&&extra.get(0).equals("מחרוזת")&&String.join("",shortList).length()>=5)return true;
         if(shortList.size()<2||String.join("",shortList).length()<6)return false;
-        if(extra.size()==1&&extra.get(0).equals("אתה"))return true;
+        if(extra.size()==1&&Arrays.asList("אני","אתה","את","אנחנו","הוא","היא").contains(extra.get(0)))return true;
         return close&&shortList.size()>=3&&extra.size()==1;
     }
     static boolean matches(Song a,Song b,boolean close,boolean dated){

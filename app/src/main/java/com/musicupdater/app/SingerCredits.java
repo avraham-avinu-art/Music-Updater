@@ -40,30 +40,18 @@ final class SingerCredits {
     private static String norm(String s){
         return MusicIdentity.normalize(MusicIdentity.batchMatcher(MARKS,s).replaceAll(""));
     }
+    private static final Set<String> abbreviations=new HashSet<>();
     static {
         for(String raw:SingerLexicon.NAMES)register(raw,raw);
         names.remove(norm("גדולי הזמר"));
         names.remove(norm("ילד הפלא"));
-        alias("שלומי גרטנר","שלוימי גרטנר");
-        alias("שמוליק וינרייך","שמוליק וינריך");
-        alias("זאנוויל ויינברגר","זאנוויל וויינברגר");
-        alias("מרדכי שפירא","מרדכי שפירו");
-        alias("אלי מרכוס","אלי מרקוס");
-        alias("שמילי לנדאו","שמילי לאנדא","שמילי לנדא");
-        alias("אבי פדולינסקי","אבי פודולינסקי");
-        alias("אריה לייב הורוויץ","אריה ליב הורוויץ","אריה הורוויץ");
-        alias("שלום למר","שולם למר","שלום לעממער","שלום למער","שלום לעמר");
-        alias("אהרלה סמט","אהר לה סאמעט","אהרלע סאמעט","אהרלה סאמעט","אהרלה סאמט","אהרלע סמט","אהרלע סאמט");
-        alias("מנדי וייס","מנדי ווייס","מענדי ווייס","מנדי וויס");
-        alias("בערי וועבר","בערי וועבער","בערי ובר","בערי וובר");
-        alias("עקיבא גרומן","עקיבא גורמן");
-        alias("משה דוד וייסמנדל","משה דוד וייסמאנדל","משה דוד וויסמנדל");
-        alias("הרשי סגל","הערשי סגל");
-        alias("מקהלת מלכות","מקהלת מלכות וחברים");
-        alias("זאנוויל ויינברגר","זאנוויל ויינברג");
-        alias("דדי גראוכר","דדי גרוכר");
-        alias("אייזיק האניג","יצחק הוניג");
-        fullFields.put("מבד",norm("מרדכי בן דוד"));
+        for(String[] forms:ArtistAliases.SPELLINGS)
+            for(String spelling:forms)register(spelling,forms[0]);
+        for(String[] forms:ArtistAliases.INITIALS)for(int i=1;i<forms.length;i++){
+            String initials=norm(forms[i]).replace(" ","");
+            abbreviations.add(initials);
+            fullFields.put(initials,norm(forms[0]));
+        }
         for(String[] forms:ArtistAliases.FORMS){
             String canonical=norm(forms[0]);
             String target=names.getOrDefault(canonical,canonical);
@@ -75,10 +63,6 @@ final class SingerCredits {
                 fullFields.put(compact,previous==null||previous.equals(target)?target:"");
             }
         }
-    }
-    private static void alias(String name,String... forms){
-        register(name,name);
-        for(String form:forms)register(form,name);
     }
     private static void register(String form,String target){
         String key=norm(form);
@@ -98,7 +82,7 @@ final class SingerCredits {
     }
     private static boolean explicit(String s){
         String normal=norm(s);
-        return normal.contains(" ")&&normal.length()>=6||normal.replace(" ","").equals("mbd")||normal.replace(" ","").equals("מבד");
+        return normal.contains(" ")&&normal.length()>=6||abbreviations.contains(normal.replace(" ",""));
     }
     private static void structured(String artist,Set<String> out){
         String full=whole(artist);
@@ -188,6 +172,15 @@ final class SingerCredits {
     private static boolean shortMedleyLabel(String t){
         return t.startsWith("מחרוזת ")&&t.split(" ").length<=3;
     }
+    private static boolean medleyTranslation(String hebrew,String latin){
+        if(!hebrew.startsWith("מחרוזת ")||!latin.endsWith(" medley"))return false;
+        return MusicIdentity.sameRomanization(hebrew.substring(7),latin.substring(0,latin.length()-7));
+    }
+    private static boolean gloss(String base,String full){
+        if(base.length()<3||base.contains(" ")||!full.startsWith(base+" "))return false;
+        String tail=full.substring(base.length()+1);
+        return tail.length()>=3&&!tail.contains(" ")&&(tail.startsWith("וו")||tail.contains("יי"));
+    }
     static boolean contextual(Song a,Song b,boolean close,boolean dated,boolean liveCaption){
         boolean tight=close&&Math.abs(a.durationMs-b.durationMs)<=1000;
         Label x=new Label(a),y=new Label(b);
@@ -235,6 +228,8 @@ final class SingerCredits {
         Set<String> left=variants(x,b.artist),right=variants(y,a.artist);
         for(String l:left)for(String r:right){
             if(l.length()<3||r.length()<3)continue;
+            if(close&&shared.size()>=2&&(medleyTranslation(l,r)||medleyTranslation(r,l)))return true;
+            if(tight&&(gloss(l,r)||gloss(r,l))&&!Collections.disjoint(x.structured,y.structured))return true;
             if(l.equals(r)&&MusicIdentity.nonGenericTitle(l)){
                 if(shared.size()==Math.min(x.credits.size(),y.credits.size())&&(tight||l.contains(" ")||close&&dated))return true;
                 if(tight&&l.contains(" ")&&(x.structured.equals(y.structured)||tx.contains("שירו של ")||ty.contains("שירו של ")))return true;
@@ -258,8 +253,7 @@ final class SingerCredits {
             keys.add("t:lineup:"+sorted);
         }
         if(shortMedleyLabel(t))keys.add("t:medley:short");
-        if(t.contains("מחרוזת חנוכה")||t.contains("chanukah medley")||t.contains("hanukkah medley"))
-            keys.add("t:medley:hanukkah");
+        if(t.contains("מחרוזת ")||t.contains(" medley"))keys.add("t:medley");
     }
     static void hints(Set<String> keys,String title,String artist){
         if(!artist.isEmpty()&&title.length()>=7&&artist.length()>=6)
@@ -296,12 +290,10 @@ final class SingerCredits {
             if(text.endsWith(" ווקאלי"))text=text.substring(0,text.lastIndexOf(' '));
             text=MusicIdentity.batchMatcher(TRACK,text).replaceFirst("");
             if(credits.size()>=3)text=MusicIdentity.batchMatcher(CREDIT_SUFFIX,text).replaceFirst("");
-            text=text.replace("chanukah medley","מחרוזת חנוכה").replace("hanukkah medley","מחרוזת חנוכה")
-                    .replace("שיריו של ","שרימ ").replace("שיריה של ","שרימ ");
+            text=text.replace("שיריו של ","שרימ ").replace("שיריה של ","שרימ ");
             if(text.endsWith(" live"))text=text.substring(0,text.length()-5);
             text=MusicIdentity.normalize(MusicIdentity.batchMatcher(EXTRA,text).replaceAll(" "));
-            // Hebrew followed by its Yiddish gloss.
-            if(text.equals("מתי ווענ"))text="מתי";
+
             if(text.startsWith("במחרוזת "))text=text.substring("במחרוזת ".length());
             if(text.length()>=3&&!MusicIdentity.batchMatcher(STYLE,text).matches()
                     &&MusicIdentity.nonGenericTitle(text))titles.add(text);

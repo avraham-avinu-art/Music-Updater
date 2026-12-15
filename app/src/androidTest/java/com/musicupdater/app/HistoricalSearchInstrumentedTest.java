@@ -825,6 +825,9 @@ public final class HistoricalSearchInstrumentedTest {
             "n:teiq3l n:hpa8dj s:2516",
             "h:d05b6722314b42bd64620475 s:2527 n:vnsymw",
             "n:gtrn35 shmil:1007",
+            "s:5622 s:5647",
+            "s:72798 n:x6oyal",
+            "s:471 h:456ee433844fbb9a05fd19c5 n:mg2w5b",
         };
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(context);
@@ -861,7 +864,7 @@ public final class HistoricalSearchInstrumentedTest {
                 }
                 if(i>=262){
                     String[] expected={"00","002","00","00","011","002","00","011","002","00","002","000","010",
-                            "0113","00","00","011","00","002","00","00","002","00","010","002","00"};
+                            "0113","00","00","011","00","002","00","00","002","00","010","002","00","00","00","000"};
                     String partition=expected[i-262];
                     String[] ids=cases[i].split(" ");
                     for(int j=0;j<ids.length;j++)for(int k=0;k<j;k++)
@@ -881,8 +884,8 @@ public final class HistoricalSearchInstrumentedTest {
                 assertTrue(counts.isEmpty());
                 if(page.rows.length()<songs.size())grouped++;
                 JSONObject evidence=new JSONObject();
-                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":i<262?"context":"new174");
-                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i<262?i-258:i-261);
+                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":i<262?"context":i<288?"new174":"language");
+                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i<262?i-258:i<288?i-261:i-287);
                 org.json.JSONArray entries=new org.json.JSONArray();
                 for(Song item:songs)entries.put(new JSONObject().put("id",item.id)
                         .put("artist",item.artist).put("title",item.title).put("group",groups.get(item.id)));

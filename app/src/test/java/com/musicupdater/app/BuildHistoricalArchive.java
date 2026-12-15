@@ -39,7 +39,7 @@ public final class BuildHistoricalArchive {
         // Matching rules are part of the prepared catalog, even when source data is identical.
         hash.update("recording-match-20261215-v9".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
-        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz","reviewed-catalog-cleanup.json"}) {
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
             Path input=seed.resolve(name);
             if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
@@ -427,6 +427,16 @@ public final class BuildHistoricalArchive {
         }
         long expected=0;for(long n:counts.values())expected+=n;
         if(total!=expected)throw new IllegalStateException("Missing prepared catalog analysis");
+        try(java.sql.Statement schema=db.createStatement()){
+            schema.execute("CREATE TABLE catalog_artist_aliases(canonical TEXT NOT NULL,alias TEXT NOT NULL,PRIMARY KEY(canonical,alias)) WITHOUT ROWID");
+        }
+        try(java.sql.PreparedStatement insert=db.prepareStatement("INSERT OR IGNORE INTO catalog_artist_aliases VALUES(?,?)")){
+            for(String[][] rows:new String[][][]{ArtistAliases.SPELLINGS,ArtistAliases.FORMS,ArtistAliases.INITIALS})
+                for(String[] row:rows)for(int i=1;i<row.length;i++){
+                    insert.setString(1,row[0]);insert.setString(2,row[i]);insert.addBatch();
+                }
+            insert.executeBatch();
+        }
         BuildDuplicateIndex.write(db,duplicateInventory,snapshotVersion);
     }
 
