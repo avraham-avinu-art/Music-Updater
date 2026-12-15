@@ -281,6 +281,11 @@ public final class HistoricalSearchInstrumentedTest {
         Song english=fixture("qa:bilingual-2","bot","ברכת הבית לבדיקה","Yaakov Shwekey",219000);
         verifyArchiveAndSearch(hebrew,english);
     }
+    @Test public void copyMarkerAndAdditionalArtistSpellingInNativeResults() throws Exception {
+        Song original=fixture("qa:spelling-a","bot","ברכת הלב לבדיקה","יעקב שוואקי",218000);
+        Song copied=fixture("qa:spelling-b","bot","ברכת הלב לבדיקה - עותק 2.mp3","Jacob Shwekey",218100);
+        verifyArchiveAndSearch(original,copied);
+    }
     private void verifyArchiveAndSearch(Song archived,Song live) throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);

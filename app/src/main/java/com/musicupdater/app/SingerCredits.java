@@ -232,6 +232,9 @@ final class SingerCredits {
             List<String> r=new ArrayList<>(Arrays.asList(right.split(" ")));
             Collections.sort(l);Collections.sort(r);
             if(l.equals(r))return true;
+            if((x.structured.equals(y.structured)&&!x.structured.isEmpty()&&x.credits.equals(y.credits)
+                    ||common.size()>=2&&common.size()==smaller)
+                    &&Math.abs(a.durationMs-b.durationMs)<=250&&MusicIdentity.nearTitleWords(l,r))return true;
             // Sparse and full spellings must retain the same consonants,
             // token boundaries and full performer set.
             if(x.credits.equals(y.credits)&&Math.min(left.length(),right.length())>=6

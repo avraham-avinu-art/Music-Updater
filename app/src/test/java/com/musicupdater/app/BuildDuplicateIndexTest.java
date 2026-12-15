@@ -367,4 +367,25 @@ public final class BuildDuplicateIndexTest {
         Song b=song("b","nigun","Daniel Rosenberg",a.title,241000);
         bothPaths(a,b,true);
     }
+    @Test public void alternateSpellingsCopiesAndDistinctMixes(){
+        Song a=song("a","bot","יעקב שוואקי","ברכת הבית - עותק 2.mp3",210000);
+        Song b=song("b","nigun","Jacob Shwekey","ברכת הבית",210100);
+        bothPaths(a,b,true);
+        a.title="ברכת הבית_copy (3).flac";bothPaths(a,b,true);
+        a.title="ברכת הבית 2.mp3";bothPaths(a,b,false);
+        a.title="ברכת הבית RMX";bothPaths(a,b,false);
+        a.title="ברכת הבית - מינוס וואן";bothPaths(a,b,false);
+        a.title="ברכת הבית (Unplugged)";bothPaths(a,b,false);
+        assertTrue(MusicIdentity.nearTitleWords(Arrays.asList("העולמ","שלנוו"),Arrays.asList("העולמ","שלנווו")));
+        assertFalse(MusicIdentity.nearTitleWords(Arrays.asList("השירה","טוב"),Arrays.asList("השירה","שוב")));
+    }
+    @Test public void spellingCorrectionDoesNotStrandAnAdditionalChoirCredit(){
+        Song a=song("a","bot","אהרלה סאמעט & מוטי גולדמן","ניגון באיאן",289672);
+        Song b=song("b","news","מוטי גולדמן & אהרלה סמט","ניגון בויאן",289430);
+        Song c=song("c","nigun","מוטי גולדמן & אהרלע סאמעט & מקהלת נרננה",b.title,289667);
+        bothPaths(a,c,true);
+        List<BuildDuplicateIndex.Membership> m=BuildDuplicateIndex.compile(Arrays.asList(a,b,c));
+        assertEquals(m.get(0).smart,m.get(1).smart);
+        assertEquals(m.get(0).smart,m.get(2).smart);
+    }
 }

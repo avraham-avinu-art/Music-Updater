@@ -16,6 +16,7 @@ final class RecordingText {
     private RecordingText(){}
     private static final Pattern AUDIO=Pattern.compile("(?i)\\.(?:mp3|m4a|aac|flac|ogg|opus|wav|wma)(?:\\s*\\(\\d+\\))?\\s*$");
     private static final Pattern COPY=Pattern.compile("\\s*\\(1\\)\\s*$");
+    private static final Pattern COPY_WORD=Pattern.compile("(?iu)(?:\\s*[-_–—]\\s*|\\s+)(?:copy|עותק)(?:\\s*\\(?\\d{1,3}\\)?)?\\s*$");
     private static final Pattern TRACK=Pattern.compile("^\\s*\\d{1,3}[\\s._\\-)]+(?=\\p{L})");
     private static final Pattern QUOTES=Pattern.compile("[\"״׳'’‘“”]");
     private static final Pattern SUFFIX=Pattern.compile("\\s*[(\\[][^()\\[\\]]{2,100}[)\\]]\\s*$");
@@ -30,6 +31,8 @@ final class RecordingText {
             "עמ","בשיתופ","לקראת","הפלא","ילד","וחברימ","קליפ","מחדש","קאבר","בדואט","720p","1080p"));
     static String filename(String raw){
         String text=MusicIdentity.batchMatcher(AUDIO,raw).replaceFirst("");
+        String base=MusicIdentity.batchMatcher(COPY_WORD,text).replaceFirst("");
+        if(!base.equals(text)&&MusicIdentity.nonGenericTitle(base))text=base;
         text=MusicIdentity.batchMatcher(METADATA,text).replaceFirst("");
         return MusicIdentity.batchMatcher(TRANSLATION,text).replaceFirst("").replace("100%","מאה אחוז")
                 .replace("וואקלי","ווקאלי").replace("ווקלי","ווקאלי");

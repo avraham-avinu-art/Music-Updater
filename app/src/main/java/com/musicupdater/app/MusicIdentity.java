@@ -50,12 +50,13 @@ public final class MusicIdentity {
     private static final Set<String> GENERIC_ARTIST = set("unknown", "unknown artist", "various", "various artists", "anonymous", "artist", "va", "לא ידוע", "לא ידועה", "אמן לא ידוע", "אמנים שונים", "ללא שם");
     private static final String[][] VARIANTS = {
             {"live", "live", "concert", "בהופעה", "הופעה חיה", "ביצוע חי", "בהופעה חיה", "לייב"},
-            {"remix", "remix", "רמיקס", "רימיקס", "מיקס חדש"},
+            {"remix", "remix", "רמיקס", "רימיקס", "מיקס חדש", "re mix", "rmx", "club mix", "dub mix", "bootleg", "vip mix"},
             {"instrumental", "instrumental", "אינסטרומנטלי", "אינסטרומנטל", "כלי", "ללא שירה"},
-            {"karaoke", "karaoke", "קריוקי", "פלייבק"},
-            {"acoustic", "acoustic", "אקוסטי", "אקוסטית"},
+            {"karaoke", "karaoke", "קריוקי", "פלייבק", "playback", "מינוס וואן"},
+            {"acoustic", "acoustic", "אקוסטי", "אקוסטית", "unplugged"},
             {"cover", "cover", "קאבר", "גירסת כיסוי", "גרסת כיסוי"},
             {"demo", "demo", "דמו", "סקיצה"},
+            {"mashup", "mashup", "mash up", "מאשאפ", "מאש אפ"},
             {"radio_edit", "radio edit", "radio version", "גרסת רדיו", "גירסת רדיו"},
             {"extended", "extended", "גרסה מורחבת", "גרסה ארוכה", "גירסה ארוכה"},
             {"remaster", "remaster", "remastered", "רימאסטר", "רמאסטר"},
@@ -582,6 +583,21 @@ public final class MusicIdentity {
         return new Similarity(score, strong, hebrewOnly ? "hebrew_spelling" : "minor_spelling");
     }
 
+    // Complete title comparison after credit extraction. Keep duplicates
+    // in the word lists, and reject edits to short content words.
+    static boolean nearTitleWords(List<String> left,List<String> right){
+        if(left.size()!=right.size()||left.size()<2||left.size()>12)return false;
+        int length=0,changes=0;
+        for(int i=0;i<left.size();i++){
+            String a=left.get(i),b=right.get(i);
+            length+=Math.max(a.length(),b.length());
+            if(a.equals(b))continue;
+            if(++changes>1||Math.min(a.length(),b.length())<5||Math.max(a.length(),b.length())>32
+                    ||a.charAt(0)!=b.charAt(0)||Math.abs(a.length()-b.length())>1
+                    ||editDistance(a,b,false)>1)return false;
+        }
+        return changes==1&&length>=10;
+    }
     /** Weighted Damerau-Levenshtein: retain consonants; permit only bounded edits. */
     // Fixed per-thread scratch: ordinary matcher tokens are at most 48
     // characters. Reuse storage without sharing mutable buffers.
