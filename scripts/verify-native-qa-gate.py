@@ -17,13 +17,17 @@ LEGACY_REQUIRED=FIXED|API|REGRESSION|VISUAL|{f"{kind} ({api}, {case})" for kind,
 DARK_REQUIRED=(LEGACY_REQUIRED-VISUAL-{"visual-reference","responsive-established (29, standard-dim)"})|{"responsive-established (29, standard-phone)"}
 GESHER_REQUIRED={'live-source','gesher-prepare','merge-verified'}|{f'gesher ({mode})' for mode in ('screens','scroll','interactive','appearance','upgrade','download','memory')}
 GESHER_OPTIONAL=GESHER_REQUIRED|{'gesher'}
+# The performance release is a stricter matrix, never an exception to it.
+PERFORMANCE_EXTRA={'performance-compare','bot-download','verification-gate'}
+PERFORMANCE_REQUIRED=DARK_REQUIRED|GESHER_REQUIRED|PERFORMANCE_EXTRA
 REQUIRED=DARK_REQUIRED
 PATTERN=re.compile(r"^(responsive-established|responsive-extended) \((\d+), [^,]+, ([a-z0-9-]+), ")
 def canonical(name):
     match=PATTERN.match(name)
     if match:return f"{match[1]} ({match[2]}, {match[3]})"
     return name
-def verify(jobs):
+def verify(jobs,before_performance_merge=False):
+    performance=before_performance_merge or any(canonical(j["name"]) in PERFORMANCE_EXTRA for j in jobs)
     seen=collections.Counter()
     failed=[]
     optional=[j for j in jobs if canonical(j["name"]) in GESHER_OPTIONAL]
@@ -32,6 +36,9 @@ def verify(jobs):
         name=job["name"]
         if name in ("publish-preview","publish-preview / publish"):continue
         key=canonical(name)
+        if before_performance_merge and key=="merge-verified":
+            if job.get("conclusion") not in (None,"success"):failed.append(key)
+            continue
         if key in GESHER_OPTIONAL and not active and job.get("conclusion")=="skipped":continue
         seen[key]+=1
         if job.get("conclusion")!="success":failed.append(key)
@@ -39,6 +46,8 @@ def verify(jobs):
     # matrix; a partial legacy run must never qualify as the new policy.
     required=DARK_REQUIRED if "responsive-established (29, standard-phone)" in seen else LEGACY_REQUIRED
     if active:required=required|GESHER_REQUIRED
+    if performance:
+        required=PERFORMANCE_REQUIRED-({"merge-verified"} if before_performance_merge else set())
     missing=sorted(required-set(seen))
     extra=sorted(set(seen)-required)
     duplicate=sorted(k for k,v in seen.items() if v!=1)
@@ -57,6 +66,18 @@ class Tests(unittest.TestCase):
                 name=f"{prefix} ({api}, google_apis, {case}, 1366x728, ..."
             jobs.append({"name":name,"conclusion":"success"})
         return jobs
+    def test_performance_matrix(self):
+        jobs=self.sample(PERFORMANCE_REQUIRED)
+        self.assertEqual(verify(jobs),42)
+        self.assertEqual(verify(jobs,True),41)
+        running=[dict(j,conclusion=None) if j["name"]=="merge-verified" else j for j in jobs]
+        self.assertEqual(verify(running,True),41)
+        with self.assertRaisesRegex(ValueError,"failed="):verify(running)
+        for omitted in ("performance-compare","bot-download","verification-gate","merge-verified","pipeline (35)","gesher (download)"):
+            with self.assertRaisesRegex(ValueError,"missing="):verify([j for j in jobs if j["name"]!=omitted])
+        for failed in PERFORMANCE_EXTRA:
+            with self.assertRaisesRegex(ValueError,"failed="):verify([dict(j,conclusion="failure") if j["name"]==failed else j for j in jobs])
+        with self.assertRaisesRegex(ValueError,"missing="):verify(self.sample(DARK_REQUIRED|GESHER_REQUIRED),True)
     def test_exact_matrix(self):
         jobs=self.sample()
         self.assertEqual(verify(jobs),29)
@@ -77,5 +98,7 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"failed="):verify(jobs)
 if __name__=="__main__":
     if sys.argv[1]=="--self-test":unittest.main(argv=[sys.argv[0]])
+    elif sys.argv[1]=="--before-performance-merge":
+        print("Verified pre-merge performance QA jobs:",verify(json.load(open(sys.argv[2],encoding="utf-8"))["jobs"],True))
     else:
         print("Verified QA jobs:",verify(json.load(open(sys.argv[1],encoding="utf-8"))["jobs"]))

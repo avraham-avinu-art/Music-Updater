@@ -1,4 +1,4 @@
-name: Performance full Android and Gesher verification (no publication)
+name: Performance 1.0.166 verification and authorized signed release
 on:
   push:
     branches: ['work/runtime-performance-v166']
@@ -717,5 +717,65 @@ jobs:
           print(json.dumps({k:v["result"] for k,v in results.items()},indent=2))
           assert len(results)==14 and all(v["result"]=="success" for v in results.values())
           PY
-      - name: Confirm no publication is performed by this development workflow
-        run: echo 'All verification jobs passed; separate authorized release gate still required.'
+      - name: Confirm all required verification groups passed
+        run: echo 'All verification groups passed; exact-matrix pre-merge check required.'
+  merge-verified:
+    if: github.ref_name == 'work/runtime-performance-v166'
+    needs: verification-gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact successful matrix and fast-forward authorized PR 36 only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .head_sha)" = "$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" > jobs.json
+          python3 scripts/verify-native-qa-gate.py --self-test
+          python3 scripts/verify-native-qa-gate.py --before-performance-merge jobs.json
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/36")
+          jq -e --arg sha "$GITHUB_SHA" '.head.ref=="work/runtime-performance-v166" and .head.sha==$sha and .base.ref=="main" and (.state=="open" or .merged==true)' <<< "$pr"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            test "$current" = '462edfb65a2b026116c01c4f1da067f46d529df1'
+            jq -e '.state=="open" and .merged==false' <<< "$pr"
+            # Do not overwrite or move an existing immutable release tag.
+            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.0.166-native-preview" > tag.json 2> tag.err; then
+              jq -e --arg sha "$GITHUB_SHA" '.object.type=="commit" and .object.sha==$sha' tag.json
+            else
+              grep -q 'HTTP 404' tag.err
+            fi
+            # Exact tested tree only, no force, no untested merge resolution.
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$GITHUB_SHA" -F force=false --jq .object.sha | grep -Fx "$GITHUB_SHA"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
+          for attempt in 1 2 3 4 5; do
+            if gh api "repos/$GITHUB_REPOSITORY/pulls/36" | jq -e --arg sha "$GITHUB_SHA" '.merged==true and .merge_commit_sha==$sha'; then exit 0; fi
+            sleep 3
+          done
+          echo '::error::PR 36 merge status was not verified'
+          exit 1
+  publish-preview:
+    if: github.ref_name == 'work/runtime-performance-v166'
+    needs: [verification-gate, merge-verified]
+    permissions:
+      contents: write
+      actions: read
+    uses: ./.github/workflows/publish-permanent-preview.yml
+    with:
+      source_run: ${{ format('{0}', github.run_id) }}
+      source_sha: ${{ github.sha }}
+      expected_version: '1.0.166-native-preview'
+    secrets:
+      MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
