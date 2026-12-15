@@ -14,12 +14,68 @@ import java.util.regex.Pattern;
  * Original source names and exact file identities are not rewritten.
  */
 final class CatalogDuplicateMatch {
-    private static final Pattern DESCRIPTION=Pattern.compile(
-            "(?iu)\\s*[-–—:|,(\\[]?\\s*(?:רצועה\\s+אחת\\s+ברצף|רצועה\\s+אחת\\s+רצופה)\\s*[)\\]]?\\s*$");
     private static final Pattern YEAR=Pattern.compile(
-            "(?iu)(?:\\s+|\\s*[-–—:,(\\[]\\s*)((?:19|20)\\d{2}|(?:ה[\"״׳']?)?תש[א-ת]?[\"״׳']?[א-ת])\\s*[)\\]]?\\s*$");
+            "(?<![\\p{L}\\d])(?:19\\d\\d|20\\d\\d|ה?תש(?:[יכלמנסעפצ][א-ט]?|[א-ט]|ט[וז]))(?![\\p{L}\\d])");
+    private static final Pattern QUOTES=Pattern.compile("[\"״׳'’‘“”]");
+    private static final Pattern TRACK=Pattern.compile("^\\d{1,3} +");
+    private static final Pattern NOISE=Pattern.compile(
+            "(?<!\\S)(?:רצועה אחת ברצפ|רצועה אחת רצופה|עמ|בדואט|חדש|סינגל|בכורה|מחדש|בביצוע|ביחד|קאבר|מגיש|לכבוד|משיק|משחרר|לזכר|בגירסת|בגרסת|הקליפ|הרשמי|שיר|מרגש|הזמר|720p|1080p)(?!\\S)");
+    private static final Pattern PREFIX=Pattern.compile("(?<!\\S)[וה](?=[א-ת]{3})");
+    private static final Pattern SPELLING=Pattern.compile("(?<=[א-ת])[יו](?=[א-ת])");
+    private static final Pattern SPACE=Pattern.compile(" +");
+    private static final Pattern DIGITS=Pattern.compile("\\d+");
+    private static String clean(String value){
+        String text=MusicIdentity.normalize(QUOTES.matcher(value).replaceAll(""));
+        return SPACE.matcher(NOISE.matcher(text).replaceAll("")).replaceAll(" ").trim();
+    }
+    private static String loose(String text){
+        return SPELLING.matcher(PREFIX.matcher(text).replaceAll("")).replaceAll("").replace(" ","");
+    }
+    private static final class Recording {
+        final String title,artist;
+        final Set<String> hebrew=new LinkedHashSet<>(),civil=new LinkedHashSet<>();
+        Recording(String raw,String credit){
+            Matcher years=YEAR.matcher(QUOTES.matcher(raw).replaceAll(""));
+            while(years.find()){
+                String y=years.group();
+                if(Character.isDigit(y.charAt(0)))civil.add(y);
+                else hebrew.add(y.startsWith("ה")?y.substring(1):y);
+            }
+            artist=clean(credit);
+            String text=TRACK.matcher(clean(years.replaceAll(" "))).replaceFirst("");
+            if(!artist.isEmpty()){
+                if(text.startsWith(artist+" "))text=text.substring(artist.length()+1);
+                else if(text.endsWith(" "+artist))text=text.substring(0,text.length()-artist.length()-1);
+            }
+            // A year or a promotional word may itself be the entire title.
+            title=text.isEmpty()?MusicIdentity.normalize(raw):TRACK.matcher(text).replaceFirst("");
+        }
+        boolean conflicts(Recording other){
+            return (!civil.isEmpty()&&!other.civil.isEmpty()&&!civil.equals(other.civil))
+                    ||(!hebrew.isEmpty()&&!other.hebrew.isEmpty()&&!hebrew.equals(other.hebrew));
+        }
+    }
+    private static Recording recording(Song s){return new Recording(s.title,s.artist);}
+    // Only positive signals. Resolve competing matches (e.g. an undated
+    // edition) using the strongest individual observation in each group.
+    static int evidence(Song a,Song b){
+        long x=a.catalogSize(),y=b.catalogSize();
+        int score=0;
+        if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
+        if(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=10000)
+            score+=Math.abs(a.durationMs-b.durationMs)<=1000?4:3;
+        if(a.date>0&&b.date>0&&!Song.ARCHIVE_ARRIVAL.equals(a.dateKind)
+                &&!Song.ARCHIVE_ARRIVAL.equals(b.dateKind)&&Math.abs(a.date-b.date)<=7L*86400000)score++;
+        return score;
+    }
+    static int bestEvidence(Song incoming,List<Song> group){
+        int best=-1;
+        for(Song member:group)best=Math.max(best,evidence(incoming,member));
+        return best;
+    }
+    private static boolean support(Song a,Song b){return evidence(a,b)>0;}
     private static final Pattern ARTIST_SEPARATOR=Pattern.compile(
-            "(?iu)\\s*[,;،&+/]\\s*|\\s+(?:feat\\.?|ft\\.?|יחד עם|מארח(?:ים)?|ו)\\s+");
+            "(?iu)\\s*[,;،&+/]\\s*|\\s+(?:feat\\.?|ft\\.?|יחד עם|עם|בדואט|מארח(?:ים)?|ו)\\s+");
     // A conjunction attached to a second Hebrew full name is common in credits.
     // Do not split an ordinary two-word name or an arbitrary word containing vav.
     private static final Pattern JOINED_ARTIST=Pattern.compile(
@@ -27,31 +83,6 @@ final class CatalogDuplicateMatch {
     private static final Pattern HEBREW=Pattern.compile("[א-ת]+");
     private CatalogDuplicateMatch(){}
 
-    private static final class Title {
-        final String base,year;
-        final boolean description;
-        Title(String base,String year,boolean description){this.base=base;this.year=year;this.description=description;}
-    }
-    private static Title title(String raw){
-        String value=raw==null?"":raw.trim(),year="";
-        boolean description=false;
-        // Accept only explicitly recognized suffixes, not arbitrary extra words,
-        // numeric editions, track numbers, or arbitrary parenthesized subtitles.
-        for(int i=0;i<3;i++){
-            String clean=DESCRIPTION.matcher(value).replaceFirst("").trim();
-            if(!clean.equals(value)){description=true;value=clean;continue;}
-            Matcher match=YEAR.matcher(value);
-            if(year.isEmpty()&&match.find()){
-                year=MusicIdentity.normalize(match.group(1)).replace(" ","");
-                value=value.substring(0,match.start()).trim();
-                continue;
-            }
-            break;
-        }
-        String base=MusicIdentity.normalize(value);
-        if(base.replace(" ","").length()<7)return new Title("",year,description);
-        return new Title(base,year,description);
-    }
     private static List<String> names(String raw){
         if(raw==null||raw.isEmpty()||raw.length()>512||MusicIdentity.websiteCredit(raw))return Collections.emptyList();
         LinkedHashSet<String> names=new LinkedHashSet<>();
@@ -68,8 +99,8 @@ final class CatalogDuplicateMatch {
         return new ArrayList<>(names);
     }
     private static void addName(Set<String> names,String raw){
-        String name=MusicIdentity.normalize(raw);
-        if(name.replace(" ","").length()>=6&&!name.equals("אמנימ שונימ")&&!name.equals("לא ידוע")
+        String name=clean(raw);
+        if(name.replace(" ","").length()>=3&&!name.equals("אמנימ שונימ")&&!name.equals("לא ידוע")
                 &&!name.equals("various artists")&&!name.equals("unknown artist"))names.add(name);
     }
     // Keep the first name literal and only permit a limited insertion/deletion
@@ -100,111 +131,126 @@ final class CatalogDuplicateMatch {
         }
         return count;
     }
-    private static boolean eligible(Song song,MusicIdentity.Profile profile){
-        return !CompressedFile.is(song)&&song.durationMs>0&&profile!=null&&profile.versions.isEmpty();
-    }
     static Set<String> artistKeys(Song song,MusicIdentity.Profile profile){
         Set<String> original=MusicIdentity.candidateArtistKeys(profile);
         if(CompressedFile.is(song))return original;
         List<String> names=names(song.artist);
-        if(names.isEmpty())return original;
+
         Set<String> keys=new LinkedHashSet<>(original);
+        addArtistHints(keys,song.title,song.artist);
         for(String name:names){
             keys.add("a:recording:"+name);
             String weak=weakName(name);if(!weak.isEmpty())keys.add("a:recording-weak:"+weak);
         }
         return keys;
     }
+    static void addArtistHints(Set<String> keys,String title,String artist){
+        String name=clean(artist);
+        if(!name.isEmpty())keys.add("a:credit:"+loose(name));
+        else if(!title.isEmpty())keys.add("a:unsigned:"+loose(new Recording(title,artist).title));
+        for(String part:names(artist))keys.add("a:person:"+loose(part));
+    }
+    static void addTitleHints(Set<String> keys,String title,String artist){
+        String key=loose(new Recording(title,artist).title);
+        if(!key.isEmpty())keys.add("t:clean:"+key);
+    }
     static Set<String> titleKeys(Song song,MusicIdentity.Profile profile){
         Set<String> original=MusicIdentity.candidateTitleKeys(profile);
         if(CompressedFile.is(song))return original;
         Set<String> keys=new LinkedHashSet<>(original);
-        String base=title(song.title).base;
+        String base=recording(song).title;
         if(!base.isEmpty())keys.add("t:recording:"+base);
+        addTitleHints(keys,song.title,song.artist);
         String core=recordingCore(song);
         if(!core.isEmpty())keys.add("t:recording-full:"+core);
         String normalized=MusicIdentity.normalize(song.title);
         if(MusicIdentity.nonGenericTitle(normalized))keys.add("t:recording-exact:"+normalized);
-        if(song.durationMs>0&&!core.isEmpty()){
+        if(!core.isEmpty()){
             String[] words=core.split(" ");
             if(words.length>=2)keys.add("t:recording-prefix:"+words[0]+" "+words[1]);
         }
         return keys;
     }
     private static String recordingCore(Song song){
-        String base=title(song.title).base;
-        String artist=MusicIdentity.normalize(song.artist);
-        if(!artist.isEmpty()&&base.startsWith(artist+" "))base=base.substring(artist.length()+1);
+        String base=recording(song).title;
         if(song.durationMs>=600000&&base.startsWith("סט "))base=base.substring(3);
         if(song.durationMs>=600000&&base.startsWith("א "))base=base.substring(2);
         return base.replace(" ","").length()>=7?base:"";
     }
     private static List<String> editionNumbers(String core){
         List<String> result=new ArrayList<>();
-        Matcher digits=Pattern.compile("\\d+").matcher(core);
+        Matcher digits=DIGITS.matcher(core);
         while(digits.find())result.add(digits.group());
         return result;
     }
-    private static boolean matchingMeasuredRecording(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
-        if(ap==null||bp==null||a.durationMs<=0||b.durationMs<=0||!ap.versions.equals(bp.versions))return false;
+    private static boolean matchingDescription(Song a,Song b){
+        if(!support(a,b))return false;
         List<String> an=names(a.artist),bn=names(b.artist);
         if(an.isEmpty()||!new LinkedHashSet<>(an).equals(new LinkedHashSet<>(bn)))return false;
         String ac=recordingCore(a),bc=recordingCore(b);
         if(ac.isEmpty()||bc.isEmpty())return false;
-        long difference=Math.abs(a.durationMs-b.durationMs);
-        if(ac.equals(bc))return difference<=1100;
-        if(difference>1100)return false;
+        if(ac.equals(bc))return true;
         String shorter=ac.length()<=bc.length()?ac:bc,longer=ac.length()<=bc.length()?bc:ac;
         String expanded=ac.length()<=bc.length()?b.title:a.title;
+        if(longer.contains("תקציר")||longer.contains("טעימה")||longer.contains("טריילר"))return false;
         boolean marked=expanded.contains(" - ")||expanded.contains(" – ")||expanded.contains(" — ")||expanded.contains(" | ")||expanded.contains("(");
         return shorter.replace(" ","").length()>=8&&shorter.split(" ").length>=2
                 &&longer.startsWith(shorter+" ")&&editionNumbers(ac).equals(editionNumbers(bc))
                 &&(Math.min(a.durationMs,b.durationMs)>=600000||marked);
     }
+    static String literalKey(Song s){
+        return s.artist.length()+":"+s.artist+s.title;
+    }
+    // A provider may label the exact same file incorrectly. Only another
+    // label for those very bytes can resolve disagreement with a literal copy.
+    static boolean literalAlias(Song incoming,MusicIdentity.Profile profile,Song conflict,List<Song> group){
+        if(group.size()<2||CompressedFile.is(conflict))return false;
+        List<String> exact=UpdateQueue.exactKeys(conflict);
+        if(exact.isEmpty())return false;
+        for(Song alias:group){
+            if(alias==conflict||!alias.artist.equals(incoming.artist)||!alias.title.equals(incoming.title))continue;
+            if(!Collections.disjoint(exact,UpdateQueue.exactKeys(alias))
+                    &&compatible(incoming,profile,alias,CatalogAnalysis.profile(alias)))return true;
+        }
+        return false;
+    }
+    private static boolean sameVersion(MusicIdentity.Profile a,MusicIdentity.Profile b){
+        if(a.versions.equals(b.versions))return true;
+        Set<String> x=new LinkedHashSet<>(a.versions),y=new LinkedHashSet<>(b.versions);
+        x.remove("cover");y.remove("cover");
+        return x.equals(y);
+    }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
-        if(CompressedFile.is(a)||CompressedFile.is(b)||!DuplicateDetector.compatibleDuration(a.durationMs,b.durationMs))return false;
-        Title at=title(a.title),bt=title(b.title);
-        // Long compilations may have identical titles and credits yet contain
-        // different material. The legacy relative 2% tolerance is too wide
-        // for these recordings (e.g. over a minute on an hour-long file).
-        if(a.durationMs>0&&b.durationMs>0&&Math.max(a.durationMs,b.durationMs)>=600000
-                &&Math.abs(a.durationMs-b.durationMs)>2500)return false;
-        // An explicitly continuous recording and an unmeasured file must not
-        // form a metadata-only group before the measured alternate arrives.
-        // Exact file ID/checksum matches are handled separately by callers.
-        if((at.description||bt.description)&&(a.durationMs<=0||b.durationMs<=0))return false;
-        // Two explicitly different years are meaningful even if a spelling
-        // matcher would otherwise mistake them for a one-letter variation.
-        if(!at.year.isEmpty()&&!bt.year.isEmpty()&&!at.year.equals(bt.year))return false;
-        boolean yearDifference=!at.year.equals(bt.year);
-        if(!yearDifference&&(MusicIdentity.compare(ap,bp).automaticMatch()||matchingMeasuredRecording(a,ap,b,bp)))return true;
-        // Short non-generic titles with the same complete credit can match
-        // before duration is measured. Explicit versions stay separate.
-        if(!yearDifference&&ap!=null&&bp!=null&&!ap.inputLimited&&!bp.inputLimited
-                &&ap.versions.isEmpty()&&bp.versions.isEmpty()
-                &&ap.meaningfulArtist&&bp.meaningfulArtist
-                &&MusicIdentity.nonGenericTitle(a.title)
-                &&MusicIdentity.normalize(a.title).equals(MusicIdentity.normalize(b.title))
-                &&!names(a.artist).isEmpty()&&new LinkedHashSet<>(names(a.artist)).equals(new LinkedHashSet<>(names(b.artist))))return true;
-        if(!eligible(a,ap)||!eligible(b,bp)||at.base.isEmpty()||!at.base.equals(bt.base))return false;
-        long difference=Math.abs(a.durationMs-b.durationMs);
-        long limit=Math.min(1500,Math.max(250,Math.min(a.durationMs,b.durationMs)/200));
-        if(difference>limit)return false;
-        boolean exactSize=a.size>0&&a.size==b.size;
-        List<String> an=names(a.artist),bn=names(b.artist);
-        if(an.isEmpty()||bn.isEmpty())return false;
-        int common=overlap(an,bn);
-        boolean subset=common==Math.min(an.size(),bn.size());
-        // A differing year may represent another recording; require extra
-        // independent evidence. Different partial credits likewise need either
-        // identical bytes in length or two shared names and near-identical time.
-        boolean exactCredits=an.size()==bn.size()&&new LinkedHashSet<>(an).equals(new LinkedHashSet<>(bn));
-        // A rounded source duration can differ by one second for the same
-        // long recording. Permit that only with identical complete credits,
-        // an exact base title and no contradictory measured file size.
-        boolean roundedLong=exactCredits&&Math.min(a.durationMs,b.durationMs)>=600000
-                &&difference<=1100&&(a.size<=0||b.size<=0);
-        if(yearDifference&&(!subset||(!exactSize&&difference>100&&!roundedLong)))return false;
-        return common>0&&(subset||exactSize||common>=2&&difference<=100);
+        if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited
+                ||!sameVersion(ap,bp))return false;
+        Recording x=recording(a),y=recording(b);
+        if(x.conflicts(y)||!editionNumbers(x.title).equals(editionNumbers(y.title)))return false;
+        boolean supported=support(a,b);
+        boolean sameTitle=x.title.replace(" ","").equals(y.title.replace(" ",""));
+        boolean sameCredit=x.artist.equals(y.artist)&&ap.meaningfulArtist&&bp.meaningfulArtist;
+        // Variant removal can leave just "סט" in the generic identity
+        // profile. The fully credited literal title still identifies the set.
+        if(sameTitle&&sameCredit&&ap.meaningfulTitle&&bp.meaningfulTitle
+                &&a.title.equals(b.title)&&!x.title.isEmpty())return true;
+        if(sameTitle&&sameCredit&&x.title.length()==2&&Character.isLetter(x.title.charAt(0)))return true;
+        if(sameTitle&&sameCredit&&YEAR.matcher(x.title).matches())return true;
+        if(sameTitle&&sameCredit&&!x.civil.isEmpty()&&x.civil.equals(y.civil)
+                &&x.title.length()>=4&&a.title.equals(b.title))return true;
+        if(sameTitle&&(MusicIdentity.nonGenericTitle(x.title)
+                ||(a.title.equals(b.title)&&MusicIdentity.nonGenericTitle(a.title)))){
+            if(sameCredit)return true;
+            if(x.artist.isEmpty()&&y.artist.isEmpty()&&x.title.length()>=8&&supported
+                    &&!a.title.contains("&")&&!b.title.contains("&"))return true;
+            List<String> an=names(a.artist),bn=names(b.artist);
+            int common=overlap(an,bn);
+            if(common>0&&common==an.size()&&common==bn.size())return true;
+            boolean extraCredit=common>0&&common==Math.min(an.size(),bn.size());
+            boolean closeCredit=!x.artist.isEmpty()&&loose(x.artist).equals(loose(y.artist));
+            if(supported&&(extraCredit||closeCredit))return true;
+            if(common>0&&!extraCredit)return false;
+        }
+        if(sameCredit&&supported&&Math.min(x.title.length(),y.title.length())>=5
+                &&loose(x.title).equals(loose(y.title)))return true;
+        return MusicIdentity.compare(ap,bp).automaticMatch()||matchingDescription(a,b);
     }
 }

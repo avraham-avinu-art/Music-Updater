@@ -167,9 +167,8 @@ public final class AcousticSignature {
     public static Match compare(String first, String second) {
         Decoded a = decode(first), b = decode(second);
         if (a == null || b == null) return new Match(false, 0, 0, "unavailable or unsupported signature");
-        long tolerance = Math.max(1500, Math.min(3000, Math.min(a.durationMs, b.durationMs) / 100));
-        if (Math.abs(a.durationMs - b.durationMs) > tolerance || a.segments.length != b.segments.length)
-            return new Match(false, 0, 0, "different duration or sample layout");
+        if (a.segments.length != b.segments.length)
+            return new Match(false, 0, 0, "different sample layout");
         int totalFrames = 0; double sum = 0;
         for (int i = 0; i < a.segments.length; i++) {
             Match window = compareWindow(a.segments[i], b.segments[i]);
@@ -196,7 +195,7 @@ public final class AcousticSignature {
                 changeBits += Integer.bitCount(common); frames++;
                 if (shapeError <= Integer.bitCount(shapeCommon) * 0.16) closeFrames++;
             }
-            if (frames < 125 || frames < Math.min(first.frames.length, second.frames.length) * 0.70 || changeBits < frames * 5) continue;
+            if (frames < 125 || frames < Math.max(first.frames.length, second.frames.length) * 0.70 || changeBits < frames * 5) continue;
             double shape = 1 - shapeErrors / (double)shapeBits, change = 1 - changeErrors / (double)changeBits;
             double score = shape * 0.5 + change * 0.5;
             if (score > best) { best = score; bestFrames = frames; }

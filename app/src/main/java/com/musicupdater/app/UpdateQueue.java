@@ -86,10 +86,11 @@ final class UpdateQueue {
                     for(String key:CatalogDuplicateMatch.artistKeys(item,profile))possible.addAll(byArtist.getOrDefault(key,Collections.emptySet()));
                     for(String key:CatalogDuplicateMatch.titleKeys(item,profile))titleHits.addAll(byTitle.getOrDefault(key,Collections.emptySet()));
                 }
+                int best=-1;
                 for (Group candidate : possible) {
                     if (titleHits.contains(candidate)&&compatible(item,profile,candidate)) {
-                        group = candidate;
-                        break;
+                        int value=CatalogDuplicateMatch.bestEvidence(item,candidate.members);
+                        if(value>best){best=value;group=candidate;}
                     }
                 }
                 if (group == null) {
@@ -135,7 +136,8 @@ final class UpdateQueue {
     }
     private static boolean compatible(Song item,MusicIdentity.Profile profile,Group group){
         for(Song member:group.members){
-            if(!CatalogDuplicateMatch.compatible(item,profile,member,member==group.anchor?group.profile:CatalogAnalysis.profile(member)))return false;
+            if(!CatalogDuplicateMatch.compatible(item,profile,member,member==group.anchor?group.profile:CatalogAnalysis.profile(member))
+                    &&!CatalogDuplicateMatch.literalAlias(item,profile,member,group.members))return false;
         }
         return true;
     }

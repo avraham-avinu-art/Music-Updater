@@ -92,10 +92,10 @@ public final class AcousticSignatureTest {
         assertEquals("", signature(8000, 5000, t -> sound(t, 1)));
         assertEquals("", signature(8000, 16000, t -> Double.NaN));
     }
-    @Test public void meaningfulDurationDifferencePreventsAMatch() {
+    @Test public void consistentAudioSurvivesFourSecondsOfExtraMaterial() {
         String first = signature(16000, 16000, t -> sound(t, 1));
         String extended = signature(16000, 20000, t -> sound(t, 1));
-        assertFalse(AcousticSignature.compare(first, extended).sameRecording);
+        assertTrue(AcousticSignature.compare(first, extended).sameRecording);
     }
     @Test public void serializationIsBoundedAndRejectsCorruptionAndUnknownVersions() {
         String signature = signature(16000, 36000, t -> sound(t, 1));

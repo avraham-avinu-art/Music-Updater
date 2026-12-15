@@ -81,7 +81,7 @@ public final class DuplicateDetectorInstrumentedTest {
             Song differentArtist = Song.fromJson(incoming.toJson()); differentArtist.artist = "Another Singer";
             assertFalse(detector.beforeDownload(differentArtist).found());
             Song differentDuration = Song.fromJson(incoming.toJson()); differentDuration.durationMs += 30000;
-            assertFalse(detector.beforeDownload(differentDuration).found());
+            assertTrue(detector.beforeDownload(differentDuration).found());
             assertEquals(1, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
 
@@ -123,12 +123,12 @@ public final class DuplicateDetectorInstrumentedTest {
             assertTrue(legacyMatch.reason, legacyMatch.found());
             assertEquals("metadata", legacyMatch.kind); assertEquals(saved, legacyMatch.uri);
             assertFalse(legacyMode.beforeDownload(differentArtist).found());
-            assertFalse(legacyMode.beforeDownload(differentDuration).found());
+            assertTrue(legacyMode.beforeDownload(differentDuration).found());
             assertEquals(2, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
             report("metadata-index", new JSONObject().put("nativeIndex", true).put("metadataPreflight", true)
                     .put("sourceArtistWithTitleOnlyFilename", true)
-                    .put("artistConflictRejected", true).put("durationConflictRejected", true).put("legacyContentModeKeepsMetadataProtection", true)
+                    .put("artistConflictRejected", true).put("durationDifferenceAccepted", true).put("legacyContentModeKeepsMetadataProtection", true)
                     .put("laterCommitIndexed", true).put("changedCandidateRemoved", true).put("staleIndexNotResurrected", true)
                     .put("successfulHistoryRetained", true).put("originalPreserved", true).put("duplicateCopyCreated", false));
         }
@@ -231,7 +231,7 @@ public final class DuplicateDetectorInstrumentedTest {
             assertEquals(metadataReason, store.knownDuplicateDecision(priorDuplicate.id, saved).getString("reason"));
             assertEquals("exact", store.knownDuplicateDecision(priorDuplicate.id, saved + "-different").getString("kind"));
             File originalPath = new File(Uri.parse(saved).getPath());
-            // Change size while keeping duration within the compatibility guard:
+            // Change size while keeping the duration close:
             // duration alone must not hide stale title/artist reuse in this case.
             File replacement = AcousticFingerprintInstrumentedTest.wave(fixture.directory, "replacement.wav", 17,
                     t -> AcousticFingerprintInstrumentedTest.sound(t, 900));
@@ -257,7 +257,7 @@ public final class DuplicateDetectorInstrumentedTest {
             assertEquals("", store.uriForSong(originalSong.id)); assertEquals("", store.uriForSong(priorDuplicate.id));
             assertEquals(1, store.candidates(settings, originalSong.id).size());
             Song incomingOriginal = song(originalSong.title + " (Official Audio)", originalSong.artist, originalSong.durationMs);
-            assertTrue("Durations deliberately remain close", DuplicateDetector.compatibleDuration(incomingOriginal.durationMs, changed.metadata.durationMs));
+            assertTrue("Durations deliberately remain close", Math.abs(incomingOriginal.durationMs-changed.metadata.durationMs)<=2500);
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, () -> false);
             DuplicateDetector.Match historicalMatch = detector.beforeDownload(incomingOriginal);
             assertTrue(historicalMatch.found()); assertEquals("metadata", historicalMatch.kind);

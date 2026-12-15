@@ -204,6 +204,50 @@ public final class NativeOnlinePipelineInstrumentedTest {
             assertTrue(ManualUpdateProbe.idle());assertEquals(0,p.server.catalogRequests.get());assertEquals(0,p.server.audioRequests.get());
         }
     }
+    @Test public void onlineSearchOpensMarkedDuplicateInNativeUi() throws Exception {
+        try(ManualUpdateProbe p=probe(false)){
+            p.server.addDuplicateSearchResult();
+            p.server.releaseCatalog();p.server.releaseAudio();
+            AppSettings settings=AppSettings.load(context);
+            settings.lookupSearchSizes=false;settings.save(context);
+            String query=p.server.title;
+            long before=Long.parseLong(store.readState("lastSearchAttempt","0"));
+            command("searchSongs",new JSONObject().put("query",query));
+            await("Search starts",()->Long.parseLong(store.readState("lastSearchAttempt","0"))>before);
+            await("Search finishes",ManualUpdateProbe::idle);
+            Store.SongPage page=store.nativeSearchPage(settings,0,"relevance");
+            assertEquals(2,page.info.getInt("rawTotal"));
+            assertEquals(1,page.info.getInt("total"));
+            assertEquals(1,page.rows.getJSONObject(0).getInt("catalogAlternativeCount"));
+            instrumentation.runOnMainSync(()->{
+                android.view.ViewGroup nav=activity.getWindow().getDecorView().findViewWithTag("bottom-navigation");
+                nav.getChildAt(1).performClick();
+            });
+            java.util.concurrent.atomic.AtomicBoolean clicked=new java.util.concurrent.atomic.AtomicBoolean();
+            await("Open native alternative button",()->{
+                instrumentation.runOnMainSync(()->{
+                    android.view.View button=activity.getWindow().getDecorView().findViewWithTag("result-alternatives");
+                    if(button!=null&&button.isShown())clicked.set(button.performClick());
+                });
+                return clicked.get();
+            });
+            Field ui=MainActivity.class.getDeclaredField("nativeUi");ui.setAccessible(true);
+            Field dialog=NativeUi.class.getDeclaredField("alternativesDialog");dialog.setAccessible(true);
+            java.util.concurrent.atomic.AtomicBoolean loaded=new java.util.concurrent.atomic.AtomicBoolean();
+            await("Alternative is displayed",()->{
+                instrumentation.runOnMainSync(()->{
+                    try{
+                        android.app.Dialog d=(android.app.Dialog)dialog.get(ui.get(activity));
+                        if(d==null||!d.isShowing())return;
+                        android.widget.ListView list=d.getWindow().getDecorView().findViewWithTag("alternatives-list");
+                        if(list!=null&&list.isShown()&&list.getCount()==1){loaded.set(true);d.dismiss();}
+                    }catch(IllegalAccessException e){throw new AssertionError(e);}
+                });
+                return loaded.get();
+            });
+            assertEquals(0,p.server.audioRequests.get());
+        }
+    }
     @Test public void searchUsesPublicPageDurationWithoutAudioProbe() throws Exception {
         try(ManualUpdateProbe p=probe(false)){
             p.server.publishDurationOnlyOnPublicPage=true;
