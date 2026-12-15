@@ -196,10 +196,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p bot-evidence
-          ./gradlew --no-daemon :app:selectLiveBotDownload | tee bot-evidence/selection.txt
-          python3 scripts/performance/verify-shirbot-download.py app/build/reports/live-bot-sample.json | tee bot-evidence/download.txt
+          ./gradlew --no-daemon :app:selectLiveBotDownload 2>&1 | tee bot-evidence/selection.txt
+          python3 scripts/performance/verify-shirbot-download.py app/build/reports/live-bot-sample.json 2>&1 | tee bot-evidence/download.txt
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.bot-download-check.outcome != 'skipped' && steps.bot-download-check.outcome != ''
         with:
           name: shirbot-live-download-evidence
           path: bot-evidence/

@@ -65,8 +65,12 @@ public final class SelectLiveBotDownload {
         JSONObject evidence=new JSONObject().put("sourceSha",System.getenv("GITHUB_SHA"))
             .put("month",month.id).put("parsedRows",songs.size()).put("serial",selected.id.substring(2))
             .put("driveId",selected.driveId).put("resourceKey",selected.resourceKey).put("address",address);
-        Path output=Path.of("build","reports","live-bot-sample.json");
-        Files.createDirectories(output.getParent());Files.writeString(output,evidence.toString(),StandardCharsets.UTF_8);
+        // Android's javac boot classpath does not expose Files.writeString,
+        // even though Gradle itself runs on JDK 17. Use the supported API.
+        if(args.length!=1)throw new IllegalArgumentException("Expected output manifest path");
+        Path output=Paths.get(args[0]).toAbsolutePath();
+        Files.createDirectories(output.getParent());
+        Files.write(output,evidence.toString().getBytes(StandardCharsets.UTF_8));
         System.out.println("SHIRBOT_PRODUCTION_SELECTION month="+month.id+" rows="+songs.size()+" serial="+selected.id);
     }
 }

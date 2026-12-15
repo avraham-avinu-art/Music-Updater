@@ -48,6 +48,7 @@ tasks.register('selectLiveBotDownload', JavaExec) {
     dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
     classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })
     mainClass = 'com.musicupdater.app.SelectLiveBotDownload'
+    args layout.buildDirectory.file('reports/live-bot-sample.json').get().asFile.absolutePath
 }
 tasks.register('normalizeCatalogSnapshot', JavaExec) {
     dependsOn 'compileDebugUnitTestJavaWithJavac', 'bundleDebugClassesToRuntimeJar', 'processDebugJavaRes', 'processDebugUnitTestJavaRes'
