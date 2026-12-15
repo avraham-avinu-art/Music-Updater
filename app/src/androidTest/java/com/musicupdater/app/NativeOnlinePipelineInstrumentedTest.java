@@ -88,7 +88,15 @@ public final class NativeOnlinePipelineInstrumentedTest {
         archiveField=SearchArchive.class.getDeclaredField("instance");archiveField.setAccessible(true);
         previousArchive=(SearchArchive)archiveField.get(null);
         Constructor<SearchArchive> ac=SearchArchive.class.getDeclaredConstructor(Context.class,String.class);ac.setAccessible(true);
-        archive=ac.newInstance(isolated,"fixture");archiveField.set(null,archive);
+        // A fake generation makes SearchArchive.get() asynchronously merge the
+        // packaged public catalog into this empty, controlled HTTPS database.
+        try(java.io.BufferedReader version=new java.io.BufferedReader(new java.io.InputStreamReader(
+                context.getAssets().open("catalog-version.txt"),java.nio.charset.StandardCharsets.UTF_8))){
+            String generation=version.readLine();
+            assertNotNull(generation);
+            archive=ac.newInstance(isolated,generation);
+        }
+        archiveField.set(null,archive);
         AppSettings settings=new AppSettings();settings.apply(previousSettings.toJson());
         settings.treeUri=Uri.fromFile(ManagedMusicDirectory.create(context)).toString();
         settings.treeName="Native online QA";settings.autoEnabled=false;settings.folderMode="none";
