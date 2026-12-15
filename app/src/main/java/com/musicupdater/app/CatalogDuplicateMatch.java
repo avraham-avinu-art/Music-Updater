@@ -219,6 +219,13 @@ final class CatalogDuplicateMatch {
     // a full credit independently verifies both with sub-second agreement.
     static boolean literalAlias(Song incoming,MusicIdentity.Profile profile,Song conflict,List<Song> group){
         if(group.size()<2||CompressedFile.is(conflict))return false;
+        // A second feed can omit the ensemble from a medley listing.
+        // Require an independently matched full listing with the identical title.
+        if(conflict.title.startsWith("מחרוזת ")&&incoming.title.startsWith("מחרוזת ")
+                &&!recording(incoming).conflicts(recording(conflict))&&sameVersion(profile,CatalogAnalysis.profile(conflict))){
+            for(Song full:group)if(full!=conflict&&full.title.equals(conflict.title)&&closeAudio(full,conflict)
+                    &&compatible(incoming,profile,full,CatalogAnalysis.profile(full)))return true;
+        }
         if(closeAudio(incoming,conflict)
                 &&Math.abs(incoming.durationMs-conflict.durationMs)<=500&&!CompressedFile.is(incoming)
                 &&!recording(incoming).conflicts(recording(conflict))
@@ -253,6 +260,14 @@ final class CatalogDuplicateMatch {
         x.remove("cover");y.remove("cover");
         return x.equals(y);
     }
+    private static List<String> captionNumbers(String title){
+        String text=title.replaceFirst("[.]\\d{3}$","").replaceFirst(" מתוך .+$","")
+                .replaceFirst("^\\d{1,3} +","");
+        String[] numbers={"zero","one","two","three","four","five","six","seven","eight","nine","ten"};
+        text=MusicIdentity.normalize(text);
+        for(int i=0;i<numbers.length;i++)if(text.startsWith(numbers[i]+" "))text=i+text.substring(numbers[i].length());
+        return editionNumbers(text);
+    }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
         if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited)return false;
         Recording x=recording(a),y=recording(b);
@@ -263,11 +278,11 @@ final class CatalogDuplicateMatch {
                     ||bp.versions.isEmpty()&&ap.versions.equals(Collections.singleton("live"));
             return caption&&SingerCredits.contextual(a,b,close,dated,true);
         }
-        boolean sameLabel=a.title.equals(b.title)&&a.title.contains(" ")&&(a.artist.contains("סימפונית")||b.artist.contains("סימפונית"))
+        boolean sameLabel=a.title.equals(b.title)&&a.title.contains(" ")&&(SingerCredits.ensemble(a.artist)||SingerCredits.ensemble(b.artist))
                 ||a.title.startsWith("מחרוזת ")&&b.title.startsWith("מחרוזת ")
-                ||a.title.contains("והסימפונית ")||b.title.contains("והסימפונית ");
+                ||SingerCredits.ensemble(a.title)||SingerCredits.ensemble(b.title);
         if((close||dated||evidence(a,b)>=3||sameLabel)&&SingerCredits.contextual(a,b,close,dated,false)
-                &&(editionNumbers(x.title).equals(editionNumbers(y.title))||SingerCredits.captionNumber(a.title,b.title)))return true;
+                &&(editionNumbers(x.title).equals(editionNumbers(y.title))||captionNumbers(a.title).equals(captionNumbers(b.title))))return true;
         if(!editionNumbers(x.title).equals(editionNumbers(y.title))){
             // A literal "(1)" suffix can be a download copy marker. Do not
             // generalize to other edition numbers or to uncorroborated rows.

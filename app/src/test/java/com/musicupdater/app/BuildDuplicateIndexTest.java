@@ -399,4 +399,25 @@ public final class BuildDuplicateIndexTest {
         b.title="על הסלע הך - רמיקס";
         bothPaths(a,b,false);
     }
+    @Test public void unseenLabelsUseCreditsInsteadOfSongDictionaries(){
+        Song a=song("x","bot","יעקב שוואקי & בני פרידמן","Beyond the Horizon",236415);
+        Song b=song("y","news","בני פרידמן & יעקב שוואקי","מעבר לאופק",236120);
+        bothPaths(a,b,true);
+        bothPaths(b,a,true);
+        b.artist="יעקב שוואקי";
+        bothPaths(a,b,false);
+        a.artist=b.artist;
+        a.title="אור בשמיים (Light Above)";
+        b.title="Light Above";
+        bothPaths(a,b,true);
+        b.title="אור בשמיים";
+        bothPaths(a,b,true);
+        a.title="אור בשמיים מתוך מופע האביב.782";
+        bothPaths(a,b,true);
+        a.title="אור בשמיים 2";
+        bothPaths(a,b,false);
+        a.artist="יעקב שווא";a.title="קי - שערי הלב";
+        b.artist="יעקב שוואקי";b.title="שערי הלב";
+        bothPaths(a,b,true);
+    }
 }
