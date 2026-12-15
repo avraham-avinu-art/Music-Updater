@@ -1,5 +1,5 @@
 {
-  "added": 0,
+  "added": 7,
   "allSourcesVerified": true,
   "bySource": {
     "bot": {
@@ -7,7 +7,7 @@
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 10315
+      "rows": 10312
     },
     "news": {
       "lastVerifiedAt": 1797211185483,
@@ -17,11 +17,11 @@
       "rows": 5181
     },
     "nigun": {
-      "lastVerifiedAt": 1797224898555,
-      "newRows": 12,
+      "lastVerifiedAt": 1797299879349,
+      "newRows": 7,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 9689
+      "rows": 9694
     },
     "shmil": {
       "lastVerifiedAt": 1797211185483,
@@ -31,23 +31,17 @@
       "rows": 963
     }
   },
-  "checkedAt": 1797224898555,
+  "checkedAt": 1797299879349,
   "previousRows": 26148,
-  "rows": 26148,
-  "snapshotSha256": "a94e06c5bad76f10ed56adb24d957b541f4e3cc03f51a58d74f3bfbf25c875d4",
-  "sqliteRows": 26148,
-  "metadataResolution": {
-    "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "39ff613b9a0ca0262fda75023305db1caedca044566dfedb67634b9e2c01e26e",
-    "newExactSizes": 10,
-    "newDuration": 0,
-    "newDate": 0,
-    "sourceFormatCorrections": 0,
-    "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 25,
-    "cumulativeNewDate": 0,
-    "auditSqliteValidated": true,
-    "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/blob/catalog-data/catalog-seed/canonical-metadata-resolution-report.json"
-  }
+  "reviewedCleanupAudit": {
+    "after": 26150,
+    "before": 26150,
+    "changedNamingRows": 1,
+    "filledArtists": 0,
+    "removed": []
+  },
+  "reviewedRemoved": 5,
+  "rows": 26150,
+  "snapshotSha256": "58444a74d1ed6ffeebe6e2c4a18718bb4c0134fbe33062cb6b4a7390c4ccbf0e",
+  "sqliteRows": 26150
 }
