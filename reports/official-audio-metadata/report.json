@@ -3,24 +3,24 @@
     "musicbrainz": "http-503",
     "itunes": "complete-pass"
   },
-  "uniqueEligibleQueries": 16,
+  "uniqueEligibleQueries": 5,
   "queryProviderAttempts": 1573,
   "callsThisRun": {
     "musicbrainz": 1
   },
   "counts": {
     "bot": {
-      "attempted": 13,
+      "attempted": 4,
       "bothProvidersAttempted": 0
     },
     "nigun": {
-      "attempted": 3,
-      "bothProvidersAttempted": 3
+      "attempted": 1,
+      "bothProvidersAttempted": 1
     }
   },
   "providerCooldown": {
     "musicbrainz": {
-      "until": 1797269046,
+      "until": 1797342981,
       "reason": "http-503"
     }
   },
