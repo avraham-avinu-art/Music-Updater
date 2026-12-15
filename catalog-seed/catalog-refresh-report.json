@@ -1,5 +1,5 @@
 {
-  "added": 7,
+  "added": 0,
   "allSourcesVerified": true,
   "bySource": {
     "bot": {
@@ -32,7 +32,7 @@
     }
   },
   "checkedAt": 1797299879349,
-  "previousRows": 26148,
+  "previousRows": 26150,
   "reviewedCleanupAudit": {
     "after": 26150,
     "before": 26150,
@@ -42,6 +42,20 @@
   },
   "reviewedRemoved": 5,
   "rows": 26150,
-  "snapshotSha256": "58444a74d1ed6ffeebe6e2c4a18718bb4c0134fbe33062cb6b4a7390c4ccbf0e",
-  "sqliteRows": 26150
+  "snapshotSha256": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "sqliteRows": 26150,
+  "metadataResolution": {
+    "policy": "single-date-seconds-reviewed-evidence",
+    "previousSnapshotSha256": "58444a74d1ed6ffeebe6e2c4a18718bb4c0134fbe33062cb6b4a7390c4ccbf0e",
+    "newExactSizes": 7,
+    "newDuration": 2,
+    "newDate": 0,
+    "sourceFormatCorrections": 0,
+    "priorDurationProvenanceAdded": 0,
+    "cumulativeNewDuration": 2,
+    "cumulativeNewDate": 0,
+    "auditSqliteValidated": true,
+    "appPackageVerified": false,
+    "report": "https://github.com/avraham-avinu-art/Music-Updater/blob/catalog-data/catalog-seed/canonical-metadata-resolution-report.json"
+  }
 }
