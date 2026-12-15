@@ -148,8 +148,8 @@ final class SearchArchive extends SQLiteOpenHelper {
             access.readLock().lock();
             try{getWritableDatabase();}finally{access.readLock().unlock();}
             String previous=PreparedDuplicates.useThreadGeneration(version);
-            try{prepareMerged(target,version,staged,stopped,delivery);}
-            finally{PreparedDuplicates.restoreThreadGeneration(previous);}
+            try{MusicIdentity.beginMigration();prepareMerged(target,version,staged,stopped,delivery);}
+            finally{MusicIdentity.endMigration();PreparedDuplicates.restoreThreadGeneration(previous);}
             checkReplacement(stopped);
             if(!access.writeLock().tryLock(2,java.util.concurrent.TimeUnit.SECONDS))return false;
             try{

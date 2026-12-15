@@ -46,15 +46,15 @@ final class PreparedDuplicates {
         return common.isEmpty()?generation():common;
     }
     static String prefix(){String value=generation();return value.isEmpty()?"pd:unconfigured:":"pd:"+value+":";}
-    /** Date, display preferences and ordinary size estimates do not change a
-     * name match. Exact sizes, duration and checksums can signal changed bytes. */
+    /** Include every positive signal used in a
+     * name match so stale memberships are discarded. */
     static String basis(Song song){
         try{
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             String[] fields={song.source,song.id,song.url,song.revision,song.title,song.artist,
                     Song.albumLabel(song.album),song.identityFilename(),song.driveId,
                     song.md5.toLowerCase(Locale.ROOT),song.observedMd5.toLowerCase(Locale.ROOT),
-                    Long.toString(song.size),Long.toString(song.durationMs)};
+                    Long.toString(song.catalogSize()),Long.toString(song.durationMs),Long.toString(song.date),song.dateKind};
             // Length-prefixed UTF-8 has identical bytes on Android and the build JVM.
             for(String field:fields){
                 byte[] bytes=field.getBytes(StandardCharsets.UTF_8);

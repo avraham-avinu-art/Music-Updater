@@ -21,6 +21,12 @@ final class BuildDuplicateIndex {
         final int id;
         final List<Member> members=new ArrayList<>();
         Group(int id){this.id=id;}
+        boolean alias(Member incoming,Member conflict){
+            if(members.size()<2)return false;
+            List<Song> songs=new ArrayList<>(members.size());
+            for(Member m:members)songs.add(m.song);
+            return CatalogDuplicateMatch.literalAlias(incoming.song,incoming.profile(),conflict.song,songs);
+        }
     }
     static final class Membership {
         final Song song;final int smart,exact;
@@ -43,6 +49,19 @@ final class BuildDuplicateIndex {
             for(String key:keys)exactIndex.putIfAbsent(key,group);
         }
         exactIndex.clear();
+        // Join literal copies before fuzzy matching. Otherwise an earlier
+        // spelling variant can absorb just one copy and split identical rows.
+        Map<String,List<Group>> literal=new LinkedHashMap<>();
+        for(Group exact:exactGroups){
+            String key=CatalogDuplicateMatch.literalKey(exact.members.get(0).song);
+            List<Group> bucket=literal.computeIfAbsent(key,k->new ArrayList<>());
+            Group match=null;
+            for(Group group:bucket)if(compatible(exact,group)){match=group;break;}
+            if(match==null)bucket.add(exact);
+            else match.members.addAll(exact.members);
+        }
+        exactGroups.clear();
+        for(List<Group> bucket:literal.values())exactGroups.addAll(bucket);
         Map<String,Set<Group>> artists=new HashMap<>(),titles=new HashMap<>();
         for(Group exact:exactGroups){
             Set<String> ak=new LinkedHashSet<>(),tk=new LinkedHashSet<>();
@@ -53,10 +72,14 @@ final class BuildDuplicateIndex {
             Set<Group> artistHits=new LinkedHashSet<>(),titleHits=new HashSet<>();
             for(String key:ak)artistHits.addAll(artists.getOrDefault(key,Collections.emptySet()));
             for(String key:tk)titleHits.addAll(titles.getOrDefault(key,Collections.emptySet()));
-            Group smart=null;
+            Group smart=null;int best=-1;
             for(Group candidate:artistHits){
                 if(!titleHits.contains(candidate))continue;
-                if(compatible(exact,candidate)){smart=candidate;break;}
+                if(!compatible(exact,candidate))continue;
+                for(Member a:exact.members)for(Member b:candidate.members){
+                    int value=CatalogDuplicateMatch.evidence(a.song,b.song);
+                    if(value>best){smart=candidate;best=value;}
+                }
             }
             if(smart==null){
                 smart=new Group(exact.id);
@@ -73,10 +96,11 @@ final class BuildDuplicateIndex {
         return result;
     }
     /** Strong matching is not transitive. Compare all pairs across two
-     * exact groups so an unknown duration cannot bridge incompatible takes. */
+     * groups so a missing year cannot bridge contradictory editions. */
     private static boolean compatible(Group a,Group b){
         for(Member left:a.members)for(Member right:b.members){
-            if(!CatalogDuplicateMatch.compatible(left.song,left.profile(),right.song,right.profile()))return false;
+            if(!CatalogDuplicateMatch.compatible(left.song,left.profile(),right.song,right.profile())
+                    &&!a.alias(right,left)&&!b.alias(left,right))return false;
         }
         return true;
     }

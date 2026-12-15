@@ -62,16 +62,19 @@ final class ArchiveDuplicateIndex {
         }
         return null;
     }
-    private static boolean compatible(SQLiteDatabase db,long group,Song incoming,MusicIdentity.Profile profile){
-        boolean found=false;
+    private static int score(SQLiteDatabase db,long group,Song incoming,MusicIdentity.Profile profile){
+        List<Song> members=new ArrayList<>();
         try(Cursor c=db.rawQuery(SELECT+JOIN+" WHERE d.smart_group=?",new String[]{Long.toString(group)})){
             while(c.moveToNext())try{
                 Song other=candidate(db,c);
-                if(PreparedDuplicates.indexKey(other).isEmpty()||!CatalogDuplicateMatch.compatible(incoming,profile,other,CatalogAnalysis.profile(other)))return false;
-                found=true;
-            }catch(JSONException malformed){return false;}
+                if(PreparedDuplicates.indexKey(other).isEmpty())return -1;
+                members.add(other);
+            }catch(JSONException malformed){return -1;}
         }
-        return found;
+        for(Song member:members)
+            if(!CatalogDuplicateMatch.compatible(incoming,profile,member,CatalogAnalysis.profile(member))
+                    &&!CatalogDuplicateMatch.literalAlias(incoming,profile,member,members))return -1;
+        return CatalogDuplicateMatch.bestEvidence(incoming,members);
     }
     private static long metadata(SQLiteDatabase db,Song song,MusicIdentity.Profile profile){
         Set<String> artists=CatalogDuplicateMatch.artistKeys(song,profile),titles=CatalogDuplicateMatch.titleKeys(song,profile);
@@ -80,6 +83,7 @@ final class ArchiveDuplicateIndex {
         artistNumbers.retainAll(candidates(db,titles));
         List<Integer> numbers=new ArrayList<>(artistNumbers);
         Set<Long> examined=new HashSet<>();
+        int best=-1;long selected=0;
         // Only candidate record numbers are decoded. Missing numbers are
         // obsolete postings, never evidence of a current recording.
         for(int offset=0;offset<numbers.size();offset+=400){
@@ -87,11 +91,13 @@ final class ArchiveDuplicateIndex {
             try(Cursor c=db.rawQuery("SELECT DISTINCT smart_group FROM "+TABLE+" WHERE number IN ("+slots(args.length)+") ORDER BY smart_group",args)){
                 while(c.moveToNext()){
                     long group=c.getLong(0);
-                    if(examined.add(group)&&compatible(db,group,song,profile))return group;
+                    if(!examined.add(group))continue;
+                    int value=score(db,group,song,profile);
+                    if(value>best){best=value;selected=group;}
                 }
             }
         }
-        return 0;
+        return selected;
     }
     static void observe(SQLiteDatabase db,Song song){
         String version=PreparedDuplicates.generation();
