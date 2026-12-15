@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from unittest import mock
 import zipfile
 
 MAX_ARCHIVE = 512 * 1024 * 1024
@@ -74,7 +75,41 @@ def verify_candidate(folder, source):
     print("Verified candidate source " + actual)
 
 def api_json(path):
-    return json.loads(subprocess.check_output(["gh", "api", path], timeout=60))
+    """Retry a broken metadata transport, not authentication, policy, or
+    artifact identity failures. Every successful reply must parse in full."""
+    for attempt in range(1, 4):
+        try:
+            result = subprocess.run(["gh", "api", path], capture_output=True, timeout=60)
+        except subprocess.TimeoutExpired as exc:
+            reason = "metadata request timed out"
+            failure = exc
+        else:
+            if result.returncode:
+                detail = result.stderr.decode("utf-8", errors="replace")
+                # Never retry a denied, missing or throttled resource.
+                if re.search(r"\bHTTP\s+(?:401|403|404|410|429)\b|rate.limit|retry.after|authentication|permission denied", detail, re.I):
+                    raise subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+                transient = re.search(
+                    r"unexpected end of JSON input|unexpected EOF|connection reset|connection refused|i/o timeout|TLS handshake timeout|temporary failure|HTTP\s+(?:500|502|503|504)\b",
+                    detail, re.I)
+                failure = subprocess.CalledProcessError(result.returncode, result.args, result.stdout, result.stderr)
+                if not transient:
+                    raise failure
+                reason = "incomplete metadata response or transient transport failure"
+            else:
+                try:
+                    decoded = json.loads(result.stdout)
+                except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+                    reason = "invalid or incomplete metadata JSON"
+                    failure = exc
+                else:
+                    if not isinstance(decoded, dict):
+                        raise ValueError("Expected a JSON object from GitHub metadata API")
+                    return decoded
+        print(f"Artifact metadata attempt {attempt}/3 failed: {reason}", flush=True)
+        if attempt == 3:
+            raise failure
+        time.sleep(attempt * 5)
 
 def download(repo, run, name, destination, source):
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
@@ -126,6 +161,40 @@ def download(repo, run, name, destination, source):
             time.sleep(attempt * 5)
 
 class Tests(unittest.TestCase):
+    @staticmethod
+    def api_result(code=0, data=b"{}", error=b""):
+        return subprocess.CompletedProcess(["gh", "api", "fixture"], code, data, error)
+
+    def test_metadata_retries_truncated_cli_and_json_then_succeeds(self):
+        replies = [
+            self.api_result(1, b"", b"unexpected end of JSON input"),
+            self.api_result(0, b'{"artifacts":'),
+            self.api_result(0, b'{"artifacts":[]}'),
+        ]
+        with mock.patch("subprocess.run", side_effect=replies) as run, mock.patch("time.sleep") as sleep:
+            self.assertEqual(api_json("fixture"), {"artifacts": []})
+            self.assertEqual(run.call_count, 3)
+            self.assertEqual(sleep.call_args_list, [mock.call(5), mock.call(10)])
+
+    def test_metadata_rejects_restrictions_without_retry(self):
+        for error in (b"gh: Forbidden (HTTP 403)", b"gh: Not Found (HTTP 404)",
+                      b"gh: rate limit exceeded", b"HTTP 429", b"unknown gh error"):
+            with self.subTest(error=error), mock.patch("subprocess.run", return_value=self.api_result(1, b"", error)) as run, mock.patch("time.sleep") as sleep:
+                with self.assertRaises(subprocess.CalledProcessError):
+                    api_json("fixture")
+                self.assertEqual(run.call_count, 1)
+                sleep.assert_not_called()
+
+    def test_metadata_exhaustion_and_wrong_shape_fail_closed(self):
+        with mock.patch("subprocess.run", return_value=self.api_result(0, b"")) as run, mock.patch("time.sleep"):
+            with self.assertRaises(json.JSONDecodeError):
+                api_json("fixture")
+            self.assertEqual(run.call_count, 3)
+        with mock.patch("subprocess.run", return_value=self.api_result(0, b"[]")) as run, mock.patch("time.sleep"):
+            with self.assertRaisesRegex(ValueError, "JSON object"):
+                api_json("fixture")
+            self.assertEqual(run.call_count, 1)
+
     def test_digest_and_crc(self):
         with tempfile.TemporaryDirectory() as td:
             root = pathlib.Path(td)
