@@ -456,7 +456,7 @@ public final class Store extends SQLiteOpenHelper {
      * No destination traversal or acoustic decoding occurs here. */
     synchronized void prepareDuplicateLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
         SQLiteDatabase db = getWritableDatabase();
-        if (!"5".equals(readState("duplicateLookupVersion", ""))) {
+        if (!"6".equals(readState("duplicateLookupVersion", ""))) {
             checkLookup(cancelled);
             db.beginTransaction();
             try {
@@ -464,7 +464,7 @@ public final class Store extends SQLiteOpenHelper {
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT uri FROM files");
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'history:'||history_id FROM download_history");
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'reference:'||uri FROM reference_files");
-                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('duplicateLookupVersion','5')");
+                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('duplicateLookupVersion','6')");
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
         }

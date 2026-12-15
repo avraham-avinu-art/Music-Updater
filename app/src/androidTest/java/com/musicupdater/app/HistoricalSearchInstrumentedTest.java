@@ -791,6 +791,9 @@ public final class HistoricalSearchInstrumentedTest {
             "s:70415 n:1aa5dx9",
             "s:71626 shmil:584",
             "s:3835 s:3863",
+            "s:71490 h:8a98871cdbe29dfe988bdbf9 n:1kormc4 s:71852 n:15euhgo",
+            "s:72474 n:xs52e6",
+            "h:62347ab9a3e7ec5d52ac5be9 n:g8epzy",
         };
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(context);
@@ -839,8 +842,8 @@ public final class HistoricalSearchInstrumentedTest {
                 assertTrue(counts.isEmpty());
                 if(page.rows.length()<songs.size())grouped++;
                 JSONObject evidence=new JSONObject();
-                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":"complex");
-                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i-222);
+                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":"context");
+                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i-258);
                 org.json.JSONArray entries=new org.json.JSONArray();
                 for(Song item:songs)entries.put(new JSONObject().put("id",item.id)
                         .put("artist",item.artist).put("title",item.title).put("group",groups.get(item.id)));
@@ -852,6 +855,11 @@ public final class HistoricalSearchInstrumentedTest {
                 file.write(report.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             android.util.Log.i("CatalogQA","CATALOG_REPLAY cases="+cases.length+" grouped="+grouped+" unique="+rows.size());
+            assertEquals(groups.get("s:71490"),groups.get("h:8a98871cdbe29dfe988bdbf9"));
+            assertEquals(groups.get("s:71852"),groups.get("n:15euhgo"));
+            assertNotEquals(groups.get("s:71490"),groups.get("s:71852"));
+            assertEquals(groups.get("s:72474"),groups.get("n:xs52e6"));
+            assertEquals(groups.get("h:62347ab9a3e7ec5d52ac5be9"),groups.get("n:g8epzy"));
             assertEquals(groups.get("s:1335"),groups.get("n:oepaoo"));
             assertEquals(groups.get("s:72308"),groups.get("shmil:930"));
             assertEquals(groups.get("s:5988"),groups.get("n:1nvdnfd"));
