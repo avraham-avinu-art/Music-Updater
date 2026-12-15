@@ -123,12 +123,12 @@ public final class DuplicateDetectorInstrumentedTest {
             assertTrue(legacyMatch.reason, legacyMatch.found());
             assertEquals("metadata", legacyMatch.kind); assertEquals(saved, legacyMatch.uri);
             assertFalse(legacyMode.beforeDownload(differentArtist).found());
-            assertFalse(legacyMode.beforeDownload(differentDuration).found());
+            assertTrue(legacyMode.beforeDownload(differentDuration).found());
             assertEquals(2, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
             report("metadata-index", new JSONObject().put("nativeIndex", true).put("metadataPreflight", true)
                     .put("sourceArtistWithTitleOnlyFilename", true)
-                    .put("artistConflictRejected", true).put("durationConflictRejected", true).put("legacyContentModeKeepsMetadataProtection", true)
+                    .put("artistConflictRejected", true).put("durationDifferenceAccepted", true).put("legacyContentModeKeepsMetadataProtection", true)
                     .put("laterCommitIndexed", true).put("changedCandidateRemoved", true).put("staleIndexNotResurrected", true)
                     .put("successfulHistoryRetained", true).put("originalPreserved", true).put("duplicateCopyCreated", false));
         }
@@ -231,7 +231,7 @@ public final class DuplicateDetectorInstrumentedTest {
             assertEquals(metadataReason, store.knownDuplicateDecision(priorDuplicate.id, saved).getString("reason"));
             assertEquals("exact", store.knownDuplicateDecision(priorDuplicate.id, saved + "-different").getString("kind"));
             File originalPath = new File(Uri.parse(saved).getPath());
-            // Change size while keeping duration within the compatibility guard:
+            // Change size while keeping the duration close:
             // duration alone must not hide stale title/artist reuse in this case.
             File replacement = AcousticFingerprintInstrumentedTest.wave(fixture.directory, "replacement.wav", 17,
                     t -> AcousticFingerprintInstrumentedTest.sound(t, 900));
