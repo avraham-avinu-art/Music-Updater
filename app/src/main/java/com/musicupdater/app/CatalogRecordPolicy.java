@@ -17,9 +17,9 @@ final class CatalogRecordPolicy {
     private static final Pattern DELIMITER=Pattern.compile("\\s+(?:-|–|—|\\||│|:)\\s+|\\s*[–—│]\\s*");
     private static final Pattern NON_AUDIO=Pattern.compile("(?iu).+\\.(?:jpe?g|png|gif|webp|bmp|ico|svg|pdf|txt|nfo|docx?|m3u8?)$");
     static {
-        for(String[] r:ReviewedCatalogRules.EXCLUSIONS)
+        for(String[] r:CatalogData.EXCLUSIONS)
             if("bot".equals(r[0]))excludedBotDrives.add(r[2]);else excludedIds.add(key(r[0],r[1]));
-        for(String[] r:ReviewedCatalogRules.NAMES)reviewed.put(key(r[0],r[1]),r);
+        for(String[] r:CatalogData.NAMES)reviewed.put(key(r[0],r[1]),r);
     }
     private CatalogRecordPolicy(){}
     private static String key(String source,String id){return source+"\u0000"+id;}

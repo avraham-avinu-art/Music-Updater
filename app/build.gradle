@@ -16,12 +16,12 @@ def generateAppText = tasks.register('generateAppText', Exec) {
 // The generator uses the same JVM parsers as the provider unit tests.
 def generatedCatalogAssets = layout.buildDirectory.dir('generated/catalog/assets')
 def catalogInputs = rootProject.file('catalog-seed')
-def generatedCatalogRuleJava = layout.buildDirectory.dir('generated/catalog-rules/java')
+def generatedCatalogResources = layout.buildDirectory.dir('generated/catalog-rules/resources')
 def generateCatalogRules = tasks.register('generateCatalogRules', Exec) {
     inputs.files(rootProject.file('scripts/catalog-review-policy.py'), new File(catalogInputs,'reviewed-catalog-cleanup.json'), new File(catalogInputs,'artist-aliases.json'))
-    outputs.dir(generatedCatalogRuleJava)
+    outputs.dir(generatedCatalogResources)
     commandLine 'python3', rootProject.file('scripts/catalog-review-policy.py').absolutePath,
-            '--java-output', generatedCatalogRuleJava.get().asFile.absolutePath
+            '--resource-output', generatedCatalogResources.get().asFile.absolutePath
 }
 def catalogDatabase = generatedCatalogAssets.map { it.file('catalog-ready-20261203.db') }
 def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', JavaExec) {
@@ -147,7 +147,7 @@ android {
             assets.srcDir generatedTextAssets
             assets.srcDir generatedCatalogAssets
             java.srcDir generatedTextJava
-            java.srcDir generatedCatalogRuleJava
+            resources.srcDir generatedCatalogResources
         }
         androidTest {
             java.srcDir 'src/qa/java'
@@ -168,6 +168,7 @@ android {
 
 // Ordinary debug/release builds never run the generator or consume its output.
 tasks.configureEach {
+    if (name.endsWith('JavaRes')) dependsOn(generateCatalogRules)
     if (name == 'preBuild') dependsOn(generateAppText,generateCatalogRules)
     if (name.startsWith('merge') && name.endsWith('Assets') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name.toLowerCase(java.util.Locale.ROOT).contains('lint') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
