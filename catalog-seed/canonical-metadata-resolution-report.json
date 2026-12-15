@@ -2,7 +2,7 @@
   "status": "resolved-canonical-catalog",
   "catalogInputSha256": "58444a74d1ed6ffeebe6e2c4a18718bb4c0134fbe33062cb6b4a7390c4ccbf0e",
   "inventorySha256": "7f182eb9dc646e59dacb9db5e2e3eff0ee868db5010dc2a514f2a4c101367d70",
-  "snapshotSha256": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "snapshotSha256": "2b8d632e949b83c1db8143b4a96caa00b3abe6282ee0fddc3dd5c0b6638f134c",
   "rows": 26150,
   "counts": {
     "bot": {
@@ -10,8 +10,9 @@
       "beforeMissingDuration": 5,
       "beforeMissingExactDate": 0,
       "modificationFallback": 5101,
-      "remainingDuration": 5,
-      "durationPending_no-evidence": 5
+      "remainingDuration": 4,
+      "durationPending_no-evidence": 4,
+      "newDuration": 1
     },
     "shmil": {
       "rows": 963,
@@ -34,9 +35,9 @@
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 2,
-  "pendingRows": 6,
-  "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
+  "changedRows": 3,
+  "pendingRows": 5,
+  "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded plus user-confirmed s:882 recording identity (Apple Music and Chasidinews)",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
   "sourceFormatCorrections": 0,
