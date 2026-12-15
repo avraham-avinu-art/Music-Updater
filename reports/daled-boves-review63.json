@@ -1,0 +1,138 @@
+{
+  "snapshot": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "unchangedNigunEntries": 44,
+  "shirBotRevision": "b4326a72f980abc3",
+  "queries": [
+    [
+      "s:3377",
+      "Daled Boves",
+      "l",
+      "200",
+      19210
+    ],
+    [
+      "s:3368",
+      "Shlemim שלמים 2021 קאבר חסידי",
+      "l",
+      "200",
+      94403
+    ],
+    [
+      "s:2475",
+      "Shas A Thon 2019 Freilach Fried MBD medley Shira Choir",
+      "l",
+      "200",
+      98562
+    ],
+    [
+      "s:3377",
+      "Daled Boves",
+      "n",
+      "200",
+      271222
+    ],
+    [
+      "s:3368",
+      "Shlemim שלמים 2021 קאבר חסידי",
+      "n",
+      "200",
+      276598
+    ],
+    [
+      "s:2475",
+      "Shas A Thon 2019 Freilach Fried MBD medley Shira Choir",
+      "n",
+      "200",
+      276225
+    ],
+    [
+      "s:3377",
+      "Daled Boves",
+      "h",
+      "200",
+      92859
+    ],
+    [
+      "s:3368",
+      "Shlemim שלמים 2021 קאבר חסידי",
+      "h",
+      "200",
+      93297
+    ],
+    [
+      "s:2475",
+      "Shas A Thon 2019 Freilach Fried MBD medley Shira Choir",
+      "h",
+      "200",
+      93305
+    ],
+    [
+      "s:3377",
+      "Daled Boves",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:3368",
+      "Shlemim שלמים 2021 קאבר חסידי",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:2475",
+      "Shas A Thon 2019 Freilach Fried MBD medley Shira Choir",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "uniqueLobbyIds": 115,
+  "netubeHits": {
+    "s:3368": 1,
+    "s:3377": 0,
+    "s:2475": 1
+  },
+  "target": "s:3377",
+  "original": "01 Daled Boves.mp3",
+  "source": "https://drive.usercontent.google.com/download?id=1Bkk6m9iQ7BgWDTX2Rp_PjDJ5PbveaDTi&export=download&confirm=t",
+  "albumYear": "תשפג",
+  "appleUSQueries": [
+    "Daled Bavos",
+    "Daled Bovos",
+    "ארבע בבות"
+  ],
+  "firstTrackCandidates": {
+    "1671276668": {
+      "artistName": "Chabad Music - חב׳׳ד מיוזיק",
+      "trackName": "ניגון ארבע בבות - Nigun Daled Bavos",
+      "trackViewUrl": "https://music.apple.com/us/album/%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%90%D7%A8%D7%91%D7%A2-%D7%91%D7%91%D7%95%D7%AA-nigun-daled-bavos/1671276667?i=1671276668&uo=4",
+      "trackNumber": 1,
+      "collectionName": "ניגון ארבע בבות - Nigun Daled Bavos - Single",
+      "trackTimeMillis": 287523,
+      "releaseDate": "2023-02-10T12:00:00Z"
+    },
+    "1706773431": {
+      "artistName": "Gevaryah",
+      "trackName": "Daled Bavos",
+      "trackViewUrl": "https://music.apple.com/us/album/daled-bavos/1706773430?i=1706773431&uo=4",
+      "trackNumber": 1,
+      "collectionName": "Lily Amid Thorns (Bereishis)",
+      "trackTimeMillis": 415869,
+      "releaseDate": "2023-09-11T12:00:00Z"
+    },
+    "1678628042": {
+      "artistName": "Ohr Hanigun",
+      "trackName": "Arba Bavot (ניגון ארבע בבות)",
+      "trackViewUrl": "https://music.apple.com/us/album/arba-bavot-%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%90%D7%A8%D7%91%D7%A2-%D7%91%D7%91%D7%95%D7%AA/1678628041?i=1678628042&uo=4",
+      "trackNumber": 1,
+      "collectionName": "ניגוני חב\"ד - EP",
+      "trackTimeMillis": 357899,
+      "releaseDate": "2023-03-22T12:00:00Z"
+    }
+  },
+  "alsoConsidered": "s:1424",
+  "decision": "Artist absent. Multiple first tracks during the album year. Original is HTML, so no audio comparison possible. No time transferred.",
+  "accepted": []
+}
