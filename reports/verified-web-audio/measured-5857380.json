@@ -1,0 +1,156 @@
+{
+  "records": [
+    {
+      "id": "n:s32s2p",
+      "source": "nigun",
+      "url": "https://nigun.pages.dev/d/1TGRR0chboejdoaynMsZO5MOV1lZMicGI/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%95%D7%99%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%95%D7%AA%D7%97%D7%96%D7%99%D7%A0%D7%94.mp3",
+      "revision": "",
+      "title": "ותחזינה",
+      "artist": "אברומי וינברג",
+      "size": 7891267,
+      "sha256": "b5197423fa01876f4eacbd9805e4cf5b7d222d33610c81f277b7c4561e213ea0",
+      "checkedAt": 1797301241689,
+      "method": "full-decoded-audio",
+      "decodedMs": 186130,
+      "fieldEvidence": {
+        "size": [
+          7891267,
+          "full-file-bytes",
+          1797301241689
+        ],
+        "durationMs": [
+          186130,
+          "full-decoded-audio",
+          1797301241689
+        ]
+      },
+      "durationMs": 186130
+    },
+    {
+      "id": "n:1n2ao7w",
+      "source": "nigun",
+      "url": "https://nigun.pages.dev/dl/1n2ao7w/0/%D7%90%D7%91%D7%99%D7%A9%D7%99%20%D7%90%D7%94%D7%A8%D7%95%D7%A0%D7%99%20%7C%20Dj%20Avishai%20Aharoni%20-%20%D7%A1%D7%98%20%D7%9C%D7%94%D7%99%D7%98%D7%99%D7%9D%20%D7%93%D7%AA%D7%99%20%D7%97%D7%95%D7%A8%D7%A3%202027.mp3",
+      "revision": "",
+      "title": "אבישי אהרוני | Dj Avishai Aharoni - סט להיטים דתי חורף 2027",
+      "artist": "אבישי אהרוני | Dj Avishai Aharoni",
+      "size": 50071762,
+      "sha256": "1ab266166720b5701562ec93bcc813dfa14b7757692ca414f76c1cd46635c120",
+      "checkedAt": 1797301244071,
+      "method": "full-decoded-audio",
+      "decodedMs": 2086267,
+      "fieldEvidence": {
+        "size": [
+          50071762,
+          "full-file-bytes",
+          1797301244071
+        ]
+      }
+    },
+    {
+      "id": "n:aqy78a",
+      "source": "nigun",
+      "url": "https://nigun.pages.dev/dl/aqy78a/0/Golyas%20-%20%D7%9E%D7%94%20%D7%96%D7%94%20%D7%91%D7%9C%D7%A2%D7%93%D7%99%D7%9A%20(Remix).mp3",
+      "revision": "",
+      "title": "מה זה בלעדיך (Remix)",
+      "artist": "Golyas",
+      "size": 5183572,
+      "sha256": "b99f01f936283a438ceb4eb7c88427010f166efc3e69909d4148608491230176",
+      "checkedAt": 1797301244515,
+      "method": "full-decoded-audio",
+      "decodedMs": 215922,
+      "fieldEvidence": {
+        "size": [
+          5183572,
+          "full-file-bytes",
+          1797301244515
+        ]
+      }
+    },
+    {
+      "id": "n:1ygpt2j",
+      "source": "nigun",
+      "url": "https://nigun.pages.dev/dl/1ygpt2j/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%9C%D7%95%D7%99%2C%20%D7%A0%D7%A9%D7%92%D7%91%20%D7%90%D7%9C%20%D7%97%D7%99%20-%20%D7%AA%D7%A8%D7%90%D7%94%20%D7%9C%D7%99%20%D7%90%D7%AA%20%D7%94%D7%93%D7%A8%D7%9A.mp3",
+      "revision": "",
+      "title": "תראה לי את הדרך",
+      "artist": "אברהם לוי, נשגב אל חי",
+      "size": 4812425,
+      "sha256": "99865bfecf9f6f0bbe55aa1c2ea04e917db226b0bc039b70530a4202cc6c21f3",
+      "checkedAt": 1797301244733,
+      "method": "full-decoded-audio",
+      "decodedMs": 200458,
+      "fieldEvidence": {
+        "size": [
+          4812425,
+          "full-file-bytes",
+          1797301244733
+        ]
+      }
+    },
+    {
+      "id": "n:7dqi0u",
+      "source": "nigun",
+      "url": "https://nigun.pages.dev/dl/7dqi0u/0/%D7%90%D7%95%D7%A8%D7%9F%20%D7%94%D7%A8%D7%A9%D7%A4%D7%99%D7%A0%D7%95%D7%A1%20-%20%D7%96%D7%90%D7%AA%20%D7%90%D7%9E%D7%95%D7%A0%D7%94.mp3",
+      "revision": "",
+      "title": "זאת אמונה",
+      "artist": "אורן הרשפינוס",
+      "size": 6537760,
+      "sha256": "a1ee9520ccefd915dd3108e43be3907f8989fbbc2539b69142565d8add02d006",
+      "checkedAt": 1797301245002,
+      "method": "full-decoded-audio",
+      "decodedMs": 272347,
+      "fieldEvidence": {
+        "size": [
+          6537760,
+          "full-file-bytes",
+          1797301245002
+        ]
+      }
+    },
+    {
+      "id": "n:1f4lyr",
+      "source": "nigun",
+      "url": "https://nigun.pages.dev/d/11KEyXxxoSeo44DU849YSXvfQrkJlr121/%D7%99%D7%A9%D7%99%20%D7%A7%D7%A0%D7%A4%D7%9C%D7%A8%20-%20%D7%97%D7%95%D7%A4%D7%94%20moment.mp3",
+      "revision": "",
+      "title": "חופה moment",
+      "artist": "ישי קנפלר",
+      "size": 6034328,
+      "sha256": "a5f19603d9e881ac14e1c839aa0f27b6b19d01fea8816ae76efc7cb8e198a6ba",
+      "checkedAt": 1797301245349,
+      "method": "full-decoded-audio",
+      "decodedMs": 377083,
+      "fieldEvidence": {
+        "size": [
+          6034328,
+          "full-file-bytes",
+          1797301245349
+        ],
+        "durationMs": [
+          377083,
+          "full-decoded-audio",
+          1797301245349
+        ]
+      },
+      "durationMs": 377083
+    },
+    {
+      "id": "n:anrms8",
+      "source": "nigun",
+      "url": "https://nigun.pages.dev/dl/anrms8/0/%D7%90%D7%94%D7%A8%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%2C%20%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%2C%20%D7%9E%D7%99%D7%9B%D7%94%20%D7%A8%D7%96%D7%90%D7%9C%2C%20%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%A8%D7%96%D7%90%D7%9C%20-%20%D7%9E%D7%A2%D7%95%D7%96%20%D7%A6%D7%95%D7%A8.mp3",
+      "revision": "",
+      "title": "מעוז צור",
+      "artist": "אהרן רזאל, יונתן רזאל, מיכה רזאל, יהודה רזאל",
+      "size": 4697068,
+      "sha256": "3b3af961b5b25d60ffddd4bfcd6bf9aef221ca0213cdc1485ecbdad22f46ff77",
+      "checkedAt": 1797301245589,
+      "method": "full-decoded-audio",
+      "decodedMs": 195648,
+      "fieldEvidence": {
+        "size": [
+          4697068,
+          "full-file-bytes",
+          1797301245589
+        ]
+      }
+    }
+  ]
+}
