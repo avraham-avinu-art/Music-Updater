@@ -431,7 +431,7 @@ public final class BuildHistoricalArchive {
             schema.execute("CREATE TABLE catalog_artist_aliases(canonical TEXT NOT NULL,alias TEXT NOT NULL,PRIMARY KEY(canonical,alias)) WITHOUT ROWID");
         }
         try(java.sql.PreparedStatement insert=db.prepareStatement("INSERT OR IGNORE INTO catalog_artist_aliases VALUES(?,?)")){
-            for(String[][] rows:new String[][][]{ArtistAliases.SPELLINGS,ArtistAliases.FORMS,ArtistAliases.INITIALS})
+            for(java.util.List<String[]> rows:java.util.Arrays.asList(CatalogData.SPELLINGS,CatalogData.FORMS,CatalogData.INITIALS))
                 for(String[] row:rows)for(int i=1;i<row.length;i++){
                     insert.setString(1,row[0]);insert.setString(2,row[i]);insert.addBatch();
                 }

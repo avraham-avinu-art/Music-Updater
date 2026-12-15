@@ -45,14 +45,14 @@ final class SingerCredits {
         for(String raw:SingerLexicon.NAMES)register(raw,raw);
         names.remove(norm("גדולי הזמר"));
         names.remove(norm("ילד הפלא"));
-        for(String[] forms:ArtistAliases.SPELLINGS)
+        for(String[] forms:CatalogData.SPELLINGS)
             for(String spelling:forms)register(spelling,forms[0]);
-        for(String[] forms:ArtistAliases.INITIALS)for(int i=1;i<forms.length;i++){
+        for(String[] forms:CatalogData.INITIALS)for(int i=1;i<forms.length;i++){
             String initials=norm(forms[i]).replace(" ","");
             abbreviations.add(initials);
             fullFields.put(initials,norm(forms[0]));
         }
-        for(String[] forms:ArtistAliases.FORMS){
+        for(String[] forms:CatalogData.FORMS){
             String canonical=norm(forms[0]);
             String target=names.getOrDefault(canonical,canonical);
             for(String form:forms){
