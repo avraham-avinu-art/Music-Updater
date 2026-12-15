@@ -82,7 +82,7 @@ final class CatalogDuplicateMatch {
     }
     private static boolean support(Song a,Song b){return evidence(a,b)>0;}
     private static final Pattern ARTIST_SEPARATOR=Pattern.compile(
-            "(?iu)\\s*[,;،&+/]\\s*|\\s+(?:feat\\.?|ft\\.?|יחד עם|עם|בדואט|מארח(?:ים)?|ו)\\s+");
+            "(?iu)\\s*[,;،&+/]\\s*|\\s+(?:feat\\.?|ft\\.?|featuring|יחד עם|עם|בדואט|מארח(?:ת|ים)? את|מארח(?:ים)?|בהשתתפות|ו-|x|vs\\.?|ו)\\s+");
     // A conjunction attached to a second Hebrew full name is common in credits.
     // Do not split an ordinary two-word name or an arbitrary word containing vav.
     private static final Pattern JOINED_ARTIST=Pattern.compile(
@@ -282,6 +282,8 @@ final class CatalogDuplicateMatch {
         if(sameTitle&&(MusicIdentity.nonGenericTitle(x.title)
                 ||(a.title.equals(b.title)&&MusicIdentity.nonGenericTitle(a.title)))){
             if(sameCredit||SingerCredits.equivalent(a.artist,b.artist))return true;
+            if(close&&Math.abs(a.durationMs-b.durationMs)<=2500&&x.title.length()>=7
+                    &&MusicIdentity.nearRomanization(a.artist,b.artist))return true;
             if(x.artist.isEmpty()&&y.artist.isEmpty()&&x.title.length()>=8&&supported
                     &&!a.title.contains("&")&&!b.title.contains("&"))return true;
             List<String> an=names(a.artist),bn=names(b.artist);

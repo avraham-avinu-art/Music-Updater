@@ -64,6 +64,13 @@ public final class MusicIdentity {
             {"a_cappella", "a cappella", "acapella", "acappella", "אקפלה", "א קפלה", "ווקאלי", "ווקאלית", "וואקלי", "ווקלי"},
             {"studio", "studio version", "studio recording", "גרסת אולפן", "הקלטת אולפן"}
     };
+    // A Hebrew personal name may include Leib. Do not mask standalone
+    // performance labels or cross field boundaries when recognizing names.
+    private static final Pattern LEIB=Pattern.compile("(?<![א-ת])((?:אריה|יהודה|מרדכי|משה|יעקב|יוספ|יוסף|יצחק|שמואל|חיים|אברהם|דוד|מנחם|אהרן|צבי|זלמן|דב|בנימין)\\s+)לייב(?=\\s+[א-ת]{2,}|$)");
+    static String protectNames(String value){
+        if(value==null||!value.contains("לייב"))return value;
+        return batchMatcher(LEIB,value).replaceAll("$1ליב");
+    }
     private static final String[][] NORMALIZED_VARIANTS = normalizedVariants();
 
     private MusicIdentity() { }
@@ -185,7 +192,7 @@ public final class MusicIdentity {
         album = Song.albumLabel(album);
         boolean limited = tooLong(title) || tooLong(artist) || tooLong(album) || tooLong(filename);
         title = bounded(title); artist = bounded(artist); album = bounded(album); filename = basename(bounded(filename));
-        Set<String> versions = variants(title + " " + artist + " " + album + " " + filename);
+        Set<String> versions = variants(protectNames(title) + " " + protectNames(artist) + " " + protectNames(album) + " " + protectNames(filename));
         List<String> artistForms = aliases(artist);
         if (GENERIC_ARTIST.contains(normalize(artist))) artistForms = Collections.singletonList("");
         List<String> inputs = new ArrayList<>();
@@ -701,7 +708,7 @@ public final class MusicIdentity {
         return batchMatcher(SPACES,batchMatcher(NON_WORD,s).replaceAll(" ").trim()).replaceAll(" ");
     }
     private static String identityText(String value) {
-        String text = " " + normalize(value) + " ";
+        String text = " " + normalize(protectNames(value)) + " ";
         for (String[] family : NORMALIZED_VARIANTS) for (int i = family.length - 1; i >= 1; i--)
             text = text.replace(family[i], " ");
         return batchMatcher(SPACES,text.trim()).replaceAll(" ");
@@ -720,6 +727,26 @@ public final class MusicIdentity {
             for (int item = 1; item < result[family].length; item++) result[family][item] = " " + normalize(result[family][item]) + " ";
         }
         return result;
+    }
+    /** A second, audio-supported cross-script check for long full names.
+     * Preserve token count and initial consonants. Allow one uncertain
+     * romanization in the whole name, never one error per word. */
+    static boolean nearRomanization(String one,String two){
+        String a=normalize(one),b=normalize(two);
+        int x=script(a),y=script(b);
+        if(x+y!=3||a.length()>64||b.length()>64)return false;
+        String[] left=a.split(" "),right=b.split(" ");
+        if(left.length<2||left.length>3||left.length!=right.length)return false;
+        for(String u:phoneticKeys(a,x))for(String v:phoneticKeys(b,y)){
+            if(Math.min(u.length(),v.length())<8||Math.abs(u.length()-v.length())>1)continue;
+            String[] us=u.split(" "),vs=v.split(" ");
+            if(us.length!=left.length||vs.length!=left.length)continue;
+            boolean compatible=true;
+            for(int i=0;i<us.length;i++)if(Math.min(us[i].length(),vs[i].length())<2
+                    ||us[i].charAt(0)!=vs[i].charAt(0))compatible=false;
+            if(compatible&&editDistance(u,v,false)<=1)return true;
+        }
+        return false;
     }
     private static int script(String value) {
         int hebrew = 0, latin = 0, other = 0;

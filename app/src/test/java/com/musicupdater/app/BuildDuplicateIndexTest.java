@@ -346,4 +346,25 @@ public final class BuildDuplicateIndexTest {
         assertFalse(SingerCredits.equivalent("שוואקי","יעקב שוואקי"));
         assertTrue(SingerCredits.equivalent("Avrohom Fried","אַבְרָהָם פריעד"));
     }
+    @Test public void personalNameDoesNotTurnStudioAudioIntoLivePerformance(){
+        Song full=song("full","bot","אריה לייב הורוויץ","אילו פינו",331558);
+        Song shortName=song("short","news","אריה הורוויץ","אילו פינו",331550);
+        assertFalse(CatalogAnalysis.profile(full).versions.contains("live"));
+        bothPaths(full,shortName,true);
+        shortName.title="אילו פינו - לייב";
+        bothPaths(full,shortName,false);
+        Song swapped=song("m","bot","ווקאלי","אריה לייב הורוויץ - אילו פינו",316000);
+        Song vocal=song("v","nigun",full.artist,"אילו פינו - ווקאלי",316755);
+        bothPaths(swapped,vocal,true);
+        bothPaths(full,vocal,false);
+    }
+    @Test public void creditSeparatorsAndSupportedRomanization(){
+        assertEquals(2,CatalogDuplicateMatch.names("זמר ראשון בהשתתפות זמר שני").size());
+        assertEquals(2,CatalogDuplicateMatch.names("First Singer featuring Second Singer").size());
+        assertTrue(MusicIdentity.nearRomanization("דניאל רוזנברג","Daniel Rosenberg"));
+        assertFalse(MusicIdentity.nearRomanization("דניאל רוזנברג","Daniel Goldberg"));
+        Song a=song("a","bot","דניאל רוזנברג","שערי תקווה",240000);
+        Song b=song("b","nigun","Daniel Rosenberg",a.title,241000);
+        bothPaths(a,b,true);
+    }
 }

@@ -31,6 +31,8 @@ final class SingerCredits {
     private static final Pattern MARKS=Pattern.compile("[׳״'’\"]");
     private static final Pattern SECTION=Pattern.compile("\\s+[-–—|:]\\s+");
     private static final Pattern QUOTED=Pattern.compile("(?:^|\\s)[׳״'\"“]+([^׳״'\"”]{4,64})[׳״'\"”]+(?=\\s|$)");
+    private static final Pattern GUEST=Pattern.compile("(?iu)\\s+(?:feat(?:uring)?\\.?|ft\\.?|בהשתתפות|מארח(?:ת|ים)? את)\\s+");
+    private static final Pattern ROLE=Pattern.compile("^(?:ווקאלי|ווקלי|וואקלי|לייב|רמיקס|פלייבק|live|remix)$");
     private static final Pattern TRACK=Pattern.compile("^\\d{1,3} ");
     private static final Pattern EXTRA=Pattern.compile("(?<!\\S)(?:וחברימ|בקליפ|מרגש|חדש|סינגל|מגיש|בקאבר|בביצוע|עמ|מארח|הרשמי|הזמר|בסינגל|לקראת|בקצב|הלהיט)(?!\\S)");
     private static final Pattern CREDIT_SUFFIX=Pattern.compile("^(?:[א-ת]+ )?(?:מקהלת|תזמורת) [א-ת]+ ");
@@ -49,6 +51,7 @@ final class SingerCredits {
         alias("אלי מרכוס","אלי מרקוס");
         alias("שמילי לנדאו","שמילי לאנדא","שמילי לנדא");
         alias("אבי פדולינסקי","אבי פודולינסקי");
+        alias("אריה לייב הורוויץ","אריה ליב הורוויץ","אריה הורוויץ");
         alias("שלום למר","שולם למר","שלום לעממער","שלום למער","שלום לעמר");
         alias("אהרלה סמט","אהר לה סאמעט","אהרלע סאמעט","אהרלה סאמעט","אהרלה סאמט","אהרלע סמט","אהרלע סאמט");
         alias("מנדי וייס","מנדי ווייס","מענדי ווייס","מנדי וויס");
@@ -134,6 +137,8 @@ final class SingerCredits {
             keys.add("t:medley:hanukkah");
     }
     static void hints(Set<String> keys,String title,String artist){
+        if(!artist.isEmpty()&&title.length()>=7&&artist.length()>=6)
+            keys.add("a:full-title:"+norm(title));
         Set<String> credits=new HashSet<>();
         structured(artist,credits);extract(title,credits);
         for(String credit:credits)keys.add("a:ner:"+credit);
@@ -141,15 +146,24 @@ final class SingerCredits {
     private static final class Label {
         final Set<String> credits=new HashSet<>(),titles=new HashSet<>();
         final String raw;
+        final boolean role;
         final Set<String> structured;
         Label(Song song){
             raw=RecordingText.withoutCopy(RecordingText.filename(song.title));
+            role=MusicIdentity.batchMatcher(ROLE,norm(song.artist)).matches();
             structured(song.artist,credits);
             structured=new HashSet<>(credits);
             add(raw);
         }
         void add(String part){
             String text=extract(part,credits);
+            if(!credits.isEmpty()&&MusicIdentity.batchMatcher(GUEST,part).find()){
+                Set<String> guests=new HashSet<>();
+                String[] sides=GUEST.split(part,2);
+                if(sides.length==2&&extract(sides[1],guests).isEmpty()&&!guests.isEmpty())
+                    text=extract(sides[0],credits);
+            }
+            if(text.endsWith(" ווקאלי"))text=text.substring(0,text.lastIndexOf(' '));
             text=MusicIdentity.batchMatcher(TRACK,text).replaceFirst("");
             if(credits.size()>=3)text=MusicIdentity.batchMatcher(CREDIT_SUFFIX,text).replaceFirst("");
             text=text.replace("chanukah medley","מחרוזת חנוכה").replace("hanukkah medley","מחרוזת חנוכה")
@@ -204,7 +218,9 @@ final class SingerCredits {
         int smaller=Math.min(x.credits.size(),y.credits.size());
         boolean tight=close&&Math.abs(a.durationMs-b.durationMs)<=1000;
         boolean exactTime=!x.structured.isEmpty()&&!y.structured.isEmpty()&&!a.title.equals(b.title)&&tight&&a.durationMs==b.durationMs&&a.durationMs>=600000;
-        if(!exactTime&&(Collections.disjoint(common,x.structured)||Collections.disjoint(common,y.structured))
+        boolean misplacedRole=tight&&(x.role&&!Collections.disjoint(common,y.structured)
+                ||y.role&&!Collections.disjoint(common,x.structured));
+        if(!exactTime&&!misplacedRole&&(Collections.disjoint(common,x.structured)||Collections.disjoint(common,y.structured))
                 &&(!tight||common.size()<2))return false;
         if(common.size()<smaller&&!exactTime&&(!tight||common.size()<2||common.size()*2<smaller))return false;
         if(!close&&!norm(a.artist).equals(norm(b.artist))&&!equivalent(a.artist,b.artist))return false;

@@ -51,7 +51,7 @@ for class in "${classes[@]}"; do
   fi
   if [ "$class" = "HistoricalSearchInstrumentedTest" ]; then
     adb exec-out run-as "$pkg" cat files/catalog-replay.json > regression/catalog-replay.json || true
-    if ! jq -e 'length == 259' regression/catalog-replay.json >/dev/null; then
+    if ! jq -e 'length == 262' regression/catalog-replay.json >/dev/null; then
       failures=$((failures+1)); echo "Incomplete native catalog replay report"
     fi
   fi
