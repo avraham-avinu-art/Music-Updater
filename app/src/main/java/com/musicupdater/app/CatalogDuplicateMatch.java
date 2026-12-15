@@ -281,7 +281,7 @@ final class CatalogDuplicateMatch {
                 &&x.title.length()>=4&&a.title.equals(b.title))return true;
         if(sameTitle&&(MusicIdentity.nonGenericTitle(x.title)
                 ||(a.title.equals(b.title)&&MusicIdentity.nonGenericTitle(a.title)))){
-            if(sameCredit)return true;
+            if(sameCredit||SingerCredits.equivalent(a.artist,b.artist))return true;
             if(x.artist.isEmpty()&&y.artist.isEmpty()&&x.title.length()>=8&&supported
                     &&!a.title.contains("&")&&!b.title.contains("&"))return true;
             List<String> an=names(a.artist),bn=names(b.artist);

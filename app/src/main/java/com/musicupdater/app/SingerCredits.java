@@ -24,6 +24,9 @@ final class SingerCredits {
         return a!=null&&b!=null&&SingerLexicon.BIAS+a+b>=290;
     }
     private static final Map<String,String> names=new HashMap<>();
+    // Compact keys are for complete artist fields only. Single words
+    // like "מלכות" and "שירה" must not disappear from a song title.
+    private static final Map<String,String> fullFields=new HashMap<>();
     private static final Set<String> first=new HashSet<>();
     private static final Pattern MARKS=Pattern.compile("[׳״'’\"]");
     private static final Pattern SECTION=Pattern.compile("\\s+[-–—|:]\\s+");
@@ -54,6 +57,21 @@ final class SingerCredits {
         alias("משה דוד וייסמנדל","משה דוד וייסמאנדל","משה דוד וויסמנדל");
         alias("הרשי סגל","הערשי סגל");
         alias("מקהלת מלכות","מקהלת מלכות וחברים");
+        alias("זאנוויל ויינברגר","זאנוויל ויינברג");
+        alias("דדי גראוכר","דדי גרוכר");
+        alias("אייזיק האניג","יצחק הוניג");
+        fullFields.put("מבד",norm("מרדכי בן דוד"));
+        for(String[] forms:ArtistAliases.FORMS){
+            String canonical=norm(forms[0]);
+            String target=names.getOrDefault(canonical,canonical);
+            for(String form:forms){
+                register(form,target);
+                String compact=norm(form).replace(" ","");
+                String previous=fullFields.get(compact);
+                // Drop ambiguous mappings instead of relying on table order.
+                fullFields.put(compact,previous==null||previous.equals(target)?target:"");
+            }
+        }
     }
     private static void alias(String name,String... forms){
         register(name,name);
@@ -65,6 +83,24 @@ final class SingerCredits {
         if(space<1)return;
         names.put(key,norm(target));
         first.add(key.substring(0,space));
+    }
+    private static String whole(String artist){
+        return fullFields.getOrDefault(norm(artist).replace(" ",""),"");
+    }
+    static boolean equivalent(String a,String b){
+        String firstName=whole(a);
+        // Short stage names require independent corroboration in matches().
+        return !firstName.isEmpty()&&firstName.equals(whole(b))
+                &&explicit(a)&&explicit(b);
+    }
+    private static boolean explicit(String s){
+        String normal=norm(s);
+        return normal.contains(" ")&&normal.length()>=6||normal.replace(" ","").equals("mbd")||normal.replace(" ","").equals("מבד");
+    }
+    private static void structured(String artist,Set<String> out){
+        String full=whole(artist);
+        if(!full.isEmpty()){out.add(full);return;}
+        extract(artist,out);
     }
     // Prefer complete three-word credits. A leading conjunction is optional
     // only when the remainder matches a known name.
@@ -99,7 +135,7 @@ final class SingerCredits {
     }
     static void hints(Set<String> keys,String title,String artist){
         Set<String> credits=new HashSet<>();
-        extract(artist,credits);extract(title,credits);
+        structured(artist,credits);extract(title,credits);
         for(String credit:credits)keys.add("a:ner:"+credit);
     }
     private static final class Label {
@@ -108,7 +144,7 @@ final class SingerCredits {
         final Set<String> structured;
         Label(Song song){
             raw=RecordingText.withoutCopy(RecordingText.filename(song.title));
-            extract(song.artist,credits);
+            structured(song.artist,credits);
             structured=new HashSet<>(credits);
             add(raw);
         }
@@ -171,7 +207,7 @@ final class SingerCredits {
         if(!exactTime&&(Collections.disjoint(common,x.structured)||Collections.disjoint(common,y.structured))
                 &&(!tight||common.size()<2))return false;
         if(common.size()<smaller&&!exactTime&&(!tight||common.size()<2||common.size()*2<smaller))return false;
-        if(!close&&!norm(a.artist).equals(norm(b.artist)))return false;
+        if(!close&&!norm(a.artist).equals(norm(b.artist))&&!equivalent(a.artist,b.artist))return false;
         if(tight||dated&&common.size()==smaller){x.sections();y.sections();}
         for(String title:x.titles)if(y.titles.contains(title)&&(title.length()>=4||tight))return true;
         if(!tight)return false;

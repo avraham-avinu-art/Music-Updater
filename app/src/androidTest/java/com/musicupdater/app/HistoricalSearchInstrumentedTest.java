@@ -276,6 +276,11 @@ public final class HistoricalSearchInstrumentedTest {
         Song live=fixture("qa:mixed-new","bot","שושנת יעקב לבדיקה","מוטי פיקסלר & דודי קאליש",419452);
         verifyArchiveAndSearch(archived,live);
     }
+    @Test public void bilingualAliasesInLiveResultsAndPreparedArchive() throws Exception {
+        Song hebrew=fixture("qa:bilingual-1","bot","ברכת הבית לבדיקה","יעקב שוואקי",205000);
+        Song english=fixture("qa:bilingual-2","bot","ברכת הבית לבדיקה","Yaakov Shwekey",219000);
+        verifyArchiveAndSearch(hebrew,english);
+    }
     private void verifyArchiveAndSearch(Song archived,Song live) throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
