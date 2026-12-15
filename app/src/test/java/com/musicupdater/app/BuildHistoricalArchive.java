@@ -37,7 +37,7 @@ public final class BuildHistoricalArchive {
     private static String snapshotVersion(Path seed) throws Exception {
         java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
         // Matching rules are part of the prepared catalog, even when source data is identical.
-        hash.update("recording-match-20261214-v2".getBytes(StandardCharsets.UTF_8));
+        hash.update("recording-match-20261215-v3".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
         for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz","reviewed-catalog-cleanup.json"}) {
             Path input=seed.resolve(name);
@@ -223,7 +223,21 @@ public final class BuildHistoricalArchive {
             if(m.end<CHECKED)cover("bot",m.start,m.end);
         }
         try(Statement s=bot.createStatement();ResultSet r=s.executeQuery("SELECT item FROM bot ORDER BY rowid")) {
-            while(r.next())put(SourceRepository.botSong(new JSONObject(r.getString(1))));
+            int raw=0;
+            java.util.Set<String> eligible=new java.util.HashSet<>();
+            while(r.next()){
+                raw++;
+                Song song=SourceRepository.botSong(new JSONObject(r.getString(1)));
+                if(song!=null&&!CatalogRecordPolicy.excluded(song))eligible.add(song.id);
+                put(song);
+            }
+            // The raw feed includes artwork and video. Verify the inventory
+            // before filtering and each eligible song after ingestion.
+            if(raw<10238)throw new IllegalStateException("Incomplete bot feed: "+raw);
+            try(Statement query=db.createStatement();ResultSet ids=query.executeQuery("SELECT id FROM items WHERE source='bot'")){
+                while(ids.next())eligible.remove(ids.getString(1));
+            }
+            if(!eligible.isEmpty())throw new IllegalStateException("Missing bot songs: "+eligible);
         }
         full("bot");
     }
@@ -421,7 +435,7 @@ public final class BuildHistoricalArchive {
             while(r.next())counts.put(r.getString(1),r.getLong(2));
         }
         // Fail the APK build instead of silently shipping the short reference interval.
-        Map<String,Long> required=Map.of("bot",10237L,"news",5131L,"nigun",9552L,"shmil",915L);
+        Map<String,Long> required=Map.of("bot",10234L,"news",5131L,"nigun",9552L,"shmil",915L);
         for(Map.Entry<String,Long> min:required.entrySet()) {
             long n=counts.getOrDefault(min.getKey(),0L);
             if(n<min.getValue())throw new IllegalStateException("Incomplete "+min.getKey()+": "+n+" < "+min.getValue());

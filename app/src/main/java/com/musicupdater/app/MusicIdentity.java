@@ -15,8 +15,8 @@ import java.util.regex.Pattern;
 /**
  * Bounded, local metadata matching. A STRONG result is a conservative naming
  * heuristic, not proof that two recordings contain the same audio. Keep exact
- * content identity authoritative and check known durations before suppressing a
- * transfer. POSSIBLE results must never silently discard a recording.
+ * content identity authoritative and use close durations as supporting evidence.
+ * POSSIBLE results must never silently discard a recording.
  *
  * Hebrew/Latin phonetic keys recognize some transliterations, not translations.
  * Only acoustic/content evidence can resolve unrelated translated names without
@@ -289,12 +289,16 @@ public final class MusicIdentity {
     }
     static Set<String> evidenceArtistKeys(List<Profile> evidence) {
         Set<String> keys = new LinkedHashSet<>();
-        for (Profile p : evidence) keys.addAll(candidateArtistKeys(p));
+        for (Profile p : evidence) {
+            keys.addAll(candidateArtistKeys(p));
+            CatalogDuplicateMatch.addArtistHints(keys,p.displayTitle,p.displayArtist);
+        }
         return keys;
     }
     /** Retrieval hints, never automatic duplicate decisions. */
     static Set<String> evidenceTitleKeys(List<Profile> evidence) {
         Set<String> keys = new LinkedHashSet<>();
+        for (Profile p : evidence) CatalogDuplicateMatch.addTitleHints(keys,p.displayTitle,p.displayArtist);
         for (Profile p : evidence) for (Candidate c : p.candidates) {
             Field t = c.title;
             if (!searchableTitle(t)) continue;
@@ -310,10 +314,10 @@ public final class MusicIdentity {
         for (Candidate c : p.candidates) if (c.title.meaningful(false) && c.artist.meaningful(true)) return true;
         return false;
     }
-    private static boolean conflictingEvidence(List<Profile> evidence) {
+    private static boolean conflictingEvidence(List<Profile> evidence,boolean allowCover) {
         for (int i = 0; i < evidence.size(); i++) {
             Profile a = evidence.get(i);
-            if (!a.versions.isEmpty()) return true;
+            if (!a.versions.isEmpty() && !(allowCover && a.versions.equals(Collections.singleton("cover")))) return true;
             if (!completeEvidence(a)) continue;
             for (int j = i + 1; j < evidence.size(); j++) {
                 Profile b = evidence.get(j);
@@ -324,20 +328,25 @@ public final class MusicIdentity {
     }
     /** A contradictory full identity requires audio; no field wins merely by origin. */
     static boolean strongEvidenceMatch(List<Profile> a, List<Profile> b) {
-        if (conflictingEvidence(a) || conflictingEvidence(b)) return false;
+        if (conflictingEvidence(a,false) || conflictingEvidence(b,false)) return false;
         for (Profile left : a) for (Profile right : b) if (compare(left, right).automaticMatch()) return true;
         return false;
     }
-    /** Same measured recording with a descriptive title extension. Conflicting
+    /** Compare catalog, tag and filename identities with available evidence. Conflicting
      * embedded tags or filename evidence still require acoustic verification. */
-    static boolean measuredEvidenceMatch(List<Profile> a,List<Profile> b,long da,long db){
-        if(da<=0||db<=0||Math.abs(da-db)>1100||conflictingEvidence(a)||conflictingEvidence(b))return false;
+    static boolean recordingEvidenceMatch(List<Profile> a,List<Profile> b,long da,long db,Song incoming,Song origin,long fileSize){
+        if(conflictingEvidence(a,true)||conflictingEvidence(b,true))return false;
         for(Profile left:a)for(Profile right:b){
-            if(left.inputLimited||right.inputLimited||!left.meaningfulArtist||!right.meaningfulArtist
-                    ||!left.normalizedArtist.equals(right.normalizedArtist))continue;
+            if(left.inputLimited||right.inputLimited||!left.meaningfulArtist||!right.meaningfulArtist)continue;
             Song x=new Song(),y=new Song();
+            x.size=incoming.catalogSize();x.date=incoming.date;x.dateKind=incoming.dateKind;
+            y.size=fileSize;
+            if(origin!=null){
+                if(y.size<=0)y.size=origin.catalogSize();
+                y.date=origin.date;y.dateKind=origin.dateKind;
+            }
             x.title=left.displayTitle;x.artist=left.displayArtist;x.durationMs=da;
-            y.title=right.displayTitle;y.artist=right.displayArtist;y.durationMs=db;
+            y.title=right.displayTitle;y.artist=right.displayArtist;y.durationMs=db>0||origin==null?db:origin.durationMs;
             if(CatalogDuplicateMatch.compatible(x,left,y,right))return true;
         }
         return false;

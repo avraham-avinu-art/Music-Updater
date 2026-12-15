@@ -81,7 +81,7 @@ public final class DuplicateDetectorInstrumentedTest {
             Song differentArtist = Song.fromJson(incoming.toJson()); differentArtist.artist = "Another Singer";
             assertFalse(detector.beforeDownload(differentArtist).found());
             Song differentDuration = Song.fromJson(incoming.toJson()); differentDuration.durationMs += 30000;
-            assertFalse(detector.beforeDownload(differentDuration).found());
+            assertTrue(detector.beforeDownload(differentDuration).found());
             assertEquals(1, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
 
@@ -257,7 +257,7 @@ public final class DuplicateDetectorInstrumentedTest {
             assertEquals("", store.uriForSong(originalSong.id)); assertEquals("", store.uriForSong(priorDuplicate.id));
             assertEquals(1, store.candidates(settings, originalSong.id).size());
             Song incomingOriginal = song(originalSong.title + " (Official Audio)", originalSong.artist, originalSong.durationMs);
-            assertTrue("Durations deliberately remain close", DuplicateDetector.compatibleDuration(incomingOriginal.durationMs, changed.metadata.durationMs));
+            assertTrue("Durations deliberately remain close", Math.abs(incomingOriginal.durationMs-changed.metadata.durationMs)<=2500);
             DuplicateDetector detector = new DuplicateDetector(store, storage, settings, () -> false);
             DuplicateDetector.Match historicalMatch = detector.beforeDownload(incomingOriginal);
             assertTrue(historicalMatch.found()); assertEquals("metadata", historicalMatch.kind);

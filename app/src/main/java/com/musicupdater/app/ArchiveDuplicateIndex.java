@@ -63,15 +63,18 @@ final class ArchiveDuplicateIndex {
         return null;
     }
     private static boolean compatible(SQLiteDatabase db,long group,Song incoming,MusicIdentity.Profile profile){
-        boolean found=false;
+        List<Song> members=new ArrayList<>();
         try(Cursor c=db.rawQuery(SELECT+JOIN+" WHERE d.smart_group=?",new String[]{Long.toString(group)})){
             while(c.moveToNext())try{
                 Song other=candidate(db,c);
-                if(PreparedDuplicates.indexKey(other).isEmpty()||!CatalogDuplicateMatch.compatible(incoming,profile,other,CatalogAnalysis.profile(other)))return false;
-                found=true;
+                if(PreparedDuplicates.indexKey(other).isEmpty())return false;
+                members.add(other);
             }catch(JSONException malformed){return false;}
         }
-        return found;
+        for(Song member:members)
+            if(!CatalogDuplicateMatch.compatible(incoming,profile,member,CatalogAnalysis.profile(member))
+                    &&!CatalogDuplicateMatch.literalAlias(incoming,profile,member,members))return false;
+        return !members.isEmpty();
     }
     private static long metadata(SQLiteDatabase db,Song song,MusicIdentity.Profile profile){
         Set<String> artists=CatalogDuplicateMatch.artistKeys(song,profile),titles=CatalogDuplicateMatch.titleKeys(song,profile);

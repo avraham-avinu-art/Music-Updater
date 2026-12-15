@@ -92,7 +92,7 @@ final class SearchGrouping {
         // chains of approximate titles from hiding a genuinely different song.
         // Intersect artist and title hints on disk. Without this condition a
         // search for a prolific artist repeatedly decodes every earlier title.
-        // The final duration and STRONG checks below remain authoritative.
+        // Full pairwise comparisons below decide membership.
         try(Cursor c=db.rawQuery("SELECT k.anchor,r.json FROM "+KEYS+" k JOIN search_results r ON r.id=k.anchor WHERE k.match_key IN ("+slots(artistKeys.size())+")"
                 +" AND EXISTS (SELECT 1 FROM "+KEYS+" t WHERE t.anchor=k.anchor AND t.match_key IN ("+slots(titleKeys.size())+"))"
                 +" GROUP BY k.anchor ORDER BY MIN(k.ordinal),k.anchor",args.toArray(new String[0]))){
@@ -102,18 +102,27 @@ final class SearchGrouping {
                     Song song=Song.fromJson(new JSONObject(c.getString(1)));
                     anchor=new Anchor(song,CatalogAnalysis.profile(song));cache.put(id,anchor);
                 }catch(JSONException malformed){continue;}
-                if(CatalogDuplicateMatch.compatible(incoming,profile,anchor.song,anchor.profile)
-                        && compatibleMembers(db,id,profile,incoming))return id;
+                if(compatibleMembers(db,id,profile,incoming,anchor))return id;
             }
         }
         return "";
     }
-    private static boolean compatibleMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,Song incoming){
+    private static boolean compatibleMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,Song incoming,Anchor first){
+        boolean matches=CatalogDuplicateMatch.compatible(incoming,profile,first.song,first.profile);
+        if(!matches&&UpdateQueue.exactKeys(first.song).isEmpty())return false;
+        List<Song> members=new ArrayList<>();
+        members.add(first.song);
         try(Cursor c=db.rawQuery("SELECT r.json FROM "+CLUSTERS+" g JOIN search_results r ON r.id=g.id WHERE g.anchor=? AND g.id<>?",new String[]{anchor,anchor})){
             while(c.moveToNext())try{
                 Song song=Song.fromJson(new JSONObject(c.getString(0)));
-                if(!CatalogDuplicateMatch.compatible(incoming,profile,song,CatalogAnalysis.profile(song)))return false;
+                members.add(song);
             }catch(JSONException malformed){return false;}
+        }
+        if(!matches&&!CatalogDuplicateMatch.literalAlias(incoming,profile,first.song,members))return false;
+        for(int i=1;i<members.size();i++){
+            Song song=members.get(i);
+            if(!CatalogDuplicateMatch.compatible(incoming,profile,song,CatalogAnalysis.profile(song))
+                    &&!CatalogDuplicateMatch.literalAlias(incoming,profile,song,members))return false;
         }
         return true;
     }

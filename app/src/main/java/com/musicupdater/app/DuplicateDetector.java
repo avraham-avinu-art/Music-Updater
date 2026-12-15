@@ -19,9 +19,11 @@ public final class DuplicateDetector {
     static final class Evidence {
         final Store.AudioFile file;
         final List<MusicIdentity.Profile> profiles;
+        final Song origin;
         Evidence(Store.AudioFile file, Song source) {
             this.file = file;
             if (source != null && "local".equals(source.source)) source = null;
+            origin=source;
             profiles = MusicIdentity.evidenceProfiles(source == null ? "" : source.title,
                     source == null ? "" : source.artist, source == null ? "" : source.album,
                     file.metadata.title, file.metadata.artist, file.metadata.album,
@@ -43,9 +45,6 @@ public final class DuplicateDetector {
     private void check() throws InterruptedException {
         if (Thread.currentThread().isInterrupted() || cancelled.getAsBoolean()) throw new InterruptedException(AppText.duplicate_detector_check);
     }
-    static boolean compatibleDuration(long a, long b) {
-        return a <= 0 || b <= 0 || Math.abs(a-b) <= Math.max(2500,Math.max(a,b)/50);
-    }
     private static List<MusicIdentity.Profile> incoming(Song s, AudioMetadata.Value tags) {
         return MusicIdentity.evidenceProfiles(s.title,s.artist,s.album,tags.title,tags.artist,tags.album,s.identityFilename());
     }
@@ -65,18 +64,18 @@ public final class DuplicateDetector {
         for (String key : titleKeys) if (key.startsWith("t:c:")) exact.add(key);
         Set<String> examined = new LinkedHashSet<>();
         // Exact title candidates first; all existing evidence checks still apply.
-        Match match = matchMetadata(profiles,duration,exact,artistKeys,examined);
+        Match match = matchMetadata(profiles,duration,song,exact,artistKeys,examined);
         return match.found() || exact.equals(titleKeys) ? match
-                : matchMetadata(profiles,duration,titleKeys,artistKeys,examined);
+                : matchMetadata(profiles,duration,song,titleKeys,artistKeys,examined);
     }
-    private Match matchMetadata(List<MusicIdentity.Profile> profiles, long duration, Set<String> titles,
+    private Match matchMetadata(List<MusicIdentity.Profile> profiles, long duration, Song incoming, Set<String> titles,
                                 Set<String> artists, Set<String> examined) throws InterruptedException {
         for (String ref : store.duplicateRefs(titles,artists,cancelled)) {
             if (!examined.add(ref)) continue;
             check(); Evidence c = store.duplicateEvidence(ref);
-            if (c == null || CompressedFile.is(c.file.name,"") || !compatibleDuration(duration,c.file.metadata.durationMs)
+            if (c == null || CompressedFile.is(c.file.name,"")
                     || !(MusicIdentity.strongEvidenceMatch(profiles,c.profiles)
-                        || MusicIdentity.measuredEvidenceMatch(profiles,c.profiles,duration,c.file.metadata.durationMs))
+                        || MusicIdentity.recordingEvidenceMatch(profiles,c.profiles,duration,c.file.metadata.durationMs,incoming,c.origin,c.file.size))
                     || !valid(c)) continue;
             return new Match(ref,"metadata",c.reference()?AppText.reference_duplicate_reason:c.historical()?AppText.duplicate_detector_match:AppText.duplicate_detector_match_2);
         }
@@ -87,11 +86,10 @@ public final class DuplicateDetector {
         check();
         if(CompressedFile.is(song))return java.util.Collections.emptyList();
         List<MusicIdentity.Profile> profiles = incoming(song,tags);
-        long duration = tags.durationMs > 0 ? tags.durationMs : song.durationMs;
         List<String> result = new ArrayList<>();
         for (String ref : store.duplicateRefs(MusicIdentity.evidenceTitleKeys(profiles),null,cancelled)) {
             check(); Evidence c = store.duplicateEvidence(ref);
-            if (c == null || CompressedFile.is(c.file.name,"") || !compatibleDuration(duration,c.file.metadata.durationMs)) continue;
+            if (c == null || CompressedFile.is(c.file.name,"")) continue;
             if (c.historical() && c.file.acousticVersion < AcousticFingerprint.ANALYSIS_VERSION) continue;
             if (!MusicIdentity.suspectedEvidenceMatch(profiles,c.profiles) || !valid(c)) continue;
             if (c.historical() && store.historicalFingerprintFor(ref).isEmpty()) continue;
@@ -104,7 +102,7 @@ public final class DuplicateDetector {
         check(); if (incoming == null || !incoming.usable) return NONE;
         for (String ref : refs) {
             check(); Evidence c = store.duplicateEvidence(ref);
-            if (c == null || !compatibleDuration(incoming.durationMs,c.file.metadata.durationMs) || !valid(c)) continue;
+            if (c == null || !valid(c)) continue;
             String signature = signatures.get(ref);
             if (signature == null) {
                 if (!c.historical() && c.file.acousticVersion < AcousticFingerprint.ANALYSIS_VERSION) {

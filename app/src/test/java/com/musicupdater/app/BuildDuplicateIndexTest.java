@@ -12,7 +12,7 @@ public final class BuildDuplicateIndexTest {
         Song s=new Song();s.id=id;s.source=source;s.artist=artist;s.title=title;s.durationMs=duration;
         s.url="https://example.com/"+id+".mp3";s.size=2097152;return s;
     }
-    @Test public void completeMembershipSeparatesDifferentTakesAndRetainsExactAliases(){
+    @Test public void completeMembershipIgnoresDurationAndRetainsExactAliases(){
         Song first=song("a","nigun","אברהם כהן","שירת המלך",120000);
         Song same=song("b","news","אברהם כהן","שירת המלך",120100);
         Song longer=song("c","bot","אברהם כהן","שירת המלך",850000);
@@ -27,7 +27,7 @@ public final class BuildDuplicateIndexTest {
         assertEquals(songs.size(),byId.size());
         assertEquals(byId.get("a").smart,byId.get("b").smart);
         assertNotEquals(byId.get("a").exact,byId.get("b").exact);
-        assertNotEquals(byId.get("a").smart,byId.get("c").smart);
+        assertEquals(byId.get("a").smart,byId.get("c").smart);
         assertEquals(byId.get("e").exact,byId.get("f").exact);
         assertEquals(byId.get("e").smart,byId.get("f").smart);
         assertTrue(byId.get("d").smart>0);
@@ -48,7 +48,8 @@ public final class BuildDuplicateIndexTest {
             AppSettings exact=new AppSettings();exact.duplicateMode="content";
             assertTrue(UpdateQueue.alternativeIds(Arrays.asList(copy,duplicate),exact).isEmpty());
             copy.date=System.currentTimeMillis();
-            assertEquals("1",PreparedDuplicates.group(copy,false));
+            assertEquals("",PreparedDuplicates.group(copy,false));
+            copy=Song.fromJson(first.toJson());
             copy.durationMs=900000;
             assertEquals("",PreparedDuplicates.group(copy,false));
             copy=Song.fromJson(first.toJson());copy.revision="changed";
@@ -76,25 +77,22 @@ public final class BuildDuplicateIndexTest {
         assertEquals(byId.get("a").smart,byId.get("b").smart);
         assertNotEquals(byId.get("a").exact,byId.get("b").exact);
         assertEquals(byId.get("e").smart,byId.get("f").smart);
-        for(String id:Arrays.asList("c","d","i","j"))assertNotEquals(id,byId.get("a").smart,byId.get(id).smart);
+        for(String id:Arrays.asList("c","i"))assertNotEquals(id,byId.get("a").smart,byId.get(id).smart);
         for(String id:Arrays.asList("g","h"))assertNotEquals(id,byId.get("e").smart,byId.get(id).smart);
-        assertEquals(2,UpdateQueue.alternativeIds(input,new AppSettings()).size());
-        // The device's default source order visits the unknown and longer
-        // files before the Bot recording. No source priority may change the
-        // decision for the measured continuous recording or the long take.
+        assertEquals(4,UpdateQueue.alternativeIds(input,new AppSettings()).size());
         Map<String,List<Song>> groups=UpdateQueue.representativeGroups(input,new AppSettings());
         assertTrue(groups.entrySet().stream().anyMatch(entry->
                 (entry.getKey().equals("a")&&entry.getValue().stream().anyMatch(s->s.id.equals("b")))
                 ||(entry.getKey().equals("b")&&entry.getValue().stream().anyMatch(s->s.id.equals("a")))));
         AppSettings reversed=new AppSettings();java.util.Collections.reverse(reversed.sourceOrder);
-        assertEquals(2,UpdateQueue.alternativeIds(input,reversed).size());
-        assertFalse(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),longTake,CatalogAnalysis.profile(longTake)));
-        assertFalse(CatalogDuplicateMatch.compatible(alternate,CatalogAnalysis.profile(alternate),missing,CatalogAnalysis.profile(missing)));
+        assertEquals(4,UpdateQueue.alternativeIds(input,reversed).size());
+        assertTrue(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),longTake,CatalogAnalysis.profile(longTake)));
+        assertTrue(CatalogDuplicateMatch.compatible(alternate,CatalogAnalysis.profile(alternate),missing,CatalogAnalysis.profile(missing)));
         AppSettings exact=new AppSettings();exact.duplicateMode="content";
         assertTrue(UpdateQueue.alternativeIds(input,exact).isEmpty());
-        // Unknown or rounded size alone is insufficient for a year mismatch.
+        // A missing year is neutral even when size is only estimated.
         year.size=0;year.sizeEstimate=yearless.size;year.durationMs=6257600;
-        assertFalse(CatalogDuplicateMatch.compatible(yearless,CatalogAnalysis.profile(yearless),year,CatalogAnalysis.profile(year)));
+        assertTrue(CatalogDuplicateMatch.compatible(yearless,CatalogAnalysis.profile(yearless),year,CatalogAnalysis.profile(year)));
     }
 
     @Test public void reportedLongRecordingMetadataWithRoundedDurationAndMissingSize(){
@@ -144,5 +142,98 @@ public final class BuildDuplicateIndexTest {
         Song other=song("differentNumber","news",artist,"סט שמחה פורצת גבולות 15",4065000);
         Song same=song("sameNumber","bot",artist,"סט שמחה פורצת גבולות 16",4065000);
         assertFalse(CatalogDuplicateMatch.compatible(same,CatalogAnalysis.profile(same),other,CatalogAnalysis.profile(other)));
+    }
+    private static void bothPaths(Song a,Song b,boolean expected){
+        List<Song> pair=Arrays.asList(a,b);
+        List<BuildDuplicateIndex.Membership> result=BuildDuplicateIndex.compile(pair);
+        assertEquals(a.title+" / "+b.title,expected,result.get(0).smart==result.get(1).smart);
+        assertEquals(expected?1:0,UpdateQueue.alternativeIds(pair,new AppSettings()).size());
+        assertTrue(UpdateQueue.alternativeIds(pair,exactMode()).isEmpty());
+    }
+    @Test public void sameSourceScreenshotsAndHebrewLabels(){
+        bothPaths(song("set1","bot","יונתן שטרן","סט ווקאלי 2026",0),song("set2","nigun","יונתן שטרן","סט ווקאלי 2026",0),true);
+        Song a=song("a","bot","נחמן פילמר","נחמן פילמר - סט ווקאלי חסידי - תשפ״ו",5839000);
+        Song b=song("b","bot",a.artist,a.title,5840000);
+        bothPaths(a,b,true);
+        b.title="03. הזמר נחמן פילמר | מגיש סינגל חדש [סט ווקאלי חסידי] ה׳תשפ''ו";
+        b.size=9000000;b.durationMs+=7000;
+        bothPaths(a,b,true);
+        b.title="סט ווקאלי חסידי תשפה";
+        bothPaths(a,b,false);
+        a.artist=b.artist="שמעון טובול";
+        a.title="שירים וחלומות";b.title="שירים וחלומות (קאבר)";
+        bothPaths(a,b,true);
+        a.artist=b.artist="יעקב שוואקי";
+        a.title="אתה שומר 2022";b.title="01_אתה שומר (2022) תשפב";
+        bothPaths(a,b,true);
+        b.title="אתה שומר 2023";
+        bothPaths(a,b,false);
+        b.title="אתה שומר רמיקס";
+        bothPaths(a,b,false);
+    }
+    @Test public void independentEvidenceForExtraCredit(){
+        Song a=song("a","bot","חיים ישראל","יום שישי הגיע",0);
+        Song b=song("b","bot","איציק אשל & חיים ישראל","יום שישי הגיע [720p]",0);
+        b.size=0;b.sizeEstimate=a.size+100000;
+        bothPaths(a,b,true);
+        b.sizeEstimate=0;a.durationMs=201000;b.durationMs=209000;
+        bothPaths(a,b,true);
+        b.durationMs=0;a.date=1700000000000L;b.date=a.date+172800000;
+        bothPaths(a,b,true);
+        b.artist="משה לוי";
+        bothPaths(a,b,false);
+    }
+    @Test public void spellingAndConjunctionWithinBot(){
+        Song a=song("a","bot","ליפא שמעלצר","שניידער אין אדר",228000);
+        Song b=song("b","bot",a.artist,"שניידער אין אדר!",234000);
+        bothPaths(a,b,true);
+        b.title="שנידער אין אדר";
+        bothPaths(a,b,true);
+        a.title="שירת הלילה";b.title="ושירת הלילה";
+        bothPaths(a,b,true);
+    }
+    @Test public void distinctGuestsAndPreviewsRemainSeparate(){
+        Song a=song("a","bot","יוסי פריד & שמילי רוטשילד","Never Too Late",180000);
+        Song b=song("b","bot","יוסי פריד & מנדי טווערסקי",a.title,180000);
+        bothPaths(a,b,false);
+        a.artist=b.artist="משה דוד וייסמאנדל";
+        a.title="בקול נעים";b.title="בקול נעים - תקציר האלבום";
+        bothPaths(a,b,false);
+    }
+    @Test public void localEvidenceSharesCatalogHints(){
+        Song a=song("a","bot","שמעון טובול","01. שירים וחלומות (קאבר)",169000);
+        Song b=song("b","news",a.artist,"שירים וחלומות",175000);
+        List<MusicIdentity.Profile> left=MusicIdentity.evidenceProfiles(a.title,a.artist,"","","","","");
+        List<MusicIdentity.Profile> right=MusicIdentity.evidenceProfiles("","","",b.title,b.artist,"","");
+        assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceTitleKeys(left),MusicIdentity.evidenceTitleKeys(right)));
+        assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceArtistKeys(left),MusicIdentity.evidenceArtistKeys(right)));
+        assertTrue(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,b.durationMs,a,null,b.size));
+    }
+    @Test public void exactAliasWithBadCreditDoesNotBlockLiteralCopy(){
+        Song a=song("a","bot","פיאמנטה","יש כאן",0);
+        Song b=song("b","news","פיאמנדי","יש כאן",0);
+        Song c=song("c","nigun",b.artist,b.title,0);
+        a.driveId=b.driveId="sameDriveObject";
+        List<Song> input=Arrays.asList(a,b,c);
+        List<BuildDuplicateIndex.Membership> rows=BuildDuplicateIndex.compile(input);
+        assertEquals(rows.get(0).smart,rows.get(2).smart);
+        assertNotEquals(rows.get(0).exact,rows.get(2).exact);
+        assertEquals(2,UpdateQueue.alternativeIds(input,new AppSettings()).size());
+        a.driveId="";
+        assertEquals(1,UpdateQueue.alternativeIds(input,new AppSettings()).size());
+    }
+    @Test public void screenshotsIncludeSameSourceRemixesAndSpellingVariants(){
+        Song a=song("a","bot","יעקב שוואקי","דור צמא לאור - רימיקס",174000);
+        Song b=song("b","bot",a.artist,a.title,174000);
+        bothPaths(a,b,true);
+        b.title="דור צמא לאור";
+        bothPaths(a,b,false);
+        a.artist=b.artist="ליפא שמעלצר";
+        a.title="כדאנקקען דאנקען - חסידי";
+        b.title=a.title.replace("דאנקען","דאנקן");
+        bothPaths(a,b,true);
+        a.artist="ארי היל & אביאל גראוכר";b.artist="ארי היל ואביאל גראוכר";
+        a.title=b.title="רק ביחד";
+        bothPaths(a,b,true);
     }
 }

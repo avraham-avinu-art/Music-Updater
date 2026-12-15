@@ -234,7 +234,7 @@ public final class HistoricalSearchInstrumentedTest {
         settings.sourceBot=settings.sourceNews=settings.sourceNigun=settings.sourceShmil=true;
         Song first=new Song();first.id="qa:group-first";first.source="nigun";first.title="Morning Lanterns";first.artist="Daniel Moran";first.size=400;first.durationMs=123000;
         Song second=new Song();second.id="qa:group-second";second.source="news";second.title=first.title;second.artist=first.artist;second.size=500;second.durationMs=123000;
-        Song distinct=new Song();distinct.id="qa:group-distinct";distinct.source="news";distinct.title=first.title;distinct.artist=first.artist;distinct.size=600;distinct.durationMs=900000;
+        Song distinct=new Song();distinct.id="qa:group-distinct";distinct.source="news";distinct.title=first.title+" (Live)";distinct.artist=first.artist;distinct.size=600;distinct.durationMs=900000;
         for(Song song:java.util.Arrays.asList(first,second,distinct))CatalogAnalysis.prepare(song);
         settings.preferSmaller=false;
         store.beginSearch("qa grouped");
@@ -266,6 +266,39 @@ public final class HistoricalSearchInstrumentedTest {
         assertFalse(archive.recentNameObservation("nigun",query,now+60001,60000));
         assertFalse(archive.recentNameObservation("news",query,now+1000,60000));
     }
+    @Test public void sameBotCopiesFromArchiveAndLiveResultsKeepAnAlternative() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SearchArchive archive=SearchArchive.get(ctx);
+        Store store=Store.get(ctx);
+        AppSettings settings=new AppSettings();
+        settings.sourceBot=true;
+        Song archived=fixture("qa:bot-archive","bot","נחמן פילמר - סט ווקאלי חסידי תשפ״ו","נחמן פילמר",5839000);
+        Song live=fixture("qa:bot-live","bot","03. סט ווקאלי חסידי","נחמן פילמר",5846000);
+        live.size=9500000;
+        String query="qa bot duplicate";
+        try{
+            archive.save("bot",java.util.Collections.singletonList(archived),0,0,false,()->false);
+            for(int phase=0;phase<2;phase++){
+                if(phase==1){
+                    archive.save("bot",java.util.Collections.singletonList(live),0,0,false,()->false);
+                    assertFalse(PreparedDuplicates.group(archived,false).isEmpty());
+                    assertEquals(PreparedDuplicates.group(archived,false),PreparedDuplicates.group(live,false));
+                }
+                store.beginSearch(query);
+                store.appendSearchResults(query,java.util.Arrays.asList(archived,live),null,"");
+                store.finishSearch(query,"complete","fixture");
+                Store.SongPage page=store.nativeSearchPage(settings,0,"relevance");
+                assertEquals(2,page.info.getInt("rawTotal"));
+                assertEquals(1,page.info.getInt("total"));
+                assertEquals(1,page.rows.getJSONObject(0).getInt("catalogAlternativeCount"));
+                store.clearSearch();
+            }
+        }finally{
+            store.clearSearch();
+            removePreparedFixture(archive.getWritableDatabase(),archived);
+            removePreparedFixture(archive.getWritableDatabase(),live);
+        }
+    }
     @Test public void preparedArchiveClassifiesEveryRowAndIndexesOnlyChangedObservations() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
@@ -289,10 +322,10 @@ public final class HistoricalSearchInstrumentedTest {
             String stamp=second.duplicateStamp;
             archive.save(second.source,java.util.Collections.singletonList(second),0,0,false,()->false);
             assertEquals("Unchanged record was reclassified",stamp,second.duplicateStamp);
-            // A genuinely different duration invalidates old membership.
+            // A changed duration refreshes the stamp without splitting the recording.
             second.durationMs=900000;
             archive.save(second.source,java.util.Collections.singletonList(second),0,0,false,()->false);
-            assertNotEquals(PreparedDuplicates.group(first,false),PreparedDuplicates.group(second,false));
+            assertEquals(PreparedDuplicates.group(first,false),PreparedDuplicates.group(second,false));
             Store store=Store.get(ctx);AppSettings settings=new AppSettings();
             settings.sourceNigun=settings.sourceNews=true;
             Song copy=Song.fromJson(first.toJson());
@@ -348,7 +381,7 @@ public final class HistoricalSearchInstrumentedTest {
                     for(int i=0;i<page.rows.length();i++)assertTrue(shown.add(page.rows.getJSONObject(i).getString("id")));
                 assertTrue("Hebrew representative missing",shown.contains(preferred.id));
                 assertFalse("Transliterated duplicate leaked",shown.contains(transliterated.id));
-                assertTrue("Different duration incorrectly grouped",shown.contains(longer.id));
+                assertFalse("Duration alone split an alias",shown.contains(longer.id));
                 assertEquals("Exact Drive alias must have one representative",1,(shown.contains(driveOne.id)?1:0)+(shown.contains(driveTwo.id)?1:0));
                 assertEquals(shown.size(),first.info.getInt("total"));
             }
