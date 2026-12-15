@@ -367,4 +367,16 @@ public final class BuildDuplicateIndexTest {
         Song b=song("b","nigun","Daniel Rosenberg",a.title,241000);
         bothPaths(a,b,true);
     }
+    @Test public void alternateSpellingsCopiesAndDistinctMixes(){
+        Song a=song("a","bot","יעקב שוואקי","ברכת הבית - עותק 2.mp3",210000);
+        Song b=song("b","nigun","Jacob Shwekey","ברכת הבית",210100);
+        bothPaths(a,b,true);
+        a.title="ברכת הבית_copy (3).flac";bothPaths(a,b,true);
+        a.title="ברכת הבית 2.mp3";bothPaths(a,b,false);
+        a.title="ברכת הבית RMX";bothPaths(a,b,false);
+        a.title="ברכת הבית - מינוס וואן";bothPaths(a,b,false);
+        a.title="ברכת הבית (Unplugged)";bothPaths(a,b,false);
+        assertTrue(MusicIdentity.nearTitleWords(Arrays.asList("העולמ","שלנוו"),Arrays.asList("העולמ","שלנווו")));
+        assertFalse(MusicIdentity.nearTitleWords(Arrays.asList("השירה","טוב"),Arrays.asList("השירה","שוב")));
+    }
 }
