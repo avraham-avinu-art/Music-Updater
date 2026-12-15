@@ -1,0 +1,141 @@
+{
+  "snapshot": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "queries": [
+    [
+      "s:882",
+      "Avraham David Melech Hai Bella Ciao original single",
+      "l",
+      "200",
+      74338
+    ],
+    [
+      "s:2475",
+      "פריילאך צבי בלומנפלד פריד סיום השס 2019",
+      "l",
+      "200",
+      64415
+    ],
+    [
+      "s:3377",
+      "Gevaryah Lily Amid Thorns Daled Bavos",
+      "l",
+      "200",
+      55061
+    ],
+    [
+      "s:882",
+      "Avraham David Melech Hai Bella Ciao original single",
+      "n",
+      "200",
+      279654
+    ],
+    [
+      "s:2475",
+      "פריילאך צבי בלומנפלד פריד סיום השס 2019",
+      "n",
+      "200",
+      282565
+    ],
+    [
+      "s:3377",
+      "Gevaryah Lily Amid Thorns Daled Bavos",
+      "n",
+      "200",
+      271794
+    ],
+    [
+      "s:882",
+      "Avraham David Melech Hai Bella Ciao original single",
+      "h",
+      "200",
+      93268
+    ],
+    [
+      "s:2475",
+      "פריילאך צבי בלומנפלד פריד סיום השס 2019",
+      "h",
+      "200",
+      93694
+    ],
+    [
+      "s:3377",
+      "Gevaryah Lily Amid Thorns Daled Bavos",
+      "h",
+      "200",
+      93124
+    ],
+    [
+      "s:882",
+      "Avraham David Melech Hai Bella Ciao original single",
+      "a",
+      "200",
+      1595
+    ],
+    [
+      "s:2475",
+      "פריילאך צבי בלומנפלד פריד סיום השס 2019",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:3377",
+      "Gevaryah Lily Amid Thorns Daled Bavos",
+      "a",
+      "200",
+      1547
+    ]
+  ],
+  "uniqueLobbyIds": 138,
+  "netubeHits": {
+    "s:3377": 0,
+    "s:2475": 2,
+    "s:882": 2
+  },
+  "source": "https://www.chasidinews.com/23548/",
+  "audio": "https://www.chasidinews.com/wp-content/uploads/2018/06/Melech-Chai-Bella-Ciao.mp3",
+  "proof": {
+    "s:882": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    "s:876": {
+      "sha256": "5f2bd4917e77a4d8b3b1674a337d649773e9c0335b8965e4afda8943f9974811",
+      "size": 3339855,
+      "decodedAudio": "SHA256=336f35bd4536c64f4f76340dcf73eac359d3479e639f7e978f943bec3e4fb1c0",
+      "metadata": {
+        "duration": "208.692245",
+        "tags": {
+          "artist": "אברהם דוד",
+          "title": "מלך חי"
+        }
+      }
+    },
+    "s:878": {
+      "sha256": "7c92dc9e65d00976415ce4e23bd39d5771351b54ce362c1c729a9f3b1205f028",
+      "size": 9642404,
+      "decodedAudio": "SHA256=eeadc21ff201b151d159dd4a3d4efde792d37617ee209e09a9fba49879d263e1",
+      "metadata": {
+        "duration": "208.587778",
+        "tags": {
+          "title": "Melech Chai",
+          "artist": "@MusicOnTime Avraham David"
+        }
+      }
+    },
+    "chasidinews": {
+      "sha256": "1ad73307b91ca0455f8eaaa0366eadab8b33441c7c28ab27fd54675f2859a45f",
+      "size": 9642404,
+      "decodedAudio": "SHA256=eeadc21ff201b151d159dd4a3d4efde792d37617ee209e09a9fba49879d263e1",
+      "metadata": {
+        "duration": "208.587778",
+        "tags": {
+          "artist": "Avraham David",
+          "title": " Melech Chai (Bella Ciao)"
+        }
+      }
+    }
+  },
+  "decision": "Bella Ciao is a confirmed alternate name for s:878. Same decoded audio, counted once. Empty s:882 cannot be compared to establish its edition.",
+  "accepted": []
+}
