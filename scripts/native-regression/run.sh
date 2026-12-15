@@ -50,7 +50,12 @@ for class in "${classes[@]}"; do
     echo "REGRESSION FAIL $class"
   fi
   adb logcat -d -s MusicUpdater:W AndroidRuntime:E CatalogQA:I MusicUpdaterQA:I AcousticQA:D MediaCodec:D ACodec:I CCodec:I > "regression/$class-logcat.txt" || true
-  grep -E 'ACOUSTIC_BENCH|AcousticQA' "regression/$class-logcat.txt" || true
+  grep -E 'ACOUSTIC_BENCH|AcousticQA|DUPLICATE_BENCH' "regression/$class-logcat.txt" || true
+  if [ "$class" = "DuplicateDetectorInstrumentedTest" ] && grep -q 'DUPLICATE_BENCH' app/src/androidTest/java/com/musicupdater/app/DuplicateDetectorInstrumentedTest.java; then
+    if ! grep -Eq 'DUPLICATE_BENCH repeats=40 baseline_ns=[1-9][0-9]* candidate_ns=[1-9][0-9]* hits=40 identity=PASS' "regression/$class-logcat.txt"; then
+      failures=$((failures+1)); echo "Missing verified duplicate performance evidence"
+    fi
+  fi
   if [ "$class" = "StorageUiInstrumentedTest#realPermissionFolderAndSafFlow" ]; then
     adb exec-out run-as "$pkg" tar -C files -cf - native-qa > regression/storage-ui-evidence.tar || true
   fi

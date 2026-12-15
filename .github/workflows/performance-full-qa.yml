@@ -294,6 +294,22 @@ jobs:
         with:
           name: native-verification-wide
           path: metrics
+  bot-download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Verify one actual public ShirBot audio sample using the unchanged download route
+        run: python3 scripts/performance/verify-shirbot-download.py | tee bot-download-evidence.txt
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shirbot-live-download-evidence
+          path: bot-download-evidence.txt
+          if-no-files-found: error
   pair:
     needs: build
     runs-on: ubuntu-24.04
@@ -688,7 +704,7 @@ jobs:
           if-no-files-found: error
   verification-gate:
     if: always()
-    needs: [performance-compare, build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher]
+    needs: [performance-compare, build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, bot-download, gesher-prepare, gesher]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every verification job to succeed
@@ -699,7 +715,7 @@ jobs:
           import json, os
           results=json.loads(os.environ["RESULTS"])
           print(json.dumps({k:v["result"] for k,v in results.items()},indent=2))
-          assert len(results)==13 and all(v["result"]=="success" for v in results.values())
+          assert len(results)==14 and all(v["result"]=="success" for v in results.values())
           PY
       - name: Confirm no publication is performed by this development workflow
         run: echo 'All verification jobs passed; separate authorized release gate still required.'

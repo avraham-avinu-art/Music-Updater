@@ -314,6 +314,35 @@ public final class NativeOnlinePipelineInstrumentedTest {
             assertTrue(p.server.failures.toString(),p.server.failures.isEmpty());
         }
     }
+    // The single-transfer setting is the released serial policy; both
+    // measurements use the same candidate runtime, TLS fixture and byte count.
+    @Test public void benchmarkSerialTransferPolicy() throws Exception { benchmarkTransferPolicy(1); }
+    @Test public void benchmarkParallelTransferPolicy() throws Exception { benchmarkTransferPolicy(2); }
+    private void benchmarkTransferPolicy(int limit) throws Exception {
+        try(ManualUpdateProbe p=probe(true)){
+            p.server.releaseCatalog();p.server.releaseAudio();p.server.bodyDelayMs=1500;
+            AppSettings settings=AppSettings.load(context);settings.parallelDownloads=limit;settings.save(context);
+            Song a=transferFixture(p.server.songId,p.server.title,"Fixture Morning Ensemble","/tone.wav",p.server.wave.length);
+            Song b=transferFixture(p.server.dateSongId,p.server.dateTitle,"Fixture Evening Orchestra","/date-only.wav",p.server.dateWave.length);
+            store.merge(java.util.Arrays.asList(a,b));
+            long general=store.todayBytes(),saved=store.downloadTodayBytes(),beforeAttempt=attempt();
+            long start=SystemClock.elapsedRealtime();
+            command("downloadSelected",new JSONObject().put("ids",new JSONArray().put(a.id).put(b.id)));
+            await("Benchmark starts",()->attempt()>beforeAttempt);
+            await("Benchmark saves both files and joins worker",ManualUpdateProbe::idle);
+            long elapsed=SystemClock.elapsedRealtime()-start;
+            assertEquals(terminal().toString(),"done",terminal().getString("phase"));
+            assertEquals("downloaded",store.statusForSong(a.id));assertEquals("downloaded",store.statusForSong(b.id));
+            assertEquals(p.server.sha256,AudioHasher.hash(ManagedMusicDirectory.requireFile(context,Uri.parse(store.uriForSong(a.id)),false),()->false).fullSha256);
+            assertEquals(p.server.dateSha256,AudioHasher.hash(ManagedMusicDirectory.requireFile(context,Uri.parse(store.uriForSong(b.id)),false),()->false).fullSha256);
+            assertEquals(a.size+b.size,store.todayBytes()-general);
+            assertEquals(a.size+b.size,store.downloadTodayBytes()-saved);
+            assertEquals(2,p.server.audioRequests.get());assertEquals(limit,p.server.peakAudioBodies.get());
+            assertEquals(0,store.pendingFiles().length());assertEquals(0,p.server.catalogRequests.get());
+            assertTrue(p.server.failures.toString(),p.server.failures.isEmpty());
+            android.util.Log.i("MusicUpdaterQA","TRANSFER_BENCH limit="+limit+" elapsed_ms="+elapsed+" bytes="+(a.size+b.size)+" peak="+p.server.peakAudioBodies.get()+" integrity=PASS");
+        }
+    }
     @Test public void verifiedHttpRangeSavesPreviouslyReceivedBytes() throws Exception {
         exerciseResume(false);
     }

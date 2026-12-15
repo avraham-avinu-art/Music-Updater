@@ -84,6 +84,8 @@ public final class LocalUpdateFixture implements AutoCloseable {
     /** Fixed fixture routes only: deterministic HTTP failure or transport truncation. */
     public volatile int toneStatus = 200;
     public volatile boolean truncateTone;
+    public volatile long bodyDelayMs;
+    public final AtomicInteger activeAudioBodies=new AtomicInteger(),peakAudioBodies=new AtomicInteger();
     public volatile boolean resumeTone, changedRangeTag;
     public final AtomicInteger resumedRequests=new AtomicInteger();
     public final AtomicLong resumedOffset=new AtomicLong();
@@ -296,10 +298,15 @@ public final class LocalUpdateFixture implements AutoCloseable {
                 + "Content-Type: " + type + "\r\nContent-Length: " + body.length + "\r\nConnection: close\r\n\r\n";
         output.write(header.getBytes(StandardCharsets.US_ASCII));
         if (!audio) { output.write(body); output.flush(); return; }
-        int first = Math.min(32_768, body.length);
-        output.write(body, 0, first); output.flush(); audioBytesWritten.addAndGet(first);
-        await(audioGate);
-        output.write(body, first, body.length - first); output.flush(); audioBytesWritten.addAndGet(body.length - first);
+        int active=activeAudioBodies.incrementAndGet();
+        peakAudioBodies.accumulateAndGet(active,Math::max);
+        try{
+            int first = Math.min(32_768, body.length);
+            output.write(body, 0, first); output.flush(); audioBytesWritten.addAndGet(first);
+            await(audioGate);
+            if(bodyDelayMs>0)Thread.sleep(bodyDelayMs);
+            output.write(body, first, body.length - first); output.flush(); audioBytesWritten.addAndGet(body.length - first);
+        }finally{activeAudioBodies.decrementAndGet();}
     }
 
     private static void await(CountDownLatch gate) throws Exception {

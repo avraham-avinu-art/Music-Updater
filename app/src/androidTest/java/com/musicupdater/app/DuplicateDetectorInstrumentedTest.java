@@ -81,6 +81,19 @@ public final class DuplicateDetectorInstrumentedTest {
             long hits=detector.preflightCacheHits();
             assertEquals(saved,detector.beforeDownload(incoming).uri);
             assertEquals("Unchanged preflight uses the bounded cache",hits+1,detector.preflightCacheHits());
+            // Compare equivalent actual metadata preflights on the same
+            // indexed library. metadataMatch is the uncached baseline policy;
+            // beforeDownload retains physical and epoch validation on hits.
+            final int repeats=40;
+            for(int i=0;i<5;i++){assertEquals(saved,detector.metadataMatch(incoming,AudioMetadata.empty()).uri);assertEquals(saved,detector.beforeDownload(incoming).uri);}
+            long baselineStart=System.nanoTime();
+            for(int i=0;i<repeats;i++)assertEquals(saved,detector.metadataMatch(incoming,AudioMetadata.empty()).uri);
+            long baselineNs=System.nanoTime()-baselineStart;
+            long cachedHits=detector.preflightCacheHits(),candidateStart=System.nanoTime();
+            for(int i=0;i<repeats;i++)assertEquals(saved,detector.beforeDownload(incoming).uri);
+            long candidateNs=System.nanoTime()-candidateStart;
+            assertEquals(repeats,detector.preflightCacheHits()-cachedHits);
+            android.util.Log.i("MusicUpdaterQA","DUPLICATE_BENCH repeats="+repeats+" baseline_ns="+baselineNs+" candidate_ns="+candidateNs+" hits="+(detector.preflightCacheHits()-cachedHits)+" identity=PASS");
             Song differentArtist = Song.fromJson(incoming.toJson()); differentArtist.artist = "Another Singer";
             assertFalse(detector.beforeDownload(differentArtist).found());
             Song differentDuration = Song.fromJson(incoming.toJson()); differentDuration.durationMs += 30000;
