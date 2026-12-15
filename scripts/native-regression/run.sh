@@ -49,6 +49,12 @@ for class in "${classes[@]}"; do
     failures=$((failures+1))
     echo "REGRESSION FAIL $class"
   fi
+  if [ "$class" = "HistoricalSearchInstrumentedTest" ]; then
+    adb exec-out run-as "$pkg" cat files/catalog-replay.json > regression/catalog-replay.json || true
+    if ! jq -e 'length == 259' regression/catalog-replay.json >/dev/null; then
+      failures=$((failures+1)); echo "Incomplete native catalog replay report"
+    fi
+  fi
   adb logcat -d -s MusicUpdater:W AndroidRuntime:E CatalogQA:I MusicUpdaterQA:I AcousticQA:D MediaCodec:D ACodec:I CCodec:I > "regression/$class-logcat.txt" || true
   grep -E 'ACOUSTIC_BENCH|AcousticQA|DUPLICATE_BENCH' "regression/$class-logcat.txt" || true
   if [ "$class" = "DuplicateDetectorInstrumentedTest" ] && grep -q 'DUPLICATE_BENCH' app/src/androidTest/java/com/musicupdater/app/DuplicateDetectorInstrumentedTest.java; then

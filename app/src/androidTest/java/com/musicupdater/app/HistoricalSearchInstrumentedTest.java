@@ -810,6 +810,7 @@ public final class HistoricalSearchInstrumentedTest {
         // Replay each search page separately to verify actual alternative badges.
         try {
             int grouped=0;
+            org.json.JSONArray report=new org.json.JSONArray();
             for(int i=0;i<cases.length;i++){
                 String query="catalog regression "+i;
                 java.util.List<Song> songs=new java.util.ArrayList<>();
@@ -832,9 +833,20 @@ public final class HistoricalSearchInstrumentedTest {
                 }
                 assertTrue(counts.isEmpty());
                 if(page.rows.length()<songs.size())grouped++;
+                JSONObject evidence=new JSONObject();
+                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":"complex");
+                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i-222);
+                org.json.JSONArray entries=new org.json.JSONArray();
+                for(Song item:songs)entries.put(new JSONObject().put("id",item.id)
+                        .put("artist",item.artist).put("title",item.title).put("group",groups.get(item.id)));
+                evidence.put("matchedCatalogRows",entries).put("displayed",page.rows.length());
+                report.put(evidence);
                 store.clearSearch();
             }
-            System.out.println("CATALOG_REPLAY cases="+cases.length+" grouped="+grouped+" unique="+rows.size());
+            try(java.io.FileOutputStream file=context.openFileOutput("catalog-replay.json",Context.MODE_PRIVATE)){
+                file.write(report.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            android.util.Log.i("CatalogQA","CATALOG_REPLAY cases="+cases.length+" grouped="+grouped+" unique="+rows.size());
             assertEquals(groups.get("s:1335"),groups.get("n:oepaoo"));
             assertEquals(groups.get("s:72308"),groups.get("shmil:930"));
             assertEquals(groups.get("s:5988"),groups.get("n:1nvdnfd"));

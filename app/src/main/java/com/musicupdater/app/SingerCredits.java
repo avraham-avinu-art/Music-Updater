@@ -42,10 +42,14 @@ final class SingerCredits {
         alias("שלומי גרטנר","שלוימי גרטנר");
         alias("שמוליק וינרייך","שמוליק וינריך");
         alias("זאנוויל ויינברגר","זאנוויל וויינברגר");
-        alias("שלום למר","שלום לעממער","שלום למער","שלום לעמר");
+        alias("מרדכי שפירא","מרדכי שפירו");
+        alias("אלי מרכוס","אלי מרקוס");
+        alias("שמילי לנדאו","שמילי לאנדא","שמילי לנדא");
+        alias("אבי פדולינסקי","אבי פודולינסקי");
+        alias("שלום למר","שולם למר","שלום לעממער","שלום למער","שלום לעמר");
         alias("אהרלה סמט","אהר לה סאמעט","אהרלע סאמעט","אהרלה סאמעט","אהרלה סאמט","אהרלע סמט","אהרלע סאמט");
         alias("מנדי וייס","מנדי ווייס","מענדי ווייס","מנדי וויס");
-        alias("בערי וועבר","בערי וועבער","בערי ובר");
+        alias("בערי וועבר","בערי וועבער","בערי ובר","בערי וובר");
         alias("עקיבא גרומן","עקיבא גורמן");
         alias("משה דוד וייסמנדל","משה דוד וייסמאנדל","משה דוד וויסמנדל");
         alias("הרשי סגל","הערשי סגל");
@@ -176,6 +180,11 @@ final class SingerCredits {
             List<String> r=new ArrayList<>(Arrays.asList(right.split(" ")));
             Collections.sort(l);Collections.sort(r);
             if(l.equals(r))return true;
+            // Sparse and full spellings must retain the same consonants,
+            // token boundaries and full performer set.
+            if(x.credits.equals(y.credits)&&Math.min(left.length(),right.length())>=6
+                    &&left.replace("י","").equals(right.replace("י",""))
+                    &&left.replace("י","").length()>=4)return true;
             if(smaller>=4&&common.size()>=2&&a.durationMs>=600000&&b.durationMs>=600000
                     &&left.split(" ")[0].equals(right.split(" ")[0])&&left.split(" ")[0].length()>=5
                     &&l.size()<=2&&r.size()<=2&&trailingCredit(left)&&trailingCredit(right))return true;
