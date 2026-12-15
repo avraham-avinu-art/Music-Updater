@@ -1,0 +1,201 @@
+{
+  "snapshot": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "queries": [
+    [
+      "s:3377",
+      "Daled Bavot track 1 wedding chuppah Chabad",
+      "l",
+      "200",
+      55816
+    ],
+    [
+      "s:3368",
+      "שלמים חנן בן ארי עידן חביב גרסה חסידית",
+      "l",
+      "200",
+      143771
+    ],
+    [
+      "s:7269",
+      "Avishay Eshel Chatzi Yovel",
+      "l",
+      "200",
+      109805
+    ],
+    [
+      "n:1k3ag2a",
+      "בן ציון הכהן שבת קודש יניב בן משיח",
+      "l",
+      "200",
+      84432
+    ],
+    [
+      "s:3377",
+      "Daled Bavot track 1 wedding chuppah Chabad",
+      "n",
+      "200",
+      312313
+    ],
+    [
+      "s:3368",
+      "שלמים חנן בן ארי עידן חביב גרסה חסידית",
+      "n",
+      "200",
+      294760
+    ],
+    [
+      "s:7269",
+      "Avishay Eshel Chatzi Yovel",
+      "n",
+      "200",
+      271552
+    ],
+    [
+      "n:1k3ag2a",
+      "בן ציון הכהן שבת קודש יניב בן משיח",
+      "n",
+      "200",
+      314741
+    ],
+    [
+      "s:3377",
+      "Daled Bavot track 1 wedding chuppah Chabad",
+      "h",
+      "200",
+      71917
+    ],
+    [
+      "s:3368",
+      "שלמים חנן בן ארי עידן חביב גרסה חסידית",
+      "h",
+      "200",
+      72463
+    ],
+    [
+      "s:7269",
+      "Avishay Eshel Chatzi Yovel",
+      "h",
+      "200",
+      71751
+    ],
+    [
+      "n:1k3ag2a",
+      "בן ציון הכהן שבת קודש יניב בן משיח",
+      "h",
+      "200",
+      72338
+    ],
+    [
+      "s:3377",
+      "Daled Bavot track 1 wedding chuppah Chabad",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:3368",
+      "שלמים חנן בן ארי עידן חביב גרסה חסידית",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:7269",
+      "Avishay Eshel Chatzi Yovel",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:1k3ag2a",
+      "בן ציון הכהן שבת קודש יניב בן משיח",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "uniqueLobbyIds": 200,
+  "unchangedNigun": 44,
+  "unchangedFolderEntries": 5,
+  "apple": {
+    "av69n:1k3ag2a": [],
+    "av69s:3377": [],
+    "av69s:7269": [],
+    "av69s:3368": []
+  },
+  "localBlockMatches": {
+    "s:3368": [
+      [
+        "download57s:3368",
+        true,
+        [
+          6300000,
+          6928000,
+          7556000,
+          8184000,
+          8812000
+        ]
+      ],
+      [
+        "r60/3368",
+        true,
+        [
+          6300000,
+          6928000,
+          7556000,
+          8184000,
+          8812000
+        ]
+      ],
+      [
+        "d18/s:3368",
+        true,
+        [
+          6300000,
+          6928000,
+          7556000,
+          8184000,
+          8812000
+        ]
+      ]
+    ],
+    "s:7269": [
+      [
+        "download57s:7269",
+        true,
+        [
+          1602300,
+          1602920,
+          1603540,
+          1604160,
+          1604780
+        ]
+      ],
+      [
+        "r60/7269",
+        true,
+        [
+          1602300,
+          1602920,
+          1603540,
+          1604160,
+          1604780
+        ]
+      ],
+      [
+        "d18/s:7269",
+        true,
+        [
+          1602300,
+          1602920,
+          1603540,
+          1604160,
+          1604780
+        ]
+      ]
+    ]
+  },
+  "method": "Five 256-byte samples per damaged track in MPEG frame runs. Columns: cached path, identical SHA256 to damaged source, offsets. Local files 200000 < bytes < 60000000 excluding git and node_modules.",
+  "decision": "Only byte-identical damaged copies. No performer evidence for wedding or piano versions.",
+  "accepted": []
+}
