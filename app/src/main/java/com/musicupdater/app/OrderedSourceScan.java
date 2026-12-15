@@ -14,6 +14,7 @@ final class OrderedSourceScan {
     interface StreamTask<T,P> { T call(Accept<P> preview) throws Exception; }
     private static final class Pending<T,P> {
         final BlockingQueue<P> pages=new ArrayBlockingQueue<>(4);
+        final Semaphore changed=new Semaphore(0);
         Future<T> future;
     }
     private OrderedSourceScan() {}
@@ -39,17 +40,23 @@ final class OrderedSourceScan {
                 for(;next<end;next++){
                     StreamTask<T,P> source=sources.get(next);
                     Pending<T,P> slot=new Pending<>();
-                    slot.future=executor.submit(()->source.call(page->{
+                    FutureTask<T> task=new FutureTask<T>(()->source.call(page->{
                         java.util.Objects.requireNonNull(page);
                         for(;;){
                             check(cancelled);
-                            if(slot.pages.offer(page,200,TimeUnit.MILLISECONDS))return;
+                            if(slot.pages.offer(page,200,TimeUnit.MILLISECONDS)){
+                                slot.changed.release();return;
+                            }
                         }
-                    }));
-                    pending.add(slot);
+                    })){
+                        @Override protected void done(){slot.changed.release();}
+                    };
+                    slot.future=task;pending.add(slot);executor.execute(task);
                 }
                 for(Pending<T,P> slot:pending) {
                     for(;;) {
+                        check(cancelled);
+                        if(!slot.changed.tryAcquire(200,TimeUnit.MILLISECONDS))continue;
                         check(cancelled);
                         P page=slot.pages.poll();
                         if(page!=null){preview.accept(page);continue;}
@@ -67,8 +74,6 @@ final class OrderedSourceScan {
                             while((page=slot.pages.poll())!=null){check(cancelled);preview.accept(page);}
                             check(cancelled);accept.accept(value);break;
                         }
-                        page=slot.pages.poll(200,TimeUnit.MILLISECONDS);
-                        if(page!=null){check(cancelled);preview.accept(page);}
                     }
                 }
             }

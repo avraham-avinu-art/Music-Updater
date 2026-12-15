@@ -1229,7 +1229,8 @@ public final class SourceRepository {
     }
 
     private void publishShmilPage(Batch batch,Set<String> files,List<Song> observations) throws Exception {
-        previewDiscoveryPage(observations,batch);
+        // Shmil publishes its fields directly; keep its file-identity
+        // reconciliation intact before exposing the completed source.
         rememberPage("shmil",observations);
         for(Song song:observations) {
             NetClient.checkCancelled(cancelled);
