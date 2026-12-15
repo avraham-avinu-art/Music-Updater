@@ -63,7 +63,7 @@ final class RecordingText {
         phrases(out,title);
     }
     static void titleHints(Set<String> out,String title,String artist){
-        SingerCredits.titleHints(out,title);
+        SingerCredits.titleHints(out,title,artist);
         String[] tokens=words(filename(title));
         for(int i=0;i<Math.min(tokens.length,32);i++){
             String word=tokens[i];
