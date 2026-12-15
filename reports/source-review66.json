@@ -1,0 +1,163 @@
+{
+  "snapshot": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "queries": [
+    [
+      "s:2475",
+      "MBD Fried Shira choir February 2019 A Time siyum duet",
+      "l",
+      "200",
+      98015
+    ],
+    [
+      "s:7269",
+      "Avishai Eshel 25 שנה חצי יובל",
+      "l",
+      "200",
+      99223
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש קאבר בן ציון כהן יניב",
+      "l",
+      "200",
+      79529
+    ],
+    [
+      "s:2475",
+      "MBD Fried Shira choir February 2019 A Time siyum duet",
+      "n",
+      "200",
+      276202
+    ],
+    [
+      "s:7269",
+      "Avishai Eshel 25 שנה חצי יובל",
+      "n",
+      "200",
+      309952
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש קאבר בן ציון כהן יניב",
+      "n",
+      "200",
+      278723
+    ],
+    [
+      "s:2475",
+      "MBD Fried Shira choir February 2019 A Time siyum duet",
+      "h",
+      "200",
+      93657
+    ],
+    [
+      "s:7269",
+      "Avishai Eshel 25 שנה חצי יובל",
+      "h",
+      "200",
+      93602
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש קאבר בן ציון כהן יניב",
+      "h",
+      "200",
+      93921
+    ],
+    [
+      "s:2475",
+      "MBD Fried Shira choir February 2019 A Time siyum duet",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:7269",
+      "Avishai Eshel 25 שנה חצי יובל",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "n:1k3ag2a",
+      "שבת של קודש קאבר בן ציון כהן יניב",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "uniqueLobbyIds": 150,
+  "netubeHits": {
+    "s:2475": 1,
+    "n:1k3ag2a": 1,
+    "s:7269": 10
+  },
+  "chasidinews": {
+    "חצי יובל": {
+      "https://www.chasidinews.com/11742/": "האסק חוגגים חצי יובל ● אלבום חדש וכפול מהמופע",
+      "https://www.chasidinews.com/13426/": "יובל סלע בשיר חורפי חדש ומרגש: בעיקר בחורף",
+      "https://www.chasidinews.com/6585/": "ימים טובים ● יובל סלע מבשר טוב באלבום חדש",
+      "https://www.chasidinews.com/4751/": "י-ה ריבון עולם: יובל סלע בלחן עוצמתי לפיוט העתיק",
+      "https://www.chasidinews.com/34332/": "ספר הלכתי חדש יסייע לנוסעים ונופשים יהודים ברחבי העולם",
+      "https://www.chasidinews.com/22964/": "ארז נטף מארח את אילן דמרי: אזמר בשבחין",
+      "https://www.chasidinews.com/16100/": "האחים רזאל בשיר וקליפ מיוחד עם להקת 'עלי שיח'",
+      "https://www.chasidinews.com/13297/": "לני סולומון ומשפחתו מגישים: דרך האור",
+      "https://www.chasidinews.com/6458/": "שבת בליברפול: זמירות שבת במנגינות של הביטלס",
+      "https://www.chasidinews.com/2163/": "ר' יחיאל נהרי יפתח את עונת 'שירת הבקשות' בעיה\"ק צפת"
+    },
+    "בן ציון כהן שבת": {
+      "https://www.chasidinews.com/22297/": "בריכת הסולטן: אברהם פריד אירח את עידן עמדי וחיים משה",
+      "https://www.chasidinews.com/8320/": "המדריך המלא לשמחות בית השואבה והקפות שניות תשע\"ב",
+      "https://www.chasidinews.com/8136/": "סוגרים שנה: אלבומי תשע\"א במוזיקה החסידית והיהודית",
+      "https://www.chasidinews.com/7122/": "המפיקים: אחת מעונות הקיץ המוזיקליות ביותר בישראל",
+      "https://www.chasidinews.com/6487/": "המופע של אוהד גרין והלפגוט, מקורי ומרענן ● רשמים",
+      "https://www.chasidinews.com/3376/": "מיוחד: המדריך המלא לשמחות בית השואבה והקפות שניות",
+      "https://www.chasidinews.com/3217/": "סוגרים שנה: כל האלבומים של תש\"ע במוזיקה היהודית",
+      "https://www.chasidinews.com/1295/": "המדריך המלא לשמחות בית השואבה והקפות שניות",
+      "https://www.chasidinews.com/8199/": "פרוייקט מיוחד: תשס\"ט – כל האלבומים במוזיקה היהודית!",
+      "https://www.chasidinews.com/8224/": "אתר חסידיניוז מגיש: כל האלבומים של תשס\"ח"
+    },
+    "ארבע בבות": {
+      "https://www.chasidinews.com/34520/": "ביני לנדאו בביצוע מרגש של ניגון לחסידי הצמח צדק",
+      "https://www.chasidinews.com/23994/": "מאיר הלוי אשל חוזר עם גיטרה יהודית 7",
+      "https://www.chasidinews.com/22275/": "הרכב 'שבט אחים' באלבום חדש: בגן עדן מקדם",
+      "https://www.chasidinews.com/6767/": "אח צעיר נולד לסדרת האלבומים 'חלומות חסידיים'",
+      "https://www.chasidinews.com/319/": "המקהלה – אלבום חדש של מקהלת ילדי תלמוד תורה אור מלכה",
+      "https://www.chasidinews.com/34558/": "החדש והמרגש של שלמה שטאובר: \"ארשת שפתנו\"",
+      "https://www.chasidinews.com/34024/": "שינפלד תיירות מגיעים השנה ל… \"לייפציג\"!",
+      "https://www.chasidinews.com/33335/": "שלמה שטאובר בלהיט בכורה:\"יידלך\"",
+      "https://www.chasidinews.com/31171/": "עמירן דביר וארקדי דוכין בשיר עצוב: נר לתצפיתניות",
+      "https://www.chasidinews.com/30777/": "אהבת חינם: ירון בר בסינגל חדש – חיבורים"
+    },
+    "סיום השס פריד": {},
+    "שלמים": {
+      "https://www.chasidinews.com/36367/": "חוזרים לבראשית: מני דיסקינד משיק סינגל חדש – \"ניחוח קדם\"",
+      "https://www.chasidinews.com/35922/": "אותיות מלמדות אמונה – אהרן רזאל ואריאל זילבר בדואט",
+      "https://www.chasidinews.com/35864/": "אהרן רזאל ועדי רן בדואט: \"השמחה האמיתית\"",
+      "https://www.chasidinews.com/35113/": "יוסף לוי דן לכף זכות: \"לעולם אינך יודע\"",
+      "https://www.chasidinews.com/34586/": "בעקבות בקשת האדמו\"ר: יוסי גרין בלחן משיר השירים",
+      "https://www.chasidinews.com/33880/": "בית הקפה \"לנדוור\" בירושלים עם עיצוב ותפריט חדש",
+      "https://www.chasidinews.com/33745/": "חיים דוד סרצ'יק בסינגל חדש: ניגון הרבי",
+      "https://www.chasidinews.com/32797/": "חמישה כללי ברזל לפני היציאה לטיול או לנופש",
+      "https://www.chasidinews.com/32315/": "נעם הראל נלחם בתופעת השיימינג: \"על השולחן\"",
+      "https://www.chasidinews.com/31452/": "שלשלת ג'וניור באלבום חדש – \"בשם השם\""
+    },
+    "אברהם דוד בלה": {
+      "https://www.chasidinews.com/29740/": "ארי פרייזר ויוסי בייליס בלהיט חדש: \"אדרבה\"",
+      "https://www.chasidinews.com/17864/": "ובשירי דוד – צבי זילברברג בסינגל בכורה מקפיץ ומרגש!",
+      "https://www.chasidinews.com/14359/": "מופע שכזה: מרדכי בן דוד ואברהם פריד בהאסק 26",
+      "https://www.chasidinews.com/8478/": "הטבלה מסכמים תשע\"א: חגיגה של רימיקסים להאזנה",
+      "https://www.chasidinews.com/28371/": "\"קפיצת הדרך\" לראש חודש תמוז: \"אתה שומר 2022\"",
+      "https://www.chasidinews.com/27890/": "פרק ד' במיזם: דאגה מניין 2022 – בקולו של MBD",
+      "https://www.chasidinews.com/21854/": "11 שנות עבודה: האלבום החדש של ר משולם גרינברגר",
+      "https://www.chasidinews.com/9165/": "חדש: חבורת מצוות 25 – במצוות שילוח הקן",
+      "https://www.chasidinews.com/8320/": "המדריך המלא לשמחות בית השואבה והקפות שניות תשע\"ב",
+      "https://www.chasidinews.com/3376/": "מיוחד: המדריך המלא לשמחות בית השואבה והקפות שניות"
+    }
+  },
+  "unchangedNigunEntries": 44,
+  "unchangedShirBotIndex": true,
+  "unchangedDriveRootEntries": 5,
+  "decision": "HASC album is unrelated to Avishai Eshel. ATIME 2022 is not 2019. No confirmed exact editions.",
+  "accepted": []
+}
