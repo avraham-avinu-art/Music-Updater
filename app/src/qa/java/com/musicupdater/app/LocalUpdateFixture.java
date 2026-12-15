@@ -65,10 +65,22 @@ public final class LocalUpdateFixture implements AutoCloseable {
     public final String alternateSha256 = hexDigest(alternateWave);
     public final byte[] dateWave = waveBytes(880);
     public final String dateSha256 = hexDigest(dateWave);
-    public final byte[] catalog;
-    public final byte[] catalogApi;
+    public volatile byte[] catalog;
+    public volatile byte[] catalogApi;
     public final AtomicInteger catalogRequests = new AtomicInteger();
     public final AtomicInteger publicPageMetadataRequests = new AtomicInteger();
+    /** Set up two separate provider items before releasing the HTTPS catalog. */
+    public void addDuplicateSearchResult() throws Exception {
+        org.jsoup.nodes.Document doc=org.jsoup.Jsoup.parse(new String(catalog,StandardCharsets.UTF_8));
+        org.jsoup.nodes.Element copy=doc.selectFirst("article.song").clone();
+        copy.selectFirst("button").attr("data-pid",pid+"-copy").attr("data-title","03. "+title+" (סינגל חדש)");
+        copy.selectFirst("a").attr("href","https://"+AUDIO_HOST+"/alternate.wav");
+        doc.body().appendChild(copy);
+        String html=doc.outerHtml();
+        catalog=html.getBytes(StandardCharsets.UTF_8);
+        catalogApi=new org.json.JSONObject().put("count",doc.select("article.song").size())
+                .put("html",html).put("done",true).toString().getBytes(StandardCharsets.UTF_8);
+    }
     public volatile boolean publishDurationOnlyOnPublicPage;
     public final AtomicInteger audioRequests = new AtomicInteger();
     public final AtomicInteger audioMetadataRequests = new AtomicInteger();
