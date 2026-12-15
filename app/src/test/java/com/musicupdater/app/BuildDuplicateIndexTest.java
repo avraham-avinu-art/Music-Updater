@@ -247,4 +247,15 @@ public final class BuildDuplicateIndexTest {
         assertEquals(rows.get(1).smart,rows.get(2).smart);
         assertTrue(UpdateQueue.representativeGroups(input,new AppSettings()).get("b").stream().anyMatch(s->s.id.equals("c")));
     }
+    @Test public void migrationReusesMatchersWithoutLeakingStateBetweenSongs(){
+        MusicIdentity.beginMigration();
+        try{
+            sameSourceScreenshotsAndHebrewLabels();
+            reportedDecemberScreenshotsGroupCopiesBeforeDownload();
+            yearlessSetUsesClosestRecordingAcrossCompetingYears();
+            independentEvidenceForExtraCredit();
+            distinctGuestsAndPreviewsRemainSeparate();
+            localEvidenceSharesCatalogHints();
+        }finally{MusicIdentity.endMigration();}
+    }
 }

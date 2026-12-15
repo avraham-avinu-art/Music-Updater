@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
  * an explicit bilingual alias in the metadata.
  */
 public final class MusicIdentity {
+    private static final ThreadLocal<java.util.IdentityHashMap<Pattern,Matcher>> migrationMatchers=new ThreadLocal<>();
     private static final int MAX_INPUT = 512, MAX_CANDIDATES = 12, MAX_ALIASES = 6;
     // Avoid repeatedly compiling native ICU patterns when rebuilding archived identities.
     private static final Pattern SURFACE_EXTENSION = Pattern.compile("(?i)\\.(?:mp3|m4a|aac|flac|ogg|opus|wav|wma|aiff|aif|alac|mp4)$");
@@ -66,6 +67,21 @@ public final class MusicIdentity {
     private static final String[][] NORMALIZED_VARIANTS = normalizedVariants();
 
     private MusicIdentity() { }
+
+    // Each Android ICU matcher owns native memory. During a legacy archive
+    // upgrade, reuse only non-recursive matchers on the migration thread.
+    // Bracket scans call surface() recursively and must stay independent.
+    static void beginMigration(){migrationMatchers.set(new java.util.IdentityHashMap<>());}
+    static void endMigration(){migrationMatchers.remove();}
+    static Matcher batchMatcher(Pattern pattern,String value){
+        java.util.IdentityHashMap<Pattern,Matcher> pool=migrationMatchers.get();
+        if(pool==null)return pattern.matcher(value);
+        Matcher matcher=pool.get(pattern);
+        if(matcher!=null)return matcher.reset(value);
+        matcher=pattern.matcher(value);
+        pool.put(pattern,matcher);
+        return matcher;
+    }
 
     public enum Decision { STRONG, POSSIBLE, DIFFERENT }
 
@@ -132,14 +148,14 @@ public final class MusicIdentity {
         Field(String raw,boolean prepared,boolean withPhonetics) {
             display = prepared?raw:surface(raw); normalized = prepared?raw:identityText(display); compact = normalized.replace(" ", "");
             words = normalized.isEmpty() ? new String[0] : normalized.split(" ");
-            letters = NON_LETTER.matcher(compact).replaceAll("").length(); script = script(normalized);
+            letters = batchMatcher(NON_LETTER,compact).replaceAll("").length(); script = script(normalized);
             numbers = new TreeSet<>();
-            Matcher numeric = DIGITS.matcher(normalized);
+            Matcher numeric = batchMatcher(DIGITS,normalized);
             while (numeric.find()) numbers.add(numeric.group());
             phonetic = withPhonetics ? phoneticKeys(normalized, script) : Collections.emptySet();
         }
         boolean meaningful(boolean artist) {
-            String withoutNumbers = DIGITS.matcher(normalized).replaceAll("").trim();
+            String withoutNumbers = batchMatcher(DIGITS,normalized).replaceAll("").trim();
             // Reversed filename candidates must not turn an unknown/generic
             // title into a supposedly meaningful artist (or vice versa).
             if (GENERIC_ARTIST.contains(withoutNumbers) || GENERIC_TITLE.contains(withoutNumbers)) return false;
@@ -242,11 +258,13 @@ public final class MusicIdentity {
             "newsmusic", "music news updates", "google drive", "music updater", "מעדכן music");
     private static final Pattern WEBSITE_CREDIT = Pattern.compile(
             "(?iu)^(?:(?:https?://|www\\.)\\S+|(?:[\\p{L}\\p{N}][\\p{L}\\p{N}-]*\\.)+(?:com|net|org|co|il|dev|top|click|info|me|io|app|site|online|xyz|biz|tv|fm)(?:[/?:#]\\S*)?)$");
+    private static final Pattern SITE_PREFIX=Pattern.compile("(?iu)^(?:downloaded from|download from|source:|website:|הורד מאתר|הורדה מאתר|מקור:|אתר:)\\s*");
+    private static final Pattern SITE_BRACKETS=Pattern.compile("^\\s*[(\\[]|[)\\]]\\s*$");
     /** Ignore clearly identified site attribution, not merely unfamiliar artists. */
     static boolean websiteCredit(String value) {
-        String text = bounded(value).trim().replaceAll("(?iu)^(?:downloaded from|download from|source:|website:|הורד מאתר|הורדה מאתר|מקור:|אתר:)\\s*", "");
-        text = text.replaceAll("^\\s*[(\\[]|[)\\]]\\s*$", "").trim();
-        return WEBSITE_CREDIT.matcher(text).matches() || SITE_CREDITS.contains(normalize(text));
+        String text = batchMatcher(SITE_PREFIX,bounded(value).trim()).replaceAll("");
+        text = batchMatcher(SITE_BRACKETS,text).replaceAll("").trim();
+        return batchMatcher(WEBSITE_CREDIT,text).matches() || SITE_CREDITS.contains(normalize(text));
     }
     private static String creditFree(String field) { return websiteCredit(field) ? "" : field; }
 
@@ -280,7 +298,7 @@ public final class MusicIdentity {
         return field.letters>=3&&searchableTitle(field);
     }
     private static boolean searchableTitle(Field title) {
-        String bare = DIGITS.matcher(title.normalized).replaceAll("").trim();
+        String bare = batchMatcher(DIGITS,title.normalized).replaceAll("").trim();
         return title.letters >= 2 && !GENERIC_TITLE.contains(bare) && !GENERIC_ARTIST.contains(bare);
     }
     private static boolean hasSearchableTitle(Profile p) {
@@ -601,7 +619,7 @@ public final class MusicIdentity {
         List<String> result = new ArrayList<>();
         for (String part : SEPARATOR.split(surface(value))) {
             String clean = surface(part);
-            if (!clean.isEmpty() && !PROMO_ONLY.matcher(clean).matches()) result.add(clean);
+            if (!clean.isEmpty() && !batchMatcher(PROMO_ONLY,clean).matches()) result.add(clean);
         }
         return result;
     }
@@ -634,36 +652,36 @@ public final class MusicIdentity {
     private static String surface(String raw) {
         String value = bounded(raw).replace('&', ' ').replace('_', ' ').trim();
         if (value.isEmpty()) return "";
-        value = SURFACE_EXTENSION.matcher(value).replaceAll("");
-        value = SURFACE_TRACK_PREFIX.matcher(value).replaceAll("");
-        value = SURFACE_HASH_SUFFIX.matcher(value).replaceAll("");
+        value = batchMatcher(SURFACE_EXTENSION,value).replaceAll("");
+        value = batchMatcher(SURFACE_TRACK_PREFIX,value).replaceAll("");
+        value = batchMatcher(SURFACE_HASH_SUFFIX,value).replaceAll("");
         Matcher brackets = BRACKETS.matcher(value);
         StringBuffer out = new StringBuffer();
         while (brackets.find()) {
             String inside = brackets.group(1) == null ? brackets.group(2) : brackets.group(1);
-            brackets.appendReplacement(out, PROMO_ONLY.matcher(inside.trim()).matches() ? " " : Matcher.quoteReplacement(brackets.group()));
+            brackets.appendReplacement(out, batchMatcher(PROMO_ONLY,inside.trim()).matches() ? " " : Matcher.quoteReplacement(brackets.group()));
         }
         brackets.appendTail(out); value = out.toString();
         for (int i = 0; i < 8; i++) {
-            String clean = PROMO_EDGE.matcher(value).replaceAll("").trim();
+            String clean = batchMatcher(PROMO_EDGE,value).replaceAll("").trim();
             if (clean.equals(value)) break; value = clean;
         }
-        if (PROMO_ONLY.matcher(value).matches()) return "";
-        return SURFACE_EDGE.matcher(value).replaceAll("").trim();
+        if (batchMatcher(PROMO_ONLY,value).matches()) return "";
+        return batchMatcher(SURFACE_EDGE,value).replaceAll("").trim();
     }
 
     /** Normalization never deletes Hebrew vowel letters or whole name tokens. */
     public static String normalize(String value) {
         if (value == null || value.isEmpty()) return "";
-        String s = MARKS.matcher(Normalizer.normalize(bounded(value), Normalizer.Form.NFKD)).replaceAll("")
+        String s = batchMatcher(MARKS,Normalizer.normalize(bounded(value), Normalizer.Form.NFKD)).replaceAll("")
                 .toLowerCase(Locale.ROOT).replace('ך', 'כ').replace('ם', 'מ').replace('ן', 'נ').replace('ף', 'פ').replace('ץ', 'צ');
-        return SPACES.matcher(NON_WORD.matcher(s).replaceAll(" ").trim()).replaceAll(" ");
+        return batchMatcher(SPACES,batchMatcher(NON_WORD,s).replaceAll(" ").trim()).replaceAll(" ");
     }
     private static String identityText(String value) {
         String text = " " + normalize(value) + " ";
         for (String[] family : NORMALIZED_VARIANTS) for (int i = family.length - 1; i >= 1; i--)
             text = text.replace(family[i], " ");
-        return SPACES.matcher(text.trim()).replaceAll(" ");
+        return batchMatcher(SPACES,text.trim()).replaceAll(" ");
     }
     private static Set<String> variants(String raw) {
         String text = " " + normalize(raw) + " ";
@@ -730,13 +748,13 @@ public final class MusicIdentity {
         return result;
     }
     private static String latinKey(String value) {
-        return collapse(VOWELS.matcher(value.replace("sch", "s").replace("sh", "s").replace("ch", "h").replace("kh", "h")
+        return collapse(batchMatcher(VOWELS,value.replace("sch", "s").replace("sh", "s").replace("ch", "h").replace("kh", "h")
                 .replace("ph", "f").replace("th", "t").replace("tz", "z").replace("ts", "z")
                 .replace("ck", "k").replace("qu", "k").replace('v', 'b').replace('w', 'b')
                 .replace('p', 'f').replace('c', 'k').replace('q', 'k').replace('j', 'y')
                 .replace("x", "ks")).replaceAll(""));
     }
-    private static String collapse(String value) { return SPACES.matcher(REPEATED_LATIN.matcher(value).replaceAll("$1").trim()).replaceAll(" "); }
+    private static String collapse(String value) { return batchMatcher(SPACES,batchMatcher(REPEATED_LATIN,value).replaceAll("$1").trim()).replaceAll(" "); }
     private static int phoneticAnchors(Field field) {
         int smallest = Integer.MAX_VALUE;
         for (String key : field.phonetic) smallest = Math.min(smallest, key.replace(" ", "").length());
