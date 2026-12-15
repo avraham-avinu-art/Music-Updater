@@ -1,0 +1,26 @@
+{
+  "previous": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "snapshot": "2b8d632e949b83c1db8143b4a96caa00b3abe6282ee0fddc3dd5c0b6638f134c",
+  "id": "s:882",
+  "identity": "User confirmed Melech Hai (Bella Ciao)",
+  "apple": {
+    "artistName": "Avraham David",
+    "trackName": "Melech Hai (Bella Ciao)",
+    "trackViewUrl": "https://music.apple.com/il/album/melech-hai-bella-ciao/1400190650?i=1400191296&uo=4",
+    "trackTimeMillis": 208525
+  },
+  "chasidinews": {
+    "sha256": "1ad73307b91ca0455f8eaaa0366eadab8b33441c7c28ab27fd54675f2859a45f",
+    "size": 9642404,
+    "decodedAudio": "SHA256=eeadc21ff201b151d159dd4a3d4efde792d37617ee209e09a9fba49879d263e1",
+    "metadata": {
+      "duration": "208.587778",
+      "tags": {
+        "artist": "Avraham David",
+        "title": " Melech Chai (Bella Ciao)"
+      }
+    }
+  },
+  "durationMs": 209000,
+  "sizeUnchanged": true
+}
