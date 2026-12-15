@@ -258,4 +258,56 @@ public final class BuildDuplicateIndexTest {
             localEvidenceSharesCatalogHints();
         }finally{MusicIdentity.endMigration();}
     }
+    @Test public void filenameExtensionsAreNotEditionNumbers(){
+        Song a=song("a","shmil","נחמן פילמר","סט סוכות ווייב | נחמן פילמר.mp3",7211000);
+        Song b=song("b","bot",a.artist,"סט סוכות ווייב",7211370);
+        bothPaths(a,b,true);
+        a.title="שמחה פורצת גבולות 14.mp3"; b.title="שמחה פורצת גבולות 14";
+        bothPaths(a,b,true);
+        b.title="שמחה פורצת גבולות 15";bothPaths(a,b,false);
+        a.title="סט אלול תשפ''ה.mp3";b.title="סט אלול תשפ״ו";
+        bothPaths(a,b,false);
+    }
+    @Test public void releaseMonthOrFiveSecondsSupportReorderedWordsIndependently(){
+        Song a=song("a","bot","רולי דיקמן","מרים אותי תמיד",0);
+        Song b=song("b","nigun",a.artist,"אתה מרים אותי תמיד",0);
+        a.size=0;b.size=9000000;
+        a.date=1561939200000L;b.date=a.date+31L*86400000;
+        bothPaths(a,b,true);
+        b.date=a.date+80L*86400000;
+        a.durationMs=230000;b.durationMs=235000;
+        bothPaths(a,b,true);
+        a.title="אור בלב שמח";b.title="שמח אור בלב";
+        bothPaths(a,b,true);
+        b.title="אור בלב עצוב";bothPaths(a,b,false);
+    }
+    @Test public void creditsCanMoveAcrossTitleAndArtistFields(){
+        Song a=song("a","bot","דודי קאליש","שושנת יעקב - דודי קאליש ומוטי פיקסלר",414452);
+        Song b=song("b","nigun","מוטי פיקסלר & דודי קאליש","שושנת יעקב",414100);
+        bothPaths(a,b,true);
+        List<MusicIdentity.Profile> remote=MusicIdentity.evidenceProfiles(a.title,a.artist,"","","","","");
+        List<MusicIdentity.Profile> local=MusicIdentity.evidenceProfiles("","","",b.title,b.artist,"","");
+        assertTrue(MusicIdentity.recordingEvidenceMatch(remote,local,a.durationMs,b.durationMs,a,null,b.size));
+        a.artist="שוקי סלומון";a.title="שלומי שבת ושוקי סלומון בסינגל חדש ''שיר הרפואה''";
+        b.artist="שוקי סלומון & שלומי שבת";b.title="שיר הרפואה";
+        bothPaths(a,b,true);
+        a.artist="ישי לפידות";b.artist=a.artist;
+        a.title="בקש עבדך (תעיתי כשה אובד)";b.title="בקש עבדך";bothPaths(a,b,true);
+        a.title="בקש עבדך (פלייבק)";bothPaths(a,b,false);
+        a.title="לא 100%";b.title="לא מאה אחוז";bothPaths(a,b,true);
+    }
+    @Test public void swappedFieldsAndEmbeddedPerformers(){
+        Song a=song("a","bot","דודי קאליש","שושנת יעקב",414452);
+        Song b=song("b","bot","שושנת יעקב","דודי קאליש",419452);
+        bothPaths(a,b,true);
+        b.artist=a.artist;
+        b.title="שושנת יעקב דודי קאליש ומקהלת ידידים בניצוח מיוחד";
+        bothPaths(a,b,true);
+        b.title="ברכת יעקב דודי קאליש ומקהלת ידידים בניצוח מיוחד";
+        bothPaths(a,b,false);
+        a.artist="ברוך לוין";a.title="והערב נא";a.durationMs=407276;
+        b.artist="בנצי קלצקין";b.title="ברוך לוין דודי קאליש ובנצי קלצקין ''והערב נא''";b.durationMs=326589;
+        a.date=b.date=1561939200000L;
+        bothPaths(a,b,false);
+    }
 }

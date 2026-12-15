@@ -61,7 +61,7 @@ public final class MusicIdentity {
             {"remaster", "remaster", "remastered", "רימאסטר", "רמאסטר"},
             {"sped_up", "sped up", "speed up", "nightcore", "מואץ"},
             {"slowed", "slowed", "slow version", "מואט"},
-            {"a_cappella", "a cappella", "acapella", "acappella", "אקפלה", "א קפלה", "ווקאלי", "ווקאלית"},
+            {"a_cappella", "a cappella", "acapella", "acappella", "אקפלה", "א קפלה", "ווקאלי", "ווקאלית", "וואקלי", "ווקלי"},
             {"studio", "studio version", "studio recording", "גרסת אולפן", "הקלטת אולפן"}
     };
     private static final String[][] NORMALIZED_VARIANTS = normalizedVariants();
@@ -109,13 +109,20 @@ public final class MusicIdentity {
         public final boolean meaningfulTitle, meaningfulArtist;
         public final boolean inputLimited;
         private final List<Candidate> candidates;
+        private final String originalTitle,originalArtist;
         private Profile(List<Candidate> candidates, Set<String> versions, boolean inputLimited) {
+            this(candidates,versions,inputLimited,"","");
+        }
+        private Profile(List<Candidate> candidates, Set<String> versions, boolean inputLimited,String rawTitle,String rawArtist){
             this.candidates = Collections.unmodifiableList(candidates);
             this.inputLimited = inputLimited;
             this.versions = Collections.unmodifiableSet(new LinkedHashSet<>(versions));
             Candidate primary = candidates.isEmpty() ? new Candidate("", "", false) : candidates.get(0);
             normalizedTitle = primary.title.normalized; normalizedArtist = primary.artist.normalized;
             displayTitle = primary.title.display; displayArtist = primary.artist.display;
+            boolean structured=!rawTitle.trim().isEmpty()&&!rawArtist.trim().isEmpty();
+            originalTitle=structured?rawTitle:displayTitle;
+            originalArtist=structured?rawArtist:displayArtist;
             LinkedHashSet<String> titles = new LinkedHashSet<>(), artists = new LinkedHashSet<>(), keys = new LinkedHashSet<>();
             boolean hasTitle = false, hasArtist = false;
             for (Candidate candidate : candidates) {
@@ -170,6 +177,11 @@ public final class MusicIdentity {
     }
 
     public static Profile profile(String title, String artist, String album, String filename) {
+        return profile(title,artist,album,filename,false);
+    }
+    // Retain the full label for local comparisons even when parsing has
+    // shortened a compound artist credit or stripped it from the title.
+    private static Profile profile(String title,String artist,String album,String filename,boolean keepLabel) {
         album = Song.albumLabel(album);
         boolean limited = tooLong(title) || tooLong(artist) || tooLong(album) || tooLong(filename);
         title = bounded(title); artist = bounded(artist); album = bounded(album); filename = basename(bounded(filename));
@@ -200,7 +212,7 @@ public final class MusicIdentity {
                 else for (String singer : artistForms) addCandidate(candidates, stripArtist(form, singer), singer, !singer.isEmpty());
             }
         }
-        return new Profile(candidates, versions, limited);
+        return new Profile(candidates, versions, limited,keepLabel?title:"",keepLabel?artist:"");
     }
 
     /**
@@ -273,8 +285,8 @@ public final class MusicIdentity {
         List<Profile> evidence = new ArrayList<>();
         sourceArtist = creditFree(sourceArtist); sourceAlbum = creditFree(sourceAlbum);
         tagArtist = creditFree(tagArtist); tagAlbum = creditFree(tagAlbum);
-        Profile source = profile(sourceTitle, sourceArtist, sourceAlbum, "");
-        Profile tags = profile(tagTitle, tagArtist, tagAlbum, "");
+        Profile source = profile(sourceTitle, sourceArtist, sourceAlbum, "",true);
+        Profile tags = profile(tagTitle, tagArtist, tagAlbum, "",true);
         Profile parsedName = profile("", "", "", filename);
         List<Candidate> filenameCandidates = new ArrayList<>();
         for (Candidate c : parsedName.candidates) {
@@ -310,13 +322,19 @@ public final class MusicIdentity {
         for (Profile p : evidence) {
             keys.addAll(candidateArtistKeys(p));
             CatalogDuplicateMatch.addArtistHints(keys,p.displayTitle,p.displayArtist);
+            if(!p.originalTitle.equals(p.displayTitle)||!p.originalArtist.equals(p.displayArtist))
+                CatalogDuplicateMatch.addArtistHints(keys,p.originalTitle,p.originalArtist);
         }
         return keys;
     }
     /** Retrieval hints, never automatic duplicate decisions. */
     static Set<String> evidenceTitleKeys(List<Profile> evidence) {
         Set<String> keys = new LinkedHashSet<>();
-        for (Profile p : evidence) CatalogDuplicateMatch.addTitleHints(keys,p.displayTitle,p.displayArtist);
+        for (Profile p : evidence) {
+            CatalogDuplicateMatch.addTitleHints(keys,p.displayTitle,p.displayArtist);
+            if(!p.originalTitle.equals(p.displayTitle)||!p.originalArtist.equals(p.displayArtist))
+                CatalogDuplicateMatch.addTitleHints(keys,p.originalTitle,p.originalArtist);
+        }
         for (Profile p : evidence) for (Candidate c : p.candidates) {
             Field t = c.title;
             if (!searchableTitle(t)) continue;
@@ -365,6 +383,11 @@ public final class MusicIdentity {
             }
             x.title=left.displayTitle;x.artist=left.displayArtist;x.durationMs=da;
             y.title=right.displayTitle;y.artist=right.displayArtist;y.durationMs=db>0||origin==null?db:origin.durationMs;
+            if(CatalogDuplicateMatch.compatible(x,left,y,right))return true;
+            if(x.title.equals(left.originalTitle)&&x.artist.equals(left.originalArtist)
+                    &&y.title.equals(right.originalTitle)&&y.artist.equals(right.originalArtist))continue;
+            x.title=left.originalTitle;x.artist=left.originalArtist;
+            y.title=right.originalTitle;y.artist=right.originalArtist;
             if(CatalogDuplicateMatch.compatible(x,left,y,right))return true;
         }
         return false;
