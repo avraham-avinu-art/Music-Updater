@@ -121,7 +121,7 @@ public final class AcousticSignature {
             frames.add(new Frame(shape, change, reliable, shapeReliable));
         }
         Segment finish() {
-            if (frames.size() < 150 || audible < frames.size() * 0.70) return null;
+            if (frames.size() < 150 || audible < frames.size() * 0.55) return null;
             HashSet<Integer> distinct = new HashSet<>(); int transitions = 0, reliable = 0;
             for (int i = 0; i < frames.size(); i++) {
                 Frame f = frames.get(i); distinct.add(f.shape); reliable += Integer.bitCount(f.reliable);
@@ -171,17 +171,20 @@ public final class AcousticSignature {
             return new Match(false, 0, 0, "different sample layout");
         int totalFrames = 0; double sum = 0;
         for (int i = 0; i < a.segments.length; i++) {
-            Match window = compareWindow(a.segments[i], b.segments[i]);
+            Match window = compareWindow(a.segments[i], b.segments[i], a.segments.length>=3);
             totalFrames += window.comparedFrames; sum += window.similarity;
             if (!window.sameRecording) return new Match(false, sum / (i + 1), totalFrames, "spectral sequence differs");
         }
         return new Match(true, sum / a.segments.length, totalFrames, "consistent high-confidence acoustic match");
     }
-    private static Match compareWindow(Segment first, Segment second) {
+    private static Match compareWindow(Segment first, Segment second, boolean multiWindow) {
         double best = 0; int bestFrames = 0; boolean same = false;
         // A bounded time alignment absorbs codec priming and container padding;
         // it never stretches tempo or searches arbitrary excerpts of a track.
-        for (int shift = -20; shift <= 20; shift++) {
+        // Larger offsets are allowed only with three independent matching
+        // windows. One shared excerpt cannot establish a full recording.
+        int limit = multiWindow ? 5000 * RATE / (1000 * HOP) : 20;
+        for (int shift = -limit; shift <= limit; shift++) {
             int start = Math.max(0, -shift), end = Math.min(first.frames.length, second.frames.length - shift);
             int frames = 0, shapeErrors = 0, shapeBits = 0, changeErrors = 0, changeBits = 0, closeFrames = 0;
             for (int i = start; i < end; i++) {
@@ -195,11 +198,15 @@ public final class AcousticSignature {
                 changeBits += Integer.bitCount(common); frames++;
                 if (shapeError <= Integer.bitCount(shapeCommon) * 0.16) closeFrames++;
             }
-            if (frames < 125 || frames < Math.max(first.frames.length, second.frames.length) * 0.70 || changeBits < frames * 5) continue;
+            boolean extended = Math.abs(shift)>20;
+            int coverage = Math.max(first.frames.length, second.frames.length);
+            if (frames < (extended ? 96 : 125) || frames < coverage * (extended ? .51 : .70)
+                    || changeBits < frames * 5) continue;
             double shape = 1 - shapeErrors / (double)shapeBits, change = 1 - changeErrors / (double)changeBits;
             double score = shape * 0.5 + change * 0.5;
             if (score > best) { best = score; bestFrames = frames; }
-            if (shape >= 0.93 && change >= 0.86 && closeFrames >= frames * 0.90) same = true;
+            if (shape >= (extended ? .95 : .93) && change >= (extended ? .90 : .86)
+                    && closeFrames >= frames * .90) same = true;
         }
         return new Match(same, best, bestFrames, same ? "matching window" : "different window");
     }

@@ -1,0 +1,184 @@
+package com.musicupdater.app;
+
+import java.util.*;
+import java.util.regex.Pattern;
+
+/** Local inference from the SingNER export. Never strips credits from display data. */
+final class SingerCredits {
+    private SingerCredits() {}
+    private static final Map<String,String> names=new HashMap<>();
+    private static final Set<String> first=new HashSet<>();
+    private static final Pattern MARKS=Pattern.compile("[׳״'’\"]");
+    private static final Pattern SECTION=Pattern.compile("\\s+[-–—|:]\\s+");
+    private static final Pattern QUOTED=Pattern.compile("(?:^|\\s)[׳״'\"“]+([^׳״'\"”]{4,64})[׳״'\"”]+(?=\\s|$)");
+    private static final Pattern TRACK=Pattern.compile("^\\d{1,3} ");
+    private static final Pattern EXTRA=Pattern.compile("(?<!\\S)(?:וחברימ|בקליפ|מרגש|חדש|סינגל|מגיש|בקאבר|בביצוע|עמ|מארח|הרשמי|הזמר|בסינגל|לקראת|בקצב|הלהיט)(?!\\S)");
+    private static final Pattern CREDIT_SUFFIX=Pattern.compile("^(?:[א-ת]+ )?(?:מקהלת|תזמורת) [א-ת]+ ");
+    private static final Pattern STYLE=Pattern.compile("^(?:חסידי אידיש|אלקטרוני|חסידי|אידיש|מקורי|קליפ רשמי|מחרוזת חתונה|מחרוזת|live|חופה)$");
+    private static String norm(String s){
+        return MusicIdentity.normalize(MusicIdentity.batchMatcher(MARKS,s).replaceAll(""));
+    }
+    static {
+        for(String raw:SingerLexicon.NAMES)register(raw,raw);
+        names.remove(norm("גדולי הזמר"));
+        names.remove(norm("ילד הפלא"));
+        alias("שלומי גרטנר","שלוימי גרטנר");
+        alias("שמוליק וינרייך","שמוליק וינריך");
+        alias("שלום למר","שלום לעממער","שלום למער","שלום לעמר");
+        alias("אהרלה סמט","אהר לה סאמעט","אהרלע סאמעט","אהרלה סאמעט","אהרלה סאמט","אהרלע סמט","אהרלע סאמט");
+        alias("מנדי וייס","מנדי ווייס","מענדי ווייס","מנדי וויס");
+        alias("בערי וועבר","בערי וועבער","בערי ובר");
+        alias("עקיבא גרומן","עקיבא גורמן");
+        alias("משה דוד וייסמנדל","משה דוד וייסמאנדל","משה דוד וויסמנדל");
+        alias("הרשי סגל","הערשי סגל");
+        alias("מקהלת מלכות","מקהלת מלכות וחברים");
+    }
+    private static void alias(String name,String... forms){
+        register(name,name);
+        for(String form:forms)register(form,name);
+    }
+    private static void register(String form,String target){
+        String key=norm(form);
+        int space=key.indexOf(' ');
+        if(space<1)return;
+        names.put(key,norm(target));
+        first.add(key.substring(0,space));
+    }
+    // Prefer complete three-word credits. A leading conjunction is optional
+    // only when the remainder matches a known name.
+    private static String extract(String input,Set<String> out){
+        String[] w=norm(input).split(" ");
+        StringBuilder rest=new StringBuilder();
+        for(int i=0;i<w.length;i++){
+            boolean found=false;
+            if(i+1<w.length)for(int k=0;k<2;k++){
+                String head=w[i];
+                if(k==1){
+                    if(!head.startsWith("ו"))break;
+                    head=head.substring(1);
+                }
+                if(!first.contains(head))continue;
+                String pair=head+" "+w[i+1];
+                String credit=i+2<w.length?names.get(pair+" "+w[i+2]):null;
+                if(credit!=null)i+=2;
+                else if((credit=names.get(pair))!=null)i++;
+                else continue;
+                out.add(credit);found=true;break;
+            }
+            if(!found)rest.append(w[i]).append(' ');
+        }
+        return rest.toString().trim();
+    }
+    static void titleHints(Set<String> keys,String title){
+        String t=norm(title);
+        if(t.contains("מחרוזת חנוכה")||t.contains("chanukah medley")||t.contains("hanukkah medley"))
+            keys.add("t:medley:hanukkah");
+    }
+    static void hints(Set<String> keys,String title,String artist){
+        Set<String> credits=new HashSet<>();
+        extract(artist,credits);extract(title,credits);
+        for(String credit:credits)keys.add("a:ner:"+credit);
+    }
+    private static final class Label {
+        final Set<String> credits=new HashSet<>(),titles=new HashSet<>();
+        final String raw;
+        final Set<String> structured;
+        Label(Song song){
+            raw=RecordingText.withoutCopy(RecordingText.filename(song.title));
+            extract(song.artist,credits);
+            structured=new HashSet<>(credits);
+            add(raw);
+        }
+        void add(String part){
+            String text=extract(part,credits);
+            text=MusicIdentity.batchMatcher(TRACK,text).replaceFirst("");
+            if(credits.size()>=3)text=MusicIdentity.batchMatcher(CREDIT_SUFFIX,text).replaceFirst("");
+            text=text.replace("chanukah medley","מחרוזת חנוכה").replace("hanukkah medley","מחרוזת חנוכה")
+                    .replace("שיריו של ","שרימ ").replace("שיריה של ","שרימ ");
+            if(text.endsWith(" live"))text=text.substring(0,text.length()-5);
+            text=MusicIdentity.normalize(MusicIdentity.batchMatcher(EXTRA,text).replaceAll(" "));
+            if(text.startsWith("במחרוזת "))text=text.substring("במחרוזת ".length());
+            if(text.length()>=4&&!MusicIdentity.batchMatcher(STYLE,text).matches()
+                    &&MusicIdentity.nonGenericTitle(text))titles.add(text);
+        }
+        void sections(){
+            java.util.regex.Matcher q=MusicIdentity.batchMatcher(QUOTED,raw);
+            while(q.find())add(q.group(1));
+            int opening=raw.lastIndexOf('(');
+            if(opening>0&&raw.endsWith(")")&&raw.substring(opening).startsWith("(מחרוזת"))add(raw.substring(0,opening));
+            String[] sections=SECTION.split(raw,6);
+            if(sections.length<2)return;
+            List<String> candidates=new ArrayList<>();
+            for(String s:sections){
+                Set<String> seen=new HashSet<>();
+                String t=extract(s,seen);
+                if(t.startsWith("מחרוזת ")&&credits.size()>=3)continue;
+                if(!seen.isEmpty()||t.isEmpty()||MusicIdentity.batchMatcher(STYLE,t).matches())continue;
+                candidates.add(s);
+            }
+            if(candidates.size()==1)add(candidates.get(0));
+        }
+    }
+    private static boolean trailingCredit(String title){
+        int space=title.indexOf(' ');
+        return space<0||first.contains(title.substring(space+1))||names.containsKey("מקהלת "+title.substring(space+1));
+    }
+    private static Set<String> union(Set<String> a,Set<String> b){
+        Set<String> result=new HashSet<>(a);result.addAll(b);return result;
+    }
+    // Only a third, complete credit can explain two disjoint partial credits.
+    static boolean corroborates(Song a,Song b,Song full){
+        Label x=new Label(a),y=new Label(b),z=new Label(full);
+        if(x.structured.isEmpty()||y.structured.isEmpty()||!Collections.disjoint(x.structured,y.structured)
+                ||!z.credits.containsAll(x.structured)||!z.credits.containsAll(y.structured))return false;
+        x.titles.retainAll(y.titles);x.titles.retainAll(z.titles);
+        return !x.titles.isEmpty();
+    }
+    static boolean matches(Song a,Song b,boolean close,boolean dated){
+        if(!close&&!dated)return false;
+        Label x=new Label(a),y=new Label(b);
+        Set<String> common=new HashSet<>(x.credits);
+        common.retainAll(y.credits);
+        if(common.isEmpty())return false;
+        int smaller=Math.min(x.credits.size(),y.credits.size());
+        boolean tight=close&&Math.abs(a.durationMs-b.durationMs)<=1000;
+        boolean exactTime=!x.structured.isEmpty()&&!y.structured.isEmpty()&&!a.title.equals(b.title)&&tight&&a.durationMs==b.durationMs&&a.durationMs>=600000;
+        if(!exactTime&&(Collections.disjoint(common,x.structured)||Collections.disjoint(common,y.structured))
+                &&(!tight||common.size()<2))return false;
+        if(common.size()<smaller&&!exactTime&&(!tight||common.size()<2||common.size()*2<smaller))return false;
+        if(!close&&!norm(a.artist).equals(norm(b.artist)))return false;
+        if(tight||dated&&common.size()==smaller){x.sections();y.sections();}
+        if(!Collections.disjoint(x.titles,y.titles))return true;
+        if(!tight)return false;
+        for(String left:x.titles)for(String right:y.titles){
+            List<String> l=new ArrayList<>(Arrays.asList(left.split(" ")));
+            List<String> r=new ArrayList<>(Arrays.asList(right.split(" ")));
+            Collections.sort(l);Collections.sort(r);
+            if(l.equals(r))return true;
+            // Very long concert titles are often cut after the first guest's
+            // first name or abbreviated to the opening words by a provider.
+            if(common.size()>=2&&a.durationMs>=480000&&b.durationMs>=480000){
+                String shortName=left.startsWith("מחרוזת ")?left.substring(7):left;
+                String extended=right.startsWith("מחרוזת ")?right.substring(7):right;
+                if(shortName.length()>extended.length()){String tmp=extended;extended=shortName;shortName=tmp;}
+                if(shortName.length()>=4&&extended.startsWith(shortName+" ")
+                        &&Math.abs(a.durationMs-b.durationMs)<=100&&common.size()==smaller)return true;
+                if(common.size()>=3&&left.split(" ")[0].equals(right.split(" ")[0])
+                        &&right.split(" ")[0].length()>=5&&l.size()<=2&&r.size()<=2
+                        &&trailingCredit(left)&&trailingCredit(right))return true;
+            }
+            if((common.size()>=2||smaller==1&&Math.min(a.durationMs,b.durationMs)>=600000)&&Math.abs(l.size()-r.size())==1){
+                List<String> more=l.size()>r.size()?l:r,less=more==l?r:l;
+                if(more.remove("מחרוזת")&&more.equals(less))return true;
+                // A truncated guest list may leave a lone first/last name.
+                if(common.size()>=3&&String.join("",less).length()>=5){
+                    more=new ArrayList<>(l.size()>r.size()?l:r);
+                    for(String word:less)more.remove(word);
+                    if(more.size()==1)for(String credit:union(x.credits,y.credits))
+                        if(Arrays.asList(credit.split(" ")).contains(more.get(0)))return true;
+                }
+            }
+        }
+        return false;
+    }
+}

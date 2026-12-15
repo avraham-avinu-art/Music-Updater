@@ -60,6 +60,7 @@ final class RecordingText {
         phrases(out,title);
     }
     static void titleHints(Set<String> out,String title,String artist){
+        SingerCredits.titleHints(out,title);
         String[] tokens=words(filename(title));
         for(int i=0;i<Math.min(tokens.length,32);i++){
             String word=tokens[i];
@@ -164,6 +165,7 @@ final class RecordingText {
     }
     static boolean matches(Song a,Song b,boolean close,boolean dated){
         if(!close&&!dated)return false;
+        if(SingerCredits.matches(a,b,close,dated))return true;
         Side x=new Side(a),y=new Side(b);
         if(x.credits.isEmpty()&&y.credits.isEmpty())return false;
         if(!x.credits.isEmpty()&&!y.credits.isEmpty()

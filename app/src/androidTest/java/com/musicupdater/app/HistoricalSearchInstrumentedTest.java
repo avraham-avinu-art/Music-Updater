@@ -522,4 +522,323 @@ public final class HistoricalSearchInstrumentedTest {
         assertEquals(1540,store.searchPage(onlyNigun,1540).rows.length());
         android.util.Log.i("CatalogQA","wide local search count="+historical.songs.size());
     }
+
+    // Public catalog IDs from the two screenshot sets, then focused regressions.
+    // Keep only IDs here. No user images or local filenames are packaged.
+    @Test public void catalogScreenshotRowsInNativeSearch() throws Exception {
+        String[] cases={
+            "n:18if0wr shmil:1162 h:921c6bc6240d611410b4405a",
+            "n:9i5en5 n:1h4l87g n:118wclc",
+            "n:9i5en5 n:1h4l87g n:118wclc",
+            "n:118wclc shmil:1164 n:vlrv37",
+            "n:1kbb6dz h:535a976020b9b3fb1cf51092 shmil:1160",
+            "s:72803 n:20h08z n:2q3f4a shmil:1163",
+            "n:qcl2fa s:72153",
+            "n:xh93e9 h:b9134e2d5c9dd45692231b04 s:4810",
+            "n:17sfpx3 h:2dfd5e2830d4312ad3772323 s:4800",
+            "n:1v8dt4v h:10dde6eabd1ec2fda3ad477d n:s878a2",
+            "s:4692 s:4803 s:4663",
+            "s:4672 s:4693 s:4660 s:4650",
+            "n:1dra518 h:6218c2aaf5049f858cf3d3ea n:st0qz9",
+            "n:u0lnmc h:233c5569b3c0add795fb2f8f n:15v6kap",
+            "n:1qvo5rs s:70853 shmil:79",
+            "s:4653 s:4740 s:2134 s:4684",
+            "n:1js4tr9 s:4676",
+            "s:4650 s:4709 s:4660",
+            "s:4693 n:1tfm1vj s:4672",
+            "h:de640d4393669ae15ad4712b s:4732 n:xkxi9h",
+            "n:n26d0h s:4673 n:u0lnmc",
+            "s:4710 n:1wx0lg1 s:72288",
+            "n:i3fmwe s:4689 n:12pahlb",
+            "n:172eaix s:4652 s:4717",
+            "s:4658 n:dca42t",
+            "s:4745 n:1ctdl4t n:1ld8aaq s:4737",
+            "h:6218c2aaf5049f858cf3d3ea n:1dra518 n:b4dghj",
+            "s:72719 n:w45q4h",
+            "s:5892 h:a476e624aca87aaf38f91a67 s:5871",
+            "s:5864 s:5878 n:c90u4o h:f8a1e782d7f25778222fe010",
+            "n:j4e9oo s:2291",
+            "s:2444 s:5863 n:1ni4plg n:129xmy9",
+            "s:5866 s:5863 n:1ni4plg",
+            "n:1lgmv1r s:5870 s:5874",
+            "s:5989 n:ombzx2",
+            "n:1ilvp1s h:95b6671463eb166064dd2154 s:5891",
+            "s:5891 s:5867 s:5872",
+            "s:5861 n:m1ilec n:i9kat2",
+            "s:2409 s:5884 n:fkzw7i",
+            "n:1cwi41k s:70175 n:1wu1or8",
+            "h:b49741ec5c93b8e31091f1ce s:6139",
+            "n:1pq6gwu s:6134 h:28183cb894b503696291fb9e",
+            "s:6134 h:28183cb894b503696291fb9e s:6175 n:3n7noe",
+            "h:a762aabefa06ba2a12c3f058 s:6133 n:1t55u03",
+            "h:83bce535097ca11f4978376f s:6172 n:j8nesn h:00d399cb67d2ff240b323b8f",
+            "h:23ef785982b1f376a003577d s:3174 n:hq9duq",
+            "s:6168 n:4u2zl3 n:1p7qh47",
+            "h:7d34e1f74fc60f09dd5b7c04 s:6165 n:8i66ta",
+            "s:6144 n:2fisap n:1bd9gdu",
+            "n:14ayd7n s:2399",
+            "n:1e9xqsd s:6131 n:e6nn8k",
+            "s:5007 n:1o4hlkb s:6159",
+            "s:5491 n:157lx0 n:m20d1x",
+            "s:6145 s:6152 s:6132",
+            "s:6140 n:16djgl1 s:6128",
+            "s:1337 n:8kcyyh n:r3duno",
+            "h:19fb55c4d823941f11810ea1 n:12q04w4 s:6136",
+            "h:f9330b25d752290622997069 s:6157 n:wyr24i",
+            "s:6137 n:1fep9cx h:a1ba10cedf7734e92f85b94b",
+            "s:4377 s:4419 s:4424",
+            "s:4376 s:4433 s:4370",
+            "h:fa97e04109647b308fe721fe s:4440 shmil:539 n:dfndcn",
+            "s:4430 s:4442 n:2krg8a",
+            "s:4401 n:1ayb0g3",
+            "s:4445 n:1bryq4 s:4395",
+            "s:70535 n:jxots1 s:4417",
+            "s:4443 n:1rqzqgw",
+            "s:71512 shmil:515 n:ahp2a5",
+            "n:zebilk s:4367",
+            "s:5314 s:5222",
+            "n:173w1av shmil:858 h:ed4521fca92cb460b570fd39 s:5219",
+            "n:1yxo7ep h:9cee10b0c677a349cec471ac s:5281 n:frm9ei",
+            "s:5301 s:5276",
+            "s:5311 n:e7qjc n:mfodtw",
+            "s:5252 n:ycdrv2 n:rs30ey",
+            "n:8lont8 s:5284",
+            "s:5318 s:5208 n:14k5cv0",
+            "s:5235 s:5269 h:0ea0e42863ee29e451e159e5",
+            "s:5270 s:5282 n:g37rlv",
+            "s:5262 s:5209 s:5226 s:5306",
+            "h:0e25f5d115aeca728b60b702 n:1peq7fz n:ijzxof",
+            "n:18q9r7z s:5285 h:9fc8529667ca258cd5446d03 s:5237",
+            "s:5287 n:ufixa3 s:5227",
+            "s:5246 s:5288 n:yl4g6q",
+            "n:1x6hc36 s:377",
+            "n:1uwc582 s:5254 s:5277 n:jalibw",
+            "s:850 n:1c0nr17 n:np81ml",
+            "s:5302 s:5256 n:15zooab",
+            "n:138dd4i h:ae4ba094ff2781239aa3bee7 n:16s9z8o",
+            "s:5313 s:2081",
+            "s:5253 n:krk2l",
+            "shmil:930 h:6d441c6e60f1130535e64939",
+            "n:f0iw9u h:fe556949249a41ff3a9600d9",
+            "n:1e8j8og s:70592 n:uhylzc",
+            "n:1kza25f n:19zgpps",
+            "n:1oar97k n:yeucmi",
+            "n:1cispsr h:382d6888c70142dd33e3ef6b n:2ttfjt",
+            "n:xa4pje s:6874 n:1907pne",
+            "n:z0sbxx h:1e3d8374bd2f5bd400c7be03 n:1emdxh5",
+            "n:qabl3b s:70105",
+            "s:2546 n:2c776p",
+            "n:1xvg11v s:4632",
+            "n:nugnan shmil:37 n:yghy4o",
+            "n:11h8wex s:7188",
+            "n:181dnd2 s:4336",
+            "n:1j8hnuf shmil:972",
+            "n:1ln8yir s:3935",
+            "h:61460cd2670f055e80627aad s:3917 s:3937",
+            "n:1cjdi6m s:70001 n:8981sd",
+            "s:7190 h:5bb1130f0048295afc0a63da s:3931",
+            "s:3913 n:6qtqa8 s:4063",
+            "n:gmj9wj n:1mygk93 s:3942",
+            "n:1mygk93 s:3942 h:c49990130a49a80204636242",
+            "n:19gpwyf shmil:592 s:3920",
+            "s:6018 h:8a96606b640eae060118f2d5 h:51b76a3b04ef5d26657694bb",
+            "s:2259 n:lgqqmj h:b45703559d2e9a8d6d5d419e",
+            "s:71089 shmil:236 shmil:124",
+            "n:1xkuvr2 shmil:277 shmil:124",
+            "n:1rbkqf1 shmil:124 s:7355",
+            "shmil:610 s:71089 shmil:236",
+            "s:7353 n:1xkuvr2 shmil:277",
+            "s:71107 shmil:261 s:71818",
+            "n:lomusu shmil:726",
+            "s:2863 s:2861 s:2873 s:2866",
+            "n:4y3dd7 s:2872",
+            "n:ta8n7g n:mg2w5b s:471",
+            "s:4634 h:fc75000dfccd9e1f40c9b0c1 n:9amwov",
+            "s:2835 s:4642 s:4629",
+            "n:132lvyu h:63fc4fcdd054f7971cd1e52a",
+            "h:a27003b5915f9fd19e128136 s:4627",
+            "n:yfl9mw s:2850",
+            "n:u1kzgv s:2848",
+            "n:2lms57 h:e45be79e8bbd97e485bc760c n:1w9u9aq",
+            "n:d231ib s:2851 n:5nmmdp",
+            "n:tlttl7 s:2853 n:50p1qb",
+            "n:vi3e3c s:3235",
+            "n:l72oo6 s:3256",
+            "n:l72oo6 s:3256 s:3258",
+            "n:ujf67l h:2497a085121440543396ef1b",
+            "n:jmv01r s:5643",
+            "n:1rmoxn3 s:72447",
+            "n:1y7cii7 s:5666",
+            "s:5615 n:1dd3eag",
+            "n:43yytc shmil:931",
+            "n:hq9ve1 s:5649",
+            "n:14qlf75 s:5669",
+            "s:5645 s:5651 s:5618 s:5634",
+            "n:1f1sqh9 s:5622 s:5647 shmil:933",
+            "n:ombzx2 s:5989 n:1phse7j",
+            "n:oepaoo s:1335",
+            "n:uj0th3 s:5667 n:lnw82h",
+            "n:1s23loe s:5623",
+            "s:5629 s:5639 h:04f67e587ca9ac098007f8d2",
+            "s:7076 h:ccae49c564837005b25140a5 n:1tjbkx7",
+            "n:1p1ijrp n:lb2jq7 s:5663",
+            "n:1yic2tx shmil:930 s:72308",
+            "shmil:179 s:70990 s:71276",
+            "shmil:685 s:71756 h:63de50e6480c5b8b9d870392",
+            "n:zdxr5z shmil:26 h:21ec58713a3ae15a80ad238f",
+            "n:11h8wex s:7188",
+            "n:hzteg6 s:6829",
+            "s:3831 h:296f0de686d86984ad828be3",
+            "s:3846 n:181dnd2",
+            "n:181dnd2 s:4349 s:4336",
+            "n:1rhqhcy n:1tajknj",
+            "s:72798 n:x6oyal n:fp9mv7",
+            "h:c84134f5c9bf8171ed7b0da5 shmil:972",
+            "n:1rmoxn3 s:72447",
+            "n:1ln8yir s:3935",
+            "n:sqxosd n:19lg40g s:3868",
+            "n:17ojems s:1863 n:j7qr1s",
+            "n:s88lcs s:5991",
+            "n:1pl1l3j shmil:1020",
+            "n:b65uiv s:3857",
+            "n:b65uiv s:3857 s:4144",
+            "n:1ar5nwj s:72274",
+            "n:1db8pin n:196pfe s:70071",
+            "n:106pvjq n:1wzxsd1 n:esimaw",
+            "n:1gfb39t shmil:54",
+            "n:vmhynz s:3876 n:1uowaoz",
+            "n:4dozot s:5078",
+            "n:1ga10dl shmil:403",
+            "n:1h2d0ax s:3902 n:uuvykk",
+            "n:za7yzk s:3870 h:e03c1a7c4756553d70712b60",
+            "s:5988 n:1nvdnfd",
+            "s:3843 s:3892 h:81a9bf773cabfd433305827d",
+            "s:3877 h:b15977aa8610af22b1cba636 s:2531",
+            "s:2531 h:872c732fd61be4d67a5306a2",
+            "n:15tp1ek s:3879 n:c6xjdy",
+            "n:12jsxjn s:3887",
+            "h:0ea769a435647e8a55263bfd s:6845 s:3794",
+            "n:1aa5dx9 n:1ybz4nl s:70415",
+            "s:291 h:853a8ee77854ccffc51c4645 s:3864",
+            "s:5979 n:1a6e7q3",
+            "s:71626 shmil:584",
+            "n:fwrcgz h:228bba6c35185025096d5110 n:6qry29",
+            "n:53ayvn s:3897 s:3457",
+            "s:71089 shmil:236 shmil:246",
+            "s:70914 shmil:124 n:1rbkqf1",
+            "s:71128 shmil:275 n:1xkuvr2",
+            "s:71107 shmil:261",
+            "s:70990 shmil:179",
+            "s:2872 n:4y3dd7",
+            "s:471 n:mg2w5b",
+            "s:4634 h:fc75000dfccd9e1f40c9b0c1",
+            "s:6175 n:1bd9gdu h:28183cb894b503696291fb9e",
+            "s:2853 n:tlttl7",
+            "s:70948 h:e45be79e8bbd97e485bc760c",
+            "s:2848 n:u1kzgv",
+            "s:2850 n:yfl9mw",
+            "s:3257 s:3258 n:l72oo6",
+            "s:2873 s:2861",
+            "s:5669 n:14qlf75",
+            "s:72447 n:1rmoxn3",
+            "s:5667 n:uj0th3",
+            "s:3830 n:53ayvn",
+            "s:71310 shmil:403",
+            "s:5649 n:hq9ve1",
+            "s:72435 shmil:931",
+            "s:6845 s:3891 h:0ea769a435647e8a55263bfd",
+            "s:3892 s:3843 h:81a9bf773cabfd433305827d",
+            "s:3870 h:e03c1a7c4756553d70712b60",
+            "s:71817 n:lomusu",
+            "s:2850 n:yfl9mw",
+            "s:2851 n:d231ib",
+            "s:5617 s:5643 n:jmv01r",
+            "s:5666 n:1y7cii7",
+            "s:5622 s:5647",
+            "s:5989 n:ombzx2",
+            "s:1335 n:oepaoo",
+            "s:5623 n:1s23loe",
+            "s:5658 s:7076",
+            "s:72308 shmil:930",
+            "s:71756 shmil:685",
+            "s:70831 s:3841",
+            "s:7143 n:11h8wex",
+            "s:6829 s:6830 n:hzteg6",
+            "s:3831 h:296f0de686d86984ad828be3",
+            "s:3846 s:4336 s:4349 s:5978 n:181dnd2",
+            "s:72798 n:x6oyal",
+            "s:72533 shmil:972 h:c84134f5c9bf8171ed7b0da5",
+            "s:3935 n:1ln8yir",
+            "s:3868 n:19lg40g",
+            "s:1863 n:17ojems",
+            "s:5991 n:s88lcs",
+            "shmil:1020 n:1pl1l3j",
+            "s:3857 s:4144 n:b65uiv",
+            "s:72274 n:1ar5nwj",
+            "s:70071 n:196pfe",
+            "s:70845 shmil:54",
+            "s:3836 s:3876",
+            "s:5064 s:5078 s:5090",
+            "s:3902 s:3903 n:1h2d0ax",
+            "s:5988 n:1nvdnfd",
+            "s:2508 s:2531",
+            "s:3879 n:15tp1ek",
+            "s:70415 n:1aa5dx9",
+            "s:71626 shmil:584",
+            "s:3835 s:3863",
+        };
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SearchArchive archive=SearchArchive.get(context);
+        android.database.sqlite.SQLiteDatabase db=archive.getReadableDatabase();
+        Store store=Store.get(context);
+        AppSettings settings=new AppSettings();
+        java.util.Map<String,Song> rows=new java.util.LinkedHashMap<>();
+        java.util.Map<String,Integer> groups=new java.util.HashMap<>();
+        for(String sample:cases)for(String id:sample.split(" ")){
+            if(rows.containsKey(id))continue;
+            String source=id.startsWith("s:")?"bot":id.startsWith("n:")?"nigun":id.startsWith("h:")?"news":"shmil";
+            try(android.database.Cursor c=db.rawQuery("SELECT i.item,d.stamp,d.smart_group FROM items i JOIN catalog_duplicate_index d USING(source,id) WHERE i.source=? AND i.id=?",new String[]{source,id})){
+                assertTrue(id,c.moveToFirst());
+                Song song=Song.fromJson(new JSONObject(c.getString(0)));
+                archive.restoreKnownFileInfo(song);
+                PreparedDuplicates.attach(song,c.getString(1));
+                assertEquals(id,c.getString(2),PreparedDuplicates.group(song,false));
+                rows.put(id,song);
+                groups.put(id,c.getInt(2));
+            }
+        }
+        // Replay each search page separately to verify actual alternative badges.
+        try {
+            int grouped=0;
+            for(int i=0;i<cases.length;i++){
+                String query="catalog regression "+i;
+                java.util.List<Song> songs=new java.util.ArrayList<>();
+                java.util.Map<Integer,Integer> counts=new java.util.HashMap<>();
+                for(String id:cases[i].split(" ")){
+                    songs.add(rows.get(id));
+                    Integer g=groups.get(id);
+                    counts.put(g,counts.getOrDefault(g,0)+1);
+                }
+                store.beginSearch(query);
+                store.appendSearchResults(query,songs,null,"");
+                store.finishSearch(query,"complete","fixture");
+                Store.SongPage page=store.nativeSearchPage(settings,0,"relevance");
+                assertEquals(cases[i],songs.size(),page.info.getInt("rawTotal"));
+                assertEquals(cases[i],counts.size(),page.rows.length());
+                for(int j=0;j<page.rows.length();j++){
+                    JSONObject row=page.rows.getJSONObject(j);
+                    int size=counts.remove(groups.get(row.getString("id")));
+                    assertEquals(cases[i],size-1,row.getInt("catalogAlternativeCount"));
+                }
+                assertTrue(counts.isEmpty());
+                if(page.rows.length()<songs.size())grouped++;
+                store.clearSearch();
+            }
+            System.out.println("CATALOG_REPLAY cases="+cases.length+" grouped="+grouped+" unique="+rows.size());
+            assertEquals(groups.get("s:1335"),groups.get("n:oepaoo"));
+            assertEquals(groups.get("s:72308"),groups.get("shmil:930"));
+            assertEquals(groups.get("s:5988"),groups.get("n:1nvdnfd"));
+            assertNotEquals(groups.get("s:70415"),groups.get("n:1aa5dx9"));
+        } finally {store.clearSearch();}
+    }
 }
