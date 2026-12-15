@@ -22,12 +22,14 @@ final class CompressedFile {
         {".lzma","application/x-lzma","lzma"}, {".lz4","application/x-lz4","lz4"},
         {".Z","application/x-compress","Z"}
     };
+    private static final java.util.regex.Pattern NON_ARCHIVE=java.util.regex.Pattern.compile(".*\\.(apk|apks|xapk|jar|exe|msi|dll|docx|xlsx|pptx|pdf)$");
+    private static final java.util.regex.Pattern QUERY=java.util.regex.Pattern.compile("[?#]");
     private static String path(String value) {
         if(value==null)return "";
         try {
             if(value.contains("://")) value=new java.net.URI(value).getPath();
             if(value==null)return "";
-            return java.net.URLDecoder.decode(value.split("[?#]",2)[0].replace("+","%2B"),"UTF-8").trim().toLowerCase(Locale.ROOT);
+            return java.net.URLDecoder.decode(QUERY.split(value,2)[0].replace("+","%2B"),"UTF-8").trim().toLowerCase(Locale.ROOT);
         } catch(Exception bad){return "";}
     }
     private static String mime(String value){
@@ -40,7 +42,7 @@ final class CompressedFile {
     }
     private static String[] type(String name,String mime) {
         String n=path(name), m=mime(mime);
-        if(n.matches(".*\\.(apk|apks|xapk|jar|exe|msi|dll|docx|xlsx|pptx|pdf)$")||m.startsWith("video/"))return null;
+        if(NON_ARCHIVE.matcher(n).matches()||m.startsWith("video/"))return null;
         for(String[] t:TYPES)if(n.endsWith(t[0].toLowerCase(Locale.ROOT)))return t;
         if(m.equals("application/octet-stream")||m.isEmpty())return null;
         for(String[] t:TYPES)if(t[1].equals(m)&&t[0].equalsIgnoreCase("."+t[2]))return t;

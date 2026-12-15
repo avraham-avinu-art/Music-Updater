@@ -6,6 +6,23 @@ import java.util.regex.Pattern;
 /** Local inference from the SingNER export. Never strips credits from display data. */
 final class SingerCredits {
     private SingerCredits() {}
+    private static Map<String,Integer> weights(String packed){
+        Map<String,Integer> result=new HashMap<>();
+        for(String entry:packed.split(" ")){
+            int split=entry.indexOf(':');
+            result.put(entry.substring(0,split),Integer.parseInt(entry.substring(split+1)));
+        }
+        return result;
+    }
+    private static final Map<String,Integer> given=weights(SingerLexicon.FIRST);
+    private static final Map<String,Integer> family=weights(SingerLexicon.LAST);
+
+    // Quantized two-token classifier distilled from SingNER. Require both
+    // positions to carry positive evidence and a logit of at least 2.9.
+    static boolean inferred(String head,String tail){
+        Integer a=given.get(head),b=family.get(tail);
+        return a!=null&&b!=null&&SingerLexicon.BIAS+a+b>=290;
+    }
     private static final Map<String,String> names=new HashMap<>();
     private static final Set<String> first=new HashSet<>();
     private static final Pattern MARKS=Pattern.compile("[׳״'’\"]");
@@ -24,6 +41,7 @@ final class SingerCredits {
         names.remove(norm("ילד הפלא"));
         alias("שלומי גרטנר","שלוימי גרטנר");
         alias("שמוליק וינרייך","שמוליק וינריך");
+        alias("זאנוויל ויינברגר","זאנוויל וויינברגר");
         alias("שלום למר","שלום לעממער","שלום למער","שלום לעמר");
         alias("אהרלה סמט","אהר לה סאמעט","אהרלע סאמעט","אהרלה סאמעט","אהרלה סאמט","אהרלע סמט","אהרלע סאמט");
         alias("מנדי וייס","מנדי ווייס","מענדי ווייס","מנדי וויס");
@@ -57,11 +75,12 @@ final class SingerCredits {
                     if(!head.startsWith("ו"))break;
                     head=head.substring(1);
                 }
-                if(!first.contains(head))continue;
+                if(!first.contains(head)&&!given.containsKey(head))continue;
                 String pair=head+" "+w[i+1];
                 String credit=i+2<w.length?names.get(pair+" "+w[i+2]):null;
                 if(credit!=null)i+=2;
                 else if((credit=names.get(pair))!=null)i++;
+                else if(inferred(head,w[i+1])){credit=pair;i++;}
                 else continue;
                 out.add(credit);found=true;break;
             }
@@ -97,8 +116,10 @@ final class SingerCredits {
                     .replace("שיריו של ","שרימ ").replace("שיריה של ","שרימ ");
             if(text.endsWith(" live"))text=text.substring(0,text.length()-5);
             text=MusicIdentity.normalize(MusicIdentity.batchMatcher(EXTRA,text).replaceAll(" "));
+            // Hebrew followed by its Yiddish gloss.
+            if(text.equals("מתי ווענ"))text="מתי";
             if(text.startsWith("במחרוזת "))text=text.substring("במחרוזת ".length());
-            if(text.length()>=4&&!MusicIdentity.batchMatcher(STYLE,text).matches()
+            if(text.length()>=3&&!MusicIdentity.batchMatcher(STYLE,text).matches()
                     &&MusicIdentity.nonGenericTitle(text))titles.add(text);
         }
         void sections(){
@@ -148,13 +169,16 @@ final class SingerCredits {
         if(common.size()<smaller&&!exactTime&&(!tight||common.size()<2||common.size()*2<smaller))return false;
         if(!close&&!norm(a.artist).equals(norm(b.artist)))return false;
         if(tight||dated&&common.size()==smaller){x.sections();y.sections();}
-        if(!Collections.disjoint(x.titles,y.titles))return true;
+        for(String title:x.titles)if(y.titles.contains(title)&&(title.length()>=4||tight))return true;
         if(!tight)return false;
         for(String left:x.titles)for(String right:y.titles){
             List<String> l=new ArrayList<>(Arrays.asList(left.split(" ")));
             List<String> r=new ArrayList<>(Arrays.asList(right.split(" ")));
             Collections.sort(l);Collections.sort(r);
             if(l.equals(r))return true;
+            if(smaller>=4&&common.size()>=2&&a.durationMs>=600000&&b.durationMs>=600000
+                    &&left.split(" ")[0].equals(right.split(" ")[0])&&left.split(" ")[0].length()>=5
+                    &&l.size()<=2&&r.size()<=2&&trailingCredit(left)&&trailingCredit(right))return true;
             // Very long concert titles are often cut after the first guest's
             // first name or abbreviated to the opening words by a provider.
             if(common.size()>=2&&a.durationMs>=480000&&b.durationMs>=480000){
@@ -163,9 +187,6 @@ final class SingerCredits {
                 if(shortName.length()>extended.length()){String tmp=extended;extended=shortName;shortName=tmp;}
                 if(shortName.length()>=4&&extended.startsWith(shortName+" ")
                         &&Math.abs(a.durationMs-b.durationMs)<=100&&common.size()==smaller)return true;
-                if(common.size()>=3&&left.split(" ")[0].equals(right.split(" ")[0])
-                        &&right.split(" ")[0].length()>=5&&l.size()<=2&&r.size()<=2
-                        &&trailingCredit(left)&&trailingCredit(right))return true;
             }
             if((common.size()>=2||smaller==1&&Math.min(a.durationMs,b.durationMs)>=600000)&&Math.abs(l.size()-r.size())==1){
                 List<String> more=l.size()>r.size()?l:r,less=more==l?r:l;

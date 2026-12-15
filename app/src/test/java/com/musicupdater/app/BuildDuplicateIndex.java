@@ -63,6 +63,7 @@ final class BuildDuplicateIndex {
         exactGroups.clear();
         for(List<Group> bucket:literal.values())exactGroups.addAll(bucket);
         Map<String,Set<Group>> artists=new HashMap<>(),titles=new HashMap<>();
+        List<Member[]> competing=new ArrayList<>();
         for(Group exact:exactGroups){
             Set<String> ak=new LinkedHashSet<>(),tk=new LinkedHashSet<>();
             for(Member member:exact.members){
@@ -76,6 +77,7 @@ final class BuildDuplicateIndex {
             for(Group candidate:artistHits){
                 if(!titleHits.contains(candidate))continue;
                 if(!compatible(exact,candidate))continue;
+                if(smart!=null)competing.add(new Member[]{smart.members.get(0),candidate.members.get(0)});
                 for(Member a:exact.members)for(Member b:candidate.members){
                     int value=CatalogDuplicateMatch.evidence(a.song,b.song);
                     if(value>best){smart=candidate;best=value;}
@@ -90,6 +92,15 @@ final class BuildDuplicateIndex {
             for(String key:tk)titles.computeIfAbsent(key,k->new LinkedHashSet<>()).add(smart);
             smart.members.addAll(exact.members);
             for(Member member:exact.members)smartFor.put(member,smart);
+        }
+        // A later, complete credit may explain two earlier partial labels.
+        // Only reconsider pairs retrieved by the same record, and validate
+        // every cross-pair again before combining either group.
+        for(Member[] pair:competing){
+            Group a=smartFor.get(pair[0]),b=smartFor.get(pair[1]);
+            if(a==b||!compatible(a,b))continue;
+            a.members.addAll(b.members);
+            for(Member member:b.members)smartFor.put(member,a);
         }
         List<Membership> result=new ArrayList<>(records.size());
         for(Member member:records)result.add(new Membership(member.song,smartFor.get(member).id,exactFor.get(member).id));

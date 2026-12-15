@@ -24,8 +24,9 @@ with tempfile.TemporaryDirectory() as tmp:
 db = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
 rows = [json.loads(row[0]) for row in db.execute('SELECT item FROM items')]
 titles = sorted({row['title'] for row in rows})
-hits = collections.Counter(e.text.strip() for doc in nlp.pipe(titles, batch_size=128)
-                           for e in doc.ents if e.label_ == 'SINGER')
+annotations = [(doc.text,[e.text.strip() for e in doc.ents if e.label_=='SINGER'])
+               for doc in nlp.pipe(titles,batch_size=128)]
+hits = collections.Counter(e for _,entities in annotations for e in entities)
 artists = collections.Counter(a.strip() for row in rows for a in re.split('[,&+/]',row.get('artist','')))
 names = sorted(set(hits) | set(artists))
 # Keep recurrent structured credits even if the classifier mistakes them for titles.
@@ -48,5 +49,42 @@ final class SingerLexicon {
     static final String[] NAMES = {''',file=f)
     for name in sorted(accepted):
         print('        "'+name+'",',file=f)
-    print('    };\n}',file=f)
+    print('    };',file=f)
 print(len(titles),len(hits),len(accepted))
+
+# Distill the two-token span task for on-device use. First/last token
+# coefficients generalize to combinations absent from the static lexicon.
+from sklearn.feature_extraction import DictVectorizer
+from sklearn.linear_model import LogisticRegression
+
+def words(s):
+    s = re.sub("[׳״’'\"]", "", s).translate(str.maketrans("ךםןףץ","כמנפצ"))
+    return re.findall("[א-ת]+",s)
+
+features, target = [], []
+def sample(pair, positive):
+    features.append({"A"+pair[0]:1, "B"+pair[1]:1})
+    target.append(int(positive))
+
+for title, entities in annotations:
+    positive = {tuple(words(e)) for e in entities}
+    text = words(title)
+    for pair in zip(text,text[1:]):
+        sample(pair, pair in positive)
+for name in sorted(accepted):
+    pair = words(name)
+    if len(pair)==2:
+        sample(pair,True)
+vectorizer = DictVectorizer()
+matrix = vectorizer.fit_transform(features)
+model = LogisticRegression(C=4, max_iter=400, random_state=0).fit(matrix,target)
+weights = [(k,round(v*100)) for k,v in zip(vectorizer.get_feature_names_out(),model.coef_[0]) if v>0.5]
+with out.open('a',encoding='utf8') as f:
+    print('    static final int BIAS = '+str(round(model.intercept_[0]*100))+';',file=f)
+    for prefix,field in [('A','FIRST'),('B','LAST')]:
+        print('    static final String '+field+' =',file=f)
+        tokens=[k[1:]+':'+str(v) for k,v in weights if k[0]==prefix]
+        chunks=[' '.join(tokens[i:i+8]) for i in range(0,len(tokens),8)]
+        print(' +\n'.join('        "'+chunk+' "' for chunk in chunks)+';',file=f)
+    print('}',file=f)
+print('distilled',len(weights),model.intercept_)
