@@ -183,6 +183,16 @@ public final class ManualUpdateProbe implements AutoCloseable {
         // Sample real Android notifications while the synthetic server holds this transfer.
         if ("manual".equalsIgnoreCase(dispatchName) || ManualUpdateService.isRequested()) {
             android.app.NotificationManager manager = context.getSystemService(android.app.NotificationManager.class);
+            // Android publishes the initial notification asynchronously.
+            // Start the uninterrupted 12-sample check only after it appears.
+            long deadline=SystemClock.elapsedRealtime()+2000;
+            while(SystemClock.elapsedRealtime()<deadline){
+                boolean posted=false;
+                for(android.service.notification.StatusBarNotification n:manager.getActiveNotifications())
+                    if(n.getId()==43)posted=true;
+                if(posted)break;
+                SystemClock.sleep(50);
+            }
             String key = null;
             for (int sample = 0; sample < 12; sample++) {
                 android.service.notification.StatusBarNotification active = null;

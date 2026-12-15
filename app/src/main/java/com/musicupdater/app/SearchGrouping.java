@@ -86,6 +86,7 @@ final class SearchGrouping {
     }
     private static String metadataAnchor(SQLiteDatabase db,Set<String> artistKeys,Set<String> titleKeys,MusicIdentity.Profile profile,Song incoming,Map<String,Anchor> cache){
         if(artistKeys.isEmpty()||titleKeys.isEmpty())return "";
+        int best=-1;String selected="";
         List<String> args=new ArrayList<>(artistKeys);
         args.addAll(titleKeys);
         // Match the anchor, not an arbitrary member. This prevents transitive
@@ -102,29 +103,30 @@ final class SearchGrouping {
                     Song song=Song.fromJson(new JSONObject(c.getString(1)));
                     anchor=new Anchor(song,CatalogAnalysis.profile(song));cache.put(id,anchor);
                 }catch(JSONException malformed){continue;}
-                if(compatibleMembers(db,id,profile,incoming,anchor))return id;
+                int value=scoreMembers(db,id,profile,incoming,anchor);
+                if(value>best){best=value;selected=id;}
             }
         }
-        return "";
+        return selected;
     }
-    private static boolean compatibleMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,Song incoming,Anchor first){
+    private static int scoreMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,Song incoming,Anchor first){
         boolean matches=CatalogDuplicateMatch.compatible(incoming,profile,first.song,first.profile);
-        if(!matches&&UpdateQueue.exactKeys(first.song).isEmpty())return false;
+        if(!matches&&UpdateQueue.exactKeys(first.song).isEmpty())return -1;
         List<Song> members=new ArrayList<>();
         members.add(first.song);
         try(Cursor c=db.rawQuery("SELECT r.json FROM "+CLUSTERS+" g JOIN search_results r ON r.id=g.id WHERE g.anchor=? AND g.id<>?",new String[]{anchor,anchor})){
             while(c.moveToNext())try{
                 Song song=Song.fromJson(new JSONObject(c.getString(0)));
                 members.add(song);
-            }catch(JSONException malformed){return false;}
+            }catch(JSONException malformed){return -1;}
         }
-        if(!matches&&!CatalogDuplicateMatch.literalAlias(incoming,profile,first.song,members))return false;
+        if(!matches&&!CatalogDuplicateMatch.literalAlias(incoming,profile,first.song,members))return -1;
         for(int i=1;i<members.size();i++){
             Song song=members.get(i);
             if(!CatalogDuplicateMatch.compatible(incoming,profile,song,CatalogAnalysis.profile(song))
-                    &&!CatalogDuplicateMatch.literalAlias(incoming,profile,song,members))return false;
+                    &&!CatalogDuplicateMatch.literalAlias(incoming,profile,song,members))return -1;
         }
-        return true;
+        return CatalogDuplicateMatch.bestEvidence(incoming,members);
     }
     private static void putKey(SQLiteStatement put,String key,String anchor,int ordinal){
         put.clearBindings();put.bindString(1,key);put.bindString(2,anchor);put.bindLong(3,ordinal);put.executeInsert();

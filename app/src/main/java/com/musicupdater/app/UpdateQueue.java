@@ -86,10 +86,11 @@ final class UpdateQueue {
                     for(String key:CatalogDuplicateMatch.artistKeys(item,profile))possible.addAll(byArtist.getOrDefault(key,Collections.emptySet()));
                     for(String key:CatalogDuplicateMatch.titleKeys(item,profile))titleHits.addAll(byTitle.getOrDefault(key,Collections.emptySet()));
                 }
+                int best=-1;
                 for (Group candidate : possible) {
                     if (titleHits.contains(candidate)&&compatible(item,profile,candidate)) {
-                        group = candidate;
-                        break;
+                        int value=CatalogDuplicateMatch.bestEvidence(item,candidate.members);
+                        if(value>best){best=value;group=candidate;}
                     }
                 }
                 if (group == null) {

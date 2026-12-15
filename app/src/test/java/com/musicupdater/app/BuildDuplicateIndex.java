@@ -72,10 +72,14 @@ final class BuildDuplicateIndex {
             Set<Group> artistHits=new LinkedHashSet<>(),titleHits=new HashSet<>();
             for(String key:ak)artistHits.addAll(artists.getOrDefault(key,Collections.emptySet()));
             for(String key:tk)titleHits.addAll(titles.getOrDefault(key,Collections.emptySet()));
-            Group smart=null;
+            Group smart=null;int best=-1;
             for(Group candidate:artistHits){
                 if(!titleHits.contains(candidate))continue;
-                if(compatible(exact,candidate)){smart=candidate;break;}
+                if(!compatible(exact,candidate))continue;
+                for(Member a:exact.members)for(Member b:candidate.members){
+                    int value=CatalogDuplicateMatch.evidence(a.song,b.song);
+                    if(value>best){smart=candidate;best=value;}
+                }
             }
             if(smart==null){
                 smart=new Group(exact.id);

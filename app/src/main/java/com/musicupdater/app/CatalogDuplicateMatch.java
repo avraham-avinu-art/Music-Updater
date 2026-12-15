@@ -56,13 +56,24 @@ final class CatalogDuplicateMatch {
         }
     }
     private static Recording recording(Song s){return new Recording(s.title,s.artist);}
-    private static boolean support(Song a,Song b){
+    // Only positive signals. Resolve competing matches (e.g. an undated
+    // edition) using the strongest individual observation in each group.
+    static int evidence(Song a,Song b){
         long x=a.catalogSize(),y=b.catalogSize();
-        return (x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)
-                || (a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=10000)
-                || (a.date>0&&b.date>0&&!Song.ARCHIVE_ARRIVAL.equals(a.dateKind)
-                    &&!Song.ARCHIVE_ARRIVAL.equals(b.dateKind)&&Math.abs(a.date-b.date)<=7L*86400000);
+        int score=0;
+        if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
+        if(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=10000)
+            score+=Math.abs(a.durationMs-b.durationMs)<=1000?4:3;
+        if(a.date>0&&b.date>0&&!Song.ARCHIVE_ARRIVAL.equals(a.dateKind)
+                &&!Song.ARCHIVE_ARRIVAL.equals(b.dateKind)&&Math.abs(a.date-b.date)<=7L*86400000)score++;
+        return score;
     }
+    static int bestEvidence(Song incoming,List<Song> group){
+        int best=-1;
+        for(Song member:group)best=Math.max(best,evidence(incoming,member));
+        return best;
+    }
+    private static boolean support(Song a,Song b){return evidence(a,b)>0;}
     private static final Pattern ARTIST_SEPARATOR=Pattern.compile(
             "(?iu)\\s*[,;،&+/]\\s*|\\s+(?:feat\\.?|ft\\.?|יחד עם|עם|בדואט|מארח(?:ים)?|ו)\\s+");
     // A conjunction attached to a second Hebrew full name is common in credits.

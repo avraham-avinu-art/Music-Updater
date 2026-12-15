@@ -236,4 +236,15 @@ public final class BuildDuplicateIndexTest {
         a.title=b.title="רק ביחד";
         bothPaths(a,b,true);
     }
+    @Test public void yearlessSetUsesClosestRecordingAcrossCompetingYears(){
+        Song a=song("a","bot","נחמן פילמר","סט ווקאלי חסידי תשפה",5400000);
+        Song b=song("b","bot",a.artist,"סט ווקאלי חסידי תשפו",5839000);
+        Song c=song("c","bot",a.artist,"03. סט ווקאלי חסידי",5846000);
+        c.size=9500000;
+        List<Song> input=Arrays.asList(a,b,c);
+        List<BuildDuplicateIndex.Membership> rows=BuildDuplicateIndex.compile(input);
+        assertNotEquals(rows.get(0).smart,rows.get(1).smart);
+        assertEquals(rows.get(1).smart,rows.get(2).smart);
+        assertTrue(UpdateQueue.representativeGroups(input,new AppSettings()).get("b").stream().anyMatch(s->s.id.equals("c")));
+    }
 }

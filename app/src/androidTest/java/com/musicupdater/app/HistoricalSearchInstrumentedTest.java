@@ -386,8 +386,11 @@ public final class HistoricalSearchInstrumentedTest {
                 assertEquals(shown.size(),first.info.getInt("total"));
             }
             Store.SongPage alternate=store.nativeSearchAlternatives(settings,query,preferred.id,0);
-            assertEquals(1,alternate.rows.length());
-            assertEquals(transliterated.id,alternate.rows.getJSONObject(0).getString("id"));
+            assertEquals(2,alternate.rows.length());
+            java.util.Set<String> ids=new java.util.HashSet<>();
+            for(int i=0;i<alternate.rows.length();i++)ids.add(alternate.rows.getJSONObject(i).getString("id"));
+            assertTrue(ids.contains(transliterated.id));
+            assertTrue(ids.contains(longer.id));
             assertEquals("One exact alias also in pending Home grouping",1,UpdateQueue.alternativeIds(java.util.Arrays.asList(driveOne,driveTwo),settings).size());
             settings.duplicateMode="content";
             Store.SongPage exactOnly=store.nativeSearchPage(settings,0,"relevance");
