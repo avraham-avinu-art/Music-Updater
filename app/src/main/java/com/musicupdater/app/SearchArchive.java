@@ -260,6 +260,12 @@ final class SearchArchive extends SQLiteOpenHelper {
                     actual.add(c.getString(1));
                 }
             }
+            // Older schema-6 packages predate the optional artist dictionary.
+            if(actual.remove("catalog_artist_aliases")){
+                requireColumns(db,"catalog_artist_aliases","canonical","alias");
+                if(scalar(db,"SELECT count(*) FROM catalog_artist_aliases WHERE canonical IS NULL OR alias IS NULL OR trim(canonical)='' OR trim(alias)=''",null)!=0)
+                    throw new java.io.IOException("Invalid catalog artist alias");
+            }
             if(!required.equals(actual))throw new java.io.IOException("Unexpected catalog tables");
             requireColumns(db,"items","source","id","start","end","item","words");
             requireColumns(db,"coverage","source","start","end","checked_at");
