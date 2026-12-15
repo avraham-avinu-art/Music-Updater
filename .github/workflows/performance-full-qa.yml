@@ -40,6 +40,7 @@ jobs:
     outputs:
       responsive_reuse_run: ${{ steps.responsive-inputs.outputs.reuse_run }}
       live_source_outcome: ${{ steps.live-source-check.outcome }}
+      bot_download_outcome: ${{ steps.bot-download-check.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -189,6 +190,20 @@ jobs:
           name: live-nigun-evidence
           path: app/build/reports/live-nigun.json
           if-no-files-found: warn
+      - name: Verify actual ShirBot public download from production archive selection
+        id: bot-download-check
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          mkdir -p bot-evidence
+          ./gradlew --no-daemon :app:selectLiveBotDownload | tee bot-evidence/selection.txt
+          python3 scripts/performance/verify-shirbot-download.py app/build/reports/live-bot-sample.json | tee bot-evidence/download.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shirbot-live-download-evidence
+          path: bot-evidence/
+          if-no-files-found: error
   live-source:
     if: github.ref_name == 'work/runtime-performance-v166'
     needs: build
@@ -295,21 +310,22 @@ jobs:
           name: native-verification-wide
           path: metrics
   bot-download:
+    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - name: Verify one actual public ShirBot audio sample using the unchanged download route
-        run: python3 scripts/performance/verify-shirbot-download.py | tee bot-download-evidence.txt
-        shell: bash
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - name: Require the production-parser live audio transfer to pass
+        env:
+          OUTCOME: ${{ needs.build.outputs.bot_download_outcome }}
+        run: test "$OUTCOME" = success
+      - uses: actions/download-artifact@v4
         with:
           name: shirbot-live-download-evidence
-          path: bot-download-evidence.txt
-          if-no-files-found: error
+      - name: Verify concrete audio evidence
+        run: |
+          grep -E '^SHIRBOT_PRODUCTION_SELECTION month=[0-9-]+ rows=[1-9][0-9]* serial=s:[0-9]+$' selection.txt
+          grep -E '^DOWNLOAD_VERIFIED [1-9][0-9]* sha256 [0-9a-f]{64} bytes;' download.txt
+          cat download.txt
   pair:
     needs: build
     runs-on: ubuntu-24.04

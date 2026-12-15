@@ -1075,36 +1075,54 @@ public final class ResponsiveNativeInstrumentedTest {
                 tagged(a.getWindow().getDecorView(),"date-fields:"+AppText.calendar_start)));
     }
     private void checkNotices(MainActivity a,File dir) throws Exception {
-        NativeUi nativeUi=actualUi(a);
         for(boolean error:new boolean[]{false,true}){
             String message=error?"בדיקת הודעת שגיאה":"בדיקת הודעת הצלחה";
-            ins.runOnMainSync(()->nativeUi.message(message,error));ins.waitForIdleSync();
-            ins.runOnMainSync(()->{
-                View root=a.getWindow().getDecorView();
-                View notice=tagged(root,"reference-notice"),nav=tagged(root,"bottom-navigation");
-                assertNotNull(notice);assertNotNull(nav);
-                View noticeIcon=tagged(root,"reference-notice-icon");assertNotNull(noticeIcon);
-                assertEquals(error?"שגיאה":"הצלחה",noticeIcon.getContentDescription());
-                assertEquals(error?R.drawable.notice_error:R.drawable.notice_check,NativeUi.noticeIconResource(error));
-                TextView text=(TextView)tagged(root,"reference-notice-text");assertNotNull(text);assertEquals(message,text.getText().toString());
-                int[] noteLocation=new int[2],navLocation=new int[2];notice.getLocationOnScreen(noteLocation);nav.getLocationOnScreen(navLocation);
-                assertTrue("Notice overlaps navigation",noteLocation[1]+notice.getHeight()<navLocation[1]);
-                assertTrue("Notice outside window",noteLocation[0]>=0&&noteLocation[1]>=0);
-                completeText(text);
-            });
-            // Capture while the real notice is present. PNG compression and
-            // emulator diagnostics can take longer than the four-second success
-            // timer, so do not test dismissal of an already-expired notice.
-            Bitmap bitmap=ins.getUiAutomation().takeScreenshot();
-            assertNotNull("Notice screenshot unavailable",bitmap);
-            try {
-                ins.runOnMainSync(()->assertNotNull("Notice expired during screenshot",
-                        tagged(a.getWindow().getDecorView(),"reference-notice")));
-                // Exercise manual dismissal on a newly shown notice, independently
-                // of the screenshot encoding. Production timeout remains unchanged.
-                ins.runOnMainSync(()->nativeUi.message(message,error));
-                ins.waitForIdleSync();
+            Bitmap bitmap=null;
+            // Wait for the real rendered frame, not general UI idleness.
+            // Keep the production timeout and all visible layout assertions.
+            for(int attempt=0;attempt<2&&bitmap==null;attempt++){
+                java.util.concurrent.CountDownLatch laidOut=new java.util.concurrent.CountDownLatch(1);
+                AtomicReference<Throwable> layoutError=new AtomicReference<>();
                 ins.runOnMainSync(()->{
+                    try{
+                        actualUi(a).message(message,error);
+                        View root=a.getWindow().getDecorView();
+                        assertNotNull("Fresh notice missing immediately after show",tagged(root,"reference-notice"));
+                        assertNotNull("Bottom navigation missing",tagged(root,"bottom-navigation"));
+                        root.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
+                            @Override public boolean onPreDraw(){
+                                if(root.getViewTreeObserver().isAlive())root.getViewTreeObserver().removeOnPreDrawListener(this);
+                                try{
+                                    View current=tagged(root,"reference-notice"),nav=tagged(root,"bottom-navigation");
+                                    assertNotNull("Notice missing at first rendered frame",current);assertNotNull(nav);
+                                    View icon=tagged(root,"reference-notice-icon");assertNotNull(icon);
+                                    assertEquals(error?"שגיאה":"הצלחה",icon.getContentDescription());
+                                    assertEquals(error?R.drawable.notice_error:R.drawable.notice_check,NativeUi.noticeIconResource(error));
+                                    TextView text=(TextView)tagged(root,"reference-notice-text");assertNotNull(text);assertEquals(message,text.getText().toString());
+                                    int[] pos=new int[2],navPos=new int[2];current.getLocationOnScreen(pos);nav.getLocationOnScreen(navPos);
+                                    assertTrue("Notice overlaps navigation",pos[1]+current.getHeight()<navPos[1]);
+                                    assertTrue("Notice outside window",pos[0]>=0&&pos[1]>=0);
+                                    completeText(text);
+                                }catch(Throwable failure){layoutError.set(failure);}finally{laidOut.countDown();}
+                                return true;
+                            }
+                        });
+                        root.invalidate();
+                    }catch(Throwable failure){layoutError.set(failure);laidOut.countDown();}
+                });
+                assertTrue("Notice did not render",laidOut.await(10,java.util.concurrent.TimeUnit.SECONDS));
+                if(layoutError.get()!=null)throw new AssertionError("Notice rendering failed",layoutError.get());
+                Bitmap captured=ins.getUiAutomation().takeScreenshot();
+                assertNotNull("Notice screenshot unavailable",captured);
+                java.util.concurrent.atomic.AtomicBoolean visible=new java.util.concurrent.atomic.AtomicBoolean();
+                ins.runOnMainSync(()->visible.set(tagged(a.getWindow().getDecorView(),"reference-notice")!=null));
+                if(visible.get())bitmap=captured;
+                else{captured.recycle();android.util.Log.i("MusicUpdaterQA","Notice timed out during screenshot; repeat fresh capture");}
+            }
+            assertNotNull("Notice expired during both screenshot captures",bitmap);
+            try{
+                ins.runOnMainSync(()->{
+                    try{actualUi(a).message(message,error);}catch(Exception failure){throw new AssertionError(failure);}
                     View root=a.getWindow().getDecorView();View close=tagged(root,"reference-notice-close");
                     assertNotNull("Fresh notice close control missing",close);
                     assertTrue(close.performClick());assertNull(tagged(root,"reference-notice"));
