@@ -1,11 +1,11 @@
 {
   "sources": {
     "nigun": {
-      "rows": 9694,
+      "rows": 9697,
       "publicPages": 24,
       "duplicateCandidates": 20,
-      "missingAnySize": 51,
-      "missingDuration": 3
+      "missingAnySize": 47,
+      "missingDuration": 2
     }
   },
   "nigunUnresolved": [
@@ -407,66 +407,29 @@
       ]
     },
     {
-      "id": "n:1f4lyr",
-      "title": "חופה moment",
-      "url": "https://nigun.pages.dev/d/11KEyXxxoSeo44DU849YSXvfQrkJlr121/%D7%99%D7%A9%D7%99%20%D7%A7%D7%A0%D7%A4%D7%9C%D7%A8%20-%20%D7%97%D7%95%D7%A4%D7%94%20moment.mp3",
-      "date": 1797283778000,
+      "id": "n:dn9yuo",
+      "title": "כי לא אעזבך",
+      "url": "https://nigun.pages.dev/d/1BUMcwMDJpLmwfZCqJdfXUkIQ8WqjRIF9/Yumi%20Lowy%20-%20%D7%9B%D7%99%20%D7%9C%D7%90%20%D7%90%D7%A2%D7%96%D7%91%D7%9A.mp3",
+      "date": 1797344789000,
       "missing": [
         "durationMs",
         "size"
       ]
     },
     {
-      "id": "n:anrms8",
-      "title": "מעוז צור",
-      "url": "https://nigun.pages.dev/dl/anrms8/0/%D7%90%D7%94%D7%A8%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%2C%20%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20%D7%A8%D7%96%D7%90%D7%9C%2C%20%D7%9E%D7%99%D7%9B%D7%94%20%D7%A8%D7%96%D7%90%D7%9C%2C%20%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%A8%D7%96%D7%90%D7%9C%20-%20%D7%9E%D7%A2%D7%95%D7%96%20%D7%A6%D7%95%D7%A8.mp3",
-      "date": 1797265438000,
+      "id": "n:1l6p9ug",
+      "title": "מי אדיר",
+      "url": "https://nigun.pages.dev/d/1Drwrvk2m2G7mEz73sS6krwHJFVe1nwTj/%D7%99%D7%90%D7%99%D7%A8%20%D7%9E%D7%A9%D7%A2%D7%A0%D7%99%D7%99%D7%94%20-%20%D7%9E%D7%99%20%D7%90%D7%93%D7%99%D7%A8.mp3",
+      "date": 1797335804000,
       "missing": [
         "size"
       ]
     },
     {
-      "id": "n:s32s2p",
-      "title": "ותחזינה",
-      "url": "https://nigun.pages.dev/d/1TGRR0chboejdoaynMsZO5MOV1lZMicGI/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%95%D7%99%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%95%D7%AA%D7%97%D7%96%D7%99%D7%A0%D7%94.mp3",
-      "date": 1797253211000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:7dqi0u",
-      "title": "זאת אמונה",
-      "url": "https://nigun.pages.dev/dl/7dqi0u/0/%D7%90%D7%95%D7%A8%D7%9F%20%D7%94%D7%A8%D7%A9%D7%A4%D7%99%D7%A0%D7%95%D7%A1%20-%20%D7%96%D7%90%D7%AA%20%D7%90%D7%9E%D7%95%D7%A0%D7%94.mp3",
-      "date": 1797248289000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:1ygpt2j",
-      "title": "תראה לי את הדרך",
-      "url": "https://nigun.pages.dev/dl/1ygpt2j/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%9C%D7%95%D7%99%2C%20%D7%A0%D7%A9%D7%92%D7%91%20%D7%90%D7%9C%20%D7%97%D7%99%20-%20%D7%AA%D7%A8%D7%90%D7%94%20%D7%9C%D7%99%20%D7%90%D7%AA%20%D7%94%D7%93%D7%A8%D7%9A.mp3",
-      "date": 1797247022000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:1n2ao7w",
-      "title": "אבישי אהרוני | Dj Avishai Aharoni - סט להיטים דתי חורף 2027",
-      "url": "https://nigun.pages.dev/dl/1n2ao7w/0/%D7%90%D7%91%D7%99%D7%A9%D7%99%20%D7%90%D7%94%D7%A8%D7%95%D7%A0%D7%99%20%7C%20Dj%20Avishai%20Aharoni%20-%20%D7%A1%D7%98%20%D7%9C%D7%94%D7%99%D7%98%D7%99%D7%9D%20%D7%93%D7%AA%D7%99%20%D7%97%D7%95%D7%A8%D7%A3%202027.mp3",
-      "date": 1797246226000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:aqy78a",
-      "title": "מה זה בלעדיך (Remix)",
-      "url": "https://nigun.pages.dev/dl/aqy78a/0/Golyas%20-%20%D7%9E%D7%94%20%D7%96%D7%94%20%D7%91%D7%9C%D7%A2%D7%93%D7%99%D7%9A%20(Remix).mp3",
-      "date": 1797197490000,
+      "id": "n:14pjyp3",
+      "title": "Sonny - ודבקנו",
+      "url": "https://nigun.pages.dev/d/1tSuUEQYqJs8IFx6321cKh5lSQfeK1K4a/%D7%A1%D7%A0%D7%99%20-%20Sonny%20-%20%D7%95%D7%93%D7%91%D7%A7%D7%A0%D7%95.mp3",
+      "date": 1797290296000,
       "missing": [
         "size"
       ]
@@ -475,52 +438,23 @@
   "recentUnresolved": {
     "nigun": [
       {
-        "id": "n:1f4lyr",
-        "date": 1797283778000,
+        "id": "n:dn9yuo",
+        "date": 1797344789000,
         "missing": [
           "durationMs",
           "size"
         ]
       },
       {
-        "id": "n:anrms8",
-        "date": 1797265438000,
+        "id": "n:1l6p9ug",
+        "date": 1797335804000,
         "missing": [
           "size"
         ]
       },
       {
-        "id": "n:s32s2p",
-        "date": 1797253211000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "n:7dqi0u",
-        "date": 1797248289000,
-        "missing": [
-          "size"
-        ]
-      },
-      {
-        "id": "n:1ygpt2j",
-        "date": 1797247022000,
-        "missing": [
-          "size"
-        ]
-      },
-      {
-        "id": "n:1n2ao7w",
-        "date": 1797246226000,
-        "missing": [
-          "size"
-        ]
-      },
-      {
-        "id": "n:aqy78a",
-        "date": 1797197490000,
+        "id": "n:14pjyp3",
+        "date": 1797290296000,
         "missing": [
           "size"
         ]
@@ -740,5 +674,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797299945477
+  "checkedAt": 1797371209781
 }
