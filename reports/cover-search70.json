@@ -1,0 +1,127 @@
+{
+  "snapshot": "65466d7e8254f1ec99fef93fe562ce53039c41860d7abbefa371013829860a9b",
+  "queries": [
+    [
+      "s:2475",
+      "Fried MBD Shasathon 5779 Freilach Shira ATIME",
+      "l",
+      "200",
+      71470
+    ],
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי סינגל 2018",
+      "l",
+      "200",
+      86399
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Kohen Shabbos Shel Kodesh Yaniv",
+      "l",
+      "200",
+      115465
+    ],
+    [
+      "s:2475",
+      "Fried MBD Shasathon 5779 Freilach Shira ATIME",
+      "n",
+      "200",
+      276018
+    ],
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי סינגל 2018",
+      "n",
+      "200",
+      316156
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Kohen Shabbos Shel Kodesh Yaniv",
+      "n",
+      "200",
+      308430
+    ],
+    [
+      "s:2475",
+      "Fried MBD Shasathon 5779 Freilach Shira ATIME",
+      "h",
+      "200",
+      71947
+    ],
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי סינגל 2018",
+      "h",
+      "200",
+      72294
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Kohen Shabbos Shel Kodesh Yaniv",
+      "h",
+      "200",
+      71897
+    ],
+    [
+      "s:2475",
+      "Fried MBD Shasathon 5779 Freilach Shira ATIME",
+      "a",
+      "200",
+      42
+    ],
+    [
+      "s:882",
+      "אברהם דוד בלה צאו מלך חי סינגל 2018",
+      "a",
+      "200",
+      1556
+    ],
+    [
+      "n:1k3ag2a",
+      "Ben Zion Kohen Shabbos Shel Kodesh Yaniv",
+      "a",
+      "200",
+      42
+    ]
+  ],
+  "uniqueLobbyIds": 150,
+  "unchangedNigun": 44,
+  "unchangedFolderEntries": 5,
+  "apple": {
+    "av70n:1k3ag2a": [],
+    "av70s:2475": [],
+    "av70s:882": [
+      "אהבה"
+    ]
+  },
+  "cover2475": {
+    "files": 6688,
+    "pngOffset": 630,
+    "partialPngSha": "78dbda47583738dc89802f32af324f8c2429b418fe46396fc3946e732de9b869",
+    "matches": [
+      [
+        "download57s:2475",
+        630,
+        true,
+        65524
+      ],
+      [
+        "r60/2475",
+        630,
+        true,
+        65524
+      ],
+      [
+        "d18/s:2475",
+        630,
+        true,
+        65524
+      ]
+    ]
+  },
+  "method": "First 1024 bytes of embedded PNG against local files 65523 < size < 60000000 excluding git and node_modules. Matched prefix then compared remaining partial image.",
+  "decision": "Only truncated copies. _jMXBGYQTqc already reviewed in source-integrity39. No independent audio confirmation.",
+  "accepted": []
+}
