@@ -19,7 +19,10 @@ if key:params["resourcekey"]=key
 url=row["address"]
 if url!="https://drive.google.com/uc?"+urllib.parse.urlencode(params):
     raise SystemExit("Production transfer address differs from expected public route")
-print("SAMPLE_SELECTED",row["month"],"serial",row["serial"],"production_rows",row["parsedRows"],flush=True)
+preview_bytes=row.get("previewBytes")
+if type(preview_bytes) is not int or not 0<preview_bytes<=64*1024*1024:
+    raise SystemExit("No exact identity-verified public preview size")
+print("SAMPLE_SELECTED",row["month"],"serial",row["serial"],"production_rows",row["parsedRows"],"preview_bytes",preview_bytes,flush=True)
 class DriveRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,h,newurl):
         target=urllib.parse.urlsplit(newurl)
@@ -53,7 +56,7 @@ try:
                 print("DRIVE_PAGE",msg[:600],"forms",p.forms,flush=True)
             print("No audio response; do not retry or bypass any warning/denial.",flush=True)
             raise SystemExit(2)
-        if expected and int(expected)>64*1024*1024:raise SystemExit("Sample exceeds bounded transfer size")
+        if expected and int(expected)!=preview_bytes:raise SystemExit("Transfer length differs from verified preview")
         with tempfile.TemporaryDirectory() as td:
             p=pathlib.Path(td)/"sample.mp3"
             count=0
@@ -65,7 +68,7 @@ try:
                     if count>64*1024*1024:raise SystemExit("Sample exceeds bounded transfer size")
                     f.write(block)
             if expected and count!=int(expected):raise SystemExit("Truncated transfer")
-            if count==0:raise SystemExit("Empty response")
+            if count!=preview_bytes:raise SystemExit("Transfer bytes differ from verified public preview")
             probe=subprocess.run(["ffprobe","-v","error","-show_entries","stream=codec_type:stream_disposition=attached_pic","-of","json",str(p)],capture_output=True,text=True)
             if probe.returncode: raise SystemExit("Response was not decodable audio")
             streams=json.loads(probe.stdout).get("streams",[])

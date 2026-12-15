@@ -35,12 +35,12 @@ jobs:
             audio-hash-comparison.txt
             pipeline-comparison.txt
   build:
+    needs: bot-download
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
       responsive_reuse_run: ${{ steps.responsive-inputs.outputs.reuse_run }}
       live_source_outcome: ${{ steps.live-source-check.outcome }}
-      bot_download_outcome: ${{ steps.bot-download-check.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -190,20 +190,6 @@ jobs:
           name: live-nigun-evidence
           path: app/build/reports/live-nigun.json
           if-no-files-found: warn
-      - name: Verify actual ShirBot public download from production archive selection
-        id: bot-download-check
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          mkdir -p bot-evidence
-          ./gradlew --no-daemon :app:selectLiveBotDownload 2>&1 | tee bot-evidence/selection.txt
-          python3 scripts/performance/verify-shirbot-download.py app/build/reports/live-bot-sample.json 2>&1 | tee bot-evidence/download.txt
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.bot-download-check.outcome != 'skipped' && steps.bot-download-check.outcome != ''
-        with:
-          name: shirbot-live-download-evidence
-          path: bot-evidence/
-          if-no-files-found: error
   live-source:
     if: github.ref_name == 'work/runtime-performance-v166'
     needs: build
@@ -310,22 +296,36 @@ jobs:
           name: native-verification-wide
           path: metrics
   bot-download:
-    needs: build
+    # Fail before the costly device matrix if public media is unavailable.
+    # This still remains a mandatory exact-head release check.
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
-      - name: Require the production-parser live audio transfer to pass
-        env:
-          OUTCOME: ${{ needs.build.outputs.bot_download_outcome }}
-        run: test "$OUTCOME" = success
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify public preview identity, then one actual production-route download
+        id: bot-download-check
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p bot-evidence
+          ./gradlew --no-daemon :app:testDebugUnitTest --tests 'com.musicupdater.app.SelectLiveBotDownloadTest' :app:selectLiveBotDownload 2>&1 | tee bot-evidence/selection.txt
+          python3 scripts/performance/verify-shirbot-download.py app/build/reports/live-bot-sample.json 2>&1 | tee bot-evidence/download.txt
+          grep -E '^SHIRBOT_PRODUCTION_SELECTION month=[0-9-]+ rows=[1-9][0-9]* serial=s:[0-9]+$' bot-evidence/selection.txt
+          grep -E '^PUBLIC_PREVIEW_VERIFIED serial=s:[0-9]+ bytes=[1-9][0-9]*$' bot-evidence/selection.txt
+          grep -E '^DOWNLOAD_VERIFIED [1-9][0-9]* sha256 [0-9a-f]{64} bytes;' bot-evidence/download.txt
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.bot-download-check.outcome != 'skipped' && steps.bot-download-check.outcome != ''
         with:
           name: shirbot-live-download-evidence
-      - name: Verify concrete audio evidence
-        run: |
-          grep -E '^SHIRBOT_PRODUCTION_SELECTION month=[0-9-]+ rows=[1-9][0-9]* serial=s:[0-9]+$' selection.txt
-          grep -E '^DOWNLOAD_VERIFIED [1-9][0-9]* sha256 [0-9a-f]{64} bytes;' download.txt
-          cat download.txt
+          path: bot-evidence/
+          if-no-files-found: error
   pair:
     needs: build
     runs-on: ubuntu-24.04
