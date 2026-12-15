@@ -37,7 +37,7 @@ public final class BuildHistoricalArchive {
     private static String snapshotVersion(Path seed) throws Exception {
         java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
         // Matching rules are part of the prepared catalog, even when source data is identical.
-        hash.update("recording-match-20261215-v5".getBytes(StandardCharsets.UTF_8));
+        hash.update("recording-match-20261215-v6".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
         for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz","reviewed-catalog-cleanup.json"}) {
             Path input=seed.resolve(name);

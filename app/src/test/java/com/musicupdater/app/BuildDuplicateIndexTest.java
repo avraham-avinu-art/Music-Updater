@@ -331,4 +331,19 @@ public final class BuildDuplicateIndexTest {
         c.durationMs=405000;
         assertFalse(CatalogDuplicateMatch.literalAlias(c,CatalogAnalysis.profile(c),a,Arrays.asList(a,b)));
     }
+    @Test public void alternateHebrewLatinAndPunctuatedArtistNames(){
+        Song a=song("a","bot","יעקב שוואקי","ברכת הבית",0);
+        Song b=song("b","nigun","Yaakov Shwekey",a.title,0);
+        a.date=b.date=0;a.size=b.size=0;
+        bothPaths(a,b,true);
+        b.artist="אברהם פריד";bothPaths(a,b,false);
+        a.artist="מרדכי בן דוד";b.artist="M.B.D.";bothPaths(a,b,true);
+        b.title="ברכת הבית רמיקס";bothPaths(a,b,false);
+        a.artist="מקהלת מלכות";b.artist="מלכות";b.title=a.title;
+        a.durationMs=215000;b.durationMs=215200;bothPaths(a,b,true);
+        a.artist="יעקב שוואקי";b.artist="Yaakov Shwekey";
+        a.title="שיר מלכות";b.title="שיר אחר";bothPaths(a,b,false);
+        assertFalse(SingerCredits.equivalent("שוואקי","יעקב שוואקי"));
+        assertTrue(SingerCredits.equivalent("Avrohom Fried","אַבְרָהָם פריעד"));
+    }
 }
