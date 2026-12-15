@@ -20,14 +20,20 @@ GESHER_OPTIONAL=GESHER_REQUIRED|{'gesher'}
 # The performance release is a stricter matrix, never an exception to it.
 PERFORMANCE_EXTRA={'performance-compare','bot-download','verification-gate'}
 PERFORMANCE_REQUIRED=DARK_REQUIRED|GESHER_REQUIRED|PERFORMANCE_EXTRA
+# Explicit owner-authorized external ShirBot deferral for 1.0.166 only.
+# A failed/missing normal bot-download job still never passes the ordinary gate.
+SHIRBOT_DEFERRED="shirbot-live-deferred-v166"
+PERFORMANCE_DEFERRED_REQUIRED=(PERFORMANCE_REQUIRED-{"bot-download"})|{SHIRBOT_DEFERRED}
 REQUIRED=DARK_REQUIRED
 PATTERN=re.compile(r"^(responsive-established|responsive-extended) \((\d+), [^,]+, ([a-z0-9-]+), ")
 def canonical(name):
     match=PATTERN.match(name)
     if match:return f"{match[1]} ({match[2]}, {match[3]})"
     return name
-def verify(jobs,before_performance_merge=False):
-    performance=before_performance_merge or any(canonical(j["name"]) in PERFORMANCE_EXTRA for j in jobs)
+def verify(jobs,before_performance_merge=False,shirbot_deferred=False):
+    performance=before_performance_merge or any(canonical(j["name"]) in PERFORMANCE_EXTRA|{SHIRBOT_DEFERRED} for j in jobs)
+    if shirbot_deferred and not performance:
+        raise ValueError("ShirBot deferral requires the exact performance matrix")
     seen=collections.Counter()
     failed=[]
     optional=[j for j in jobs if canonical(j["name"]) in GESHER_OPTIONAL]
@@ -47,7 +53,7 @@ def verify(jobs,before_performance_merge=False):
     required=DARK_REQUIRED if "responsive-established (29, standard-phone)" in seen else LEGACY_REQUIRED
     if active:required=required|GESHER_REQUIRED
     if performance:
-        required=PERFORMANCE_REQUIRED-({"merge-verified"} if before_performance_merge else set())
+        required=(PERFORMANCE_DEFERRED_REQUIRED if shirbot_deferred else PERFORMANCE_REQUIRED)-({"merge-verified"} if before_performance_merge else set())
     missing=sorted(required-set(seen))
     extra=sorted(set(seen)-required)
     duplicate=sorted(k for k,v in seen.items() if v!=1)
@@ -78,6 +84,19 @@ class Tests(unittest.TestCase):
         for failed in PERFORMANCE_EXTRA:
             with self.assertRaisesRegex(ValueError,"failed="):verify([dict(j,conclusion="failure") if j["name"]==failed else j for j in jobs])
         with self.assertRaisesRegex(ValueError,"missing="):verify(self.sample(DARK_REQUIRED|GESHER_REQUIRED),True)
+    def test_explicit_v166_shirbot_deferral(self):
+        jobs=self.sample(PERFORMANCE_DEFERRED_REQUIRED)
+        self.assertEqual(verify(jobs,False,True),42)
+        self.assertEqual(verify(jobs,True,True),41)
+        with self.assertRaisesRegex(ValueError,"missing="):verify(jobs)
+        with self.assertRaisesRegex(ValueError,"missing="):verify(self.sample(PERFORMANCE_REQUIRED),False,True)
+        with self.assertRaisesRegex(ValueError,"ShirBot deferral"):verify(self.sample(),False,True)
+        for omitted in (SHIRBOT_DEFERRED,"performance-compare","verification-gate","merge-verified","pipeline (35)","gesher (download)","live-source"):
+            with self.assertRaisesRegex(ValueError,"missing="):
+                verify([j for j in jobs if j["name"]!=omitted],False,True)
+            with self.assertRaisesRegex(ValueError,"failed="):
+                verify([dict(j,conclusion="failure") if j["name"]==omitted else j for j in jobs],False,True)
+        with self.assertRaisesRegex(ValueError,"extra="):verify(jobs+[{"name":"bot-download","conclusion":"failure"}],False,True)
     def test_exact_matrix(self):
         jobs=self.sample()
         self.assertEqual(verify(jobs),29)
@@ -98,7 +117,12 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"failed="):verify(jobs)
 if __name__=="__main__":
     if sys.argv[1]=="--self-test":unittest.main(argv=[sys.argv[0]])
-    elif sys.argv[1]=="--before-performance-merge":
-        print("Verified pre-merge performance QA jobs:",verify(json.load(open(sys.argv[2],encoding="utf-8"))["jobs"],True))
     else:
-        print("Verified QA jobs:",verify(json.load(open(sys.argv[1],encoding="utf-8"))["jobs"]))
+        args=sys.argv[1:]
+        before="--before-performance-merge" in args
+        deferred="--shirbot-live-deferred-v166" in args
+        positional=[a for a in args if a not in ("--before-performance-merge","--shirbot-live-deferred-v166")]
+        if len(positional)!=1 or any(a.startswith("--") for a in positional):raise SystemExit("Invalid QA gate arguments")
+        count=verify(json.load(open(positional[0],encoding="utf-8"))["jobs"],before,deferred)
+        if deferred:print("External ShirBot live download: DEFERRED at owner's request for 1.0.166 only; not verified")
+        print("Verified required QA jobs:",count)

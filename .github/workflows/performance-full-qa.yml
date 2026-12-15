@@ -35,7 +35,6 @@ jobs:
             audio-hash-comparison.txt
             pipeline-comparison.txt
   build:
-    needs: bot-download
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
@@ -295,37 +294,18 @@ jobs:
         with:
           name: native-verification-wide
           path: metrics
-  bot-download:
-    # Fail before the costly device matrix if public media is unavailable.
-    # This still remains a mandatory exact-head release check.
+  shirbot-live-deferred-v166:
+    # Owner explicitly requested ignoring ShirBot for now (2026-12-15).
+    # This records a release-specific deferral, NOT a successful download.
+    # Production parsers and controlled transfer tests remain in the build.
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Verify public preview identity, then one actual production-route download
-        id: bot-download-check
+      - name: Record the owner-authorized external check deferral
         run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          mkdir -p bot-evidence
-          ./gradlew --no-daemon :app:testDebugUnitTest --tests 'com.musicupdater.app.SelectLiveBotDownloadTest' :app:selectLiveBotDownload 2>&1 | tee bot-evidence/selection.txt
-          python3 scripts/performance/verify-shirbot-download.py app/build/reports/live-bot-sample.json 2>&1 | tee bot-evidence/download.txt
-          grep -E '^SHIRBOT_PRODUCTION_SELECTION month=[0-9-]+ rows=[1-9][0-9]* serial=s:[0-9]+$' bot-evidence/selection.txt
-          grep -E '^PUBLIC_PREVIEW_VERIFIED serial=s:[0-9]+ bytes=[1-9][0-9]*$' bot-evidence/selection.txt
-          grep -E '^DOWNLOAD_VERIFIED [1-9][0-9]* sha256 [0-9a-f]{64} bytes;' bot-evidence/download.txt
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.bot-download-check.outcome != 'skipped' && steps.bot-download-check.outcome != ''
-        with:
-          name: shirbot-live-download-evidence
-          path: bot-evidence/
-          if-no-files-found: error
+          test "$GITHUB_REF_NAME" = work/runtime-performance-v166
+          echo 'ShirBot actual public download: DEFERRED, NOT VERIFIED. Owner authorized this exception for 1.0.166 only.'
+          echo 'Previous runs 49556140869 and 49560336818 recorded HTTP 404. No request or alternative download route is attempted here.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'External ShirBot live download: DEFERRED, NOT VERIFIED (1.0.166 only).' >> "$GITHUB_STEP_SUMMARY"
   pair:
     needs: build
     runs-on: ubuntu-24.04
@@ -720,7 +700,7 @@ jobs:
           if-no-files-found: error
   verification-gate:
     if: always()
-    needs: [performance-compare, build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, bot-download, gesher-prepare, gesher]
+    needs: [performance-compare, build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, shirbot-live-deferred-v166, gesher-prepare, gesher]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every verification job to succeed
@@ -758,7 +738,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .head_sha)" = "$GITHUB_SHA"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" > jobs.json
           python3 scripts/verify-native-qa-gate.py --self-test
-          python3 scripts/verify-native-qa-gate.py --before-performance-merge jobs.json
+          python3 scripts/verify-native-qa-gate.py --before-performance-merge --shirbot-live-deferred-v166 jobs.json
           pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls/36")
           jq -e --arg sha "$GITHUB_SHA" '.head.ref=="work/runtime-performance-v166" and .head.sha==$sha and .base.ref=="main" and (.state=="open" or .merged==true)' <<< "$pr"
           current=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
@@ -792,6 +772,7 @@ jobs:
       source_run: ${{ format('{0}', github.run_id) }}
       source_sha: ${{ github.sha }}
       expected_version: '1.0.166-native-preview'
+      shirbot_live_deferred_v166: true
     secrets:
       MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
