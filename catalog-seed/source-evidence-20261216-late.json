@@ -1,0 +1,32 @@
+{
+  "shmil:1167": {
+    "url": "https://music.newsupdates.click/audio/D7A8_D790D794D7A8D79F_D794D792D793D795D79C.mp3",
+    "checkedAt": 1797441157608,
+    "sha256": "d612e7d8d9c1bcdd175e0e32c9de295443e3ba2f45bbf343bed4573cffbbe5a8",
+    "size": 9459615,
+    "measuredMs": 224131
+  },
+  "h:8648640f6c8ee7b19ff58e5a": {
+    "url": "https://archive.org/download/hadshotmusic_20261216_1320/%D7%9C%D7%94%D7%A7%D7%AA%20%D7%96%D7%95%D7%A9%D7%90%20-%20GET%20BACK%20UP.mp3",
+    "checkedAt": 1797441157962,
+    "metadata": "https://archive.org/metadata/hadshotmusic_20261216_1320",
+    "md5": "fee68a3ab00ac6bbccf08cbe0e07a303",
+    "size": 4491538,
+    "measuredMs": 143830
+  },
+  "h:3fac5acfcea410906c0b05b2": {
+    "url": "https://archive.org/download/hadshotmusic_20261216/%D7%99%D7%90%D7%99%D7%A8%20%D7%9E%D7%A9%D7%A2%D7%A0%D7%99%D7%99%D7%94%20-%20%D7%9E%D7%99%20%D7%90%D7%93%D7%99%D7%A8.mp3",
+    "checkedAt": 1797441157963,
+    "metadata": "https://archive.org/metadata/hadshotmusic_20261216",
+    "md5": "218bff843fb152db536c09b311418688",
+    "size": 9455363,
+    "measuredMs": 231720
+  },
+  "s:72786": {
+    "url": "https://shir-bot.ze-kal.top/song/72786/",
+    "checkedAt": 1797441157963,
+    "lastModified": "2026-12-10T12:04:04+00:00",
+    "botIdentity": "8f46b4b84e28d28f6b980eac96b14eff",
+    "contentLength": 8000696
+  }
+}
