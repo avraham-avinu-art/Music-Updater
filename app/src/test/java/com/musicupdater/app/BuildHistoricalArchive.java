@@ -39,7 +39,7 @@ public final class BuildHistoricalArchive {
         // Matching rules are part of the prepared catalog, even when source data is identical.
         hash.update("recording-match-20261216-v10".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
-        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
             Path input=seed.resolve(name);
             if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
@@ -245,6 +245,7 @@ public final class BuildHistoricalArchive {
     // The current catalog can supply missing metadata to a dated historical
     // row. The legacy put() only replaced undated rows and lost these fields.
     static Song mergeVerifiedLive(Song old,Song fresh){
+        fresh.retainRecordingHint(old);
         if(old==null||!fresh.sameFile(old))return fresh;
         fresh.retainDriveDate(old);
         if(fresh.size<=0){fresh.size=old.size;fresh.sizeCheckedAt=old.sizeCheckedAt;}
@@ -286,7 +287,22 @@ public final class BuildHistoricalArchive {
         }
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
-        for(int i=0;i<rows.length();i++)putVerifiedLive(Song.fromJson(rows.getJSONObject(i)));
+        // A provider can rotate file URLs without changing the catalog entry.
+        // Keep prior measurements strictly separate from the new file's metadata.
+        Path baseline=path.resolveSibling("recording-baseline.json.gz");
+        Map<String,Long> hints=new LinkedHashMap<>();
+        if(Files.isRegularFile(baseline))try(InputStream in=new GZIPInputStream(Files.newInputStream(baseline))){
+            JSONArray previous=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8)).getJSONArray("items");
+            for(int i=0;i<previous.length();i++){
+                Song old=Song.fromJson(previous.getJSONObject(i));
+                if(old.durationMs>0&&!old.recordingKey().isEmpty())hints.put(old.recordingKey(),old.durationMs);
+            }
+        }
+        for(int i=0;i<rows.length();i++){
+            Song fresh=Song.fromJson(rows.getJSONObject(i));
+            if(fresh.durationMs<=0)fresh.recordingDurationHint=hints.getOrDefault(fresh.recordingKey(),0L);
+            putVerifiedLive(fresh);
+        }
         JSONArray periods=data.getJSONArray("coverage");
         for(int i=0;i<periods.length();i++) {
             JSONObject period=periods.getJSONObject(i);

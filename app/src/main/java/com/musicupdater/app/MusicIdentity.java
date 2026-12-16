@@ -396,7 +396,7 @@ public final class MusicIdentity {
                 y.date=origin.date;y.dateKind=origin.dateKind;
             }
             x.title=left.displayTitle;x.artist=left.displayArtist;x.durationMs=da;
-            y.title=right.displayTitle;y.artist=right.displayArtist;y.durationMs=db>0||origin==null?db:origin.durationMs;
+            y.title=right.displayTitle;y.artist=right.displayArtist;y.durationMs=db>0||origin==null?db:origin.matchingDuration();
             if(CatalogDuplicateMatch.compatible(x,left,y,right))return true;
             if(x.title.equals(left.originalTitle)&&x.artist.equals(left.originalArtist)
                     &&y.title.equals(right.originalTitle)&&y.artist.equals(right.originalArtist))continue;

@@ -59,20 +59,30 @@ final class CatalogDuplicateMatch {
     private static Recording recording(Song s){return new Recording(s.title,s.artist);}
     // Only positive signals. Resolve competing matches (e.g. an undated
     // edition) using the strongest individual observation in each group.
+    // A publication inside an archive month corroborates similar audio.
+    // The first day of that interval alone is not a precise release date.
+    static boolean recentRelease(Song a,Song b,boolean similarTime){
+        if(!nearDate(a,b))return false;
+        boolean ma="archive-month".equals(a.dateKind),mb="archive-month".equals(b.dateKind);
+        if(!ma&&!mb)return Math.abs(a.date-b.date)<=10L*86400000;
+        if(!similarTime||ma==mb)return false;
+        Song month=ma?a:b,other=ma?b:a;
+        return other.date>=month.date&&other.date<=month.dateEnd;
+    }
     private static boolean nearDate(Song a,Song b){
         return a.date>0&&b.date>0&&!Song.ARCHIVE_ARRIVAL.equals(a.dateKind)
                 &&!Song.ARCHIVE_ARRIVAL.equals(b.dateKind)&&Math.abs(a.date-b.date)<=31L*86400000;
     }
     private static boolean closeAudio(Song a,Song b){
-        return a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=5000;
+        return a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=5000;
     }
     static int evidence(Song a,Song b){
         long x=a.catalogSize(),y=b.catalogSize();
         int score=0;
         if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
-        if(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<10000)
-            score+=Math.abs(a.durationMs-b.durationMs)<=1000?8:closeAudio(a,b)?7:6;
-        if(nearDate(a,b))score+=Math.abs(a.date-b.date)<=10L*86400000?6:2;
+        if(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000)
+            score+=Math.abs(a.matchingDuration()-b.matchingDuration())<=1000?8:closeAudio(a,b)?7:6;
+        if(nearDate(a,b))score+=recentRelease(a,b,closeAudio(a,b))?6:2;
         return score;
     }
     static int bestEvidence(Song incoming,List<Song> group){
@@ -174,8 +184,8 @@ final class CatalogDuplicateMatch {
         RecordingText.titleHints(keys,song.title,song.artist);
         // Coarse adjacent duration buckets only retrieve candidates. Matching
         // still requires independent evidence from the performer and title.
-        if(song.durationMs>0){
-            long bucket=song.durationMs/10000;
+        if(song.matchingDuration()>0){
+            long bucket=song.matchingDuration()/10000;
             keys.add("t:duration:"+bucket);
             keys.add("t:duration:"+(bucket+1));
         }
@@ -194,8 +204,8 @@ final class CatalogDuplicateMatch {
         return keys;
     }
     private static String recordingCore(Song song,String base){
-        if(song.durationMs>=600000&&base.startsWith("סט "))base=base.substring(3);
-        if(song.durationMs>=600000&&base.startsWith("א "))base=base.substring(2);
+        if(song.matchingDuration()>=600000&&base.startsWith("סט "))base=base.substring(3);
+        if(song.matchingDuration()>=600000&&base.startsWith("א "))base=base.substring(2);
         return base.replace(" ","").length()>=7?base:"";
     }
     private static List<String> editionNumbers(String core){
@@ -217,7 +227,7 @@ final class CatalogDuplicateMatch {
         boolean marked=expanded.contains(" - ")||expanded.contains(" – ")||expanded.contains(" — ")||expanded.contains(" | ")||expanded.contains("(");
         return shorter.replace(" ","").length()>=8&&shorter.split(" ").length>=2
                 &&longer.startsWith(shorter+" ")&&editionNumbers(ac).equals(editionNumbers(bc))
-                &&(Math.min(a.durationMs,b.durationMs)>=600000||marked);
+                &&(Math.min(a.matchingDuration(),b.matchingDuration())>=600000||marked);
     }
     static String literalKey(Song s){
         return s.artist.length()+":"+s.artist+s.title;
@@ -234,12 +244,12 @@ final class CatalogDuplicateMatch {
                     &&compatible(incoming,profile,full,CatalogAnalysis.profile(full)))return true;
         }
         if(closeAudio(incoming,conflict)
-                &&Math.abs(incoming.durationMs-conflict.durationMs)<=500&&!CompressedFile.is(incoming)
+                &&Math.abs(incoming.matchingDuration()-conflict.matchingDuration())<=500&&!CompressedFile.is(incoming)
                 &&!recording(incoming).conflicts(recording(conflict))
                 &&sameVersion(profile,CatalogAnalysis.profile(conflict))){
-            for(Song full:group)if(full!=conflict&&full.durationMs>0
-                    &&Math.abs(full.durationMs-incoming.durationMs)<=500
-                    &&Math.abs(full.durationMs-conflict.durationMs)<=500
+            for(Song full:group)if(full!=conflict&&full.matchingDuration()>0
+                    &&Math.abs(full.matchingDuration()-incoming.matchingDuration())<=500
+                    &&Math.abs(full.matchingDuration()-conflict.matchingDuration())<=500
                     &&SingerCredits.corroborates(incoming,conflict,full)
                     &&compatible(incoming,profile,full,CatalogAnalysis.profile(full))
                     &&compatible(conflict,CatalogAnalysis.profile(conflict),full,CatalogAnalysis.profile(full)))return true;
@@ -248,7 +258,7 @@ final class CatalogDuplicateMatch {
         // source can corroborate the label using the closer duration.
         for(Song full:group)if(full!=conflict&&full.artist.equals(conflict.artist)
                 &&full.title.equals(conflict.title)&&closeAudio(full,incoming)
-                &&Math.abs(full.durationMs-incoming.durationMs)<=1000
+                &&Math.abs(full.matchingDuration()-incoming.matchingDuration())<=1000
                 &&sameVersion(profile,CatalogAnalysis.profile(conflict))
                 &&!recording(incoming).conflicts(recording(conflict))
                 &&compatible(incoming,profile,full,CatalogAnalysis.profile(full)))return true;
@@ -280,10 +290,10 @@ final class CatalogDuplicateMatch {
         Recording x=recording(a),y=recording(b);
         if(x.conflicts(y))return false;
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
-        boolean similarTime=a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<10000;
-        boolean recent=dated&&Math.abs(a.date-b.date)<=10L*86400000;
+        boolean similarTime=a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000;
+        boolean recent=recentRelease(a,b,similarTime);
         boolean version=sameVersion(ap,bp);
-        if(version&&!similarTime&&a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=15000
+        if(version&&!similarTime&&a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=15000
                 &&SingerCredits.repeatedCredit(a,b)&&editionNumbers(x.title).equals(editionNumbers(y.title)))return true;
         Set<String> specified=ap.versions.isEmpty()?bp.versions:ap.versions;
         if(!version&&(ap.versions.isEmpty()||bp.versions.isEmpty())&&similarTime&&recent&&specified.equals(Collections.singleton("remix"))
@@ -295,11 +305,11 @@ final class CatalogDuplicateMatch {
         }
         boolean omitted=(ap.versions.isEmpty()||bp.versions.isEmpty())&&specified.size()==1
                 &&(specified.contains("a_cappella")||specified.contains("live"));
-        boolean suffixOnly=similarTime&&Math.abs(a.durationMs-b.durationMs)<1000
+        boolean suffixOnly=similarTime&&Math.abs(a.matchingDuration()-b.matchingDuration())<1000
                 &&(editionNumbers(x.title).isEmpty()!=editionNumbers(y.title).isEmpty())
                 &&(recent&&(a.title.matches(".*#[0-9]+$")||b.title.matches(".*#[0-9]+$")
                 ||a.title.endsWith("..")||b.title.endsWith("..")||x.title.equals("מחרוזת")||y.title.equals("מחרוזת"))
-                ||a.durationMs==b.durationMs&&a.durationMs>600000&&a.title.length()!=b.title.length());
+                ||a.matchingDuration()==b.matchingDuration()&&a.matchingDuration()>600000&&a.title.length()!=b.title.length());
         if((similarTime||recent)&&(version||omitted)
                 &&(suffixOnly||editionNumbers(x.title).equals(editionNumbers(y.title))
                 ||captionNumbers(SingerCredits.rawTitle(a.title)).equals(captionNumbers(SingerCredits.rawTitle(b.title))))
@@ -337,7 +347,7 @@ final class CatalogDuplicateMatch {
         if(sameTitle&&(MusicIdentity.nonGenericTitle(x.title)
                 ||(a.title.equals(b.title)&&MusicIdentity.nonGenericTitle(a.title)))){
             if(sameCredit||SingerCredits.equivalent(a.artist,b.artist))return true;
-            if(close&&Math.abs(a.durationMs-b.durationMs)<=2500&&x.title.length()>=7
+            if(close&&Math.abs(a.matchingDuration()-b.matchingDuration())<=2500&&x.title.length()>=7
                     &&MusicIdentity.nearRomanization(a.artist,b.artist))return true;
             if(x.artist.isEmpty()&&y.artist.isEmpty()&&x.title.length()>=8&&supported
                     &&!a.title.contains("&")&&!b.title.contains("&"))return true;

@@ -110,7 +110,7 @@ public final class DuplicateDetector {
         check();
         if(CompressedFile.is(song))return NONE;
         List<MusicIdentity.Profile> profiles = incoming(song,tags);
-        long duration = tags.durationMs > 0 ? tags.durationMs : song.durationMs;
+        long duration = tags.durationMs > 0 ? tags.durationMs : song.matchingDuration();
         Set<String> titleKeys = MusicIdentity.evidenceTitleKeys(profiles);
         Set<String> artistKeys = MusicIdentity.evidenceArtistKeys(profiles);
         Set<String> exact = new LinkedHashSet<>();
