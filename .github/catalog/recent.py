@@ -101,20 +101,24 @@ def main():
     opener=request.build_opener(Direct)
     cache={}
     def fetch(url,headers):
-        return opener.open(request.Request(url,headers=headers),timeout=12)
+        return opener.open(request.Request(url,headers={"User-Agent":"MusicUpdater-Catalog/1.0","Accept":"application/json, audio/mpeg",**headers}),timeout=12)
     def load(url):
         if url not in cache:
             with fetch(url,{}) as resp:
                 cache[url]=json.loads(resp.read(4*1024*1024))
         return cache[url]
     attempts={}
+    media_pauses=doc.setdefault('recentMediaRetryAt',{})
     deadline=time.monotonic()+240
     for row in sorted(doc['items'],key=lambda r:r.get('date',0),reverse=True):
         src=row['source']
         if len(attempts)>=48 or time.monotonic()>deadline:break
         if src not in HOSTS or only and only!=src or not eligible(row,now):continue
         audit=doc.get('weeklyAudit',{}).get(src,{})
-        if max(int(pauses.get(src,0)),int(audit.get('retryAt',0)))>now:continue
+        # A blocked blog month does not block the independent archive.org
+        # file inventory. Keep media throttling separate from feed freshness.
+        feed_retry=0 if src=='news' and any('Invalid metadata origin' in f.get('error','') for f in audit.get('monthFailures',[])) else int(audit.get('retryAt',0))
+        if max(int(pauses.get(src,0)),int(media_pauses.get(src,0)),feed_retry)>now:continue
         url=parse.urlsplit(row['url'])
         if url.scheme!='https' or url.netloc!=HOSTS[src] or not url.path.lower().endswith('.mp3') and src!='bot':continue
         try:
@@ -123,8 +127,16 @@ def main():
         except (ValueError,TypeError,KeyError,http.client.HTTPException,OSError,subprocess.SubprocessError,OverflowError) as exc:
             attempts[row['id']]=type(exc).__name__
             if isinstance(exc,error.HTTPError) and (exc.code in (429,403,503) or exc.headers.get('Retry-After')):
-                pauses[src]=now+DAY
-                doc.setdefault("weeklyAudit",{}).setdefault(src,{})["retryAt"]=pauses[src]
+                delay=exc.headers.get('Retry-After','')
+                until=now+3600000
+                if delay:
+                    try:
+                        requested=now+1000*int(delay) if delay.isdigit() else int(email.utils.parsedate_to_datetime(delay).timestamp()*1000)
+                        until=max(until,requested)
+                    except (ValueError,TypeError,OverflowError):
+                        until=now+DAY
+                media_pauses[src]=until
+                attempts[row['id']]='HTTP '+str(exc.code)
         time.sleep(.35)
     missing=[r['id'] for r in doc['items'] if eligible(r,now)]
     print('Recent recovery',len(attempts),'attempted,',len(missing),'remaining')
