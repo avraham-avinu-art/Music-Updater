@@ -19,6 +19,10 @@ def day(s):
         return d.isoformat() if dt.date(1900,1,1)<=d<=dt.date.today() else ""
     except ValueError:return ""
 
+def needs_publication(row,cohort):
+    return (row.get("source")=="bot" and row.get("dateKind")=="drive-modified"
+            and bool(row.get("botIdentity")) and cohort.get(row["id"])==row["botIdentity"])
+
 def query_url(provider,p):
     artist,title=p
     if provider=="musicbrainz":
@@ -126,12 +130,13 @@ def main():
         corrections=pathlib.Path("reports/verified-source-format-corrections.json")
         if corrections.is_file():
             resolver["apply_source_formats"](doc["items"],inventory,resolver["read"](corrections)["records"])
+        cohort=resolver["read"](pathlib.Path("reports/shirbot-may-cohort.json"))
         observations={key(x):x for x in inventory["observations"]}
         for r in doc["items"]:
             if r.get("source") not in BASE["SOURCES"] or BASE["archive"](r):continue
             observed=observations.get(key(r),{})
             needs_audio=not (valid_ms(r.get("durationMs")) or valid_ms(observed.get("durationMs")))
-            needs_date=not resolver["exact"](r)
+            needs_date=not resolver["exact"](r) or needs_publication(r,cohort)
             if not(needs_audio or needs_date):continue
             p=pair(r)
             if p:groups[p].append(dict(r,needsAudioDuration=needs_audio,needsExactCatalogDay=needs_date))
@@ -172,6 +177,13 @@ def main():
     save(state,groups,status,calls)
 
 class Tests(unittest.TestCase):
+    def test_batch_identity(self):
+        row=dict(source="bot",id="s:1",botIdentity="original",dateKind="drive-modified")
+        cohort={"s:1":"original"}
+        self.assertTrue(needs_publication(row,cohort))
+        self.assertFalse(needs_publication(dict(row,botIdentity="new"),cohort))
+        self.assertFalse(needs_publication(dict(row,dateKind="external-release"),cohort))
+        self.assertFalse(needs_publication(dict(row,id="s:2"),cohort))
     def test_itunes_video_exclusion(self):
         r={"wrapperType":"track","kind":"music-video","artistName":"Artist","trackName":"Song","trackId":1,"trackTimeMillis":123000}
         self.assertFalse(extract("itunes",("artist","song"),{"results":[r]}))
