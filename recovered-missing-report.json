@@ -5,18 +5,21 @@
   "artifactsRequested": 34,
   "failures": [],
   "driveRequests": 0,
-  "checkedAt": 1796913873885,
+  "checkedAt": 1797439885897,
   "dateKinds": {
-    "archive-month": 1383,
-    "external-release": 2182,
-    "user-approved": 6,
-    "unknown": 6728,
-    "source-upload": 945,
-    "publication": 14770
+    "drive-modified": 5082,
+    "external-release": 5213,
+    "user-approved": 5,
+    "archive-month": 3,
+    "source-upload": 965,
+    "publication": 14883,
+    "drive-created": 2,
+    "archive-arrival": 9,
+    "source-modified": 9
   },
   "missingAfter": {
-    "date": 11244,
-    "durationMs": 2187,
-    "size": 70
+    "date": 6190,
+    "size": 45,
+    "durationMs": 1
   }
 }
