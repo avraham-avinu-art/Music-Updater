@@ -2883,6 +2883,51 @@
       "title": "אלחנן משמרתי, עמנואל זאודה, משה לוק, אליה והב, יוסף חיים בוסקילה, משה דואק, אשר בן דוד, אופיר ..",
       "album": "",
       "evidence": "https://nigun.pages.dev/img/zelnoz/0"
+    },
+    {
+      "source": "bot",
+      "id": "s:3285",
+      "before": "05 - המתנה",
+      "artist": "עמירן דביר",
+      "title": "05 - המתנה",
+      "album": "",
+      "evidence": "Audio fingerprint at [38, 134, 230] seconds: https://www.shazam.com/track/404927427/%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%9D-%D7%A0%D7%AA%D7%9F-%D7%9C%D7%9A-%D7%91%D7%9E%D7%AA%D7%A0%D7%94"
+    },
+    {
+      "source": "bot",
+      "id": "s:3299",
+      "before": "עורו קומו",
+      "artist": "עלמא דאתי",
+      "title": "עורו קומו",
+      "album": "",
+      "evidence": "Audio fingerprint at [38, 48, 82] seconds: https://www.shazam.com/track/607007757/%D7%A2%D7%95%D7%A8%D7%95-%D7%99%D7%A9%D7%A0%D7%99%D7%9D"
+    },
+    {
+      "source": "bot",
+      "id": "s:3336",
+      "before": "רפאני",
+      "artist": "אברהם פריד",
+      "title": "רפאני",
+      "album": "",
+      "evidence": "Audio fingerprint at [38, 364] seconds: https://www.shazam.com/track/116669055/rfoeni"
+    },
+    {
+      "source": "bot",
+      "id": "s:3366",
+      "before": "רסיסים",
+      "artist": "רביב כנר",
+      "title": "רסיסים",
+      "album": "",
+      "evidence": "Audio fingerprint at [38, 146] seconds: https://www.shazam.com/track/529343254/%D7%A8%D7%A1%D7%99%D7%A1%D7%99%D7%9D"
+    },
+    {
+      "source": "bot",
+      "id": "s:3367",
+      "before": "חמול עוד יזכור",
+      "artist": "יוסף משה כהנא",
+      "title": "חמול עוד יזכור",
+      "album": "",
+      "evidence": "Audio fingerprint at [38, 257] seconds: https://www.shazam.com/track/434911123/%D7%97%D7%9E%D7%95%D7%9C-%D7%A2%D7%95%D7%93-%D7%99%D7%96%D7%9B%D7%95%D7%A8-%D7%95%D7%99%D7%96%D7%A0%D7%99%D7%A5"
     }
   ]
 }
