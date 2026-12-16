@@ -8,8 +8,7 @@
     },
     "nigun": {
       "rows": 9701,
-      "publicPages": 17,
-      "duplicateCandidates": 8,
+      "duplicateCandidates": 24,
       "missingAnySize": 52,
       "missingDuration": 1
     },
@@ -620,8 +619,22 @@
   "duplicateCandidates": [
     {
       "source": "nigun",
+      "id": "n:8mj553",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72612"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
       "id": "n:l6kkw8",
       "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72361"
+        },
         {
           "source": "shmil",
           "id": "shmil:408"
@@ -630,11 +643,125 @@
     },
     {
       "source": "nigun",
+      "id": "n:st0qz9",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72289"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:nuh5fx",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72144"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1uoh049",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72128"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:ymf6a5",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72066"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1sgwcpk",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71984"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1831vy7",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71964"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:jw752l",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71941"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:fr0zu5",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71892"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1hyhi8r",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71862"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:r1tgub",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71822"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
       "id": "n:e231on",
       "alternatives": [
         {
+          "source": "bot",
+          "id": "s:71818"
+        },
+        {
           "source": "shmil",
           "id": "shmil:725"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:3c7k25",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:71810"
         }
       ]
     },
@@ -697,8 +824,48 @@
           "id": "h:7bfd63a6eb06e66c62a1daaa"
         }
       ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1f4lyr",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72827"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1hi1vqr",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72826"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:4non52",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72823"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:c3wrp1",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72825"
+        }
+      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797423615890
+  "checkedAt": 1797428297343
 }

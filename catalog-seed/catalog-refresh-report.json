@@ -3,59 +3,45 @@
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1797423001541,
-      "newRows": 26,
+      "lastVerifiedAt": 1797427706415,
+      "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 10336
+      "rows": 10318
     },
     "news": {
       "lastVerifiedAt": 1797211185483,
       "newRows": 0,
       "refresh": "retained",
-      "retryAt": 1797427177206,
+      "retryAt": 1797431888478,
       "rows": 5187
     },
     "nigun": {
-      "lastVerifiedAt": 1797423001541,
+      "lastVerifiedAt": 1797427706415,
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 9701
     },
     "shmil": {
-      "lastVerifiedAt": 1797423001541,
-      "newRows": 1,
+      "lastVerifiedAt": 1797427706415,
+      "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 965
     }
   },
-  "checkedAt": 1797423001541,
+  "checkedAt": 1797427706415,
   "previousRows": 26189,
   "reviewedCleanupAudit": {
-    "after": 26189,
-    "before": 26189,
-    "changedNamingRows": 3,
+    "after": 26171,
+    "before": 26171,
+    "changedNamingRows": 0,
     "filledArtists": 0,
     "removed": []
   },
-  "reviewedRemoved": 0,
-  "rows": 26189,
-  "snapshotSha256": "337c4964a752eeb7f63c268f5597660bf4a26f4b763874e1320854cf27066687",
-  "sqliteRows": 26189,
-  "metadataResolution": {
-    "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "fa9e3a93f629b00b26398fbd3bf0c57904240a48f90ab5e7d17835edef1a3501",
-    "newExactSizes": 0,
-    "newDuration": 791,
-    "newDate": 2939,
-    "sourceFormatCorrections": 0,
-    "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 791,
-    "cumulativeNewDate": 2939,
-    "auditSqliteValidated": true,
-    "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/49795913113"
-  }
+  "reviewedRemoved": 18,
+  "rows": 26171,
+  "snapshotSha256": "76e6f7d032daf670505906873ea2f5967b2010d313c705a1a5eb95eb12808ed5",
+  "sqliteRows": 26171
 }
