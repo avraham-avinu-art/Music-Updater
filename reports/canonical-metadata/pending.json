@@ -1,146 +1,82 @@
 [
   {
-    "source": "bot",
-    "id": "s:140",
-    "url": "https://drive.usercontent.google.com/download?id=1PboWphzKjCVWn8COtAsfvvvfEwtTjR1F&export=download&confirm=t",
-    "revision": "",
-    "title": "יובל טייב - 63B20000 משה פרץ עם יובל טייב בהופעה חיה בביצוע נדיר תפילה לי",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:803",
-    "url": "https://drive.usercontent.google.com/download?id=1oW1pu_hMd9HRI1gwP60Xcit0YzGes-6k&export=download&confirm=t",
-    "revision": "",
-    "title": "משה פפירוב - folder",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:882",
-    "url": "https://drive.usercontent.google.com/download?id=125XZFPFAH_j5ctrVWjBXvT-WzGepENKQ&export=download&confirm=t",
-    "revision": "",
-    "title": "אברהם דוד - אברהם דוד בלה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:2356",
-    "url": "https://drive.usercontent.google.com/download?id=1Oa0yKRJPZ-nVytIP3apYeKvq7_ba5O3E&export=download&confirm=t",
-    "revision": "",
-    "title": "אברהם פריד - קום לך לך",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:2475",
-    "url": "https://drive.usercontent.google.com/download?id=1GJHz6-PAs80YWwROF2mjty1c_TSLshLv&export=download&confirm=t",
-    "revision": "",
-    "title": "אברהם פריד - מרדכי בן דוד ואברהם פריד בדואט מיוחד בסיום הש''ס",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:3304",
-    "url": "https://drive.usercontent.google.com/download?id=1VVvNnEaO6Mau-Vb1J51a9sAaS55k4v3c&export=download&confirm=t",
-    "revision": "",
-    "title": "סינגלים מצויינים - AlbumArtSmall",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:3368",
-    "url": "https://drive.usercontent.google.com/download?id=13XPwIpDyhSfmpyp_rXQJojVJwnZ3o0sJ&export=download&confirm=t",
-    "revision": "",
-    "title": "סינגלים - שלמים",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:3377",
-    "url": "https://drive.usercontent.google.com/download?id=1Bkk6m9iQ7BgWDTX2Rp_PjDJ5PbveaDTi&export=download&confirm=t",
-    "revision": "",
-    "title": "סינגלים - 01 Daled Boves",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:4020",
-    "url": "https://drive.usercontent.google.com/download?id=10UBrLtCjkmDGrxiTbM6ylVhAN_E8ap9l&export=download&confirm=t",
-    "revision": "",
-    "title": "מיילך קאהן - מיילך קאהן ולהקת תכלת – ונהפוך הוא",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:4087",
-    "url": "https://drive.usercontent.google.com/download?id=1iV-1ge8624o-klfxrWKacnoqXU9bOrl8&export=download&confirm=t",
-    "revision": "",
-    "title": "בן של המלך - הגירסה השקטה",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:4617",
-    "url": "https://drive.usercontent.google.com/download?id=1tDYdiQG_jaZK08WfA7xFeSu6zIbpK_Ft&export=download&confirm=t",
-    "revision": "",
-    "title": "נתן גושן ו- נחכה לך - רמיקס",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:5004",
-    "url": "https://drive.usercontent.google.com/download?id=1oBtt4kLr5JigHq78xSox5VdW2JdMd-XP&export=download&confirm=t",
-    "revision": "",
-    "title": "04 לבקש רחמים - יואלי קליין ונתן פוקס",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:6021",
-    "url": "https://drive.usercontent.google.com/download?id=15Cov4qPAxTYk-hTJnihYBBnJVoEbK3Ex&export=download&confirm=t",
-    "revision": "",
-    "title": "It Sounds Like Purim! - עטיפות - בני פרידמן",
-    "durationPending": "no-evidence"
-  },
-  {
-    "source": "bot",
-    "id": "s:7269",
-    "url": "https://drive.usercontent.google.com/download?id=1WAAPE39DKtigAXLncceuuPNKDBXIFtgF&export=download&confirm=t",
-    "revision": "",
-    "title": "אבישי אשל - חצי יובל",
-    "durationPending": "no-evidence"
-  },
-  {
     "source": "nigun",
     "id": "n:1k3ag2a",
     "url": "https://nigun.pages.dev/d/1Inmtd-y-UhnpUO2_ItrMhlz_0C-4z4H2/%D7%91%D7%9F%20%D7%A6%D7%99%D7%95%D7%9F%20%D7%9B%D7%94%D7%9F%20-%20%D7%A9%D7%91%D7%AA%20%D7%A9%D7%9C%20%D7%A7%D7%95%D7%93%D7%A9.mp3",
     "revision": "",
-    "title": "בן ציון כהן - שבת של קודש",
+    "title": "שבת של קודש",
     "durationPending": "no-evidence"
   },
   {
-    "source": "nigun",
-    "id": "n:a7pqie",
-    "url": "https://nigun.pages.dev/dl/a7pqie/0/%D7%90%D7%A8%D7%99%20%D7%90%D7%98%D7%99%D7%A0%D7%92%D7%A8%20-%20%D7%91%D7%A8%D7%9B%D7%AA%20%D7%94%D7%91%D7%A0%D7%99%D7%9D.mp3",
+    "source": "bot",
+    "id": "s:72816",
+    "url": "https://shir-bot.ze-kal.top/song/72816/",
     "revision": "",
-    "title": "ארי אטינגר - ברכת הבנים",
-    "durationPending": "no-evidence"
+    "title": "שמואל & פן חזות - לעולם לא לעצור",
+    "datePending": "no-date-evidence"
   },
   {
-    "source": "nigun",
-    "id": "n:1x6hc36",
-    "url": "https://nigun.pages.dev/dl/1x6hc36/0/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%A1%D7%95%D7%A1%D7%A0%D7%94%20%26%20%D7%AA''%D7%AA%20%D7%97%D7%A4%D7%A5%20%D7%97%D7%99%D7%99%D7%9D%20%D7%97%D7%93%D7%A8%D7%94%20-%20%D7%98%D7%95%D7%91%20%D7%9C%D7%94%D7%95%D7%93%D7%95%D7%AA%20-%20%D7%A7%D7%95%D7%9C%D7%95%D7%9C%D7%9D.mp3",
+    "source": "bot",
+    "id": "s:72812",
+    "url": "https://shir-bot.ze-kal.top/song/72812/",
     "revision": "",
-    "title": "ישראל סוסנה & ת''ת חפץ חיים חדרה - טוב להודות - קולולם",
-    "durationPending": "no-evidence"
+    "title": "מרן אור העולם",
+    "datePending": "no-date-evidence"
   },
   {
-    "source": "nigun",
-    "id": "n:h5w51f",
-    "url": "https://nigun.pages.dev/dl/h5w51f/0/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%91%D7%99%D7%A8%20-%20%D7%91%D7%92%D7%9C%D7%9C%20%D7%90%D7%91%D7%95%D7%AA.mp3",
+    "source": "bot",
+    "id": "s:72811",
+    "url": "https://shir-bot.ze-kal.top/song/72811/",
     "revision": "",
-    "title": "יהודה ביר - בגלל אבות",
-    "durationPending": "no-evidence"
+    "title": "מי כמוך",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72808",
+    "url": "https://shir-bot.ze-kal.top/song/72808/",
+    "revision": "",
+    "title": "נגילה",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72806",
+    "url": "https://shir-bot.ze-kal.top/song/72806/",
+    "revision": "",
+    "title": "עקיבא קלר & שמעון קריימר - ישימך אלקים",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72828",
+    "url": "https://shir-bot.ze-kal.top/song/72828/",
+    "revision": "",
+    "title": "כי לא אעזבך",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72824",
+    "url": "https://shir-bot.ze-kal.top/song/72824/",
+    "revision": "",
+    "title": "IT S THE !",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72822",
+    "url": "https://shir-bot.ze-kal.top/song/72822/",
+    "revision": "",
+    "title": "אברומי וינברג - ותחזינה",
+    "datePending": "no-date-evidence"
+  },
+  {
+    "source": "bot",
+    "id": "s:72821",
+    "url": "https://shir-bot.ze-kal.top/song/72821/",
+    "revision": "",
+    "title": "מבקש",
+    "datePending": "no-date-evidence"
   }
 ]

@@ -1,39 +1,39 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "96c297e4c1636b61c4a7a7ccf8dc1f92ee751b33c3c42f8b0de8c0a5f93ff062",
-  "inventorySha256": "1c41e8add6e627477abac718e2cf86b7ea4d9b62880e3954b4611e2e3cdb37e8",
-  "snapshotSha256": "96c297e4c1636b61c4a7a7ccf8dc1f92ee751b33c3c42f8b0de8c0a5f93ff062",
-  "rows": 26148,
+  "catalogInputSha256": "893a37fbd13863f411d2e26d681e1b29fb3889d45c9f62f69ba9805984177c85",
+  "inventorySha256": "121994845cc5fd6e69027405a8dd932005995ae3dad38405f27a0941bc35f997",
+  "snapshotSha256": "893a37fbd13863f411d2e26d681e1b29fb3889d45c9f62f69ba9805984177c85",
+  "rows": 26174,
   "counts": {
     "bot": {
-      "rows": 10315,
-      "beforeMissingDuration": 14,
-      "beforeMissingExactDate": 0,
-      "modificationFallback": 5104,
-      "remainingDuration": 14,
-      "durationPending_no-evidence": 14
+      "rows": 10318,
+      "beforeMissingDuration": 0,
+      "beforeMissingExactDate": 9,
+      "modificationFallback": 5082,
+      "remainingExactDate": 9,
+      "datePending_no-date-evidence": 9
     },
     "shmil": {
-      "rows": 963,
+      "rows": 966,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0
     },
     "nigun": {
-      "rows": 9689,
-      "beforeMissingDuration": 4,
+      "rows": 9701,
+      "beforeMissingDuration": 1,
       "beforeMissingExactDate": 0,
-      "remainingDuration": 4,
-      "durationPending_no-evidence": 4
+      "remainingDuration": 1,
+      "durationPending_no-evidence": 1
     },
     "news": {
-      "rows": 5181,
+      "rows": 5189,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
       "durationNotApplicable": 24
     }
   },
   "changedRows": 0,
-  "pendingRows": 18,
+  "pendingRows": 10,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -42,6 +42,6 @@
   "archiveGraceDays": 30,
   "datesOnly": false,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26148,
+  "auditSqliteRows": 26174,
   "appPackageVerified": false
 }
