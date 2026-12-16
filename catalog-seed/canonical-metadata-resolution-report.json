@@ -1,51 +1,69 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "58444a74d1ed6ffeebe6e2c4a18718bb4c0134fbe33062cb6b4a7390c4ccbf0e",
-  "inventorySha256": "7f182eb9dc646e59dacb9db5e2e3eff0ee868db5010dc2a514f2a4c101367d70",
-  "snapshotSha256": "2b8d632e949b83c1db8143b4a96caa00b3abe6282ee0fddc3dd5c0b6638f134c",
-  "rows": 26150,
+  "catalogInputSha256": "893f57d6b5c19f4e98b8e3010c1c8e6a67d19d9f102fcac09c3f0d7afc48212a",
+  "inventorySha256": "d25ccbf320b7c1f6caa3b1b4d2de4e15b7d55361b33b7861a4403799a4c08ef0",
+  "snapshotSha256": "ff00cea4c78a3fad9f7110ef6c03862e3263ea5426a87eac646f8629f5c159b2",
+  "rows": 26158,
   "counts": {
     "bot": {
-      "rows": 10312,
-      "beforeMissingDuration": 5,
-      "beforeMissingExactDate": 0,
-      "modificationFallback": 5101,
-      "remainingDuration": 4,
-      "durationPending_no-evidence": 4,
-      "newDuration": 1
+      "rows": 10310,
+      "beforeMissingDuration": 2819,
+      "beforeMissingExactDate": 2819,
+      "remainingDuration": 2226,
+      "durationPending_no-evidence": 627,
+      "remainingExactDate": 715,
+      "datePending_no-date-evidence": 701,
+      "durationPending_needs-independent-audio-source": 1546,
+      "newDate": 2104,
+      "date_single-release-day": 1833,
+      "newDuration": 593,
+      "duration_exact-majority": 464,
+      "date_earliest-within-five-days": 241,
+      "duration_within-five-seconds": 127,
+      "durationPending_no-duration-majority": 52,
+      "date_archive-first-day": 13,
+      "date_archive-last-day": 17,
+      "datePending_outside-archive-over-30-days": 10,
+      "durationPending_no-unambiguous-provider": 1,
+      "datePending_date-spread-over-five-days": 4,
+      "duration_majority-within-five-seconds": 2,
+      "modificationFallback": 4806
     },
     "shmil": {
-      "rows": 963,
-      "beforeMissingDuration": 0,
-      "beforeMissingExactDate": 0
-    },
-    "nigun": {
-      "rows": 9694,
+      "rows": 964,
       "beforeMissingDuration": 1,
       "beforeMissingExactDate": 0,
       "remainingDuration": 1,
-      "durationPending_no-evidence": 1,
-      "newDuration": 2,
-      "directDurationPromoted": 2
+      "durationPending_no-evidence": 1
+    },
+    "nigun": {
+      "rows": 9697,
+      "beforeMissingDuration": 1,
+      "beforeMissingExactDate": 0,
+      "remainingDuration": 1,
+      "durationPending_no-evidence": 1
     },
     "news": {
-      "rows": 5181,
-      "beforeMissingDuration": 0,
+      "rows": 5187,
+      "beforeMissingDuration": 6,
       "beforeMissingExactDate": 0,
-      "durationNotApplicable": 24
+      "durationNotApplicable": 24,
+      "remainingDuration": 6,
+      "durationPending_needs-independent-audio-source": 3,
+      "durationPending_no-evidence": 3
     }
   },
-  "changedRows": 3,
-  "pendingRows": 5,
-  "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded plus user-confirmed s:882 recording identity (Apple Music and Chasidinews)",
+  "changedRows": 2109,
+  "pendingRows": 2239,
+  "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
   "sourceFormatCorrections": 0,
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 7,
+  "newExactSizes": 0,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26150,
+  "auditSqliteRows": 26158,
   "appPackageVerified": false
 }
