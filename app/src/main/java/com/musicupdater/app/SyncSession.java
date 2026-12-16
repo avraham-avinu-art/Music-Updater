@@ -486,7 +486,7 @@ public final class SyncSession {
                     total = done + updates.size();
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                 }
-                final Song song;
+                Song song;
                 if (!selectedIds.isEmpty()) {
                     if(!selectedIterator.hasNext())break;
                     List<Song> current = selectionCandidates(Collections.singletonList(selectedIterator.next()));
@@ -498,6 +498,9 @@ public final class SyncSession {
                     song=queued;
                 }
                 if (scheduled && !settings.automaticAllowed(java.time.LocalDateTime.now())) throw new DownloadEngine.WindowException();
+                Song requested=song;
+                SourceFallback chain=new SourceFallback();
+                chain.tried(song);
                 String previousStatus = store.statusForSong(song.id);
                 boolean[] approved = {duplicateRetryId > 0};
                 while (true) {
@@ -512,7 +515,10 @@ public final class SyncSession {
                         }
                         TransferResult result = transfer(song, storage, detector, approved,next,scheduled);
                         if (result.saved) added++; else duplicates++;
-                        if ("searchSelected".equals(mode)) store.markSearchHandled(song.id);
+                        if ("searchSelected".equals(mode)) {
+                            store.markSearchHandled(song.id);
+                            if(song!=requested)store.markSearchHandled(requested.id);
+                        }
                         if (duplicateRetryId > 0) store.markDuplicateRetryDownloaded(duplicateRetryId, result.uri);
                         if (failureRetryId > 0) {
                             if (result.saved) store.markFailureRetryDownloaded(failureRetryId, result.uri);
@@ -548,6 +554,20 @@ public final class SyncSession {
                             throw new DownloadEngine.ConditionsException(AppText.sync_session_unfinished);
                         }
                         if (DownloadFailurePolicy.isTechnical(e)) {
+                            if(settings.fallbackDownload && journalSong==null && !approved[0] && store.remainingBytes(settings)>0){
+                                Song other=updates!=null?updates.takeAlternative(requested,chain)
+                                        :"searchSelected".equals(mode)?store.fallbackSearchSong(settings,songId,requested.id,chain,true)
+                                        :store.fallbackCatalogSong(settings,requested,chain,true);
+                                if(other!=null){
+                                    unfinished(song,previousStatus,"new","");
+                                    if(updates!=null)total--;
+                                    song=other;
+                                    chain.tried(song);
+                                    previousStatus=store.statusForSong(song.id);
+                                    state("retrying","מנסה מקור חלופי · "+song.title,0,true);
+                                    continue;
+                                }
+                            }
                             boolean unavailable = e instanceof NetClient.HttpFailure && ((NetClient.HttpFailure)e).status == 404;
                             boolean deferred = "drive_quota".equals(DownloadFailurePolicy.kind(e));
                             if (deferred || unavailable) {

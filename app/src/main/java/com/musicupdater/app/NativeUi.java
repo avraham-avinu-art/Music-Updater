@@ -2391,7 +2391,7 @@ final class NativeUi {
         // click explains unavailable playback instead of silently hiding it.
         row.showPlay((local||search)&&archiveType(item).isEmpty(),local||connected,()->{
             boolean fromLocal=library||((alternate||!alternateChoices.containsKey(id))&&!item.optString("localUri").isEmpty());if(!fromLocal&&!connected){message("להשמעה מהמקור נדרש חיבור לרשת.",true);return;}
-            host.nativeCommand(fromLocal?"openFile":"previewSong",fromLocal?obj("id",id):obj("id",alternate?id:alternateChoices.getOrDefault(id,id),"requestKey",key));
+            host.nativeCommand(fromLocal?"openFile":"previewSong",fromLocal?obj("id",id,"requestKey",search?key:""):obj("id",alternate?id:alternateChoices.getOrDefault(id,id),"requestKey",key));
         });
         boolean available=selectable||"home".equals(screen)&&item.optBoolean("selectionEligible");
         row.showDownload(available,available&&connected,()->{
@@ -2631,6 +2631,10 @@ final class NativeUi {
             help(p,AppText.schedule_p_5);
             choose(p,"מספר הורדות במקביל",new String[]{"הורדה אחת","שתי הורדות"},settings.parallelDownloads-1,i->save("parallelDownloads",i+1));
             help(p,"ברירת המחדל היא הורדה אחת. במצב שתי הורדות, שירים מתאימים מורדים במקביל ונבדקים ונשמרים לפי הסדר. כשאין נפח מאומת או שיש חשש לכפילות, ההורדה נשארת סדרתית.");
+            p=settingsGroup(detailsPanel,"מעבר למקור חלופי",R.drawable.entry_download_preferences);
+            toggle(p,"אם ההורדה נכשלת",settings.fallbackDownload,v->save("fallbackDownload",v));
+            toggle(p,"אם ההשמעה נכשלת",settings.fallbackPlayback,v->save("fallbackPlayback",v));
+            help(p,"כשיש עותק מזוהה של אותה הקלטה, האפליקציה תנסה מקור אחר באופן אוטומטי. ניסיון נוסף עשוי לצרוך נתונים ונכלל במכסה.");
             p=settingsGroup(detailsPanel,"שמירת תוצאות החיפוש",R.drawable.nav_search);
             choice(p,AppText.search_retention,"searchRetention",settings.searchRetention,new String[]{"keep","screen","close"},new String[]{AppText.search_retention_keep,AppText.search_retention_screen,AppText.search_retention_close});
             help(p,AppText.search_retention_help);

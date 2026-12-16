@@ -37,6 +37,8 @@ final class InlinePlayer implements AutoCloseable {
     private MediaPlayer media;
     private volatile QuotaPreviewSource remote;
     private volatile boolean closed, ready;
+    Runnable onSourceFailure;
+    boolean isClosed(){return closed;}
     private boolean dragging;
     private java.util.function.BiConsumer<Long,Long> metadataObserver;
     private long reportedDuration,reportedSize;
@@ -177,7 +179,11 @@ final class InlinePlayer implements AutoCloseable {
         if(what==MediaPlayer.MEDIA_ERROR_SERVER_DIED)return "שירות ההשמעה של Android הופסק.";
         return "ההשמעה נכשלה; הנגן לא סיפק סיבה מדויקת (קוד "+what+"/"+extra+").";
     }
-    private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);status.setText(message); if(driveButton!=null)driveButton.setVisibility(View.VISIBLE); seek.setEnabled(false); toggle.setEnabled(false); } }); }
+    private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);status.setText(message); if(driveButton!=null)driveButton.setVisibility(View.VISIBLE); seek.setEnabled(false); toggle.setEnabled(false);
+        Runnable retry=onSourceFailure;
+        onSourceFailure=null;
+        if(retry!=null)retry.run();
+    } }); }
     @Override public void close() {
         if (closed) return; closed = true; ready = false;
         main.removeCallbacks(tick);

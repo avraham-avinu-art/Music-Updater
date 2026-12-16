@@ -476,31 +476,17 @@ public final class MainActivity extends Activity {
                 Storage storage = new Storage(this, store, AppSettings.load(this));
                 if (uri.isEmpty() || !storage.exists(uri)) throw new UserMessage.Input(AppText.main_activity_run_on_ui_thread_2);
                 Uri local = storage.playbackUri(uri);
-                runOnUiThread(() -> playInline(song == null ? AppText.main_activity_run_on_ui_thread_3 : song.title, local, null)); break;
+                runOnUiThread(() -> {
+                    playInline(song == null ? AppText.main_activity_run_on_ui_thread_3 : song.title, local, null);
+                    attachFallback(song,payload.optString("requestKey"),new SourceFallback());
+                }); break;
             }
             case "previewSong": {
                 String key = SongSearch.validateRequestKey(payload.optString("requestKey"));
                 Song song = store.previewSong(payload.optString("id"), key);
                 if (song == null || !Store.retainedSearchSource(AppSettings.load(this),song.source,song.driveSourceId) || song.url.isEmpty())
                     throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_3);
-                String remoteAddress=SourceRepository.transferAddress(song);
-                NetClient.validatedUrl(remoteAddress);
-                // Prefer a locally saved copy when present, including offline.
-                String savedUri=store.uriForSong(song.id);
-                Storage storage=new Storage(this,store,AppSettings.load(this));
-                Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
-                runOnUiThread(() -> playInline(song.title, local, local==null?remoteAddress:null,"bot".equals(song.source)?song.id:"",
-                        local==null?(length,duration)->{
-                            if(destroyed||duration<=0||duration>=86400000L)return;
-                            try{commands.execute(()->{
-                                try{
-                                    Store db=Store.get(this);long checked=System.currentTimeMillis();
-                                    db.applySearchPlayerDetails(key,song,length,duration,checked,()->!destroyed);
-                                    db.recordPlayerDetails(song,length,duration,checked);
-                                    SearchArchive.rememberPlayerDetails(this,song,length,duration);
-                                }catch(RuntimeException failure){android.util.Log.w("MusicUpdater","Could not retain verified preview details",failure);}
-                            });}catch(java.util.concurrent.RejectedExecutionException ignored){}
-                        }:null)); break;
+                preview(song,key,new SourceFallback(),null); break;
             }
             case "openBatterySettings": runOnUiThread(() -> {
                 try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
@@ -540,6 +526,52 @@ public final class MainActivity extends Activity {
                     } catch (Exception error) { message(SyncWorker.friendly(error), true); }
                     finally { App.SYNC_LOCK.unlock(); }
                 })).show();
+    }
+    private void preview(Song song,String key,SourceFallback chain,InlinePlayer prior) throws Exception {
+        Store store=Store.get(this);
+                String remoteAddress=SourceRepository.transferAddress(song);
+                NetClient.validatedUrl(remoteAddress);
+                // Prefer a locally saved copy when present, including offline.
+                String savedUri=store.uriForSong(song.id);
+                Storage storage=new Storage(this,store,AppSettings.load(this));
+                Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
+                runOnUiThread(() -> {
+                    if(destroyed||prior!=null&&(prior!=inlinePlayer||prior.isClosed()))return;
+                    playInline(song.title, local, local==null?remoteAddress:null,"bot".equals(song.source)?song.id:"",
+                        local==null?(length,duration)->{
+                            if(destroyed||duration<=0||duration>=86400000L)return;
+                            try{commands.execute(()->{
+                                try{
+                                    Store db=Store.get(this);long checked=System.currentTimeMillis();
+                                    db.applySearchPlayerDetails(key,song,length,duration,checked,()->!destroyed);
+                                    db.recordPlayerDetails(song,length,duration,checked);
+                                    SearchArchive.rememberPlayerDetails(this,song,length,duration);
+                                }catch(RuntimeException failure){android.util.Log.w("MusicUpdater","Could not retain verified preview details",failure);}
+                            });}catch(java.util.concurrent.RejectedExecutionException ignored){}
+                        }:null);
+                    attachFallback(song,key,chain);
+                });
+    }
+    private void attachFallback(Song song,String key,SourceFallback chain){
+        InlinePlayer active=inlinePlayer;
+        if(active==null||song==null||CompressedFile.is(song))return;
+        chain.tried(song);
+        active.onSourceFailure=()->{
+            if(destroyed)return;
+            try{commands.execute(()->{
+                if(active.isClosed()||destroyed)return;
+                AppSettings settings=AppSettings.load(this);
+                if(!settings.fallbackPlayback)return;
+                Store db=Store.get(this);
+                Song other=key.isEmpty()?db.fallbackCatalogSong(settings,song,chain,false)
+                        :db.fallbackSearchSong(settings,key,song.id,chain,false);
+                if(other==null||active.isClosed()||destroyed)return;
+                if(db.uriForSong(other.id).isEmpty()&&(db.remainingGeneralBytes(settings)<=0||
+                        !UpdateConditions.blockedReason(this,settings,false).isEmpty()))return;
+                try{preview(other,key,chain,active);}
+                catch(Exception unavailable){android.util.Log.w("MusicUpdater","Alternate preview unavailable",unavailable);}
+            });}catch(java.util.concurrent.RejectedExecutionException ignored){}
+        };
     }
     private void playInline(String title, Uri local, String url) {playInline(title,local,url,"",null);}
     private void playInline(String title, Uri local, String url, String botId, java.util.function.BiConsumer<Long,Long> metadata) {

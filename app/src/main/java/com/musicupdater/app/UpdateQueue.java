@@ -18,6 +18,7 @@ final class UpdateQueue {
     private final List<String> sourceOrder;
     private final AppSettings settings;
     private final Set<String> seen = new HashSet<>(), attempted = new HashSet<>(), fresh = new HashSet<>();
+    private final Map<String,String> fallbackRoots=new HashMap<>();
     private final Set<String> alternatives = new HashSet<>();
     private final Map<String,List<Song>> representativeGroups=new LinkedHashMap<>();
     private final ArrayDeque<Song> pending = new ArrayDeque<>();
@@ -106,6 +107,7 @@ final class UpdateQueue {
         long threshold = settings.deferFileBytes();
         pending.clear();
         alternatives.clear();
+        fallbackRoots.clear();
         representativeGroups.clear();
         // Grouping prepared rows first must not change queue priority.
         groups.sort((a,b)->priority.compare(a.members.get(0),b.members.get(0)));
@@ -114,6 +116,7 @@ final class UpdateQueue {
             if(group.size()>1)group.sort(priority);
             Song representative=preferredRepresentative(group,settings);
             for (Song item : group) {
+                if(buildQueue && settings.fallbackDownload && group.size()>1)fallbackRoots.put(item.id,representative.id);
                 if (item != representative) {
                     alternatives.add(item.id);
                     if(buildRepresentativeGroups)representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
@@ -206,6 +209,17 @@ final class UpdateQueue {
 
     int size() { return pending.size(); }
     Song peek() { return pending.peekFirst(); }
+    Song takeAlternative(Song original,SourceFallback chain){
+        String root=fallbackRoots.get(original.id);
+        if(root==null)return null;
+        for(java.util.Iterator<Song> it=pending.iterator();it.hasNext();){
+            Song s=it.next();
+            if(!chain.accepts(s)||settings.sizeBlocked(s)||!root.equals(fallbackRoots.get(s.id)))continue;
+            it.remove();attempted.add(identity(s));fresh.remove(s.id);
+            return s;
+        }
+        return null;
+    }
     Song take() {
         if (pending.isEmpty()) return null;
         Song next = pending.removeFirst();

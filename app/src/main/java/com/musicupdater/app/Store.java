@@ -1972,6 +1972,46 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase.releaseMemory();
         return page;
     }
+    // Outside a search, narrow the scan before applying the normal duplicate policy.
+    synchronized Song fallbackCatalogSong(AppSettings settings,Song original,SourceFallback chain,boolean download){
+        if(original.title.trim().isEmpty())return null;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT json FROM songs WHERE catalog_active=1 AND id<>? AND (instr(json,?)>0 OR (local_uri<>'' AND local_uri=(SELECT local_uri FROM songs WHERE id=?))) ORDER BY local_uri<>'' DESC,updated DESC",
+                new String[]{original.id,JSONObject.quote(original.title),original.id})){
+            while(c.moveToNext())try{
+                Song s=Song.fromJson(new JSONObject(c.getString(0)));
+                if(!chain.accepts(s)||!retainedSearchSource(settings,s.source,s.driveSourceId))continue;
+                if(download&&(settings.sizeBlocked(s)||selectedCandidates(settings,Collections.singletonList(s.id)).isEmpty()))continue;
+                if(SourceFallback.grouped(original,s,settings))return s;
+            }catch(org.json.JSONException invalid){}
+        }
+        return null;
+    }
+
+    synchronized Song fallbackSearchSong(AppSettings settings,String query,String id,SourceFallback chain,boolean download){
+        if(query.isEmpty()||!query.equals(searchQuery()))return null;
+        StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
+        for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
+        ensureNativeGrouping(settings,query,policy.toString());
+        SQLiteDatabase db=getReadableDatabase();
+        String root=id;
+        try(Cursor c=db.rawQuery("SELECT representative FROM "+NATIVE_GROUP_TABLE+" WHERE id=?",new String[]{id})){
+            if(c.moveToFirst())root=c.getString(0);
+        }
+        List<String> ids=new ArrayList<>();
+        ids.add(root);
+        try(Cursor c=db.rawQuery("SELECT id FROM "+NATIVE_GROUP_TABLE+" WHERE representative=? ORDER BY priority",new String[]{root})){
+            while(c.moveToNext())ids.add(c.getString(0));
+        }
+        for(String candidate:ids){
+            if(id.equals(candidate))continue;
+            Song s=previewSong(candidate,query);
+            if(!chain.accepts(s)||!retainedSearchSource(settings,s.source,s.driveSourceId))continue;
+            if(download&&(settings.sizeBlocked(s)||searchReviewCandidates(settings,Collections.singletonList(candidate)).isEmpty()))continue;
+            return s;
+        }
+        return null;
+    }
+
     /** Load a single recording's alternatives on demand into a scrollable dialog. */
     synchronized SongPage nativeSearchAlternatives(AppSettings settings,String query,String representative,int offset){
         if(!query.equals(searchQuery()))return new SongPage(new JSONArray(),"",0);

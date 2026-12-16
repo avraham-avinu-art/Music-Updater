@@ -31,6 +31,7 @@ public final class AppSettings {
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 63, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
     public int parallelDownloads = 1;
+    public boolean fallbackDownload, fallbackPlayback;
     public boolean lookupSearchSizes = false;
     // Optional remote header probes for newly discovered updates. Local and
     // source-supplied metadata is always used without extra network activity.
@@ -293,6 +294,8 @@ public final class AppSettings {
         maxFileMb = j.optInt("maxFileMb", maxFileMb); deferFileMb = j.optInt("deferFileMb", deferFileMb);
         updateDays = j.optInt("updateDays", updateDays);
         scanIntervalMinutes = j.optInt("scanIntervalMinutes", scanIntervalMinutes);
+        fallbackDownload = j.optBoolean("fallbackDownload",fallbackDownload);
+        fallbackPlayback = j.optBoolean("fallbackPlayback",fallbackPlayback);
         lookupSearchSizes = j.optBoolean("lookupSearchSizes", lookupSearchSizes);
         lookupUpdateDetails = j.optBoolean("lookupUpdateDetails", lookupUpdateDetails);
         searchRetention = j.optString("searchRetention", searchRetention);
@@ -397,6 +400,7 @@ public final class AppSettings {
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
+                    .put("fallbackDownload",fallbackDownload).put("fallbackPlayback",fallbackPlayback)
                     .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
