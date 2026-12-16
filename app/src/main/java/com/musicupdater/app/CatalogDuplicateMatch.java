@@ -70,9 +70,9 @@ final class CatalogDuplicateMatch {
         long x=a.catalogSize(),y=b.catalogSize();
         int score=0;
         if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
-        if(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=10000)
-            score+=Math.abs(a.durationMs-b.durationMs)<=1000?6:closeAudio(a,b)?5:3;
-        if(nearDate(a,b))score+=Math.abs(a.date-b.date)<=7L*86400000?3:2;
+        if(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<10000)
+            score+=Math.abs(a.durationMs-b.durationMs)<=1000?8:closeAudio(a,b)?7:6;
+        if(nearDate(a,b))score+=Math.abs(a.date-b.date)<=10L*86400000?6:2;
         return score;
     }
     static int bestEvidence(Song incoming,List<Song> group){
@@ -172,6 +172,13 @@ final class CatalogDuplicateMatch {
         if(CompressedFile.is(song))return original;
         Set<String> keys=new LinkedHashSet<>(original);
         RecordingText.titleHints(keys,song.title,song.artist);
+        // Coarse adjacent duration buckets only retrieve candidates. Matching
+        // still requires independent evidence from the performer and title.
+        if(song.durationMs>0){
+            long bucket=song.durationMs/10000;
+            keys.add("t:duration:"+bucket);
+            keys.add("t:duration:"+(bucket+1));
+        }
         String base=recording(song).title;
         if(!base.isEmpty())keys.add("t:recording:"+base);
         String hint=loose(base);
@@ -266,13 +273,37 @@ final class CatalogDuplicateMatch {
         String[] numbers={"zero","one","two","three","four","five","six","seven","eight","nine","ten"};
         text=MusicIdentity.normalize(text);
         for(int i=0;i<numbers.length;i++)if(text.startsWith(numbers[i]+" "))text=i+text.substring(numbers[i].length());
-        return editionNumbers(text);
+        return editionNumbers(text.replaceAll("(?<![a-z])(?:128|192|256|320) kbps",""));
     }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
         if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited)return false;
         Recording x=recording(a),y=recording(b);
         if(x.conflicts(y))return false;
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
+        boolean similarTime=a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<10000;
+        boolean recent=dated&&Math.abs(a.date-b.date)<=10L*86400000;
+        boolean version=sameVersion(ap,bp);
+        if(version&&!similarTime&&a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=15000
+                &&SingerCredits.repeatedCredit(a,b)&&editionNumbers(x.title).equals(editionNumbers(y.title)))return true;
+        Set<String> specified=ap.versions.isEmpty()?bp.versions:ap.versions;
+        if(!version&&(ap.versions.isEmpty()||bp.versions.isEmpty())&&similarTime&&recent&&specified.equals(Collections.singleton("remix"))
+                &&a.title.contains("רמיקס")&&b.title.contains("רמיקס"))version=true;
+        if(!version&&ap.versions.contains("remix")&&bp.versions.contains("remix")
+                &&similarTime&&recent){
+            Set<String> all=new LinkedHashSet<>(ap.versions);all.addAll(bp.versions);
+            version=all.size()==2&&all.contains("mashup");
+        }
+        boolean omitted=(ap.versions.isEmpty()||bp.versions.isEmpty())&&specified.size()==1
+                &&(specified.contains("a_cappella")||specified.contains("live"));
+        boolean suffixOnly=similarTime&&Math.abs(a.durationMs-b.durationMs)<1000
+                &&(editionNumbers(x.title).isEmpty()!=editionNumbers(y.title).isEmpty())
+                &&(recent&&(a.title.matches(".*#[0-9]+$")||b.title.matches(".*#[0-9]+$")
+                ||a.title.endsWith("..")||b.title.endsWith("..")||x.title.equals("מחרוזת")||y.title.equals("מחרוזת"))
+                ||a.durationMs==b.durationMs&&a.durationMs>600000&&a.title.length()!=b.title.length());
+        if((similarTime||recent)&&(version||omitted)
+                &&(suffixOnly||editionNumbers(x.title).equals(editionNumbers(y.title))
+                ||captionNumbers(SingerCredits.rawTitle(a.title)).equals(captionNumbers(SingerCredits.rawTitle(b.title))))
+                &&SingerCredits.supportedText(a,b,similarTime,recent,!version))return true;
         if(!sameVersion(ap,bp)){
             boolean caption=ap.versions.isEmpty()&&bp.versions.equals(Collections.singleton("live"))
                     ||bp.versions.isEmpty()&&ap.versions.equals(Collections.singleton("live"));
@@ -282,7 +313,7 @@ final class CatalogDuplicateMatch {
                 ||a.title.startsWith("מחרוזת ")&&b.title.startsWith("מחרוזת ")
                 ||SingerCredits.ensemble(a.title)||SingerCredits.ensemble(b.title);
         if((close||dated||evidence(a,b)>=3||sameLabel)&&SingerCredits.contextual(a,b,close,dated,false)
-                &&(editionNumbers(x.title).equals(editionNumbers(y.title))||captionNumbers(a.title).equals(captionNumbers(b.title))))return true;
+                &&(suffixOnly||editionNumbers(x.title).equals(editionNumbers(y.title))||captionNumbers(a.title).equals(captionNumbers(b.title))))return true;
         if(!editionNumbers(x.title).equals(editionNumbers(y.title))){
             // A literal "(1)" suffix can be a download copy marker. Do not
             // generalize to other edition numbers or to uncorroborated rows.

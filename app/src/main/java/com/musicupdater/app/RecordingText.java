@@ -49,7 +49,13 @@ final class RecordingText {
         }
         return m.appendTail(result).toString();
     }
+    private static final Pattern DOMAIN=Pattern.compile("(?iu)(?<![\\p{L}0-9])(?:https?://)?(?:[a-z0-9_-]+\\.)+(?!mp3\\b|flac\\b|wav\\b|m4a\\b|ogg\\b|aac\\b|opus\\b)[a-z]{2,12}\\b(?:/[^\\s\\]\\)]*)?");
+    static String withoutSite(String raw){
+        if(raw==null||raw.indexOf('.')<0)return raw;
+        return DOMAIN.matcher(raw).replaceAll(" ").replaceAll("\\[\\s*\\]|\\(\\s*\\)"," ").trim();
+    }
     static String filename(String raw){
+        raw=withoutSite(raw);
         String text=MusicIdentity.batchMatcher(AUDIO,raw).replaceFirst("");
         String base=MusicIdentity.batchMatcher(COPY_WORD,text).replaceFirst("");
         if(!base.equals(text)&&MusicIdentity.nonGenericTitle(base))text=base;

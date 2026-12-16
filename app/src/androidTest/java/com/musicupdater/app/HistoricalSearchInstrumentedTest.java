@@ -286,6 +286,13 @@ public final class HistoricalSearchInstrumentedTest {
         Song copied=fixture("qa:spelling-b","bot","ברכת הלב לבדיקה - עותק 2.mp3","Jacob Shwekey",218100);
         verifyArchiveAndSearch(original,copied);
     }
+    @Test public void omittedVocalMarkerWithLongVideoIntroAndCloseRelease() throws Exception {
+        Song a=fixture("qa:caption-a","bot","07 - אורי כהן - מחר בהיר [media.example.org]","אורי כהן",190000);
+        Song b=fixture("qa:caption-b","bot","מחר בהיר - ווקאלי","אורי כהן & דני לוי",257000);
+        a.date=1700000000000L;b.date=a.date+9L*86400000;
+        a.dateKind=b.dateKind="published";
+        verifyArchiveAndSearch(a,b);
+    }
     private void verifyArchiveAndSearch(Song archived,Song live) throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
@@ -828,6 +835,130 @@ public final class HistoricalSearchInstrumentedTest {
             "s:5622 s:5647",
             "s:72798 n:x6oyal",
             "s:471 h:456ee433844fbb9a05fd19c5 n:mg2w5b",
+            "s:4653 s:4740 s:2134",
+            "h:3157688c3c40b509194ca0e6 s:4719",
+            "s:4695 s:4699",
+            "n:1js4tr9 s:4676",
+            "n:u0lnmc h:233c5569b3c0add795fb2f8f",
+            "h:d9ecf917142b5f8243685770 s:4687",
+            "n:dca42t s:70723",
+            "s:6928 s:6902",
+            "n:173a6h1 s:6869",
+            "s:6898 s:6912",
+            "h:6d759981553ad862e5aff170 s:6632",
+            "n:11mhite s:6678",
+            "n:zeydf7 shmil:300",
+            "s:5999 s:6047",
+            "n:1b9hrte n:w65hnd s:6069",
+            "n:hxvotu s:6066",
+            "n:5aeytx s:6004",
+            "n:cveyj9 h:203f131e14e0e2b3cef80f04",
+            "n:xw3pls n:cveyj9 h:203f131e14e0e2b3cef80f04 h:962051eb10686c5ec58a94ac",
+            "n:48hr9y s:6003",
+            "n:kstgxe h:d632c8046cb9fb647653392a",
+            "h:8a96606b640eae060118f2d5 h:51b76a3b04ef5d26657694bb",
+            "s:6040 s:6020",
+            "n:fmhxx5 s:3004",
+            "n:wxvdyw s:3807",
+            "h:0985d88fe4c7658b7288a9e5 s:5752",
+            "n:10ikmlo h:76d6495c244d9dfc2c717b6f",
+            "n:1kje1f s:72225",
+            "s:2471 s:2453",
+            "h:6b2d1eb902babc196a433b65 s:2952",
+            "n:tpk511 n:1kz0kmr",
+            "h:3bc3421177c79151029e5c8b s:2974",
+            "n:1v7ldlx h:13ac2183e8d6b59730e728c7",
+            "n:rkfb22 s:2925",
+            "s:4906 n:1g4yi9b",
+            "n:1d93dou s:2927",
+            "n:8ld0yb h:d4fa276d08fb3ffb15a7e7ae",
+            "n:uv5ytb h:50433150e5c9cdd0ee64d18d",
+            "n:1q3keft s:3497",
+            "n:170sp66 s:3499",
+            "n:1qkxhq1 s:3505",
+            "n:1qkxhq1 s:3505",
+            "n:1rej65z h:cee55a659391164381450804",
+            "n:jxlxfb s:189",
+            "n:1d93dou s:2927",
+            "n:qq3i75 n:yaqp1x",
+            "n:1nrsmd5 s:3502",
+            "n:116gje8 h:2abd3f2fe87c920f413ab394",
+            "s:72714 shmil:1102",
+            "n:11b699c s:70176",
+            "n:skt0wl h:be8048c266a7b7c205f3dc26",
+            "h:eaa59f04a6499a8fc3093245 s:4999",
+            "s:4999 s:5057",
+            "s:5026 s:907",
+            "s:5041 h:b291ea8e2befed2720a357c8",
+            "n:gdhyhs h:ec6e08a4b6f74a8dee3bc34f",
+            "n:19ogq9h h:46d7b9d8ca80ff6680bc64cc",
+            "s:5048 h:01835decfc850c0ba844c226",
+            "s:5042 h:25d2d46ac6b77f41d7c04744",
+            "h:25d2d46ac6b77f41d7c04744 s:4997",
+            "s:5022 s:5032",
+            "n:4u2zl3 h:1a2e78ab8875e5482c5291e6",
+            "s:5016 s:5023 h:a63173bbd2f1cf6417455d47",
+            "n:18692py shmil:605",
+            "n:oj5b6g s:71346",
+            "n:tbi33d h:2c560b60c51f1c9bcea29bb3",
+            "n:zq2t08 shmil:689",
+            "n:1mpacp9 s:72714",
+            "n:2kjilq h:beb5351e6cacf55eb791be47 s:72251",
+            "h:87c685bd743d63b92a8220de n:1qru3hr",
+            "n:1g0ujmg s:5329",
+            "n:1g0ujmg s:5329 h:44186e73cdbf062baadb6444",
+            "s:3712 s:5328 h:e7c42d3818ad15151edd8d26",
+            "n:1datsw4 h:8891b23ad5db7b988a4ad2b2",
+            "h:7c5148a310cb9d68c4286dc2 n:1ix2zg0",
+            "n:17ow9xs h:49f0ace1b65a017343a066e5 shmil:1107",
+            "n:1nsjq9h h:121d5162a1fcfd1ad3871274",
+            "n:15le7zm s:70877",
+            "n:m1ilec s:5861",
+            "s:2611 s:2597",
+            "s:4241 s:4203",
+            "s:4191 h:7d19b8c7c72292b7b1af5431",
+            "s:4199 n:1t5mch0",
+            "n:1plyv4h s:4192 s:4168",
+            "s:4197 s:4160",
+            "n:1fhgywf s:4239",
+            "s:3251 n:1kusiol s:3243",
+            "s:2126 n:1whgtr",
+            "n:fogop4 s:383",
+            "n:19zgpps h:7ecab2f9b69db27ad1f92532",
+            "n:1qpwsok shmil:778",
+            "s:6289 h:e89ddf7dbdfc47a6c334bca7",
+            "s:6296 n:zum3p6",
+            "s:6294 n:qaev14",
+            "n:18nls14 s:6282",
+            "n:vpx4uj s:5490",
+            "s:2675 s:2692",
+            "n:1p8q2yt s:2683",
+            "h:cccd2b7130364c4df4720d4c n:x3mkga",
+            "n:15j728 h:7a2ca4be395166b2b8cc5e67",
+            "s:2665 s:2649",
+            "s:4345 s:4342",
+            "n:1nixxuz h:90c79f9f73bf177f9a7d44b1",
+            "s:3412 h:f9abdbe84227ebc3dca99aa1",
+            "n:ci3xgz s:7132",
+            "s:7111 s:7063",
+            "s:7063 n:mu69fx",
+            "h:a2a39c07695c60d847d463ff s:7039",
+            "s:7124 h:6c1447a4975a679d1bec1b44",
+            "s:5955 s:3279",
+            "n:8neyko s:5950",
+            "n:1n7bvtm s:70402",
+            "s:72638 n:18yv38w",
+            "n:979f1r s:5379",
+            "shmil:826 n:l3ib5e",
+            "s:5334 n:tw9b9",
+            "n:17gd4b6 s:5365",
+            "n:1aa5dx9 s:70415",
+            "n:16128l3 s:5340",
+            "s:5354 s:5364",
+            "n:fwrcgz h:228bba6c35185025096d5110",
+            "s:5357 h:b5385f97a59937d5a20d62bd",
+            "n:1tmcv0m s:5356 s:5366",
+            "n:1pyz7iv s:5359",
         };
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(context);
@@ -868,7 +999,13 @@ public final class HistoricalSearchInstrumentedTest {
                     Integer g=groups.get(id);
                     counts.put(g,counts.getOrDefault(g,0)+1);
                 }
-                if(i>=262){
+                if(i>=291){
+                    // Expected partitions are independent of the precomputed group IDs.
+                    int screenshot=i-291;
+                    boolean separate=screenshot==2||screenshot==21||screenshot==30;
+                    assertEquals(cases[i],separate?songs.size():1,counts.size());
+                    if(screenshot==53)assertFalse(groups.get("s:5026").equals(groups.get("s:5057")));
+                }else if(i>=262){
                     String[] expected={"00","002","00","00","011","002","00","011","002","00","002","000","010",
                             "0113","00","00","011","00","002","00","00","002","00","010","002","00","00","00","000"};
                     String partition=expected[i-262];
@@ -890,8 +1027,8 @@ public final class HistoricalSearchInstrumentedTest {
                 assertTrue(counts.isEmpty());
                 if(page.rows.length()<songs.size())grouped++;
                 JSONObject evidence=new JSONObject();
-                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":i<262?"context":i<288?"new174":"language");
-                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i<262?i-258:i<288?i-261:i-287);
+                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":i<262?"context":i<288?"new174":i<291?"language":"evidence");
+                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i<262?i-258:i<288?i-261:i<291?i-287:i-290);
                 org.json.JSONArray entries=new org.json.JSONArray();
                 for(Song item:songs)entries.put(new JSONObject().put("id",item.id)
                         .put("artist",item.artist).put("title",item.title).put("group",groups.get(item.id)));
