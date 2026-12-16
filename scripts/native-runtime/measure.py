@@ -129,9 +129,17 @@ def submit_query(query):
     def field():
         return next((n for n in dump().iter("node")
                      if n.get("package")==pkg and n.get("class")=="android.widget.EditText"),None)
-    for _ in range(3):
+    # A retained search restores its scroll offset when returning from Home.
+    # Locate the editable field again before replacing the previous query.
+    for _ in range(6):
         node=field()
         if node is None:
+            for view in dump().iter("node"):
+                if view.get("package")==pkg and view.get("class")=="android.widget.ScrollView" and view.get("scrollable")=="true":
+                    x,y,X,Y=map(int,re.findall(r"\d+",view.get("bounds")))
+                    if Y-y>80 and X>x:
+                        shell("input","swipe",str((x+X)//2),str(y+(Y-y)//5),str((x+X)//2),str(y+4*(Y-y)//5),"230")
+                        break
             time.sleep(1)
             continue
         x,y,X,Y=map(int,re.findall(r"\d+",node.get("bounds")))
