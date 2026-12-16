@@ -1,13 +1,14 @@
 {
-  "checkedAt": 1797271138660,
+  "checkedAt": 1797401062297,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 2,
+  "recoveredObservations": 27,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 19,
-      "recovered_durationMs": 1,
-      "rows": 10315
+      "recovered_durationMs": 6,
+      "recovered_size": 10,
+      "rows": 10312
     },
     "news": {
       "archiveRows": 24,
@@ -16,10 +17,11 @@
       "rows": 5181
     },
     "nigun": {
-      "conflictingIdentityFields": 20,
+      "conflictingIdentityFields": 384,
       "displaySizeOnly": 3,
-      "recovered_durationMs": 1,
-      "rows": 9689
+      "recovered_durationMs": 11,
+      "recovered_size": 7,
+      "rows": 9697
     },
     "shmil": {
       "displaySizeOnly": 210,
