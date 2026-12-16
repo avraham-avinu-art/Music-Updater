@@ -1170,11 +1170,15 @@ final class NativeUi {
         clearResults.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         lineGap(resultPanel,clearResults,4);
         TextView sortLabel=text("מיון תוצאות",15,true);
-        LinearLayout sortRow=row();sortRow.setTag("search-sort-reset-group");
-        sortRow.addView(sortLabel);
-        searchSortButton.setMaxLines(2);searchSortButton.setHeight(Math.max(dp(54),2*searchSortButton.getLineHeight()+dp(12)));
+        // Fit the longest option, independent of the currently selected one.
+        LinearLayout sortRow=column();sortRow.setTag("search-sort-reset-group");
+        lineGap(sortRow,sortLabel,4);
         searchSortButton.setGravity(Gravity.CENTER);
-        weighted(sortRow,searchSortButton);
+        searchSortButton.setMinLines(2);
+        searchSortButton.setMinimumHeight(dp(52));
+        searchSortButton.setTextSize(sp(15));
+        searchSortButton.setPadding(dp(6),dp(6),dp(6),dp(6));
+        lineGap(sortRow,searchSortButton,0);
         lineGap(searchResultActions,sortRow,4);
         searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(compact?3:8),dp(10),dp(compact?3:8));
         selectedLabel=caption(AppText.search_selection);selectedLabel.setTag("search-selection-label");
@@ -1255,7 +1259,7 @@ final class NativeUi {
             option.setTextSize(sp(14));option.setGravity(Gravity.CENTER);
             option.setMinHeight(dp(44));option.setMinimumHeight(dp(44));
             option.setMinWidth(0);option.setMinimumWidth(0);
-            option.setPadding(dp(10),dp(6),dp(10),dp(6));
+            option.setPadding(dp(6),dp(5),dp(6),dp(5));
             option.setSingleLine(false);option.setHorizontallyScrolling(false);option.setEllipsize(null);
             option.setTypeface(Typeface.DEFAULT,choice==heb?Typeface.BOLD:Typeface.NORMAL);
             segmentItem(group,option);
@@ -1278,7 +1282,7 @@ final class NativeUi {
         LinearLayout title=row();title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         title.addView(heading,new LinearLayout.LayoutParams(-1,-2));
         lineGap(box,title,6);
-        LinearLayout fields=row();fields.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);fields.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout fields=new AlignedPair("date-parts");fields.setGravity(Gravity.CENTER_VERTICAL);
         String[] names={AppText.day,AppText.month,AppText.year};
         String[] values=useHebrew&&parts.optBoolean("ok")
                 ?new String[]{HebrewYearFormatter.format(parts.optInt("day")),parts.optString("monthLabel"),parts.optString("yearLabel")}
@@ -2570,12 +2574,12 @@ final class NativeUi {
             p.setTag("schedule-automatic-card");
             toggleWithHelp(p,AppText.auto_toggle_label,settings.autoEnabled?AppText.auto_enabled:settings.autoEverEnabled?AppText.auto_paused:AppText.auto_disabled,settings.autoEnabled,v->{if(v&&settings.treeUri.isEmpty())command("pickFolder");else host.nativeCommand("toggleAutomatic",obj("enabled",v));});
             if(settings.autoEnabled){
-            weekdayPicker(p);
-            LinearLayout hours=row();hours.setTag("schedule-window");hours.setGravity(Gravity.TOP);
-            weighted(hours,scheduleTime(AppText.schedule_window_start,"windowStart",settings.windowStart));
-            weighted(hours,scheduleTime(AppText.schedule_window_end,"windowEnd",settings.windowEnd));lineGap(p,hours,12);
-            choose(p,AppText.auto_interval,new String[]{AppText.auto_interval_30,AppText.auto_interval_60,AppText.auto_interval_120,AppText.auto_interval_240,AppText.auto_interval_daily},Arrays.asList(30,60,120,240,1440).indexOf(settings.scanIntervalMinutes),i->save("scanIntervalMinutes",new int[]{30,60,120,240,1440}[i]));
-            help(p,AppText.schedule_p);help(p,AppText.schedule_p_2);
+                weekdayPicker(p);
+                LinearLayout hours=row();hours.setTag("schedule-window");hours.setGravity(Gravity.TOP);
+                weighted(hours,scheduleTime(AppText.schedule_window_start,"windowStart",settings.windowStart));
+                weighted(hours,scheduleTime(AppText.schedule_window_end,"windowEnd",settings.windowEnd));lineGap(p,hours,12);
+                choose(p,AppText.auto_interval,new String[]{AppText.auto_interval_30,AppText.auto_interval_60,AppText.auto_interval_120,AppText.auto_interval_240,AppText.auto_interval_daily},Arrays.asList(30,60,120,240,1440).indexOf(settings.scanIntervalMinutes),i->save("scanIntervalMinutes",new int[]{30,60,120,240,1440}[i]));
+                help(p,AppText.schedule_p);help(p,AppText.schedule_p_2);
             }
             p=settingsGroup(detailsPanel,AppText.schedule_h2_2,R.drawable.entry_date);
             p.setTag("schedule-date-card");
@@ -3415,7 +3419,7 @@ final class NativeUi {
     }
     private void choose(LinearLayout parent,String label,String[] labels,int index,java.util.function.IntConsumer chosen){
         boolean compact="settings".equals(screen)&&"appearance".equals(settingsPage);
-        if(!compact)lineGap(parent,text(label,15,false),8);
+        if(!compact)lineGap(parent,text(label,16,true),8);
         Button field=settingButton(index>=0&&index<labels.length?labels[index]:"בחרו אפשרות",()->{});
         field.setOnClickListener(v->openReferenceChoice(v,labels,index,chosen));
         field.setContentDescription(label+" — "+field.getText());
@@ -3447,12 +3451,25 @@ final class NativeUi {
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){
         boolean compact=AppText.range_days_label.equals(label)||(AppText.quotas_max_file_mb+" (MB)").equals(label)||"דחייה לסוף התור מעל (MB)".equals(label)||AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
-        if(!compact)lineGap(parent,text(label,15,false),8);
+        if(!compact)lineGap(parent,text(label,16,true),8);
         LinearLayout field=row();field.setTag(compact?"compact-numeric":"full-width-numeric");field.setBackground(bg(control,true));field.setPadding(dp(compact?3:10),0,dp(compact?3:10),0);
         EditText input=edit(shown,false);input.setBackgroundColor(Color.TRANSPARENT);input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER|(decimal?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);input.setTextDirection(View.TEXT_DIRECTION_LTR);input.setGravity(Gravity.CENTER);input.setMinHeight(dp(48));input.setContentDescription(label);
-        if(compact){input.setPadding(dp(2),dp(5),dp(2),dp(5));input.setTextSize(sp(14));input.setShowSoftInputOnFocus(true);input.setOnClickListener(v->{input.requestFocus();input.post(()->((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT));});}
+        if(compact){
+            input.setPadding(dp(2),dp(5),dp(2),dp(5));input.setTextSize(sp(14));
+            input.setShowSoftInputOnFocus(true);
+            View.OnClickListener openKeyboard=v->{
+                input.requestFocus();
+                input.post(()->{
+                    if(input.isAttachedToWindow()&&input.hasFocus())
+                        ((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE))
+                            .showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                });
+            };
+            input.setOnClickListener(openKeyboard);
+            field.setOnClickListener(openKeyboard);
+        }
         if(unit.isEmpty())field.addView(input,new LinearLayout.LayoutParams(0,-2,1));
         else{
             // Retain the full-width editable surface, but keep its value
@@ -3460,7 +3477,11 @@ final class NativeUi {
             // of pixels on a desktop. Align the numeric text toward unit.
             LinearLayout unitGroup=row();unitGroup.setTag("numeric-value-unit");unitGroup.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setTypeface(Typeface.DEFAULT);
-            input.setPadding(dp(2),dp(7),dp(2),dp(7));input.setEms(Math.max(1,Math.min(7,shown.length())));
+            // Let WRAP_CONTENT follow the actual digits. An em is wider than
+            // a digit, so reserving one em per character separated the period.
+            input.setPadding(0,dp(7),dp(2),dp(7));
+            input.setMinWidth(dp(8));input.setMinimumWidth(dp(8));
+            input.setMaxWidth(dp(110));
             String[] unitParts=unit.split(" ",2);
             LinearLayout amount=row();amount.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);amount.addView(input,new LinearLayout.LayoutParams(-2,-2));
             TextView suffix=caption(unitParts[0]);suffix.setTextDirection(View.TEXT_DIRECTION_LTR);suffix.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);suffix.setTag("numeric-unit");amount.addView(suffix,new LinearLayout.LayoutParams(-2,-2));unitGroup.addView(amount,new LinearLayout.LayoutParams(-2,-2));

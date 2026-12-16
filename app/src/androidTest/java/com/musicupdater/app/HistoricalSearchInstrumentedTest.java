@@ -719,7 +719,7 @@ public final class HistoricalSearchInstrumentedTest {
             "n:vmhynz s:3876 n:1uowaoz",
             "n:4dozot s:5078",
             "n:1ga10dl shmil:403",
-            "n:1h2d0ax s:3902 n:uuvykk",
+            "n:1h2d0ax s:3903 n:uuvykk",
             "n:za7yzk s:3870 h:e03c1a7c4756553d70712b60",
             "s:5988 n:1nvdnfd",
             "s:3843 s:3892 h:81a9bf773cabfd433305827d",
@@ -789,7 +789,7 @@ public final class HistoricalSearchInstrumentedTest {
             "s:70845 shmil:54",
             "s:3836 s:3876",
             "s:5064 s:5078 s:5090",
-            "s:3902 s:3903 n:1h2d0ax",
+            "s:3903 n:1h2d0ax",
             "s:5988 n:1nvdnfd",
             "s:2508 s:2531",
             "s:3879 n:15tp1ek",
@@ -832,6 +832,12 @@ public final class HistoricalSearchInstrumentedTest {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(context);
         android.database.sqlite.SQLiteDatabase db=archive.getReadableDatabase();
+        // The removed H.264 file must stay excluded while its audio peer survives.
+        try(android.database.Cursor c=db.rawQuery("SELECT id FROM items WHERE source='bot' AND id IN ('s:3902','s:3903')",null)){
+            assertTrue(c.moveToFirst());
+            assertEquals("s:3903",c.getString(0));
+            assertFalse(c.moveToNext());
+        }
         Store store=Store.get(context);
         AppSettings settings=new AppSettings();
         java.util.Map<String,Song> rows=new java.util.LinkedHashMap<>();
