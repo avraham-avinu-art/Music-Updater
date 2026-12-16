@@ -1,0 +1,482 @@
+{
+  "snapshot": "5510b6bfc445c937ff0edbae20238c55f61ad83ce6d91f20d15ca5080fb21b48",
+  "audit": {
+    "s:3368": {
+      "sha256": "4f1d4f0fe3db105c040d1baa227d7a22ec156aeed331bf8e20c7e83feead37d2",
+      "size": 9548122,
+      "streams": [
+        {
+          "codec_name": "mjpeg",
+          "codec_type": "video"
+        }
+      ],
+      "error": "",
+      "reason": "Full download identified as JPEG, no playable audio stream. Embedded fragment belongs to another song."
+    },
+    "s:7269": {
+      "sha256": "f6851e087cc5e349772eda0d76f92b0d7d78edc3b7ef0177616e4b279e364050",
+      "size": 4089888,
+      "streams": [],
+      "error": "art/latests:7269: Invalid data found when processing input",
+      "reason": "Full download cannot be opened as media. No playable audio stream."
+    },
+    "n:dn9yuo": {
+      "sha256": "f17b100e65e51939f6aa5ccecef721653cea0a488044927b5ada3588b281f256",
+      "size": 11819104,
+      "decodedMs": 253190,
+      "source": "https://nigun.pages.dev/d/1BUMcwMDJpLmwfZCqJdfXUkIQ8WqjRIF9/Yumi%20Lowy%20-%20%D7%9B%D7%99%20%D7%9C%D7%90%20%D7%90%D7%A2%D7%96%D7%91%D7%9A.mp3"
+    },
+    "n:1l6p9ug": {
+      "sha256": "5ea66ce4fed7373d9847476d9f46991457882595b7a8a85b1f278fdfb7833f1e",
+      "size": 9269760,
+      "decodedMs": 231696,
+      "source": "https://nigun.pages.dev/d/1Drwrvk2m2G7mEz73sS6krwHJFVe1nwTj/%D7%99%D7%90%D7%99%D7%A8%20%D7%9E%D7%A9%D7%A2%D7%A0%D7%99%D7%99%D7%94%20-%20%D7%9E%D7%99%20%D7%90%D7%93%D7%99%D7%A8.mp3"
+    },
+    "n:14pjyp3": {
+      "sha256": "b5e51966c554e4e3017f93eef96a6943cbd9273c94a2be1bd856256cfcbcaab9",
+      "size": 9170841,
+      "decodedMs": 216000,
+      "source": "https://nigun.pages.dev/d/1tSuUEQYqJs8IFx6321cKh5lSQfeK1K4a/%D7%A1%D7%A0%D7%99%20-%20Sonny%20-%20%D7%95%D7%93%D7%91%D7%A7%D7%A0%D7%95.mp3"
+    }
+  },
+  "publicPages": {
+    "s:3368": {
+      "status": "200",
+      "url": "https://shir-bot.ze-kal.top/assets/data/r2/40.json",
+      "indexed": true
+    },
+    "s:7269": {
+      "status": "200",
+      "url": "https://shir-bot.ze-kal.top/assets/data/r2/37.json",
+      "indexed": true
+    },
+    "n:1k3ag2a": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1k3ag2a",
+      "title": "בן ציון כהן - שבת של קודש",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:dn9yuo": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/dn9yuo",
+      "title": "Yumi Lowy - כי לא אעזבך",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "s:70397": {
+      "status": "200",
+      "url": "https://shir-bot.ze-kal.top/assets/data/r2/61.json",
+      "indexed": true
+    },
+    "n:8mj553": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/8mj553",
+      "title": "בר צברי & בניה ברבי - אברהם יצחק יעקב",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:l6kkw8": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/l6kkw8",
+      "title": "מאיר אדלר - התעוררות עלאה",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:st0qz9": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/st0qz9",
+      "title": "משה דוד שוואקי - אתה תקום תרחם ציון",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:nuh5fx": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/nuh5fx",
+      "title": "יונתן שטרן - סט שירי ירושלים - ווקאלי",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:1uoh049": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1uoh049",
+      "title": "נחמן פילמר - סט וזכנו לראות בנים",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:ymf6a5": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/ymf6a5",
+      "title": "נחמן פילמר - סט חזנות - קבלת שבת",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:1sgwcpk": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1sgwcpk",
+      "title": "נחמן פילמר - סט הבעל שם טוב הקדוש",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:1831vy7": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1831vy7",
+      "title": "נחמן פילמר - סט התורה הקדושה",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:jw752l": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/jw752l",
+      "title": "נחמן פילמר - מחרוזת קבלת התורה",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:fr0zu5": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/fr0zu5",
+      "title": "נחמן פילמר - סט ל''ג בעומר תשפ''ו",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:1hyhi8r": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1hyhi8r",
+      "title": "נחמן פילמר - סט ווקאלי 2026 - הלהיטים הגדולים",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:r1tgub": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/r1tgub",
+      "title": "יונתן שטרן - סט ווקאלי 2026",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:e231on": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/e231on",
+      "title": "נחמן פילמר - שמחה פורצת גבולות 15",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:3c7k25": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/3c7k25",
+      "title": "נחמן פילמר - סט פסח מגלות לגאולה",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:26zmk9": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/26zmk9",
+      "title": "שלמה גוטספלד - סולעבצאך1",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:1snz3e": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1snz3e",
+      "title": "נחמן פילמר - סט שירי פיני איינהורן",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:10on1bb": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/10on1bb",
+      "title": "מאור שושן - נרגיש את האושר",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:a7pqie": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/a7pqie",
+      "title": "ארי אטינגר - ברכת הבנים",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:72wkws": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/72wkws",
+      "title": "עלאי & נתאי צרפתי - החיים סבבה",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:4jrn5r": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/4jrn5r",
+      "title": "משה קליין - להיות שלם",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:i45xjn": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/i45xjn",
+      "title": "יעקב שוואקי - Light Up the Night",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1qq4wtk": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1qq4wtk",
+      "title": "אודי & אורי דמארי - מזמור לתודה",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:11juq6l": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/11juq6l",
+      "title": "איינהורן, אבישי אשל, אלי הרצליך, משה דוויק, נמואל הרוש, מקהלת שפתותינו נרננה - חנוכה מירושלים..",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1j0a1i1": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1j0a1i1",
+      "title": "מוטי ויזל & בנצי קלצקין - מעוז צור",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:9ntrq2": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/9ntrq2",
+      "title": "ישי לפידות & החברים של ישי - הילדים הללו",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:192mqxm": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/192mqxm",
+      "title": "ישי ריבו & האחים סולומון - MY WAY BACK HOME - לשוב הביתה",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:ai6n3c": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/ai6n3c",
+      "title": "דוד פרלמן - המתנה הגדולה",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1rbv70v": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1rbv70v",
+      "title": "ניגוני הינוקא - ניגון קווה אל השם",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:66fuu2": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/66fuu2",
+      "title": "שמחה ליינר - HOME",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:ajryqv": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/ajryqv",
+      "title": "Jtalent - Just A Prayer",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:147lw3n": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/147lw3n",
+      "title": "ישראל גברא - תדבר איתו",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:lofb8l": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/lofb8l",
+      "title": "מקהלת משאלות - מחרוזת חנוכה",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1uqk9kh": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1uqk9kh",
+      "title": "משה פלד - רגע לפני לילה",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1x6hc36": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1x6hc36",
+      "title": "ישראל סוסנה & ת''ת חפץ חיים חדרה - טוב להודות - קולולם",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1oamj1c": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1oamj1c",
+      "title": "יוסף קרדונר - פדה בשלום",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:bz9ywe": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/bz9ywe",
+      "title": "יהודה שקד - ויהיו זרעי",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:47jzbt": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/47jzbt",
+      "title": "איתן כץ - ונחה",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1qgsdso": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1qgsdso",
+      "title": "אריה קונסטלר & עקב - בואי",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:13wc3la": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/13wc3la",
+      "title": "בנימין שטיינברג - מה ידידות",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:h5w51f": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/h5w51f",
+      "title": "יהודה ביר - בגלל אבות",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:7elwiz": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/7elwiz",
+      "title": "אבי מן - שיר למעלות",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:r0s1xw": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/r0s1xw",
+      "title": "ליפא שמעלצר - אביי ורבא",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:18cy072": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/18cy072",
+      "title": "אבי מן & מקהלת שיר ושבח - כד יתבין",
+      "hidden": "0",
+      "has-mp3": "1",
+      "visibleSize": []
+    },
+    "n:1l6p9ug": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/1l6p9ug",
+      "title": "יאיר משענייה - מי אדיר",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    },
+    "n:14pjyp3": {
+      "status": "200",
+      "url": "https://nigun.pages.dev/song/14pjyp3",
+      "title": "סני - Sonny - ודבקנו",
+      "hidden": "0",
+      "has-mp3": "0",
+      "visibleSize": []
+    }
+  },
+  "rangeResponses": [
+    "n:8mj553 404 text/plain;charset=UTF-8 ",
+    "n:l6kkw8 502 text/html; charset=UTF-8 ",
+    "n:st0qz9 502 text/html; charset=UTF-8 ",
+    "n:nuh5fx 502 text/html; charset=UTF-8 ",
+    "n:1uoh049 502 text/html; charset=UTF-8 ",
+    "n:ymf6a5 502 text/html; charset=UTF-8 ",
+    "n:1sgwcpk 502 text/html; charset=UTF-8 ",
+    "n:1831vy7 502 text/html; charset=UTF-8 ",
+    "n:jw752l 502 text/html; charset=UTF-8 ",
+    "n:fr0zu5 502 text/html; charset=UTF-8 ",
+    "n:1hyhi8r 502 text/html; charset=UTF-8 ",
+    "n:r1tgub 502 text/html; charset=UTF-8 ",
+    "n:e231on 502 text/html; charset=UTF-8 ",
+    "n:3c7k25 502 text/html; charset=UTF-8 ",
+    "n:26zmk9 502 text/html; charset=UTF-8 ",
+    "n:1snz3e 502 text/html; charset=UTF-8 ",
+    "n:10on1bb 502 text/html; charset=UTF-8 ",
+    "n:a7pqie 502 text/html; charset=UTF-8 ",
+    "n:72wkws 502 text/html; charset=UTF-8 ",
+    "n:4jrn5r 502 text/html; charset=UTF-8 ",
+    "n:i45xjn 502 text/html; charset=UTF-8 ",
+    "n:1qq4wtk 502 text/html; charset=UTF-8 ",
+    "n:11juq6l 502 text/html; charset=UTF-8 ",
+    "n:1j0a1i1 502 text/html; charset=UTF-8 ",
+    "n:9ntrq2 502 text/html; charset=UTF-8 ",
+    "n:192mqxm 502 text/html; charset=UTF-8 ",
+    "n:ai6n3c 502 text/html; charset=UTF-8 ",
+    "n:1rbv70v 502 text/html; charset=UTF-8 ",
+    "n:66fuu2 502 text/html; charset=UTF-8 ",
+    "n:ajryqv 502 text/html; charset=UTF-8 ",
+    "n:147lw3n 502 text/html; charset=UTF-8 ",
+    "n:lofb8l 502 text/html; charset=UTF-8 ",
+    "n:1uqk9kh 502 text/html; charset=UTF-8 ",
+    "n:1x6hc36 502 text/html; charset=UTF-8 ",
+    "n:1oamj1c 502 text/html; charset=UTF-8 ",
+    "n:bz9ywe 502 text/html; charset=UTF-8 ",
+    "n:47jzbt 502 text/html; charset=UTF-8 ",
+    "n:1qgsdso 502 text/html; charset=UTF-8 ",
+    "n:13wc3la 502 text/html; charset=UTF-8 ",
+    "n:h5w51f 502 text/html; charset=UTF-8 ",
+    "n:7elwiz 502 text/html; charset=UTF-8 ",
+    "n:r0s1xw 502 text/html; charset=UTF-8 ",
+    "n:18cy072 502 text/html; charset=UTF-8 ",
+    "n:1l6p9ug 206 audio/mpeg bytes 0-16383/9269760",
+    "n:14pjyp3 206 audio/mpeg bytes 0-16383/9170841"
+  ]
+}
