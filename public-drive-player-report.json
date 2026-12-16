@@ -2,14 +2,14 @@
   "accountRequired": false,
   "assignedBotDatesPending": 2500,
   "attempted": 40,
-  "audioCompletionCandidates": 12,
+  "audioCompletionCandidates": 2,
   "calibrationBasis": "previous verified public-player controls in 47973915234 and 48009861393",
   "calibrationPassed": true,
   "dateOnlyBatchRows": 40,
   "downloadActions": 0,
   "eligibleBatchRows": 40,
   "loadingWithoutPlayer": 8,
-  "metadataFallbackCandidates": 5312,
+  "metadataFallbackCandidates": 5300,
   "metadataRetryAt": 1797216916686,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
@@ -21,6 +21,22 @@
   "readyWaits": 8,
   "records": [
     {
+      "blockedResourceKinds": [],
+      "checkedAt": 1797401256167,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "17uptds49ivnobZ0kV7DBJARkAaNI_ALQ",
+      "httpStatus": 404,
+      "id": "shmil:220",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006058669,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=17uptds49ivnobZ0kV7DBJARkAaNI_ALQ&export=download&confirm=t"
+    },
+    {
       "blockedResourceKinds": [
         {
           "count": 1,
@@ -28,19 +44,19 @@
           "kind": "ping"
         }
       ],
-      "checkedAt": 1797258864018,
+      "checkedAt": 1797401262530,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1lVPvDOwQ5d-18fvBAfzLqS3i-koT0u75",
+      "driveFileId": "1QRxt44ksvTNJXOFeDsdpOxwspA13Lf0l",
       "httpStatus": 404,
-      "id": "shmil:18",
+      "id": "shmil:221",
       "previewBytesObserved": 0,
-      "retryAt": 1797863665947,
+      "retryAt": 1798006064992,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1lVPvDOwQ5d-18fvBAfzLqS3i-koT0u75&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1QRxt44ksvTNJXOFeDsdpOxwspA13Lf0l&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [
@@ -50,51 +66,35 @@
           "kind": "ping"
         }
       ],
-      "checkedAt": 1797258869744,
+      "checkedAt": 1797401268816,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "12Jn9OOrMgbLwR_0C9kDnv5snt86erADv",
+      "driveFileId": "1aIAyt86RFSdu1BXn54gT5evTQm8TWMmI",
       "httpStatus": 404,
-      "id": "shmil:180",
+      "id": "shmil:222",
       "previewBytesObserved": 0,
-      "retryAt": 1797863673185,
+      "retryAt": 1798006070912,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=12Jn9OOrMgbLwR_0C9kDnv5snt86erADv&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1aIAyt86RFSdu1BXn54gT5evTQm8TWMmI&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [],
-      "checkedAt": 1797258876991,
+      "checkedAt": 1797401274730,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1a26pwTVnb4Q5RDEghVuWUrBfjaPcHUlE",
+      "driveFileId": "1nCjFoweFNqVOO-GvhwmI003EVIaBBkk5",
       "httpStatus": 404,
-      "id": "shmil:181",
+      "id": "shmil:224",
       "previewBytesObserved": 0,
-      "retryAt": 1797863678926,
+      "retryAt": 1798006077091,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1a26pwTVnb4Q5RDEghVuWUrBfjaPcHUlE&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258882715,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1hAc6vWnx51ds5_GzKp9I4EKqcAXUwY4U",
-      "httpStatus": 404,
-      "id": "shmil:183",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863684655,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1hAc6vWnx51ds5_GzKp9I4EKqcAXUwY4U&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1nCjFoweFNqVOO-GvhwmI003EVIaBBkk5&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [
@@ -139,12 +139,12 @@
           "kind": "xhr"
         }
       ],
-      "checkedAt": 1797258888436,
+      "checkedAt": 1797401280923,
       "control": false,
       "dateVerified": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1zljbtUtRoxkb_puxi3xGvp6kYI7OS3ZI",
+      "driveFileId": "1HehqtGZRFpASX8o3XBL53nmfpsmiA_Ou",
       "frames": [
         {
           "audioElements": 0,
@@ -172,10 +172,18 @@
           "loading": false,
           "previewUnavailable": false,
           "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
         }
       ],
       "httpStatus": 200,
-      "id": "s:70374",
+      "id": "s:70389",
       "inspectedMetadataViews": [
         "preview-visible"
       ],
@@ -186,12 +194,12 @@
         "notNeeded": true
       },
       "previewBytesObserved": 0,
-      "retryAt": 1797345294639,
+      "retryAt": 1797487687143,
       "revision": "",
       "sizeBytes": 0,
       "source": "bot",
       "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=1zljbtUtRoxkb_puxi3xGvp6kYI7OS3ZI&export=download&confirm=t",
+      "url": "https://drive.usercontent.google.com/download?id=1HehqtGZRFpASX8o3XBL53nmfpsmiA_Ou&export=download&confirm=t",
       "viewerReadyState": {
         "details": false,
         "loading": true,
@@ -209,67 +217,85 @@
           "kind": "ping"
         }
       ],
-      "checkedAt": 1797258898438,
+      "checkedAt": 1797401290969,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1PDxW_3pXCoSQOnNmTkzjFJz8dxsG5fyK",
+      "driveFileId": "1oohF3S5CuCDLn5m7awVtDjSM01t_WyO6",
       "httpStatus": 404,
-      "id": "shmil:184",
+      "id": "shmil:225",
       "previewBytesObserved": 0,
-      "retryAt": 1797863701255,
+      "retryAt": 1798006093268,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1PDxW_3pXCoSQOnNmTkzjFJz8dxsG5fyK&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1oohF3S5CuCDLn5m7awVtDjSM01t_WyO6&export=download&confirm=t"
     },
     {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258905063,
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401297097,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1KOIWXGnzDxq3YCDT4le3s0ujtkvMRJey",
+      "driveFileId": "1oOtk28o6cUO_eFcesv21iK0Xn5c-rTDJ",
       "httpStatus": 404,
-      "id": "shmil:186",
+      "id": "shmil:227",
       "previewBytesObserved": 0,
-      "retryAt": 1797863706983,
+      "retryAt": 1798006098994,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1KOIWXGnzDxq3YCDT4le3s0ujtkvMRJey&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1oOtk28o6cUO_eFcesv21iK0Xn5c-rTDJ&export=download&confirm=t"
     },
     {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258910804,
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401302811,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1JGu03TqNZgfxT6Fwhojx5PTr-o5ITaYs",
+      "driveFileId": "1tafUoyBbjPy7mSDIJpul4abAU3LDkE_r",
       "httpStatus": 404,
-      "id": "shmil:187",
+      "id": "shmil:229",
       "previewBytesObserved": 0,
-      "retryAt": 1797863713348,
+      "retryAt": 1798006104861,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1JGu03TqNZgfxT6Fwhojx5PTr-o5ITaYs&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1tafUoyBbjPy7mSDIJpul4abAU3LDkE_r&export=download&confirm=t"
     },
     {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258917170,
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401308694,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1_EN7Vo0Juemi7CbBYqsHq7UCw-b73mFy",
+      "driveFileId": "1QejUZk9Hr9UsVHmqrWzESHt2GE4krBsH",
       "httpStatus": 404,
-      "id": "shmil:188",
+      "id": "shmil:230",
       "previewBytesObserved": 0,
-      "retryAt": 1797863719515,
+      "retryAt": 1798006110768,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1_EN7Vo0Juemi7CbBYqsHq7UCw-b73mFy&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1QejUZk9Hr9UsVHmqrWzESHt2GE4krBsH&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [
@@ -314,12 +340,12 @@
           "kind": "document"
         }
       ],
-      "checkedAt": 1797258923324,
+      "checkedAt": 1797401314585,
       "control": false,
       "dateVerified": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1508byIFV84TPzvyrl6l_WayhNdr9F2_4",
+      "driveFileId": "1pzkeWf2gYYIO9N55nv7NaXQu2RyMLTr8",
       "frames": [
         {
           "audioElements": 0,
@@ -358,7 +384,7 @@
         }
       ],
       "httpStatus": 200,
-      "id": "s:1281",
+      "id": "s:1291",
       "inspectedMetadataViews": [
         "preview-visible"
       ],
@@ -369,12 +395,12 @@
         "notNeeded": true
       },
       "previewBytesObserved": 0,
-      "retryAt": 1797345329418,
+      "retryAt": 1797487720651,
       "revision": "",
       "sizeBytes": 0,
       "source": "bot",
       "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=1508byIFV84TPzvyrl6l_WayhNdr9F2_4&export=download&confirm=t",
+      "url": "https://drive.usercontent.google.com/download?id=1pzkeWf2gYYIO9N55nv7NaXQu2RyMLTr8&export=download&confirm=t",
       "viewerReadyState": {
         "details": false,
         "loading": true,
@@ -385,20 +411,26 @@
       "visibleFields": []
     },
     {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258933221,
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401324500,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1-Qle2ofrkYXIWQeyhc1cUnCZQPs2Sr3v",
+      "driveFileId": "17brwsk97x89f11_59ksUZoG78CIzQGdm",
       "httpStatus": 404,
-      "id": "shmil:190",
+      "id": "shmil:231",
       "previewBytesObserved": 0,
-      "retryAt": 1797863735606,
+      "retryAt": 1798006126411,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1-Qle2ofrkYXIWQeyhc1cUnCZQPs2Sr3v&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=17brwsk97x89f11_59ksUZoG78CIzQGdm&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [
@@ -408,19 +440,35 @@
           "kind": "ping"
         }
       ],
-      "checkedAt": 1797258939408,
+      "checkedAt": 1797401330234,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1BomRAoLhPOqLqMKZWEJsWL6rIFhY59ry",
+      "driveFileId": "1FYNUSOCIY0EAEXKPxYy8Wvgs0NkTqGFh",
       "httpStatus": 404,
-      "id": "shmil:191",
+      "id": "shmil:232",
       "previewBytesObserved": 0,
-      "retryAt": 1797863742031,
+      "retryAt": 1798006132731,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1BomRAoLhPOqLqMKZWEJsWL6rIFhY59ry&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1FYNUSOCIY0EAEXKPxYy8Wvgs0NkTqGFh&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [],
+      "checkedAt": 1797401336558,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1zKlrAx3ebBd7bTsbvDcsG4EfESB3poHJ",
+      "httpStatus": 404,
+      "id": "shmil:233",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006138674,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1zKlrAx3ebBd7bTsbvDcsG4EfESB3poHJ&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [
@@ -430,413 +478,19 @@
           "kind": "ping"
         }
       ],
-      "checkedAt": 1797258945837,
+      "checkedAt": 1797401342485,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1DhWBZRdvt1EQKaWGGzi2_jaorevLpo8p",
+      "driveFileId": "1jXHCQ57SvJPknUVFJ5qp8Y8QpipBUE7a",
       "httpStatus": 404,
-      "id": "shmil:192",
+      "id": "shmil:235",
       "previewBytesObserved": 0,
-      "retryAt": 1797863748869,
+      "retryAt": 1798006144357,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1DhWBZRdvt1EQKaWGGzi2_jaorevLpo8p&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258952661,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "18m-WldV8iXiTrTBvFc7PaGC4CMt-F2K1",
-      "httpStatus": 404,
-      "id": "shmil:193",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863755007,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=18m-WldV8iXiTrTBvFc7PaGC4CMt-F2K1&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 4,
-          "host": "blobcomments-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 3,
-          "host": "play.google.com",
-          "kind": "fetch"
-        },
-        {
-          "count": 2,
-          "host": "play.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "ogads-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "youtube.googleapis.com",
-          "kind": "script"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "document"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "feedback-pa.clients6.google.com",
-          "kind": "document"
-        }
-      ],
-      "checkedAt": 1797258958812,
-      "control": false,
-      "dateVerified": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1h3h6mipjvOweHf-7eQf1D2RJRl_6YdaG",
-      "frames": [
-        {
-          "audioElements": 0,
-          "host": "drive.google.com",
-          "labels": [
-            "Download",
-            "Sign in"
-          ],
-          "loading": true,
-          "previewUnavailable": false,
-          "visibleControls": 15
-        },
-        {
-          "audioElements": 0,
-          "host": "(local)",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        },
-        {
-          "audioElements": 0,
-          "host": "clients6.google.com",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        },
-        {
-          "audioElements": 0,
-          "host": "chromewebdata",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        }
-      ],
-      "httpStatus": 200,
-      "id": "s:70375",
-      "inspectedMetadataViews": [
-        "preview-visible"
-      ],
-      "metadataConflicts": [],
-      "metadataFieldSources": {},
-      "player": {
-        "available": false,
-        "notNeeded": true
-      },
-      "previewBytesObserved": 0,
-      "retryAt": 1797345364922,
-      "revision": "",
-      "sizeBytes": 0,
-      "source": "bot",
-      "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=1h3h6mipjvOweHf-7eQf1D2RJRl_6YdaG&export=download&confirm=t",
-      "viewerReadyState": {
-        "details": false,
-        "loading": true,
-        "more": false,
-        "player": false,
-        "unavailable": false
-      },
-      "visibleFields": []
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258968734,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1LXmVq_PizrihyNVBuRUii_H9Lr9HHVxb",
-      "httpStatus": 404,
-      "id": "shmil:194",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863770718,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1LXmVq_PizrihyNVBuRUii_H9Lr9HHVxb&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797258974525,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1Nn7n1L5hvsWi6CYIrgxBcSMhTwU1anz-",
-      "httpStatus": 404,
-      "id": "shmil:196",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863776835,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1Nn7n1L5hvsWi6CYIrgxBcSMhTwU1anz-&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258980645,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1u2u8R5kYttKpcdHTXFKz8c1tJ_7e7qjy",
-      "httpStatus": 404,
-      "id": "shmil:198",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863782532,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1u2u8R5kYttKpcdHTXFKz8c1tJ_7e7qjy&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797258986355,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "16kgJ0MMmt1y_wEuMDUjNbu2ic2taBkDd",
-      "httpStatus": 404,
-      "id": "shmil:2",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863788307,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=16kgJ0MMmt1y_wEuMDUjNbu2ic2taBkDd&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 4,
-          "host": "blobcomments-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 3,
-          "host": "play.google.com",
-          "kind": "fetch"
-        },
-        {
-          "count": 2,
-          "host": "play.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "ogads-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "youtube.googleapis.com",
-          "kind": "script"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "document"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "feedback-pa.clients6.google.com",
-          "kind": "document"
-        }
-      ],
-      "checkedAt": 1797258992123,
-      "control": false,
-      "dateVerified": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1fHiS8QXWnnwafwx7pP9DQ0BuTF5hgnid",
-      "frames": [
-        {
-          "audioElements": 0,
-          "host": "drive.google.com",
-          "labels": [
-            "Download",
-            "Sign in"
-          ],
-          "loading": true,
-          "previewUnavailable": false,
-          "visibleControls": 15
-        },
-        {
-          "audioElements": 0,
-          "host": "(local)",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        },
-        {
-          "audioElements": 0,
-          "host": "clients6.google.com",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        },
-        {
-          "audioElements": 0,
-          "host": "chromewebdata",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        }
-      ],
-      "httpStatus": 200,
-      "id": "s:1284",
-      "inspectedMetadataViews": [
-        "preview-visible"
-      ],
-      "metadataConflicts": [],
-      "metadataFieldSources": {},
-      "player": {
-        "available": false,
-        "notNeeded": true
-      },
-      "previewBytesObserved": 0,
-      "retryAt": 1797345398155,
-      "revision": "",
-      "sizeBytes": 0,
-      "source": "bot",
-      "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=1fHiS8QXWnnwafwx7pP9DQ0BuTF5hgnid&export=download&confirm=t",
-      "viewerReadyState": {
-        "details": false,
-        "loading": true,
-        "more": false,
-        "player": false,
-        "unavailable": false
-      },
-      "visibleFields": []
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797259001965,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1LnZGe-BC6DM7iPZitt7-yE_M5kIuuncB",
-      "httpStatus": 404,
-      "id": "shmil:20",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863804511,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1LnZGe-BC6DM7iPZitt7-yE_M5kIuuncB&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259008333,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1jOSDeF9wBX_ebQStYOYBaSk0yllW0c5A",
-      "httpStatus": 404,
-      "id": "shmil:200",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863810218,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1jOSDeF9wBX_ebQStYOYBaSk0yllW0c5A&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259014037,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1WAHYkNkP_EMFFMlNgtLjlThkwRqnayF2",
-      "httpStatus": 404,
-      "id": "shmil:203",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863817427,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1WAHYkNkP_EMFFMlNgtLjlThkwRqnayF2&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259021228,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1UUCtEe_HhG_OCuBcVrRQS3brMP2GGb7f",
-      "httpStatus": 404,
-      "id": "shmil:204",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863823584,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1UUCtEe_HhG_OCuBcVrRQS3brMP2GGb7f&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1jXHCQ57SvJPknUVFJ5qp8Y8QpipBUE7a&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [
@@ -881,12 +535,12 @@
           "kind": "xhr"
         }
       ],
-      "checkedAt": 1797259027415,
+      "checkedAt": 1797401348189,
       "control": false,
       "dateVerified": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "15xJvyPp4teQ5IovHU3kG0oobNVdtZbg3",
+      "driveFileId": "1KFDVg5PZwpxNyOACXl4td_lIp_0hEaXu",
       "frames": [
         {
           "audioElements": 0,
@@ -917,7 +571,7 @@
         }
       ],
       "httpStatus": 200,
-      "id": "s:70387",
+      "id": "s:70390",
       "inspectedMetadataViews": [
         "preview-visible"
       ],
@@ -928,193 +582,12 @@
         "notNeeded": true
       },
       "previewBytesObserved": 0,
-      "retryAt": 1797345433505,
+      "retryAt": 1797487754292,
       "revision": "",
       "sizeBytes": 0,
       "source": "bot",
       "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=15xJvyPp4teQ5IovHU3kG0oobNVdtZbg3&export=download&confirm=t",
-      "viewerReadyState": {
-        "details": false,
-        "loading": true,
-        "more": false,
-        "player": false,
-        "unavailable": false
-      },
-      "visibleFields": []
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259037325,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1eM2GFRzAt4Ti4yF7bMoYcfL8gxNGsGUu",
-      "httpStatus": 404,
-      "id": "shmil:206",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863839686,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1eM2GFRzAt4Ti4yF7bMoYcfL8gxNGsGUu&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259043507,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1ZrwAl_eG-Zp7FZ0-0jDOL7B29v125v6Q",
-      "httpStatus": 404,
-      "id": "shmil:208",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863845702,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1ZrwAl_eG-Zp7FZ0-0jDOL7B29v125v6Q&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797259049485,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1Bh7w1BFhJVT70BPVwC76G5YFjrC-kU29",
-      "httpStatus": 404,
-      "id": "shmil:209",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863851452,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1Bh7w1BFhJVT70BPVwC76G5YFjrC-kU29&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797259055216,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1ALweSrEDMcayOZW6lNL5Jyo4KUr37dgl",
-      "httpStatus": 404,
-      "id": "shmil:21",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863857503,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1ALweSrEDMcayOZW6lNL5Jyo4KUr37dgl&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 3,
-          "host": "play.google.com",
-          "kind": "fetch"
-        },
-        {
-          "count": 3,
-          "host": "blobcomments-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 2,
-          "host": "play.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "ogads-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "youtube.googleapis.com",
-          "kind": "script"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "document"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "content-workspacevideo-pa.googleapis.com",
-          "kind": "xhr"
-        }
-      ],
-      "checkedAt": 1797259061294,
-      "control": false,
-      "dateVerified": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1vf2H3otRklMRxxKPaY2Jif1Hhw_NsmrK",
-      "frames": [
-        {
-          "audioElements": 0,
-          "host": "drive.google.com",
-          "labels": [
-            "Download",
-            "Sign in"
-          ],
-          "loading": true,
-          "previewUnavailable": false,
-          "visibleControls": 15
-        },
-        {
-          "audioElements": 0,
-          "host": "(local)",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        },
-        {
-          "audioElements": 0,
-          "host": "clients6.google.com",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        }
-      ],
-      "httpStatus": 200,
-      "id": "s:1287",
-      "inspectedMetadataViews": [
-        "preview-visible"
-      ],
-      "metadataConflicts": [],
-      "metadataFieldSources": {},
-      "player": {
-        "available": false,
-        "notNeeded": true
-      },
-      "previewBytesObserved": 0,
-      "retryAt": 1797345467370,
-      "revision": "",
-      "sizeBytes": 0,
-      "source": "bot",
-      "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=1vf2H3otRklMRxxKPaY2Jif1Hhw_NsmrK&export=download&confirm=t",
+      "url": "https://drive.usercontent.google.com/download?id=1KFDVg5PZwpxNyOACXl4td_lIp_0hEaXu&export=download&confirm=t",
       "viewerReadyState": {
         "details": false,
         "loading": true,
@@ -1126,260 +599,73 @@
     },
     {
       "blockedResourceKinds": [],
-      "checkedAt": 1797259071145,
+      "checkedAt": 1797401358120,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1MO-l03OUGNBtkVg5BJSx_jhMs99hQzfT",
+      "driveFileId": "1YmHmDhtaw_U3Lo8UHOlnmE47twXsmBWD",
       "httpStatus": 404,
-      "id": "shmil:211",
+      "id": "shmil:236",
       "previewBytesObserved": 0,
-      "retryAt": 1797863873502,
+      "retryAt": 1798006160052,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1MO-l03OUGNBtkVg5BJSx_jhMs99hQzfT&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259077266,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1YGfDOtc7YlPRuviivDV3-htmcjkK0fdQ",
-      "httpStatus": 404,
-      "id": "shmil:212",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863879483,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1YGfDOtc7YlPRuviivDV3-htmcjkK0fdQ&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1YmHmDhtaw_U3Lo8UHOlnmE47twXsmBWD&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [],
-      "checkedAt": 1797259083249,
+      "checkedAt": 1797401363885,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1K6oHBCXhTXbVOS9k0HSFFm2Auz6oQWuB",
+      "driveFileId": "1rvXPzhjoO4OSUyZt4feOv86SqK3TboIq",
       "httpStatus": 404,
-      "id": "shmil:213",
+      "id": "shmil:237",
       "previewBytesObserved": 0,
-      "retryAt": 1797863885451,
+      "retryAt": 1798006165859,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1K6oHBCXhTXbVOS9k0HSFFm2Auz6oQWuB&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1rvXPzhjoO4OSUyZt4feOv86SqK3TboIq&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401369682,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1_xG75yGeUo-BaN13QXPBEIDQ2qejL5PI",
+      "httpStatus": 404,
+      "id": "shmil:238",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006171759,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1_xG75yGeUo-BaN13QXPBEIDQ2qejL5PI&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [],
-      "checkedAt": 1797259089225,
+      "checkedAt": 1797401375591,
       "control": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1MYaQcP_VoSRB-imwDgZ8HqdkvbbdE_Wf",
+      "driveFileId": "1Q3CekAwx8uo1BIsdhz8BMfx_kRfNHJV_",
       "httpStatus": 404,
-      "id": "shmil:214",
+      "id": "shmil:239",
       "previewBytesObserved": 0,
-      "retryAt": 1797863891967,
+      "retryAt": 1798006177468,
       "revision": "",
       "source": "shmil",
       "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1MYaQcP_VoSRB-imwDgZ8HqdkvbbdE_Wf&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 3,
-          "host": "play.google.com",
-          "kind": "fetch"
-        },
-        {
-          "count": 3,
-          "host": "blobcomments-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 2,
-          "host": "play.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "ogads-pa.clients6.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "youtube.googleapis.com",
-          "kind": "script"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "document"
-        },
-        {
-          "count": 1,
-          "host": "drive.usercontent.google.com",
-          "kind": "xhr"
-        },
-        {
-          "count": 1,
-          "host": "content-workspacevideo-pa.googleapis.com",
-          "kind": "xhr"
-        }
-      ],
-      "checkedAt": 1797259095730,
-      "control": false,
-      "dateVerified": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1pfIc6Vtqys-XoZKw0QXTWah5F0MzmwwU",
-      "frames": [
-        {
-          "audioElements": 0,
-          "host": "drive.google.com",
-          "labels": [
-            "Download",
-            "Sign in"
-          ],
-          "loading": true,
-          "previewUnavailable": false,
-          "visibleControls": 15
-        },
-        {
-          "audioElements": 0,
-          "host": "(local)",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        },
-        {
-          "audioElements": 0,
-          "host": "clients6.google.com",
-          "labels": [],
-          "loading": false,
-          "previewUnavailable": false,
-          "visibleControls": 0
-        }
-      ],
-      "httpStatus": 200,
-      "id": "s:70388",
-      "inspectedMetadataViews": [
-        "preview-visible"
-      ],
-      "metadataConflicts": [],
-      "metadataFieldSources": {},
-      "player": {
-        "available": false,
-        "notNeeded": true
-      },
-      "previewBytesObserved": 0,
-      "retryAt": 1797345501777,
-      "revision": "",
-      "sizeBytes": 0,
-      "source": "bot",
-      "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=1pfIc6Vtqys-XoZKw0QXTWah5F0MzmwwU&export=download&confirm=t",
-      "viewerReadyState": {
-        "details": false,
-        "loading": true,
-        "more": false,
-        "player": false,
-        "unavailable": false
-      },
-      "visibleFields": []
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259105551,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1nCI2XPLrEBkxhF1ftSSRFMXySiAGC30Y",
-      "httpStatus": 404,
-      "id": "shmil:215",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863907559,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1nCI2XPLrEBkxhF1ftSSRFMXySiAGC30Y&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259111369,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1fsGpNiRMBGcZHt3SjZPjeJsqTCVT9Qnr",
-      "httpStatus": 404,
-      "id": "shmil:216",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863913368,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1fsGpNiRMBGcZHt3SjZPjeJsqTCVT9Qnr&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [],
-      "checkedAt": 1797259117131,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "1xrQRNfrGiKS2GE0VwIJxNkB9MLpsVTez",
-      "httpStatus": 404,
-      "id": "shmil:218",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863920404,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=1xrQRNfrGiKS2GE0VwIJxNkB9MLpsVTez&export=download&confirm=t"
-    },
-    {
-      "blockedResourceKinds": [
-        {
-          "count": 1,
-          "host": "csp.withgoogle.com",
-          "kind": "ping"
-        }
-      ],
-      "checkedAt": 1797259124177,
-      "control": false,
-      "denials": [],
-      "downloadCancelled": false,
-      "driveFileId": "14FJMqkImRWdA70f0dAb-aAhE6TTx3jAj",
-      "httpStatus": 404,
-      "id": "shmil:22",
-      "previewBytesObserved": 0,
-      "retryAt": 1797863929100,
-      "revision": "",
-      "source": "shmil",
-      "status": "http-404",
-      "url": "https://drive.usercontent.google.com/download?id=14FJMqkImRWdA70f0dAb-aAhE6TTx3jAj&export=download&confirm=t"
+      "url": "https://drive.usercontent.google.com/download?id=1Q3CekAwx8uo1BIsdhz8BMfx_kRfNHJV_&export=download&confirm=t"
     },
     {
       "blockedResourceKinds": [
@@ -1424,12 +710,12 @@
           "kind": "document"
         }
       ],
-      "checkedAt": 1797259132868,
+      "checkedAt": 1797401381283,
       "control": false,
       "dateVerified": false,
       "denials": [],
       "downloadCancelled": false,
-      "driveFileId": "1Z3P0SXraaOvv-0rNoiFJao4gMmqWn7g-",
+      "driveFileId": "1Nqd_UgxTeC9hybZswVMIBaTm1ap_I1DV",
       "frames": [
         {
           "audioElements": 0,
@@ -1468,7 +754,7 @@
         }
       ],
       "httpStatus": 200,
-      "id": "s:1290",
+      "id": "s:1295",
       "inspectedMetadataViews": [
         "preview-visible"
       ],
@@ -1479,12 +765,770 @@
         "notNeeded": true
       },
       "previewBytesObserved": 0,
-      "retryAt": 1797345538976,
+      "retryAt": 1797487787321,
       "revision": "",
       "sizeBytes": 0,
       "source": "bot",
       "status": "no-new-fields",
-      "url": "https://drive.usercontent.google.com/download?id=1Z3P0SXraaOvv-0rNoiFJao4gMmqWn7g-&export=download&confirm=t",
+      "url": "https://drive.usercontent.google.com/download?id=1Nqd_UgxTeC9hybZswVMIBaTm1ap_I1DV&export=download&confirm=t",
+      "viewerReadyState": {
+        "details": false,
+        "loading": true,
+        "more": false,
+        "player": false,
+        "unavailable": false
+      },
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401391176,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1aqGAsX-I_8L3AI7i39oUvTmq0seUXwi4",
+      "httpStatus": 404,
+      "id": "shmil:24",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006193729,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1aqGAsX-I_8L3AI7i39oUvTmq0seUXwi4&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401397549,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1k-yxfwHJ3_VeMIkxDcnLCISN3l_ZC0_k",
+      "httpStatus": 404,
+      "id": "shmil:240",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006199537,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1k-yxfwHJ3_VeMIkxDcnLCISN3l_ZC0_k&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401403366,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1InreVWwgzuStDMHWjl0oo17kdidiwUm6",
+      "httpStatus": 404,
+      "id": "shmil:241",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006206078,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1InreVWwgzuStDMHWjl0oo17kdidiwUm6&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401409881,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1yqC_OMuLlmnl2OBiy34swJsHpstPCJr2",
+      "httpStatus": 404,
+      "id": "shmil:243",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006211786,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1yqC_OMuLlmnl2OBiy34swJsHpstPCJr2&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 4,
+          "host": "blobcomments-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "ogads-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "youtube.googleapis.com",
+          "kind": "script"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "document"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "feedback-pa.clients6.google.com",
+          "kind": "document"
+        }
+      ],
+      "checkedAt": 1797401415604,
+      "control": false,
+      "dateVerified": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1LWXb5c5ZkNcHW6Mw-iDAhbA5urAoOlma",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 15
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "s:70391",
+      "inspectedMetadataViews": [
+        "preview-visible"
+      ],
+      "metadataConflicts": [],
+      "metadataFieldSources": {},
+      "player": {
+        "available": false,
+        "notNeeded": true
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1797487821616,
+      "revision": "",
+      "sizeBytes": 0,
+      "source": "bot",
+      "status": "no-new-fields",
+      "url": "https://drive.usercontent.google.com/download?id=1LWXb5c5ZkNcHW6Mw-iDAhbA5urAoOlma&export=download&confirm=t",
+      "viewerReadyState": {
+        "details": false,
+        "loading": true,
+        "more": false,
+        "player": false,
+        "unavailable": false
+      },
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401425445,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1FjeonjJ73tvTh_ZK8VWlRxIx3fzn7LYv",
+      "httpStatus": 404,
+      "id": "shmil:244",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006227340,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1FjeonjJ73tvTh_ZK8VWlRxIx3fzn7LYv&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401431165,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "12NWBxed4KYnqG6dBgk0nj6jSYCHWmbcm",
+      "httpStatus": 404,
+      "id": "shmil:245",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006233081,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=12NWBxed4KYnqG6dBgk0nj6jSYCHWmbcm&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [],
+      "checkedAt": 1797401436910,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "182m8F6kCNOxvRg6veogQPQHCMJCJCQyk",
+      "httpStatus": 404,
+      "id": "shmil:252",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006239172,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=182m8F6kCNOxvRg6veogQPQHCMJCJCQyk&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [],
+      "checkedAt": 1797401442997,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "18vTOAvAToMsbUNe-MNUTFOGe1lkuuFtE",
+      "httpStatus": 404,
+      "id": "shmil:253",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006245381,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=18vTOAvAToMsbUNe-MNUTFOGe1lkuuFtE&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 4,
+          "host": "blobcomments-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "ogads-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "youtube.googleapis.com",
+          "kind": "script"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "document"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "feedback-pa.clients6.google.com",
+          "kind": "document"
+        }
+      ],
+      "checkedAt": 1797401449198,
+      "control": false,
+      "dateVerified": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1my85ggJYhGY3gvY4bKf0aeNGSrVD-_Wv",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 15
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "chromewebdata",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "s:1299",
+      "inspectedMetadataViews": [
+        "preview-visible"
+      ],
+      "metadataConflicts": [],
+      "metadataFieldSources": {},
+      "player": {
+        "available": false,
+        "notNeeded": true
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1797487855234,
+      "revision": "",
+      "sizeBytes": 0,
+      "source": "bot",
+      "status": "no-new-fields",
+      "url": "https://drive.usercontent.google.com/download?id=1my85ggJYhGY3gvY4bKf0aeNGSrVD-_Wv&export=download&confirm=t",
+      "viewerReadyState": {
+        "details": false,
+        "loading": true,
+        "more": false,
+        "player": false,
+        "unavailable": false
+      },
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401459108,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1JofS4a11a8uO84qGZ22gykLUGiT3pyiq",
+      "httpStatus": 404,
+      "id": "shmil:255",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006261396,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1JofS4a11a8uO84qGZ22gykLUGiT3pyiq&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401465222,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1v2M0Bdqar4TFHDsaHLxMaxV_wViIrqZd",
+      "httpStatus": 404,
+      "id": "shmil:257",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006267533,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1v2M0Bdqar4TFHDsaHLxMaxV_wViIrqZd&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401471360,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1qHC9sYwVnS2lqGSSvMRcAguUPFVxbO4r",
+      "httpStatus": 404,
+      "id": "shmil:259",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006273450,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1qHC9sYwVnS2lqGSSvMRcAguUPFVxbO4r&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401477279,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1pxpHUW_kStGD5gzc1uiFY9WpXGovzAmD",
+      "httpStatus": 404,
+      "id": "shmil:26",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006279549,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1pxpHUW_kStGD5gzc1uiFY9WpXGovzAmD&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 3,
+          "host": "blobcomments-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "ogads-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "youtube.googleapis.com",
+          "kind": "script"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "document"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "content-workspacevideo-pa.googleapis.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1797401483368,
+      "control": false,
+      "dateVerified": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1DL9NyboRIjhUHh9mfNIGGmNQucvaG0Ql",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 15
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "s:70392",
+      "inspectedMetadataViews": [
+        "preview-visible"
+      ],
+      "metadataConflicts": [],
+      "metadataFieldSources": {},
+      "player": {
+        "available": false,
+        "notNeeded": true
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1797487889401,
+      "revision": "",
+      "sizeBytes": 0,
+      "source": "bot",
+      "status": "no-new-fields",
+      "url": "https://drive.usercontent.google.com/download?id=1DL9NyboRIjhUHh9mfNIGGmNQucvaG0Ql&export=download&confirm=t",
+      "viewerReadyState": {
+        "details": false,
+        "loading": true,
+        "more": false,
+        "player": false,
+        "unavailable": false
+      },
+      "visibleFields": []
+    },
+    {
+      "blockedResourceKinds": [],
+      "checkedAt": 1797401493239,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1O82sLQiuNU-7gpvSKFKL_4ACFXZ3sZWb",
+      "httpStatus": 404,
+      "id": "shmil:260",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006295248,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1O82sLQiuNU-7gpvSKFKL_4ACFXZ3sZWb&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [],
+      "checkedAt": 1797401499066,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1Fk8473xYSXlpvNRA7dpnVGcRg21dIJ0Z",
+      "httpStatus": 404,
+      "id": "shmil:261",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006301400,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1Fk8473xYSXlpvNRA7dpnVGcRg21dIJ0Z&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 1,
+          "host": "csp.withgoogle.com",
+          "kind": "ping"
+        }
+      ],
+      "checkedAt": 1797401505225,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1BxxeRCRReAc0nsORYSFDS_QwcUDQ9dQa",
+      "httpStatus": 404,
+      "id": "shmil:262",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006307605,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1BxxeRCRReAc0nsORYSFDS_QwcUDQ9dQa&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [],
+      "checkedAt": 1797401511432,
+      "control": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1R-kFNAr5FhDA6kqaz7HBu5Zxz1BC9DOp",
+      "httpStatus": 404,
+      "id": "shmil:264",
+      "previewBytesObserved": 0,
+      "retryAt": 1798006313729,
+      "revision": "",
+      "source": "shmil",
+      "status": "http-404",
+      "url": "https://drive.usercontent.google.com/download?id=1R-kFNAr5FhDA6kqaz7HBu5Zxz1BC9DOp&export=download&confirm=t"
+    },
+    {
+      "blockedResourceKinds": [
+        {
+          "count": 3,
+          "host": "play.google.com",
+          "kind": "fetch"
+        },
+        {
+          "count": 3,
+          "host": "blobcomments-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 2,
+          "host": "play.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "ogads-pa.clients6.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "youtube.googleapis.com",
+          "kind": "script"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "document"
+        },
+        {
+          "count": 1,
+          "host": "drive.usercontent.google.com",
+          "kind": "xhr"
+        },
+        {
+          "count": 1,
+          "host": "content-workspacevideo-pa.googleapis.com",
+          "kind": "xhr"
+        }
+      ],
+      "checkedAt": 1797401517543,
+      "control": false,
+      "dateVerified": false,
+      "denials": [],
+      "downloadCancelled": false,
+      "driveFileId": "1c6rKARucB0EeGPDGSS_QsU5a7EJJSoNa",
+      "frames": [
+        {
+          "audioElements": 0,
+          "host": "drive.google.com",
+          "labels": [
+            "Download",
+            "Sign in"
+          ],
+          "loading": true,
+          "previewUnavailable": false,
+          "visibleControls": 15
+        },
+        {
+          "audioElements": 0,
+          "host": "(local)",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        },
+        {
+          "audioElements": 0,
+          "host": "clients6.google.com",
+          "labels": [],
+          "loading": false,
+          "previewUnavailable": false,
+          "visibleControls": 0
+        }
+      ],
+      "httpStatus": 200,
+      "id": "s:1305",
+      "inspectedMetadataViews": [
+        "preview-visible"
+      ],
+      "metadataConflicts": [],
+      "metadataFieldSources": {},
+      "player": {
+        "available": false,
+        "notNeeded": true
+      },
+      "previewBytesObserved": 0,
+      "retryAt": 1797487923613,
+      "revision": "",
+      "sizeBytes": 0,
+      "source": "bot",
+      "status": "no-new-fields",
+      "url": "https://drive.usercontent.google.com/download?id=1c6rKARucB0EeGPDGSS_QsU5a7EJJSoNa&export=download&confirm=t",
       "viewerReadyState": {
         "details": false,
         "loading": true,
@@ -1499,13 +1543,13 @@
     "bot": {
       "assignedRows": 2804,
       "assignedUploadDateMissing": 2500,
-      "missingDriveDate": 10313,
-      "missingDuration": 14,
-      "missingSize": 13,
-      "missingUsableDate": 10313,
-      "total": 10315,
-      "unassignedRows": 7511,
-      "unassignedUploadDateMissing": 2691
+      "missingDriveDate": 10295,
+      "missingDuration": 2,
+      "missingSize": 1,
+      "missingUsableDate": 10295,
+      "total": 10297,
+      "unassignedRows": 7493,
+      "unassignedUploadDateMissing": 2685
     },
     "news": {
       "missingDriveDate": 18,
@@ -1523,13 +1567,13 @@
     }
   },
   "savedMediaFiles": 0,
-  "startedAt": 1797258863140,
+  "startedAt": 1797401248776,
   "status": "batch-finished",
   "statusCounts": {
     "http-404": 32,
     "no-new-fields": 8
   },
-  "unassignedBotDatesPending": 2691,
-  "updatedAt": 1797259142803,
+  "unassignedBotDatesPending": 2685,
+  "updatedAt": 1797401527518,
   "visibleDetailsAttempts": 0
 }
