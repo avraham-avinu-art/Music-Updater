@@ -1,11 +1,23 @@
 {
   "sources": {
+    "shmil": {
+      "rows": 965,
+      "publicPages": 1,
+      "missingDuration": 2,
+      "publishedSizeKnown": 2
+    },
     "nigun": {
       "rows": 9701,
-      "publicPages": 24,
+      "publicPages": 17,
       "duplicateCandidates": 8,
       "missingAnySize": 52,
       "missingDuration": 1
+    },
+    "news": {
+      "rows": 5187,
+      "liveCooldown": 1,
+      "missingDuration": 6,
+      "missingAnySize": 6
     }
   },
   "nigunUnresolved": [
@@ -538,8 +550,72 @@
         ]
       }
     ],
-    "news": [],
-    "shmil": []
+    "shmil": [
+      {
+        "id": "shmil:1165",
+        "date": 1797199200000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1166",
+        "date": 1797372000000,
+        "missing": [
+          "durationMs"
+        ]
+      }
+    ],
+    "news": [
+      {
+        "id": "h:f861fc9c2cc9e1c63d8d1319",
+        "date": 1797341580000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:048b7c810f1eac70744e5ad8",
+        "date": 1797299700000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:bb17b8fcb1c55c7141b61ee6",
+        "date": 1797296580000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:352a37ca4b046edf3c433298",
+        "date": 1797295560000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:d7c4bbc045efd2e620ab7309",
+        "date": 1797294960000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:b87ed6c574ca02b6505e6b0d",
+        "date": 1797224400000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      }
+    ]
   },
   "duplicateCandidates": [
     {
@@ -624,5 +700,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797414849819
+  "checkedAt": 1797423615890
 }
