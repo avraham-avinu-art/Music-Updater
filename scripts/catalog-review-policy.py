@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """One reviewed manifest supplies both host loss checks and device data resources."""
-import argparse,json,pathlib
+import argparse,json,pathlib,gzip
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 MANIFEST=ROOT/"catalog-seed/reviewed-catalog-cleanup.json"
 RULES=json.loads(MANIFEST.read_text(encoding="utf-8"))
 if RULES.get("version")!=1:raise ValueError("Unknown reviewed catalog policy")
 EXCLUDED={(r["source"],r["id"]) for r in RULES["excluded"]}
 BOT_DRIVES={r["driveId"] for r in RULES["excluded"] if r["source"]=="bot"}
+with gzip.open(ROOT/"catalog-seed/shirbot-identities.json.gz") as stream:
+    BINDINGS=json.load(stream)
 def excluded(row):
+    binding=BINDINGS.get(row.get("id"))
+    if row.get("source")=="bot" and binding and binding[0] in BOT_DRIVES:
+        if row.get("botIdentity")==binding[1] or row.get("driveId")==binding[1]:return True
+        if row.get("botRevision")==binding[2] and row.get("driveId")=="shirbot_row_"+row["id"][2:]:return True
     return ((row.get("source")=="bot" and row.get("driveId") in BOT_DRIVES)
             or (row.get("source")!="bot" and (row.get("source"),row.get("id")) in EXCLUDED))
 def unauthorized_loss(old,new):
@@ -31,7 +37,13 @@ def generate(output):
             raise ValueError("Invalid artist alias")
         write(key,data[key])
     for key,fields in (("excluded",("source","id","driveId")),("names",("source","id","before","artist","title","album"))):
-        write(key,([r.get(k,"") for k in fields] for r in RULES[key]))
+        def records():
+            for r in RULES[key]:
+                fields_out=[r.get(k,"") for k in fields]
+                b=BINDINGS.get(r["id"])
+                if key=="excluded" and b and b[0]==r.get("driveId"):fields_out.extend(b[1:])
+                yield fields_out
+        write(key,records())
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--resource-output",required=True,type=pathlib.Path)

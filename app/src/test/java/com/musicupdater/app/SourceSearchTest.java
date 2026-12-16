@@ -205,6 +205,10 @@ public final class SourceSearchTest {
         assertEquals("https://media.shir-bot.ze-kal.top/download/"+token+".mp3",SourceRepository.publicEntry(song,part));
         part.put("revision","rev2");
         assertThrows(IOException.class,()->SourceRepository.publicEntry(song,part));
+        index.put("revision","rev2");
+        assertTrue(SourceRepository.publicEntry(SourceRepository.revalidateBot(song,index),part).endsWith(token+".mp3"));
+        index.getJSONArray("songs").getJSONArray(0).put(1,"שיר שונה");
+        assertThrows(IOException.class,()->SourceRepository.revalidateBot(song,index));
         song.botIdentity=identity;
         part.put("7",new JSONArray().put(identity).put(JSONObject.NULL).put("publicDriveKey"));
         assertEquals("https://drive.google.com/uc?export=download&id=publicDriveKey",SourceRepository.publicEntry(song,part));

@@ -110,10 +110,11 @@ final class SearchSizeResolver {
                 public void refund(int unused){store.refund(reservation,unused);}
             });
             attempted=true;
+            String address=SourceRepository.publicTransfer(song,this::stopped);
             if(duration){
-                NetClient.HeaderDetails details=NetClient.probeSearchMissingDuration(song.url,this::stopped,scope,remaining());
+                NetClient.HeaderDetails details=NetClient.probeSearchMissingDuration(address,this::stopped,scope,remaining());
                 length=details.size;seconds=details.duration;
-            }else length=NetClient.probeSearchSize(song.url,this::stopped,scope,remaining());
+            }else length=NetClient.probeSearchSize(address,this::stopped,scope,remaining());
         }catch(java.io.IOException unavailable){
             // Missing metadata is not a failed search. Never invent a duration.
         }catch(RuntimeException failure){Log.w("MusicUpdater","Search metadata lookup unavailable",failure);}

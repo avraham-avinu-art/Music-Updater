@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 import gzip
 import json
 import runpy
+import re
 import subprocess
 import sqlite3
 import sys
@@ -43,7 +44,58 @@ reviewed=runpy.run_path("scripts/catalog-review-policy.py")
 excluded=reviewed["excluded"]
 with gzip.open("catalog-seed/verified-live.json.gz") as stream:
     raw_live=json.load(stream)["items"]
-    live_rows={file_identity(r):r for r in raw_live if not excluded(r)}
+    live_rows={}
+    for record in raw_live:
+        if excluded(record):continue
+        # Only the exact malformed Drive URL produced by the old importer
+        # can migrate to the same serial's public page. Verify identity below.
+        tag=record.get("driveId","")
+        if (record["source"]=="bot" and re.fullmatch("[a-f0-9]{32}",tag)
+                and re.fullmatch("s:[0-9]+",record["id"])
+                and record["url"]==f"https://drive.usercontent.google.com/download?id={tag}&export=download&confirm=t"):
+            record=dict(record,url=f"https://shir-bot.ze-kal.top/song/{record['id'][2:]}/",botIdentity=tag)
+        live_rows[file_identity(record)]=record
+with gzip.open(seed.with_name("shirbot-measurements.json.gz")) as stream:
+    bot_facts=json.load(stream)
+with gzip.open(seed.with_name("shirbot-identities.json.gz")) as stream:
+    bindings=json.load(stream)
+
+baseline=seed.with_name("recording-baseline.json.gz")
+if not baseline.exists():baseline=seed.with_name("verified-live.json.gz")
+with gzip.open(baseline) as stream:
+    known={file_identity(r):r for r in json.load(stream)["items"]}
+
+known_bot={r["id"]:r for r in known.values() if r["source"]=="bot"}
+
+def direct_duration(row, live, prior_time):
+    if not live:return False
+    original=known.get(file_identity(live),{})
+    if live["source"]=="bot" and not original:
+        bound=bindings.get(live["id"])
+        prior=known_bot.get(live["id"],{})
+        if (bound and prior.get("driveId")==bound[0] and row.get("botIdentity")==bound[1]
+                and (live.get("botIdentity")==bound[1] or live.get("botRevision")==bound[2])):
+            original=prior
+    current=live.get("fileEvidence",{}).get("durationMs",[0,""])
+    proof=row.get("fileEvidence",{}).get("durationMs",[0,""])
+    inferred=current[1]=="provider-catalog-metadata" or current[1].startswith("external-audio-")
+    if (inferred and proof==original.get("fileEvidence",{}).get("durationMs")
+            and proof[0]==row.get("durationMs")==original.get("durationMs") and evidence_time(row,"durationMs")
+            and proof[1] in ("whole-audio-packets","full-decoded-audio","verified-audio-header","audio-container-header","audio-header","inline-media-player")
+            and not (row.get("size") and original.get("size") and row["size"]!=original["size"])):return True
+    if not live or live["source"]!="bot":return False
+    identity=row.get("botIdentity")
+    binding=bindings.get(live["id"])
+    bound=binding and binding[1]==identity and (binding[0]==live["driveId"] or
+        (binding[2]==live.get("botRevision") and live["driveId"]=="shirbot_row_"+live["id"][2:]))
+    if not identity or (identity!=live.get("botIdentity") and not bound):return False
+    fact=bot_facts.get(identity,{})
+    return (fact.get("identity")==identity and (fact.get("time",0)>prior_time or inferred)
+            and fact.get("size")==row.get("size") and fact.get("duration",0)>0
+            and fact["duration"]==row.get("durationMs")
+            and evidence_time(row,"durationMs")==fact["time"]
+            and fact.get("method","verified-audio-header") in ("verified-audio-header","full-decoded-audio"))
+
 unverified_live=set(live_rows)
 canonical_audit=collections.Counter()
 changes = collections.defaultdict(collections.Counter)
@@ -68,6 +120,8 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
         expected = inventory.get(key, {})
         live_row=live_rows.get(key)
         if live_row is not None:
+            if live_row.get("botIdentity") and row.get("botIdentity")!=live_row["botIdentity"]:
+                raise ValueError(f"Changed ShirBot identity for {identity}")
             unverified_live.discard(key)
             if any(row.get(f) for f in ("driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview","audioReleaseDay","youtubePublishedDay")):
                 raise ValueError(f"Alternative date persisted in APK: {source}/{identity}")
@@ -77,7 +131,7 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
                 canonical_audit["exactDaysChecked"]+=1
                 if live_row.get("dateKind")=="user-approved":canonical_audit["userApprovedDaysChecked"]+=1
             if live_row.get("durationMs") and not expected.get("durationMs"):
-                if row.get("durationMs")!=live_row["durationMs"]:
+                if row.get("durationMs")!=live_row["durationMs"] and not direct_duration(row,live_row,evidence_time(live_row,"durationMs")):
                     raise ValueError(f"Lost canonical catalog duration for {source}/{identity}")
                 canonical_audit["durationsChecked"]+=1
         remaining.discard(key)
@@ -103,7 +157,7 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
                     and row.get(field)==live_row.get(field)
                     and canonical_time>prior_time
                     and evidence_time(row,field)==canonical_time)
-                if not newer:
+                if not newer and not (field=="durationMs" and direct_duration(row,live_row,prior_time)):
                     raise ValueError(f"Packaged {field} differs from exact verified value for {source}/{identity}; inventory={expected.get(field)} packaged={row.get(field)} canonical={(live_row or {}).get(field)}")
                 canonical_audit["newerCanonicalDurationsChecked"]+=1
         row["type"] = row.get("mime", "audio/mpeg")

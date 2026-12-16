@@ -18,7 +18,7 @@ def generatedCatalogAssets = layout.buildDirectory.dir('generated/catalog/assets
 def catalogInputs = rootProject.file('catalog-seed')
 def generatedCatalogResources = layout.buildDirectory.dir('generated/catalog-rules/resources')
 def generateCatalogRules = tasks.register('generateCatalogRules', Exec) {
-    inputs.files(rootProject.file('scripts/catalog-review-policy.py'), new File(catalogInputs,'reviewed-catalog-cleanup.json'), new File(catalogInputs,'artist-aliases.json'))
+    inputs.files(rootProject.file('scripts/catalog-review-policy.py'), new File(catalogInputs,'reviewed-catalog-cleanup.json'), new File(catalogInputs,'shirbot-identities.json.gz'), new File(catalogInputs,'artist-aliases.json'))
     outputs.dir(generatedCatalogResources)
     commandLine 'python3', rootProject.file('scripts/catalog-review-policy.py').absolutePath,
             '--resource-output', generatedCatalogResources.get().asFile.absolutePath

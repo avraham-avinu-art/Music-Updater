@@ -1,6 +1,7 @@
 package com.musicupdater.app;
 
 import org.json.JSONException;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /** A source item. A zero date means that the source did not provide a usable date. */
@@ -16,9 +17,32 @@ public final class Song {
     public String archiveMonthId = "", archiveMonthLabel = "";
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
-    // For recording comparisons only. Never advertise this as measured file metadata.
     String botIdentity="",botRevision="";
     boolean priorBotDetails;
+    static boolean directDuration(String method){
+        return "whole-audio-packets".equals(method)||"full-decoded-audio".equals(method)
+                ||"verified-audio-header".equals(method)||"audio-container-header".equals(method)
+                ||"audio-header".equals(method)||"inline-media-player".equals(method);
+    }
+    private JSONArray durationEvidence(){
+        JSONArray record=fileEvidence==null?null:fileEvidence.optJSONArray("durationMs");
+        return record!=null&&record.optLong(0)==durationMs&&record.optLong(2)>0?record:null;
+    }
+    void preferMeasuredDuration(Song old){
+        if(old==null||old.durationMs<=0||url.isEmpty()
+                ||!sameFile(old)&&!("bot".equals(source)&&source.equals(old.source)&&id.equals(old.id)
+                        &&!botIdentity.isEmpty()&&botIdentity.equals(old.botIdentity))
+                ||size>0&&old.size>0&&size!=old.size
+                ||!observedMd5.isEmpty()&&!old.observedMd5.isEmpty()&&!observedMd5.equalsIgnoreCase(old.observedMd5)
+                ||CompressedFile.is(this))return;
+        JSONArray previous=old.durationEvidence(),current=durationEvidence();
+        if(previous==null||!directDuration(previous.optString(1)))return;
+        if(durationMs>0&&current!=null&&!("provider-catalog-metadata".equals(current.optString(1))
+                ||current.optString(1).startsWith("external-audio-")))return;
+        durationMs=old.durationMs;durationCheckedAt=previous.optLong(2);
+        if(fileEvidence!=null)fileEvidence.remove("durationMs");
+        recordEvidence("durationMs",durationMs,previous.optString(1),durationCheckedAt);
+    }
     void restoreBotDetails(Song old){
         if(old==null||!"bot".equals(source)||!"bot".equals(old.source)||!id.equals(old.id)
                 ||id.isEmpty())return;
@@ -27,9 +51,12 @@ public final class Song {
         boolean sameOriginal=!sourceTitle.isEmpty()&&sourceTitle.equals(old.sourceTitle)&&artist.equals(old.artist);
         if(!sameBinding&&!sameName&&!sameOriginal)return;
         if(botIdentity.isEmpty()&&(driveId.equals(old.driveId)||!botRevision.isEmpty()))botIdentity=old.botIdentity;
-        if(sameFile(old)&&!old.priorBotDetails)return;
+        if(sameFile(old)&&!old.priorBotDetails){preferMeasuredDuration(old);return;}
         if(!botIdentity.isEmpty()&&!old.botIdentity.isEmpty()&&!botIdentity.equals(old.botIdentity))return;
-        if(size>0&&old.size>0&&size!=old.size||durationMs>0&&old.durationMs>0&&durationMs!=old.durationMs)return;
+        if(size>0&&old.size>0&&size!=old.size)return;
+        // A rounded duration from a provider must not erase an independently
+        // observed size, date or codec on the same catalog entry.
+        if(sameBinding)preferMeasuredDuration(old);
         if(durationMs<=0&&old.durationMs>0){durationMs=old.durationMs;priorBotDetails=true;}
         if(size<=0&&old.size>0){size=old.size;priorBotDetails=true;}
         if(sizeEstimate<=0&&size<=0)sizeEstimate=old.sizeEstimate;
@@ -41,8 +68,13 @@ public final class Song {
                 &&!"archive-month".equals(old.dateKind))){
             date=old.date;dateEnd=old.dateEnd;dateKind=old.dateKind;priorBotDetails=true;
         }
-        // No checksums, download keys or byte-verification claims cross file revisions.
+        if(sameBinding&&old.fileEvidence!=null&&old.fileEvidence.has("sha256")&&size==old.size
+                &&(observedMd5.isEmpty()||observedMd5.equalsIgnoreCase(old.observedMd5))){
+            observedMd5=old.observedMd5;
+            retainEvidence(old.fileEvidence);
+        }
     }
+    // Comparison-only evidence for other providers without a verified migration.
     long recordingDurationHint;
     long matchingDuration(){return durationMs>0?durationMs:recordingDurationHint;}
     String recordingKey(){
@@ -83,8 +115,22 @@ public final class Song {
             fileEvidence.put(field,new org.json.JSONArray().put(value).put(method).put(time));
         } catch(JSONException impossible){throw new IllegalStateException(impossible);}
     }
+    void recordFullHash(String sha256,long bytes,String checksum,long checkedAt){
+        if(bytes<=0||bytes!=size||sha256==null||!sha256.matches("[a-f0-9]{64}")||checkedAt<=0
+                ||checksum==null||!checksum.matches("[a-f0-9]{32}"))return;
+        if(fileEvidence==null)fileEvidence=new JSONObject();
+        try{fileEvidence.put("sha256",new JSONArray().put(sha256).put(bytes).put(checksum).put(checkedAt));}
+        catch(JSONException e){throw new IllegalStateException(e);}
+        observedMd5=checksum;
+    }
     void retainEvidence(JSONObject evidence) {
         if(evidence==null)return;
+        JSONArray proof=evidence.optJSONArray("sha256");
+        if(proof!=null&&proof.optLong(1)==size&&!proof.optString(2).isEmpty()
+                &&(observedMd5.isEmpty()||observedMd5.equalsIgnoreCase(proof.optString(2)))){
+            if(fileEvidence==null)fileEvidence=new JSONObject();
+            try{fileEvidence.put("sha256",proof);}catch(JSONException e){throw new IllegalStateException(e);}
+        }
         for(String field:new String[]{"size","durationMs","bitrateKbps","sampleRateHz","channels"}) {
             org.json.JSONArray record=evidence.optJSONArray(field);
             long expected="size".equals(field)?size:"durationMs".equals(field)?durationMs:

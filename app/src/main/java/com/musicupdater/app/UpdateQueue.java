@@ -21,6 +21,8 @@ final class UpdateQueue {
     private final Map<String,String> fallbackRoots=new HashMap<>();
     private final Set<String> alternatives = new HashSet<>();
     private final Map<String,List<Song>> representativeGroups=new LinkedHashMap<>();
+    private final Map<List<String>,ArrayDeque<Song>> backupLinks=new HashMap<>();
+    private final Set<List<String>> handledFiles=new HashSet<>();
     private final ArrayDeque<Song> pending = new ArrayDeque<>();
     private final boolean buildQueue,buildRepresentativeGroups;
     private static final java.util.regex.Pattern HEBREW=java.util.regex.Pattern.compile("[\\u05D0-\\u05EA]");
@@ -108,6 +110,7 @@ final class UpdateQueue {
         pending.clear();
         alternatives.clear();
         fallbackRoots.clear();
+        backupLinks.clear();
         representativeGroups.clear();
         // Grouping prepared rows first must not change queue priority.
         groups.sort((a,b)->priority.compare(a.members.get(0),b.members.get(0)));
@@ -122,6 +125,12 @@ final class UpdateQueue {
                     if(buildRepresentativeGroups)representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
                 }
                 if(buildQueue){
+                    List<String> file=SourceFallback.mirrorKey(item);
+                    if(file!=null){
+                        if(handledFiles.contains(file))continue;
+                        ArrayDeque<Song> mirrors=backupLinks.putIfAbsent(file,new ArrayDeque<>());
+                        if(mirrors!=null){mirrors.addLast(item);continue;}
+                    }
                     if (Math.max(item.catalogSize(), item.sizeLowerBound) > threshold) deferred.add(item);
                     else pending.addLast(item);
                 }
@@ -210,6 +219,13 @@ final class UpdateQueue {
     int size() { return pending.size(); }
     Song peek() { return pending.peekFirst(); }
     Song takeAlternative(Song original,SourceFallback chain){
+        List<String> file=SourceFallback.mirrorKey(original);
+        ArrayDeque<Song> mirrors=file==null?null:backupLinks.get(file);
+        while(mirrors!=null&&!mirrors.isEmpty()){
+            Song alternate=mirrors.removeFirst();
+            if(!chain.accepts(alternate)||settings.sizeBlocked(alternate))continue;
+            attempted.add(identity(alternate));fresh.remove(alternate.id);return alternate;
+        }
         String root=fallbackRoots.get(original.id);
         if(root==null)return null;
         for(java.util.Iterator<Song> it=pending.iterator();it.hasNext();){
@@ -223,6 +239,8 @@ final class UpdateQueue {
     Song take() {
         if (pending.isEmpty()) return null;
         Song next = pending.removeFirst();
+        List<String> file=SourceFallback.mirrorKey(next);
+        if(file!=null)handledFiles.add(file);
         attempted.add(identity(next)); fresh.remove(next.id);
         return next;
     }

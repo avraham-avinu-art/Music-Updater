@@ -136,6 +136,7 @@ public final class SourceRepository {
                 Song earlier=songs.get(song.id);
                 if(song.sameFile(earlier)&&(song.size<=0||earlier.size<=0||song.size==earlier.size)
                         &&(song.observedMd5.isEmpty()||earlier.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(earlier.observedMd5))){
+                    song.preferMeasuredDuration(earlier);
                     song.retainDriveDate(earlier);
                     if(song.size<=0)song.size=earlier.size;
                     if(song.sizeEstimate<=0)song.sizeEstimate=earlier.sizeEstimate;
@@ -1630,20 +1631,42 @@ public final class SourceRepository {
         if(botPage(song.id).isEmpty())throw new IOException("Invalid ShirBot serial");
         long bucket=Long.parseLong(song.id.substring(2))%64;
         String data=NetClient.getText(BOT+"r2/"+bucket+".json",Collections.emptyMap(),512*1024,cancelled);
-        try{return publicEntry(song,new JSONObject(data));}
-        catch(org.json.JSONException invalid){throw new IOException("Invalid ShirBot data",invalid);}
+        try{
+            JSONObject part=new JSONObject(data);
+            if(song.botIdentity.isEmpty()&&!song.botRevision.equals(part.optString("revision"))){
+                // The site may reassign a serial. Refresh the revision only after
+                // rechecking its title and artist against the current public index.
+                JSONObject index=new JSONObject(NetClient.getText(BOT+"search-index.json",Collections.emptyMap(),JSON_LIMIT,cancelled));
+                return publicEntry(revalidateBot(song,index),part);
+            }
+            return publicEntry(song,part);
+        }
+        catch(org.json.JSONException invalid){throw new DownloadFailurePolicy.TechnicalException("source","Invalid ShirBot data",invalid);}
+    }
+    static Song revalidateBot(Song saved,JSONObject index) throws org.json.JSONException,IOException{
+        JSONArray rows=index.getJSONArray("songs"),artists=index.getJSONArray("artists");
+        for(int i=0;i<rows.length();i++){
+            JSONArray row=rows.getJSONArray(i);
+            if(!saved.id.equals("s:"+row.getString(0)))continue;
+            Song current=botSong(new JSONObject().put("serial",row.getString(0)).put("name",row.getString(1))
+                    .put("singer",artists.getJSONArray(row.getInt(3)).getString(0))
+                    .put("driveId","shirbot_row_"+row.getString(0)).put("botRevision",index.getString("revision")));
+            if(current!=null&&!saved.recordingKey().isEmpty()&&saved.recordingKey().equals(current.recordingKey()))return current;
+            break;
+        }
+        throw new DownloadFailurePolicy.TechnicalException("source","ShirBot serial reassigned or removed");
     }
     static String publicEntry(Song song,JSONObject shard) throws IOException {
         if(botPage(song.id).isEmpty())throw new IOException("Invalid ShirBot serial");
         JSONArray row=shard.optJSONArray(song.id.substring(2));
         if(row==null||!row.optString(0).matches("[0-9a-f]{32}")
                 ||(song.botIdentity.isEmpty()?song.botRevision.isEmpty()||!song.botRevision.equals(shard.optString("revision"))
-                :!song.botIdentity.equals(row.optString(0))))throw new IOException("ShirBot entry changed");
+                :!song.botIdentity.equals(row.optString(0))))throw new DownloadFailurePolicy.TechnicalException("source","ShirBot entry changed");
         if(row.length()==2&&row.optString(1).matches("[0-9a-f]{32}"))
             return "https://media.shir-bot.ze-kal.top/download/"+row.optString(1)+".mp3";
         if(row.length()==3&&row.isNull(1)&&DRIVE_ID.matcher(row.optString(2)).matches())
             return "https://drive.google.com/uc?export=download&id="+encode(row.optString(2));
-        throw new IOException("No published ShirBot transfer");
+        throw new DownloadFailurePolicy.TechnicalException("source","No published ShirBot transfer");
     }
     static String transferAddress(Song song) {
         if(!"bot".equals(song.source))return song.url;

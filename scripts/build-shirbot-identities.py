@@ -31,7 +31,7 @@ for serial, name, album, artist, *_ in index['songs']:
     identity = entries[serial][0]
     if not re.fullmatch('[0-9a-f]{32}', identity):
         raise ValueError('Bad identity')
-    bindings['s:'+serial] = [old['driveId'], identity]
+    bindings['s:'+serial] = [old['driveId'], identity, index['revision']]
 if not bindings:
     raise ValueError('Empty migration')
 out = seed / 'shirbot-identities.json.gz'

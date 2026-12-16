@@ -529,12 +529,27 @@ public final class MainActivity extends Activity {
     }
     private void preview(Song song,String key,SourceFallback chain,InlinePlayer prior) throws Exception {
         Store store=Store.get(this);
-                String remoteAddress=SourceRepository.publicTransfer(song,()->Thread.currentThread().isInterrupted());
-                NetClient.validatedUrl(remoteAddress);
-                // Prefer a locally saved copy when present, including offline.
+                // Resolve a remote transfer only after checking local playback.
                 String savedUri=store.uriForSong(song.id);
                 Storage storage=new Storage(this,store,AppSettings.load(this));
                 Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
+                final String remoteAddress;
+                try{
+                    remoteAddress=local==null?SourceRepository.publicTransfer(song,()->Thread.currentThread().isInterrupted()):null;
+                    if(local==null)NetClient.validatedUrl(remoteAddress);
+                }catch(java.io.IOException unavailable){
+                    if(destroyed||Thread.currentThread().isInterrupted()||DownloadFailurePolicy.isNetwork(unavailable)
+                            ||unavailable instanceof DownloadFailurePolicy.ControlException)throw unavailable;
+                    chain.tried(song);
+                    AppSettings settings=AppSettings.load(this);
+                    if(!chain.hasBackupProof()&&!settings.fallbackPlayback)throw unavailable;
+                    Song other=key.isEmpty()?store.fallbackCatalogSong(settings,song,chain,false)
+                            :store.fallbackSearchSong(settings,key,song.id,chain,false);
+                    if(other==null||store.remainingGeneralBytes(settings)<=0||
+                            !UpdateConditions.blockedReason(this,settings,false).isEmpty())throw unavailable;
+                    preview(other,key,chain,prior);
+                    return;
+                }
                 runOnUiThread(() -> {
                     if(destroyed||prior!=null&&(prior!=inlinePlayer||prior.isClosed()))return;
                     playInline(song.title, local, local==null?remoteAddress:null,"bot".equals(song.source)?song.id:"",
@@ -561,7 +576,7 @@ public final class MainActivity extends Activity {
             try{commands.execute(()->{
                 if(active.isClosed()||destroyed)return;
                 AppSettings settings=AppSettings.load(this);
-                if(!settings.fallbackPlayback)return;
+                if(!settings.fallbackPlayback&&!chain.hasBackupProof())return;
                 Store db=Store.get(this);
                 Song other=key.isEmpty()?db.fallbackCatalogSong(settings,song,chain,false)
                         :db.fallbackSearchSong(settings,key,song.id,chain,false);

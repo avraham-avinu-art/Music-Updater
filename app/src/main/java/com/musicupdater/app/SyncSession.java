@@ -554,13 +554,13 @@ public final class SyncSession {
                             throw new DownloadEngine.ConditionsException(AppText.sync_session_unfinished);
                         }
                         if (DownloadFailurePolicy.isTechnical(e)) {
-                            if(settings.fallbackDownload && journalSong==null && !approved[0] && store.remainingBytes(settings)>0){
+                            if((settings.fallbackDownload||chain.hasBackupProof()) && journalSong==null && !approved[0] && store.remainingBytes(settings)>0){
                                 Song other=updates!=null?updates.takeAlternative(requested,chain)
                                         :"searchSelected".equals(mode)?store.fallbackSearchSong(settings,songId,requested.id,chain,true)
                                         :store.fallbackCatalogSong(settings,requested,chain,true);
                                 if(other!=null){
                                     unfinished(song,previousStatus,"new","");
-                                    if(updates!=null)total--;
+                                    if(updates!=null&&!chain.backup(other))total--;
                                     song=other;
                                     chain.tried(song);
                                     previousStatus=store.statusForSong(song.id);
@@ -805,7 +805,7 @@ public final class SyncSession {
             probes++;
             try{
                 if(durationDue){
-                    NetClient.HeaderDetails details=NetClient.probeMissingAudioDetails(song.url,()->cancelled()||preparedDownload);
+                    NetClient.HeaderDetails details=NetClient.probeMissingAudioDetails(SourceRepository.publicTransfer(song,()->cancelled()||preparedDownload),()->cancelled()||preparedDownload);
                     store.recordProbedDetails(song,details.size,details.duration,now);
                     if(details.duration<=0)store.recordMissingProbe(song,true,now);
                     if(details.size<=0&&song.size<=0)store.recordMissingProbe(song,false,now);
@@ -821,7 +821,7 @@ public final class SyncSession {
                         store.cacheProbe(song,now);
                     }
                 }else{
-                    song.size=NetClient.probeAudioSize(song.url,()->cancelled()||preparedDownload);
+                    song.size=NetClient.probeAudioSize(SourceRepository.publicTransfer(song,()->cancelled()||preparedDownload),()->cancelled()||preparedDownload);
                     store.cacheProbe(song,now);
                     if(song.size<=0)store.recordMissingProbe(song,false,now);
                     if(song.size>0){store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,song.size);}
@@ -865,7 +865,7 @@ public final class SyncSession {
                 if (checked == 0 || checked % 10 == 0)
                     state("catalog".equals(phase)?"sizes":phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
                 requests++;
-                try { song.size = NetClient.probeAudioSize(song.url, this::cancelled); }
+                try { song.size = NetClient.probeAudioSize(SourceRepository.publicTransfer(song,this::cancelled), this::cancelled); }
                 catch (java.io.IOException unavailable) { check();store.cacheProbe(song,now);
                     if(UpdateConditions.blockedReason(ctx,settings,false).isEmpty())store.recordMissingProbe(song,false,now);
                     continue; }
@@ -970,6 +970,8 @@ public final class SyncSession {
             song.mime = hashes.mime; song.size = hashes.size;
             if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5))
                 throw new UserMessage.Technical("checksum", AppText.sync_session_check_6);
+            // Retain the complete byte digest, never the tag-stripped audio digest.
+            if(!archive)song.recordFullHash(hashes.fullSha256,hashes.size,hashes.md5,System.currentTimeMillis());
             SearchArchive.rememberDownloadedMetadata(ctx,song,hashes.size,hashes.md5,0);
             String duplicate = approved[0] ? "" : store.duplicateUri(hashes);
             while (!duplicate.isEmpty() && !storage.unchanged(store.audioFile(duplicate))) {

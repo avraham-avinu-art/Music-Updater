@@ -39,7 +39,7 @@ public final class BuildHistoricalArchive {
         // Matching rules are part of the prepared catalog, even when source data is identical.
         hash.update("recording-match-20261216-v10".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
-        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","shirbot-identities.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","shirbot-identities.json.gz","shirbot-measurements.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
             Path input=seed.resolve(name);
             if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
@@ -278,36 +278,28 @@ public final class BuildHistoricalArchive {
         }
     }
 
-    private void readVerifiedLive(Path path) throws Exception {
-        if(!Files.isRegularFile(path))return;
-        JSONObject data;
-        try(InputStream raw=Files.newInputStream(path);
-            InputStream in=path.toString().endsWith(".gz")?new GZIPInputStream(raw):raw) {
-            data=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
-        }
-        long checked=data.getLong("checkedAt");
-        JSONArray rows=data.getJSONArray("items");
-        // A provider can rotate file URLs without changing the catalog entry.
-        // Mark carried details explicitly and never reuse old checksums for a new URL.
-        Path baseline=path.resolveSibling("recording-baseline.json.gz");
-        Map<String,Song> hints=new LinkedHashMap<>();
-        Path migration=path.resolveSibling("shirbot-identities.json.gz");
-        JSONObject bindings=new JSONObject();
-        if(Files.isRegularFile(migration))try(InputStream in=new GZIPInputStream(Files.newInputStream(migration))){
-            bindings=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
-        }
-        if(Files.isRegularFile(baseline))try(InputStream in=new GZIPInputStream(Files.newInputStream(baseline))){
-            JSONArray previous=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8)).getJSONArray("items");
-            for(int i=0;i<previous.length();i++){
-                Song old=Song.fromJson(previous.getJSONObject(i));
-                if("bot".equals(old.source))hints.put(old.id,old);
+    /** Shared by the scheduled catalog refresh and the offline database compiler. */
+    static final class BotHistory {
+        final JSONObject bindings;
+        final Map<String,Song> hints=new LinkedHashMap<>();
+        BotHistory(Path path,Path baseline) throws Exception {
+            bindings=readFacts(path.resolveSibling("shirbot-identities.json.gz"));
+            if(Files.isRegularFile(baseline))try(InputStream in=new GZIPInputStream(Files.newInputStream(baseline))){
+                JSONArray rows=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8)).getJSONArray("items");
+                for(int i=0;i<rows.length();i++){
+                    JSONObject row=rows.getJSONObject(i);
+                    Song old=Song.fromJson(row);
+                    if("bot".equals(old.source)||old.durationMs>0&&old.fileEvidence!=null)hints.put(old.id,old);
+                }
             }
         }
-        for(int i=0;i<rows.length();i++){
-            Song fresh=Song.fromJson(rows.getJSONObject(i));
+        void restore(Song fresh) throws Exception {
+            fresh.preferMeasuredDuration(hints.get(fresh.id));
             if("bot".equals(fresh.source)){
                 JSONArray binding=bindings.optJSONArray(fresh.id);
-                if(binding!=null&&fresh.driveId.equals(binding.getString(0)))fresh.botIdentity=binding.getString(1);
+                if(binding!=null&&(fresh.driveId.equals(binding.getString(0))
+                        ||fresh.botRevision.equals(binding.getString(2))&&fresh.driveId.equals("shirbot_row_"+fresh.id.substring(2))))
+                    fresh.botIdentity=binding.getString(1);
                 if(fresh.driveId.matches("[0-9a-f]{32}")){
                     fresh.botIdentity=fresh.driveId;
                     fresh.url=SourceRepository.botPage(fresh.id);
@@ -317,6 +309,28 @@ public final class BuildHistoricalArchive {
                     previous.botIdentity=binding.getString(1);
                 fresh.restoreBotDetails(previous);
             }
+        }
+    }
+    static JSONObject readFacts(Path file) throws Exception {
+        if(!Files.isRegularFile(file))return new JSONObject();
+        try(InputStream in=new GZIPInputStream(Files.newInputStream(file))){
+            return new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+        }
+    }
+
+    private void readVerifiedLive(Path path) throws Exception {
+        if(!Files.isRegularFile(path))return;
+        JSONObject data;
+        try(InputStream raw=Files.newInputStream(path);
+            InputStream in=path.toString().endsWith(".gz")?new GZIPInputStream(raw):raw) {
+            data=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+        }
+        long checked=data.getLong("checkedAt");
+        JSONArray rows=data.getJSONArray("items");
+        BotHistory history=new BotHistory(path,path.resolveSibling("recording-baseline.json.gz"));
+        for(int i=0;i<rows.length();i++){
+            Song fresh=Song.fromJson(rows.getJSONObject(i));
+            history.restore(fresh);
             putVerifiedLive(fresh);
         }
         JSONArray periods=data.getJSONArray("coverage");
@@ -335,6 +349,48 @@ public final class BuildHistoricalArchive {
             }
         }
         System.out.println("Packaged live audit: "+data.getJSONObject("audit"));
+    }
+
+    // Measurements belong to one provider object, independent of title, artist or serial.
+    // A newer direct observation always wins. A title-derived duration never wins.
+    static boolean applyBotMeasurement(Song song,JSONObject measurement){
+        if(measurement==null||!"bot".equals(song.source)||song.botIdentity.isEmpty()
+                ||!song.botIdentity.equals(measurement.optString("identity")))return false;
+        long bytes=measurement.optLong("size"),at=measurement.optLong("time");
+        if(at<=0||bytes<=0||bytes>64L*1024*1024*1024||song.size>0&&song.size!=bytes)return false;
+        String hash=measurement.optString("md5","");
+        if(!hash.isEmpty()&&(!hash.matches("[a-f0-9]{32}")||!song.observedMd5.isEmpty()
+                &&!hash.equalsIgnoreCase(song.observedMd5)))return false;
+        String sha=measurement.optString("sha256","");
+        if(sha.matches("[a-f0-9]{64}")&&!hash.isEmpty()&&(song.md5.isEmpty()||hash.equalsIgnoreCase(song.md5))){
+            song.size=bytes;
+            song.recordFullHash(sha,bytes,hash,measurement.optLong("hashedAt"));
+        }
+        song.size=bytes;song.sizeEstimate=0;
+        song.sizeCheckedAt=Math.max(song.sizeCheckedAt,at);
+        song.recordEvidence("size",bytes,"public-audio-content-range",at);
+        int rate=measurement.optInt("rate"),channels=measurement.optInt("channels");
+        if(rate<8000||rate>48000||channels<1||channels>2)return true;
+        if(song.sampleRateHz<=0){song.sampleRateHz=rate;song.recordEvidence("sampleRateHz",rate,"verified-audio-header",at);}
+        if(song.channels<=0){song.channels=channels;song.recordEvidence("channels",channels,"verified-audio-header",at);}
+        if(song.codec.isEmpty())song.codec="mp3";
+        JSONArray before=song.fileEvidence.optJSONArray("durationMs");
+        if(before!=null&&before.optLong(0)==song.durationMs&&!before.optString(1).startsWith("external-audio-")
+                &&(before.optLong(2)>at||"full-decoded-audio".equals(before.optString(1))))return true;
+        long duration=measurement.optLong("duration");
+        if(duration<=0||duration>86400000)return true;
+        String method=measurement.optString("method","verified-audio-header");
+        if("verified-audio-header".equals(method)){
+            long frames=measurement.optLong("frames");
+            int samples=measurement.optInt("samples");
+            if(frames<=0||frames>10000000||(samples!=576&&samples!=1152)
+                    ||Math.abs(Math.round(frames*samples*1000.0/rate)-duration)>1)return true;
+        }else if(!"full-decoded-audio".equals(method)||hash.isEmpty())return true;
+        if(!hash.isEmpty())song.observedMd5=hash;
+        song.durationMs=duration;song.durationCheckedAt=at;song.priorBotDetails=false;
+        song.recordEvidence("durationMs",duration,method,at);
+        song.fileInfoMethod=method;
+        return true;
     }
 
     private static String detailKey(String source,String id,String url,String revision) {
@@ -367,6 +423,9 @@ public final class BuildHistoricalArchive {
                 &&incomingDuration.optLong(2)<=detail.optLong("checkedAt")?incomingDuration.optLong(2):detail.optLong("checkedAt");
         boolean newerDuration=retainedDuration!=null&&song.durationMs>0&&retainedDuration.optLong(0)==song.durationMs
                 &&!retainedDuration.optString(1).isEmpty()&&retainedDuration.optLong(2)>measuredAt;
+        if(retainedDuration!=null&&Song.directDuration(retainedDuration.optString(1))&&incomingDuration!=null
+                &&("provider-catalog-metadata".equals(incomingDuration.optString(1))||incomingDuration.optString(1).startsWith("external-audio-")))
+            newerDuration=true;
         if(duration>0&&duration<=86400000L&&!newerDuration){
             if(song.durationMs!=duration&&song.fileEvidence!=null)song.fileEvidence.remove("durationMs");
             song.durationMs=duration;
@@ -393,6 +452,7 @@ public final class BuildHistoricalArchive {
                 }
             }
         }
+        JSONObject measurements=readFacts(detailsPath.resolveSibling("shirbot-measurements.json.gz"));
         long started=System.nanoTime();int total=0,exact=0,estimated=0,withGroup=0,checksums=0,durations=0;
         java.util.List<Song> duplicateInventory=new java.util.ArrayList<>();
         try(Statement query=db.createStatement();
@@ -423,6 +483,8 @@ public final class BuildHistoricalArchive {
                     stored.remove("driveUploadDate");stored.remove("driveUploadDatePrecision");stored.remove("driveUploadDateNeedsReview");
                     if(song.fileEvidence!=null)stored.put("fileEvidence",song.fileEvidence);
                 }
+                if(!song.botIdentity.isEmpty()&&applyBotMeasurement(song,measurements.optJSONObject(song.botIdentity)))
+                    stored=CatalogAnalysis.archiveItem(song);
                 CatalogRecordPolicy.normalize(song);
                 // Keep the measured-field overlay and original source filename
                 // intact; only canonical naming fields are changed here.
