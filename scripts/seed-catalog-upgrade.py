@@ -11,15 +11,17 @@ BOT_OTHER="qa:distinct-bot-file"
 BOT_OTHER_DRIVE="qaDistinctBotDriveIdentity12345"
 BOT_DURATION=123456
 def bot_fixture(apk):
-    # Pick a real new-seed row with a known size and no duration, so the
-    # prior alias's exact observation must survive under its canonical ID.
+    # Prefer a duration gap. Once all durations are present test transfer
+    # of a missing checksum and preservation of the packaged duration.
     with tempfile.TemporaryDirectory() as temp:
         path=pathlib.Path(temp)/"candidate.db"
         with zipfile.ZipFile(apk) as z:path.write_bytes(z.read(ASSET))
         with sqlite3.connect(path) as db:
-            for raw,size in db.execute("SELECT i.item,f.size FROM items i JOIN catalog_file_info f ON f.source=i.source AND f.id=i.id WHERE i.source='bot' AND f.size>0 AND f.duration_ms=0 ORDER BY i.id"):
+            for raw,size,duration,md5 in db.execute("SELECT i.item,f.size,f.duration_ms,f.observed_md5 FROM items i JOIN catalog_file_info f ON f.source=i.source AND f.id=i.id WHERE i.source='bot' AND f.size>0 ORDER BY f.duration_ms>0, f.observed_md5!='', i.id"):
                 v=json.loads(raw)
-                if v.get("driveId") and v.get("url") and not v.get("durationMs"):
+                if v.get("driveId") and v.get("url") and (not duration and not v.get("durationMs") or not md5 and not v.get("observedMd5")):
+                    v["durationMs"]=duration or v.get("durationMs",0)
+                    v["observedMd5"]=md5 or v.get("observedMd5") or "0123456789abcdef0123456789abcdef"
                     v["size"]=size
                     return v
     raise AssertionError("No suitable Bot fixture in candidate catalog")
@@ -73,7 +75,7 @@ def verify(apk,check_alias=False):
                 bot=bot_fixture(apk)
                 assert db.execute("SELECT count(*) FROM items WHERE source='bot' AND id=?",(BOT_ALIAS,)).fetchone()[0]==0
                 assert db.execute("SELECT canonical_id FROM catalog_bot_serial_aliases WHERE old_id=? AND drive_id=?",(BOT_ALIAS,bot["driveId"])).fetchone()==(bot["id"],)
-                assert db.execute("SELECT size,duration_ms FROM catalog_file_info WHERE source='bot' AND id=?",(bot["id"],)).fetchone()==(bot["size"],BOT_DURATION)
+                assert db.execute("SELECT size,duration_ms,observed_md5 FROM catalog_file_info WHERE source='bot' AND id=?",(bot["id"],)).fetchone()==(bot["size"],bot["durationMs"] or BOT_DURATION,bot["observedMd5"])
                 assert db.execute("SELECT count(*) FROM items WHERE source='bot' AND id=?",(BOT_OTHER,)).fetchone()[0]==1
                 print("BOT_SERIAL_MIGRATION canonical="+bot["id"]+" old-alias-absent distinct-file-retained exact-measurement-retained")
             total=db.execute("SELECT count(*) FROM items").fetchone()[0]
