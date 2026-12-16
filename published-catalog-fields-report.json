@@ -1,8 +1,8 @@
 {
-  "checkedAt": 1797451076233,
+  "checkedAt": 1797462447927,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 0,
+  "recoveredObservations": 5,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 75,
@@ -17,7 +17,9 @@
     "nigun": {
       "conflictingIdentityFields": 409,
       "displaySizeOnly": 3,
-      "rows": 9701
+      "recovered_durationMs": 5,
+      "recovered_size": 5,
+      "rows": 9706
     },
     "shmil": {
       "displaySizeOnly": 212,
