@@ -505,4 +505,23 @@ public final class BuildDuplicateIndexTest {
         exact.date=month.dateEnd+1;
         assertFalse(CatalogDuplicateMatch.recentRelease(month,exact,true));
     }
+
+    @Test public void providerMeasurementsOverrideOnlyTheBoundFile() throws Exception {
+        Song old=song("7","bot","זמר","מחרוזת",150000);
+        old.botIdentity="0123456789abcdef0123456789abcdef";
+        old.recordEvidence("durationMs",old.durationMs,"external-audio-reviewed-recording-text",1);
+        org.json.JSONObject fact=new org.json.JSONObject().put("size",old.size).put("time",2)
+            .put("identity",old.botIdentity).put("rate",48000).put("channels",2)
+            .put("samples",1152).put("frames",10000).put("duration",240000);
+        assertFalse(BuildHistoricalArchive.applyBotMeasurement(old,fact.put("identity","other")));
+        fact.put("identity",old.botIdentity);
+        assertFalse(BuildHistoricalArchive.applyBotMeasurement(old,fact.put("size",old.size+1)));
+        assertEquals(150000,old.durationMs);
+        assertTrue(BuildHistoricalArchive.applyBotMeasurement(old,fact.put("size",old.size)));
+        assertEquals(240000,old.durationMs);
+        assertEquals(48000,old.sampleRateHz);
+        old.durationMs=239980;old.recordEvidence("durationMs",old.durationMs,"full-decoded-audio",3);
+        BuildHistoricalArchive.applyBotMeasurement(old,fact);
+        assertEquals(239980,old.durationMs);
+    }
 }

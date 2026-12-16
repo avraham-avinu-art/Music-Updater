@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.HashSet;
 
 /**
  * One representative per strongly matching recording, across the complete
@@ -233,10 +234,17 @@ final class SearchGrouping {
     private static int persist(List<Song> group,AppSettings settings,SQLiteStatement insert){
         if(group.size()<2)return 0;
         Song representative=UpdateQueue.preferredRepresentative(group,settings);
+        // Negative priorities stay in the same lookup table for retry only.
+        // Compare against each visible alternative as well as the main result.
+        Set<List<String>> shown=new HashSet<>();
+        List<String> first=SourceFallback.mirrorKey(representative);
+        if(first!=null)shown.add(first);
         int priority=0;
         for(Song song:group)if(song!=representative){
             insert.clearBindings();insert.bindString(1,song.id);insert.bindString(2,representative.id);
-            insert.bindLong(3,priority++);insert.executeInsert();
+            List<String> key=SourceFallback.mirrorKey(song);
+            boolean backup=key!=null&&!shown.add(key);
+            insert.bindLong(3,backup?-1-priority:priority);insert.executeInsert();priority++;
         }
         return priority;
     }

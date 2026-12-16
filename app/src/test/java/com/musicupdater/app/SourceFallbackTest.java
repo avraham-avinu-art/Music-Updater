@@ -37,4 +37,38 @@ public class SourceFallbackTest {
         assertSame(original==first?match:first,next);chain.tried(next);
         assertNull(q.takeAlternative(original,chain));assertSame(other,q.take());assertNull(q.take());
     }
+
+    private Song provenCopy(String id,long day) throws Exception {
+        Song item=song(id);item.title="Early Morning";item.artist="Studio Quartet";
+        item.durationMs=209000;item.size=5000000;item.date=day;
+        item.observedMd5="0123456789abcdef0123456789abcdef";
+        item.fileEvidence=new org.json.JSONObject().put("sha256",new org.json.JSONArray()
+            .put(item.observedMd5+item.observedMd5).put(item.size).put(item.observedMd5).put(1));
+        return item;
+    }
+    @Test public void onlyProvenIdenticalFilesCanBecomeHiddenLinks() throws Exception {
+        Song a=provenCopy("a",1000),b=provenCopy("b",1700000000000L);
+        assertTrue(SourceFallback.sameFile(a,b));
+        b.source="news";assertFalse(SourceFallback.sameFile(a,b));b.source=a.source;
+        b.title+=" Live";assertFalse(SourceFallback.sameFile(a,b));b.title=a.title;
+        b.durationMs++;assertFalse(SourceFallback.sameFile(a,b));b.durationMs=a.durationMs;
+        b.size++;assertFalse(SourceFallback.sameFile(a,b));b.size=a.size;
+        b.fileEvidence.getJSONArray("sha256").put(0,"b"+b.observedMd5.substring(1)+b.observedMd5);
+        assertFalse(SourceFallback.sameFile(a,b));
+        b.fileEvidence=null;assertFalse(SourceFallback.sameFile(a,b));
+    }
+    @Test public void confirmedMirrorsAreReservedForFailureEvenWithGeneralFallbackOff() throws Exception {
+        AppSettings settings=new AppSettings();
+        Song a=provenCopy("a",1000),b=provenCopy("b",2000),c=provenCopy("c",3000);
+        UpdateQueue queue=new UpdateQueue(Arrays.asList(a,b,c),settings);
+        assertEquals(1,queue.size());
+        SourceFallback chain=new SourceFallback();
+        Song first=queue.take();chain.tried(first);
+        for(int i=0;i<2;i++){
+            Song next=queue.takeAlternative(first,chain);assertNotNull(next);
+            assertTrue(chain.backup(next));chain.tried(next);
+        }
+        assertNull(queue.takeAlternative(first,chain));assertNull(queue.take());
+        queue.refresh(Arrays.asList(a,b,c));assertNull(queue.take());
+    }
 }

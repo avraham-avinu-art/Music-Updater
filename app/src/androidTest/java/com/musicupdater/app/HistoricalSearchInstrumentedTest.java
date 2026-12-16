@@ -266,6 +266,109 @@ public final class HistoricalSearchInstrumentedTest {
         assertFalse(archive.recentNameObservation("nigun",query,now+60001,60000));
         assertFalse(archive.recentNameObservation("news",query,now+1000,60000));
     }
+    @Test public void packagedByteIdenticalMirrorsRetainPlaybackAndDownloadLinks() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Store store=Store.get(ctx);
+        AppSettings settings=new AppSettings();settings.sourceBot=true;
+        settings.fallbackPlayback=false;settings.fallbackDownload=false;
+        java.util.Map<java.util.List<String>,java.util.List<Song>> groups=new java.util.HashMap<>();
+        try(android.database.Cursor c=SearchArchive.get(ctx).getReadableDatabase().rawQuery(
+                "SELECT item FROM items WHERE source='bot' AND instr(item,'sha256')>0",null)){
+            while(c.moveToNext()){
+                Song item=Song.fromJson(new JSONObject(c.getString(0)));
+                java.util.List<String> key=SourceFallback.mirrorKey(item);
+                if(key!=null)groups.computeIfAbsent(key,unused->new java.util.ArrayList<>()).add(item);
+            }
+        }
+        int checked=0,differentDates=0;
+        String query="qa verified public mirrors";
+        for(java.util.List<Song> group:groups.values()){
+            if(group.size()<2)continue;
+            store.beginSearch(query);
+            try{
+                store.appendSearchResults(query,group,null,"");
+                Store.SongPage page=store.searchPage(settings,40,"largest");
+                assertEquals(group.size(),page.info.getInt("rawTotal"));
+                assertEquals(1,page.info.getInt("total"));
+                String id=page.rows.getJSONObject(0).getString("id");
+                assertFalse(page.rows.getJSONObject(0).has("catalogAlternatives"));
+                assertEquals(0,store.nativeSearchAlternatives(settings,query,id,0).rows.length());
+                for(boolean download:new boolean[]{false,true}){
+                    SourceFallback chain=new SourceFallback();chain.tried(store.previewSong(id,query));
+                    Song backup=store.fallbackSearchSong(settings,query,id,chain,download);
+                    assertNotNull(id,backup);assertTrue(chain.backup(backup));assertNotEquals(id,backup.id);
+                }
+                if(group.get(0).date!=group.get(1).date)differentDates++;
+                checked++;
+            }finally{store.clearSearch();}
+        }
+        assertTrue("Missing full file evidence",checked>0);
+        System.out.println("SHIRBOT_MIRRORS verified="+checked+" differentDates="+differentDates);
+    }
+
+    @Test public void identicalSameSiteFilesAreHiddenButRetriedInBothPaths() throws Exception {
+        Store store=Store.get(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        AppSettings settings=new AppSettings();settings.sourceBot=true;
+        settings.fallbackPlayback=false;settings.fallbackDownload=false;
+        String query="qa identical mirrors";
+        java.util.List<Song> copies=new java.util.ArrayList<>();
+        for(int i=0;i<3;i++){
+            Song song=fixture("mirror"+i,"bot","מנגינת הלב לבדיקה","אברהם כהן",187000);
+            song.date=1700000000000L+i*100L*86400000L;
+            song.observedMd5="123456789abcdef0123456789abcdef0";
+            song.fileEvidence=new JSONObject().put("sha256",new org.json.JSONArray()
+                    .put(song.observedMd5+song.observedMd5).put(song.size).put(song.observedMd5).put(1));
+            CatalogAnalysis.prepare(song);copies.add(song);
+        }
+        store.beginSearch(query);
+        try{
+            store.appendSearchResults(query,copies,null,"");
+            Store.SongPage page=store.searchPage(settings,40,"largest");
+            assertEquals(3,page.info.getInt("rawTotal"));assertEquals(1,page.info.getInt("total"));
+            JSONObject row=page.rows.getJSONObject(0);
+            assertFalse(row.has("catalogAlternatives"));
+            String id=row.getString("id");
+            assertEquals(0,store.nativeSearchAlternatives(settings,query,id,0).rows.length());
+            for(boolean download:new boolean[]{false,true}){
+                SourceFallback chain=new SourceFallback();chain.tried(store.previewSong(id,query));
+                for(int n=0;n<2;n++){
+                    Song next=store.fallbackSearchSong(settings,query,id,chain,download);
+                    assertNotNull(next);assertTrue(chain.backup(next));chain.tried(next);
+                }
+                assertNull(store.fallbackSearchSong(settings,query,id,chain,download));
+            }
+        }finally{store.clearSearch();}
+    }
+    @Test public void threeProviderSerialsKeepBothAlternativesAndShowMeasuredDetails() throws Exception {
+        Store store=Store.get(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        AppSettings settings=new AppSettings();settings.sourceBot=true;
+        String query="qa provider transfer";
+        java.util.List<Song> copies=new java.util.ArrayList<>();
+        for(int i=0;i<3;i++){
+            Song song=fixture("provider"+i,"bot","מנגינת הלב לבדיקה","אברהם כהן",0);
+            Song previous=Song.fromJson(song.toJson());
+            previous.durationMs=187000;previous.url="https://example.com/prior"+i;
+            song.size=0;song.restoreBotDetails(previous);
+            assertTrue(song.priorBotDetails);
+            CatalogAnalysis.prepare(song);copies.add(song);
+        }
+        store.beginSearch(query);
+        try {
+            store.appendSearchResults(query,copies,null,"");
+            Store.SongPage page=store.searchPage(settings,40,"largest");
+            assertEquals(3,page.info.getInt("rawTotal"));
+            assertEquals(1,page.info.getInt("total"));
+            assertEquals(2,page.rows.getJSONObject(0).getJSONArray("catalogAlternatives").length());
+            JSONObject first=store.searchSizeCandidate(query,copies.get(0).id).toJson();
+            String shown=NativeUi.resultDetails(first);
+            assertTrue(shown,shown.contains("3:07"));
+            first.remove("priorBotDetails");
+            assertEquals(shown,NativeUi.resultDetails(first));
+            assertTrue(store.applySearchDetails(query,copies.get(0),2097152,191000,System.currentTimeMillis(),()->true));
+            Song saved=store.searchSizeCandidate(query,copies.get(0).id);
+            assertEquals(191000,saved.durationMs);assertFalse(saved.priorBotDetails);
+        } finally {store.clearSearch();}
+    }
     @Test public void sameBotCopiesFromArchiveAndLiveResultsKeepAnAlternative() throws Exception {
         Song archived=fixture("qa:bot-archive","bot","נחמן פילמר - סט ווקאלי חסידי תשפ״ו","נחמן פילמר",5839000);
         Song live=fixture("qa:bot-live","bot","03. סט ווקאלי חסידי","נחמן פילמר",5846000);

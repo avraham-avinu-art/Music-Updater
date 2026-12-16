@@ -1671,6 +1671,7 @@ public final class Store extends SQLiteOpenHelper {
                     if(song.sameFile(stored))song.retainDriveDate(stored);
                     for(Song observed:new Song[]{previous,stored}){
                     previous=observed;
+                    song.preferMeasuredDuration(previous);
                     song.restoreBotDetails(previous);
                     if (previous != null && previous.source.equals(song.source) && previous.url.equals(song.url) && previous.revision.equals(song.revision)
                             && (song.size<=0||previous.size<=0||song.size==previous.size)
@@ -1875,7 +1876,7 @@ public final class Store extends SQLiteOpenHelper {
                             .put("selectionEligible", canSelect).put("downloadAllowed", reason.isEmpty())
                             .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(c.getString(2)));
                     JSONArray other=new JSONArray();
-                    try(Cursor alt=getReadableDatabase().rawQuery("SELECT r.json FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id WHERE a.representative=? AND r.query=? ORDER BY a.priority",new String[]{c.getString(0),query})){
+                    try(Cursor alt=getReadableDatabase().rawQuery("SELECT r.json FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id WHERE a.representative=? AND a.priority>=0 AND r.query=? ORDER BY a.priority",new String[]{c.getString(0),query})){
                         while(alt.moveToNext()){
                             JSONObject row=new JSONObject(alt.getString(0));
                             row.remove("url");row.remove("resourceKey");row.remove("catalogAnalysis");
@@ -1933,7 +1934,7 @@ public final class Store extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("WITH page_ids AS (SELECT r.id FROM search_results r JOIN songs s ON s.id=r.id LEFT JOIN "+NATIVE_GROUP_TABLE+" g ON g.id=r.id"
                 +" WHERE r.query=? AND g.id IS NULL ORDER BY "+order+",r.position,r.id LIMIT ? OFFSET ?)"
                 +" SELECT r.id,r.json,s.source,s.status,s.local_uri,s.error,s.downloaded_at,s.duplicate_reason,s.technical_failures,"
-                +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id),r.handled_sequence"
+                +"(SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" a WHERE a.representative=r.id AND a.priority>=0),r.handled_sequence"
                 +" FROM page_ids p JOIN search_results r ON r.id=p.id JOIN songs s ON s.id=r.id WHERE r.query=?"
                 +" ORDER BY "+order+",r.position,r.id",
                 new String[]{query,Integer.toString(limit),Integer.toString(offset),query})){
@@ -1975,21 +1976,29 @@ public final class Store extends SQLiteOpenHelper {
     }
     // Outside a search, narrow the scan before applying the normal duplicate policy.
     synchronized Song fallbackCatalogSong(AppSettings settings,Song original,SourceFallback chain,boolean download){
-        if(original.title.trim().isEmpty())return null;
+        boolean general=download?settings.fallbackDownload:settings.fallbackPlayback;
+        if(original.title.trim().isEmpty()||!general&&!chain.hasBackupProof())return null;
+        Song ordinary=null;
         try(Cursor c=getReadableDatabase().rawQuery("SELECT json FROM songs WHERE catalog_active=1 AND id<>? AND (instr(json,?)>0 OR (local_uri<>'' AND local_uri=(SELECT local_uri FROM songs WHERE id=?))) ORDER BY local_uri<>'' DESC,updated DESC",
                 new String[]{original.id,JSONObject.quote(original.title),original.id})){
             while(c.moveToNext())try{
                 Song s=Song.fromJson(new JSONObject(c.getString(0)));
                 if(!chain.accepts(s)||!retainedSearchSource(settings,s.source,s.driveSourceId))continue;
                 if(download&&(settings.sizeBlocked(s)||selectedCandidates(settings,Collections.singletonList(s.id)).isEmpty()))continue;
-                if(SourceFallback.grouped(original,s,settings))return s;
+                if(chain.backup(s))return s;
+                if(general&&ordinary==null&&SourceFallback.grouped(original,s,settings)){
+                    if(!chain.hasBackupProof())return s;
+                    ordinary=s;
+                }
             }catch(org.json.JSONException invalid){}
         }
-        return null;
+        return ordinary;
     }
 
     synchronized Song fallbackSearchSong(AppSettings settings,String query,String id,SourceFallback chain,boolean download){
-        if(query.isEmpty()||!query.equals(searchQuery()))return null;
+        boolean general=download?settings.fallbackDownload:settings.fallbackPlayback;
+        if(query.isEmpty()||!query.equals(searchQuery())||!general&&!chain.hasBackupProof())return null;
+        Song ordinary=null;
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
@@ -2008,9 +2017,13 @@ public final class Store extends SQLiteOpenHelper {
             Song s=previewSong(candidate,query);
             if(!chain.accepts(s)||!retainedSearchSource(settings,s.source,s.driveSourceId))continue;
             if(download&&(settings.sizeBlocked(s)||searchReviewCandidates(settings,Collections.singletonList(candidate)).isEmpty()))continue;
-            return s;
+            if(chain.backup(s))return s;
+            if(general&&ordinary==null){
+                if(!chain.hasBackupProof())return s;
+                ordinary=s;
+            }
         }
-        return null;
+        return ordinary;
     }
 
     /** Load a single recording's alternatives on demand into a scrollable dialog. */
@@ -2020,10 +2033,10 @@ public final class Store extends SQLiteOpenHelper {
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
         JSONArray rows=new JSONArray();int total=0;
-        try(Cursor count=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" WHERE representative=?",new String[]{representative})){
+        try(Cursor count=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM "+NATIVE_GROUP_TABLE+" WHERE representative=? AND priority>=0",new String[]{representative})){
             if(count.moveToFirst())total=count.getInt(0);
         }
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT r.json,r.handled_sequence,s.local_uri,s.status FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id JOIN songs s ON s.id=r.id WHERE a.representative=? AND r.query=? ORDER BY a.priority",
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT r.json,r.handled_sequence,s.local_uri,s.status FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id JOIN songs s ON s.id=r.id WHERE a.representative=? AND a.priority>=0 AND r.query=? ORDER BY a.priority",
                 new String[]{representative,query})){
             while(c.moveToNext())try{
                 JSONObject item=new JSONObject(c.getString(0));
@@ -2051,7 +2064,7 @@ public final class Store extends SQLiteOpenHelper {
         if(alternatives!=null)for(int i=0;i<alternatives.length()&&i<DownloadSelection.MAX_IDS;i++){
             JSONObject option=alternatives.optJSONObject(i);if(option==null)continue;
             String representative=option.optString("representative"),id=option.optString("id");
-            try(Cursor c=db.rawQuery("SELECT 1 FROM "+NATIVE_GROUP_TABLE+" g JOIN search_results r ON r.id=g.id WHERE g.representative=? AND g.id=? AND r.query=?",new String[]{representative,id,query})){
+            try(Cursor c=db.rawQuery("SELECT 1 FROM "+NATIVE_GROUP_TABLE+" g JOIN search_results r ON r.id=g.id WHERE g.representative=? AND g.priority>=0 AND g.id=? AND r.query=?",new String[]{representative,id,query})){
                 if(c.moveToFirst())replacements.put(representative,id);
             }
         }

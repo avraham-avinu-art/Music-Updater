@@ -839,6 +839,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         old.retainEvidence(incoming.fileEvidence);
                         song=old;
                     } else {
+                        song.preferMeasuredDuration(old);
                         song.restoreBotDetails(old);
                         song.retainRecordingHint(old);
                         song.retainDriveDate(old);
@@ -996,6 +997,11 @@ final class SearchArchive extends SQLiteOpenHelper {
                             }
                             saved.size=exact;saved.sizeCheckedAt=System.currentTimeMillis();saved.fileInfoMethod=method;
                             if(checksum.matches("(?i)[0-9a-f]{32}"))saved.observedMd5=checksum.toLowerCase(java.util.Locale.ROOT);
+                            if("validated-download".equals(method)&&observed.fileEvidence!=null){
+                                org.json.JSONArray proof=observed.fileEvidence.optJSONArray("sha256");
+                                if(proof!=null&&proof.optLong(1)==exact&&checksum.equalsIgnoreCase(proof.optString(2)))
+                                    saved.recordFullHash(proof.optString(0),exact,checksum,proof.optLong(3));
+                            }
                             if(duration>0){saved.durationMs=duration;saved.priorBotDetails=false;}
                             saved.recordEvidence("size",exact,method,saved.sizeCheckedAt);
                             saved.recordEvidence("durationMs",duration,method,saved.sizeCheckedAt);

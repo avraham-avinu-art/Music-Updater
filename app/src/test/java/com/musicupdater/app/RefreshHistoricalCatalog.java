@@ -85,9 +85,13 @@ public final class RefreshHistoricalCatalog {
         JSONObject prior=new JSONObject(new String(Files.readAllBytes(output),StandardCharsets.UTF_8));
         long original=prior.getLong("checkedAt"),now=System.currentTimeMillis();
         Map<String,Song> retained=new LinkedHashMap<>();
+        BuildHistoricalArchive.BotHistory history=new BuildHistoricalArchive.BotHistory(output,
+                output.resolveSibling("verified-live.json.gz"));
+        JSONObject audio=BuildHistoricalArchive.readFacts(output.resolveSibling("shirbot-measurements.json.gz"));
         JSONArray oldRows=prior.getJSONArray("items");
         for(int i=0;i<oldRows.length();i++) {
             Song s=Song.fromJson(oldRows.getJSONObject(i));
+            history.restore(s);
             if(!CatalogAnalysis.publicSource(s.source)||s.id.isEmpty())throw new IllegalArgumentException("Invalid public identity");
             if(!CatalogRecordPolicy.excluded(s))retained.put(s.source+"\u0000"+s.id,s);
         }
@@ -167,6 +171,7 @@ public final class RefreshHistoricalCatalog {
                     String key=source+"\u0000"+song.id;
                     if(!retained.containsKey(key))added++;
                     Song previous=retained.get(key);
+                    if("bot".equals(source))CatalogRecordPolicy.normalize(song);
                     // Do not replace a stable archive identity with a transient search revision.
                     if(previous!=null&&!song.botRevision.isEmpty()&&previous.botRevision.isEmpty()
                             &&previous.recordingKey().equals(song.recordingKey()))continue;
@@ -193,7 +198,12 @@ public final class RefreshHistoricalCatalog {
         // Persist a failed-source audit and its cooldown too, without renewing any coverage.
         if(successes==0)System.out.println("No verified source refresh; retaining all previous rows and coverage");
         JSONArray items=new JSONArray();
-        for(Song s:retained.values())if(!CatalogRecordPolicy.excluded(s)){CatalogRecordPolicy.normalize(s);items.put(s.toJson());}
+        for(Song s:retained.values())if(!CatalogRecordPolicy.excluded(s)){
+            history.restore(s);
+            if(!s.botIdentity.isEmpty())BuildHistoricalArchive.applyBotMeasurement(s,audio.optJSONObject(s.botIdentity));
+            CatalogRecordPolicy.normalize(s);
+            items.put(s.toJson());
+        }
         prior.put("items",items).put("coverage",new JSONArray(periods.values()))
             .put("fullCatalog",new JSONArray(complete)).put("fullCatalogCheckedAt",completeAt)
             .put("botDailyArchive",botDays).put("weeklyCheckedAt",now).put("weeklySourceCheckedAt",fresh).put("weeklyAudit",report).put("weeklyRequests",totalRequests);
@@ -253,6 +263,7 @@ public final class RefreshHistoricalCatalog {
     }
     static Song mergeObservation(Song old,Song fresh) {
         if(old==null)return fresh;
+        fresh.preferMeasuredDuration(old);
         fresh.restoreBotDetails(old);
         boolean same=old.source.equals(fresh.source)&&old.id.equals(fresh.id)&&old.url.equals(fresh.url)&&old.revision.equals(fresh.revision);
         if(same&&fresh.date<=0&&old.date>0) {

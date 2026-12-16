@@ -12,19 +12,26 @@ import java.util.regex.Pattern;
  * not the user's downloaded files or history. No network or library traversal. */
 final class CatalogRecordPolicy {
     private static final Set<String> excludedBotDrives=new HashSet<>();
+    private static final Set<String> excludedBotRevisions=new HashSet<>();
     private static final Set<String> excludedIds=new HashSet<>();
     private static final Map<String,String[]> reviewed=new HashMap<>();
     private static final Pattern DELIMITER=Pattern.compile("\\s+(?:-|–|—|\\||│|:)\\s+|\\s*[–—│]\\s*");
     private static final Pattern NON_AUDIO=Pattern.compile("(?iu).+\\.(?:jpe?g|png|gif|webp|bmp|ico|svg|pdf|txt|nfo|docx?|m3u8?)$");
     static {
         for(String[] r:CatalogData.EXCLUSIONS)
-            if("bot".equals(r[0]))excludedBotDrives.add(r[2]);else excludedIds.add(key(r[0],r[1]));
+            if("bot".equals(r[0])){
+                excludedBotDrives.add(r[2]);
+                if(r.length>=5){excludedBotDrives.add(r[3]);excludedBotRevisions.add(key(r[1],r[4]));}
+            }else excludedIds.add(key(r[0],r[1]));
         for(String[] r:CatalogData.NAMES)reviewed.put(key(r[0],r[1]),r);
     }
     private CatalogRecordPolicy(){}
     private static String key(String source,String id){return source+"\u0000"+id;}
     static boolean excluded(Song s){
-        return s!=null&&("bot".equals(s.source)?excludedBotDrives.contains(s.driveId):excludedIds.contains(key(s.source,s.id)));
+        return s!=null&&("bot".equals(s.source)?excludedBotDrives.contains(s.driveId)
+                ||excludedBotDrives.contains(s.botIdentity)
+                ||!s.botRevision.isEmpty()&&s.driveId.startsWith("shirbot_row_")&&excludedBotRevisions.contains(key(s.id,s.botRevision))
+                :excludedIds.contains(key(s.source,s.id)));
     }
     static boolean explicitNonAudioBot(String title,String filename,String mime){
         String type=mime==null?"":mime.toLowerCase(Locale.ROOT).split(";",2)[0].trim();

@@ -2291,7 +2291,6 @@ final class NativeUi {
             String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(zone).toLocalDate());
             parts.add(day);
         }
-        if(item.optBoolean("priorBotDetails"))parts.add("לפי נתונים קודמים");
         return String.join(" • ",parts);
     }
     private void emphasizeSeparators(android.text.SpannableStringBuilder value){
