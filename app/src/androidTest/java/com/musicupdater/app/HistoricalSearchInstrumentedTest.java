@@ -1151,7 +1151,9 @@ public final class HistoricalSearchInstrumentedTest {
             assertEquals(groups.get("s:1335"),groups.get("n:oepaoo"));
             assertEquals(groups.get("s:72308"),groups.get("shmil:930"));
             assertEquals(groups.get("s:5988"),groups.get("n:1nvdnfd"));
-            assertNotEquals(groups.get("s:70415"),groups.get("n:1aa5dx9"));
+            // Both public downloads have the same whole-file SHA-256. Only
+            // one listing supplies the vocal label. Keep both source options.
+            assertEquals(groups.get("s:70415"),groups.get("n:1aa5dx9"));
         } finally {store.clearSearch();}
     }
 }
