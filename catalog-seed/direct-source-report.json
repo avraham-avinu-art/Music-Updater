@@ -1,23 +1,11 @@
 {
   "sources": {
-    "shmil": {
-      "rows": 964,
-      "publicPages": 1,
-      "missingDuration": 1,
-      "publishedSizeKnown": 1
-    },
     "nigun": {
-      "rows": 9697,
-      "liveCooldown": 1,
+      "rows": 9701,
+      "publicPages": 24,
       "duplicateCandidates": 8,
-      "missingAnySize": 44,
+      "missingAnySize": 52,
       "missingDuration": 1
-    },
-    "news": {
-      "rows": 5187,
-      "liveCooldown": 1,
-      "missingDuration": 6,
-      "missingAnySize": 6
     }
   },
   "nigunUnresolved": [
@@ -417,69 +405,141 @@
       "missing": [
         "size"
       ]
+    },
+    {
+      "id": "n:13bhw1g",
+      "title": "IT'S THE \"!\"",
+      "url": "https://nigun.pages.dev/dl/13bhw1g/0/%D7%99%D7%97%D7%99%D7%90%D7%9C%20%D7%92%D7%99%D7%A0%D7%99%D7%92%D7%A8%20-%20IT'S%20THE%20%22!%22.mp3",
+      "date": 1797196531000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1f4lyr",
+      "title": "חופה moment",
+      "url": "https://nigun.pages.dev/dl/1f4lyr/0/%D7%99%D7%A9%D7%99%20%D7%A7%D7%A0%D7%A4%D7%9C%D7%A8%20-%20%D7%97%D7%95%D7%A4%D7%94%20moment.mp3",
+      "date": 1797283778000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:s32s2p",
+      "title": "ותחזינה",
+      "url": "https://nigun.pages.dev/dl/s32s2p/0/%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%95%D7%99%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%95%D7%AA%D7%97%D7%96%D7%99%D7%A0%D7%94.mp3",
+      "date": 1797253211000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:dn9yuo",
+      "title": "כי לא אעזבך",
+      "url": "https://nigun.pages.dev/dl/dn9yuo/0/Yumi%20Lowy%20-%20%D7%9B%D7%99%20%D7%9C%D7%90%20%D7%90%D7%A2%D7%96%D7%91%D7%9A.mp3",
+      "date": 1797344789000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1hi1vqr",
+      "title": "Choose Life",
+      "url": "https://nigun.pages.dev/dl/1hi1vqr/0/%D7%90%D7%A8%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%95%D7%95%D7%90%D7%92%20%26%20%D7%A8%D7%A4%D7%90%D7%9C%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20-%20Choose%20Life.mp3",
+      "date": 1797375691000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:4non52",
+      "title": "Found You",
+      "url": "https://nigun.pages.dev/dl/4non52/0/%D7%9E%D7%90%D7%99%D7%A8%20%D7%92%D7%A8%D7%99%D7%9F%20-%20Found%20You.mp3",
+      "date": 1797336474000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:c3wrp1",
+      "title": "Get Back Up",
+      "url": "https://nigun.pages.dev/dl/c3wrp1/0/%D7%96%D7%95%D7%A9%D7%90%20-%20Get%20Back%20Up.mp3",
+      "date": 1797336215000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:rdg4z0",
+      "title": "מבקש",
+      "url": "https://nigun.pages.dev/dl/rdg4z0/0/%D7%A0%D7%99%D7%A1%D7%99%D7%9D%20%D7%A1%D7%90%D7%90%D7%9C%20-%20%D7%9E%D7%91%D7%A7%D7%A9.mp3",
+      "date": 1797284993000,
+      "missing": [
+        "size"
+      ]
     }
   ],
   "recentUnresolved": {
-    "nigun": [],
-    "shmil": [
+    "nigun": [
       {
-        "id": "shmil:1165",
-        "date": 1797199200000,
+        "id": "n:13bhw1g",
+        "date": 1797196531000,
         "missing": [
-          "durationMs"
+          "size"
+        ]
+      },
+      {
+        "id": "n:1f4lyr",
+        "date": 1797283778000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:s32s2p",
+        "date": 1797253211000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:dn9yuo",
+        "date": 1797344789000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1hi1vqr",
+        "date": 1797375691000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:4non52",
+        "date": 1797336474000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:c3wrp1",
+        "date": 1797336215000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:rdg4z0",
+        "date": 1797284993000,
+        "missing": [
+          "size"
         ]
       }
     ],
-    "news": [
-      {
-        "id": "h:f861fc9c2cc9e1c63d8d1319",
-        "date": 1797341580000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:048b7c810f1eac70744e5ad8",
-        "date": 1797299700000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:bb17b8fcb1c55c7141b61ee6",
-        "date": 1797296580000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:352a37ca4b046edf3c433298",
-        "date": 1797295560000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:d7c4bbc045efd2e620ab7309",
-        "date": 1797294960000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:b87ed6c574ca02b6505e6b0d",
-        "date": 1797224400000,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      }
-    ]
+    "news": [],
+    "shmil": []
   },
   "duplicateCandidates": [
     {
@@ -564,5 +624,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797407021003
+  "checkedAt": 1797414849819
 }
