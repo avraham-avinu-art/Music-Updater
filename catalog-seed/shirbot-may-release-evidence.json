@@ -11773,5 +11773,791 @@
         "comparisonDuration": 316000
       }
     ]
+  },
+  "s:1151": {
+    "botIdentity": "572056544132713b3810395cc6d16104",
+    "title": "פאר דיר",
+    "artist": "דובי מייזלס",
+    "originalModified": 1746737293000,
+    "published": "2019-03-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-27",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/far-dir-%D7%A4%D7%90%D7%A8-%D7%93%D7%99%D7%A8/6808812980?i=6808813074",
+        "title": "dovy meisels mendy weiss the shira choir - far dir פאר דיר",
+        "comparisonDuration": 330057
+      }
+    ]
+  },
+  "s:1208": {
+    "botIdentity": "190fdd1c7c3a70ef7a6e1367692107d7",
+    "title": "09 ניגון הקפות",
+    "artist": "יוני שלמה",
+    "originalModified": 1746737200000,
+    "published": "2017-11-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-11-21",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%94%D7%A7%D7%A4%D7%95%D7%AA-%D7%99%D7%95%D7%A0%D7%99-%D7%A9%D7%9C%D7%9E%D7%94/1652071258?i=1652071267",
+        "title": "moshe laufer - ניגון הקפות יוני שלמה",
+        "comparisonDuration": 163422
+      }
+    ]
+  },
+  "s:1209": {
+    "botIdentity": "dd62a9a7e46371ae2d5eba05a6f3b5ce",
+    "title": "03 הקאפעליע",
+    "artist": "יוני שלמה",
+    "originalModified": 1746737199000,
+    "published": "2017-11-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-11-21",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%94%D7%A7%D7%90%D7%A4%D7%A2%D7%9C%D7%99%D7%A2-%D7%99%D7%95%D7%A0%D7%99-%D7%A9%D7%9C%D7%9E%D7%94/1652071258?i=1652071261",
+        "title": "moshe laufer - הקאפעליע יוני שלמה",
+        "comparisonDuration": 271334
+      }
+    ]
+  },
+  "s:1235": {
+    "botIdentity": "7fd80b7be4450f5afb23f7fc6a66fcb0",
+    "title": "הקאפעליע",
+    "artist": "יוני שלמה",
+    "originalModified": 1746737171000,
+    "published": "2017-11-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-11-21",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%94%D7%A7%D7%90%D7%A4%D7%A2%D7%9C%D7%99%D7%A2-%D7%99%D7%95%D7%A0%D7%99-%D7%A9%D7%9C%D7%9E%D7%94/1652071258?i=1652071261",
+        "title": "moshe laufer - הקאפעליע יוני שלמה",
+        "comparisonDuration": 271334
+      }
+    ]
+  },
+  "s:1239": {
+    "botIdentity": "dd5331b63b6a7a7d04f5903a66cd52ca",
+    "title": "ניגון הקפות",
+    "artist": "יוני שלמה",
+    "originalModified": 1746737168000,
+    "published": "2017-11-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-11-21",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A0%D7%99%D7%92%D7%95%D7%9F-%D7%94%D7%A7%D7%A4%D7%95%D7%AA-%D7%99%D7%95%D7%A0%D7%99-%D7%A9%D7%9C%D7%9E%D7%94/1652071258?i=1652071267",
+        "title": "moshe laufer - ניגון הקפות יוני שלמה",
+        "comparisonDuration": 163422
+      }
+    ]
+  },
+  "s:1336": {
+    "botIdentity": "9912288295e2e28a4b8f870657744c84",
+    "title": "- מוטי ויזל  יענקי היל  מקהלת נשמה - ליבי ובשרי - חסידי",
+    "artist": "מוטי ויזל",
+    "originalModified": 1746737031000,
+    "published": "2020-11-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-11-09",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9C%D7%99%D7%91%D7%99-%D7%95%D7%91%D7%A9%D7%A8%D7%99/1798499292?i=1798499558",
+        "title": "yanky hill motty vizel choir neshama - ליבי ובשרי",
+        "comparisonDuration": 278616
+      }
+    ]
+  },
+  "s:1564": {
+    "botIdentity": "2729d77beb0f17ac2d880e141e3c5de6",
+    "title": "רחמנא",
+    "artist": "שי צברי",
+    "originalModified": 1746735939000,
+    "published": "2015-03-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-03-25",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A8%D7%97%D7%9E%D7%A0%D7%90-%D7%9E%D7%AA%D7%95%D7%9A-%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98-%D7%A6%D7%9E%D7%90%D7%94/1618896049?i=1618896063",
+        "title": "shai tsabari צמאה - רחמנא מתוך פרויקט צמאה",
+        "comparisonDuration": 254550
+      }
+    ]
+  },
+  "s:1780": {
+    "botIdentity": "03f12e0a0d320cee7be7e96d6af3924c",
+    "title": "לך אלי",
+    "artist": "חיים איפרגן",
+    "originalModified": 1746735393000,
+    "published": "2019-10-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-07",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9C%D7%9A-%D7%90%D7%9C%D7%99/1482664336?i=1482664351",
+        "title": "haim ifargan - לך אלי",
+        "comparisonDuration": 231273
+      }
+    ]
+  },
+  "s:1781": {
+    "botIdentity": "bf8b3b074fc603024eff8263bc5f62d7",
+    "title": "לך אלי_1",
+    "artist": "חיים איפרגן",
+    "originalModified": 1746735392000,
+    "published": "2019-10-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-07",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9C%D7%9A-%D7%90%D7%9C%D7%99/1482664336?i=1482664351",
+        "title": "haim ifargan - לך אלי",
+        "comparisonDuration": 231273
+      }
+    ]
+  },
+  "s:2151": {
+    "botIdentity": "dae8c3489ad08d5a29a08f50bd6819d2",
+    "title": "איילת חן",
+    "artist": "חזי פניאן וציון גולן",
+    "originalModified": 1746729035000,
+    "published": "2015-12-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-12-01",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%99%D7%99%D7%9C%D7%AA-%D7%97%D7%9F/1066581054?i=1066581630",
+        "title": "hezi fanian zion golan - איילת חן",
+        "comparisonDuration": 238518
+      }
+    ]
+  },
+  "s:2180": {
+    "botIdentity": "82052a8a87a7d0490dba1479d8d2984f",
+    "title": "אשמנו מכל עם (חזנות)",
+    "artist": "לייזר ברוק",
+    "originalModified": 1746736240000,
+    "published": "2024-11-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-11-28",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%A9%D7%9E%D7%A0%D7%95-%D7%9E%D7%9B%D7%9C-%D7%A2%D7%9D/1782371965?i=1782371968",
+        "title": "leizer brook - אשמנו מכל עם",
+        "comparisonDuration": 208021
+      }
+    ]
+  },
+  "s:3131": {
+    "botIdentity": "5aefeabb496f7c58594b83a19ad85ae3",
+    "title": "בני ברק סיטי",
+    "artist": "פרחי ירושלים",
+    "originalModified": 1746733951000,
+    "published": "2024-01-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-01-30",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%91%D7%A0%D7%99-%D7%91%D7%A8%D7%A7-%D7%A1%D7%99%D7%98%D7%99/1728312854?i=1728313318",
+        "title": "pirchey yerushalaim - בני ברק סיטי",
+        "comparisonDuration": 196075
+      }
+    ]
+  },
+  "s:3210": {
+    "botIdentity": "4778498cb7b751c2711e7549b8b877ab",
+    "title": "לקראת מתן תורה - זיו השכינה",
+    "artist": "עמירן דביר",
+    "originalModified": 1746733827000,
+    "published": "2016-06-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-06-08",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%96%D7%99%D7%95-%D7%94%D7%A9%D7%9B%D7%99%D7%A0%D7%94/1122092622?i=1122092666",
+        "title": "amiran dvir arik dvir - זיו השכינה",
+        "comparisonDuration": 247594
+      }
+    ]
+  },
+  "s:3261": {
+    "botIdentity": "b523d1d6ae3193e1b02ec3cefbd150e7",
+    "title": "נר לתצפיתניות",
+    "artist": "עמירן דביר, ארקדי דוכין",
+    "originalModified": 1746733776000,
+    "published": "2024-02-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-02-25",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A0%D7%A8-%D7%9C%D7%AA%D7%A6%D7%A4%D7%99%D7%AA%D7%A0%D7%99%D7%95%D7%AA/1732057145?i=1732057410",
+        "title": "amiran dvir arkadi duchin - נר לתצפיתניות",
+        "comparisonDuration": 247941
+      }
+    ]
+  },
+  "s:3350": {
+    "botIdentity": "a57ddfddd66de4f4fbe1efb631bf7450",
+    "title": "רבינו סינגל",
+    "artist": "בערי וועבר",
+    "originalModified": 1746733628000,
+    "published": "2016-07-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-07-18",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A8%D7%91%D7%99%D7%A0%D7%95/1158235880?i=1158236654",
+        "title": "beri weber - רבינו",
+        "comparisonDuration": 264333
+      }
+    ]
+  },
+  "s:3367": {
+    "botIdentity": "51157b36a74446d159f39de497b4878b",
+    "title": "חמול עוד יזכור",
+    "artist": "יוסף משה כהנא",
+    "originalModified": 1746733607000,
+    "published": "2009-03-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2009-03-08",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%97%D7%9E%D7%95%D7%9C-%D7%A2%D7%95%D7%93-%D7%99%D7%96%D7%9B%D7%95%D7%A8-%D7%95%D7%99%D7%96%D7%A0%D7%99%D7%A5/1613623408?i=1613623570",
+        "title": "yosef moshe kahana - חמול עוד יזכורויזניץ",
+        "comparisonDuration": 358296
+      }
+    ]
+  },
+  "s:3395": {
+    "botIdentity": "880d90da8f1dfd8e1905f85a4834858b",
+    "title": "והנה נער בוכה",
+    "artist": "יוסל לייפער",
+    "originalModified": 1746733575000,
+    "published": "2025-01-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2025-01-16",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A0%D7%A2%D7%A8-%D7%91%D7%95%D7%9B%D7%94/1862497502?i=1862497503",
+        "title": "פסח איידנסון יוסל לייפר - נער בוכה",
+        "comparisonDuration": 118309
+      }
+    ]
+  },
+  "s:3410": {
+    "botIdentity": "b5688b3df98194c789a08308af1b4099",
+    "title": "Milagros",
+    "artist": "ניסים בלאק",
+    "originalModified": 1746733503000,
+    "published": "2021-07-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-07-19",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/milagros/1574745610?i=1574745611",
+        "title": "nissim black yosef daniel - milagros",
+        "comparisonDuration": 188667
+      }
+    ]
+  },
+  "s:3417": {
+    "botIdentity": "10e0ce7de9feff6533f51999558193f2",
+    "title": "- ניסים בלאק ויוסף דניאל - Milagros - מקורי אנגלית",
+    "artist": "ניסים בלאק",
+    "originalModified": 1746733496000,
+    "published": "2021-07-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-07-19",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/milagros/1574745610?i=1574745611",
+        "title": "nissim black yosef daniel - milagros",
+        "comparisonDuration": 188667
+      }
+    ]
+  },
+  "s:3429": {
+    "botIdentity": "6d8d6448fdb2296d7d350468f1b25081",
+    "title": "Milagros",
+    "artist": "ניסים בלאק, יוסף דניאל",
+    "originalModified": 1746733485000,
+    "published": "2021-07-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-07-19",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/milagros/1574745610?i=1574745611",
+        "title": "nissim black yosef daniel - milagros",
+        "comparisonDuration": 188667
+      }
+    ]
+  },
+  "s:3848": {
+    "botIdentity": "03080fb03f131e3fb1c1bef16bad525e",
+    "title": "Levy Falkowitz Tihei לוי פלקוביץ מקהלת מלכות תהא השעה הזאת.136",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733075000,
+    "published": "2019-09-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-20",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/tihei/1480922049?i=1480922050",
+        "title": "levy falkowitz - tihei",
+        "comparisonDuration": 377143
+      }
+    ]
+  },
+  "s:3941": {
+    "botIdentity": "76bacd250c078588564d4f5fb205f4f8",
+    "title": "שים שלום",
+    "artist": "מנדי וייס",
+    "originalModified": 1746732974000,
+    "published": "2017-05-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-05-23",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A9%D7%99%D7%9D-%D7%A9%D7%9C%D7%95%D7%9D/6767379239?i=6767379243",
+        "title": "מקהלת מלכות mendy weiss - שים שלום",
+        "comparisonDuration": 474253
+      }
+    ]
+  },
+  "s:4189": {
+    "botIdentity": "28f4e7141deb34f755ab187783693c94",
+    "title": "מוטי שטיינמץ אל הנער",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732743000,
+    "published": "2015-10-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-10-10",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%9C-%D7%94%D7%A0%D7%A2%D7%A8/1804352777?i=1804352901",
+        "title": "motty steinmetz levi lefkowitz moshe mendelowitz - אל הנער",
+        "comparisonDuration": 373159
+      }
+    ]
+  },
+  "s:4832": {
+    "botIdentity": "b6eeb122f4830c71edd50e612cf38c05",
+    "title": "02 02ליהודים-יוסי גרין- מרדכי בן דוד",
+    "artist": "יוסי גרין",
+    "originalModified": 1746732118000,
+    "published": "2017-01-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-01-26",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9C%D7%99%D7%94%D7%95%D7%93%D7%99%D7%9D-%D7%99%D7%95%D7%A1%D7%99-%D7%92%D7%A8%D7%99%D7%9F-%D7%95%D7%9E%D7%A8%D7%93%D7%9B%D7%99-%D7%91%D7%9F-%D7%93%D7%95%D7%93/1797072621?i=1797072639",
+        "title": "chilik frank - ליהודים יוסי גרין ומרדכי בן דוד",
+        "comparisonDuration": 186410
+      }
+    ]
+  },
+  "s:5020": {
+    "botIdentity": "8e570125d8bf9cbceb2383d2cf284c53",
+    "title": "- אהרלה סאמעט ויואלי קליין ושייע גרוס - הקרובים - חסידי",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731923000,
+    "published": "2021-02-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-02-22",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%94%D7%A7%D7%A8%D7%95%D7%91%D7%99%D7%9D/1555792821?i=1555792835",
+        "title": "אהרלע סאמעט yoeli klein שייע גרוס מקהלת מלכות - הקרובים",
+        "comparisonDuration": 595121
+      }
+    ]
+  },
+  "s:5348": {
+    "botIdentity": "4ef5dc6415b2b3ef7bc6d8b6bd7286c1",
+    "title": "05 זכור שניים עשר שבטים  מוטי ויזל ו",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731532000,
+    "published": "2016-05-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-28",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%96%D7%9B%D7%95%D7%A8-%D7%A9%D7%A0%D7%99%D7%99%D7%9D-%D7%A2%D7%A9%D7%A8-%D7%A9%D7%91%D7%98%D7%99%D7%9D/6766632421?i=6766632560",
+        "title": "מקהלת מלכות zanvil weinberger motty vizel - זכור שניים עשר שבטים",
+        "comparisonDuration": 453461
+      }
+    ]
+  },
+  "s:5351": {
+    "botIdentity": "257011097469a7e54e6568eb68a905dc",
+    "title": "אזכרה , מקהלת מלכות, חסידימלעך, הערשי סגל 13996241444",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731529000,
+    "published": "2020-09-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-09-08",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%96%D7%9B%D7%A8%D7%94/6766337791?i=6766337795",
+        "title": "מקהלת מלכות zanvil weinberger מקהלת חסידימלעך - אזכרה",
+        "comparisonDuration": 351478
+      }
+    ]
+  },
+  "s:5486": {
+    "botIdentity": "d05047e3b264975f1c846c2ddbf4d212",
+    "title": "ברוך הבא",
+    "artist": "המנגנים",
+    "originalModified": 1746731392000,
+    "published": "2014-11-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-11-01",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%91%D7%A8%D7%95%D7%9A-%D7%94%D7%91%D7%90-baruch-habah/1801763531?i=1801763535",
+        "title": "hamenagnim מוישי רוט - ברוך הבא baruch habah",
+        "comparisonDuration": 112170
+      }
+    ]
+  },
+  "s:5561": {
+    "botIdentity": "79d9debd0b2e4d27ccc2094edf18cfb1",
+    "title": "wake up yidden - אנגלית",
+    "artist": "היום השמיני",
+    "originalModified": 1746731312000,
+    "published": "2021-03-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-11",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/wake-up-yidden/1579300821?i=1579301512",
+        "title": "thank you hashem 8th day - wake up yidden",
+        "comparisonDuration": 218919
+      },
+      {
+        "day": "2021-03-11",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/wake-up-yidden/1795374693?i=1795374694",
+        "title": "thank you hashem 8th day - wake up yidden",
+        "comparisonDuration": 218919
+      }
+    ]
+  },
+  "s:6091": {
+    "botIdentity": "2d1e7c08ae937231f43882a3184a82d2",
+    "title": "שמני כחותם על לבך",
+    "artist": "ביני לנדאו",
+    "originalModified": 1746730757000,
+    "published": "2018-11-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-12",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%97%D7%95%D7%AA%D7%9D/1448297357?i=1448297630",
+        "title": "bini landau - חותם",
+        "comparisonDuration": 283653
+      }
+    ]
+  },
+  "s:6096": {
+    "botIdentity": "84c5cff26bc23299d0cbb35cc145db0a",
+    "title": "ישאנו על כנפי השכינה",
+    "artist": "ביני לנדאו",
+    "originalModified": 1746730752000,
+    "published": "2018-11-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-12",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A9%D7%90%D7%A0%D7%95/1448297357?i=1448297579",
+        "title": "bini landau - שאנו",
+        "comparisonDuration": 430120
+      }
+    ]
+  },
+  "s:6169": {
+    "botIdentity": "74ca314c29bf3a0b0bf031266f8ceedc",
+    "title": "שייע גרוס, יואלי קליין וארי היל בסינגל פורימי ''לך אל המלך''",
+    "artist": "ארי היל",
+    "originalModified": 1746730678000,
+    "published": "2023-03-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-03-05",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9C%D7%9A-%D7%90%D7%9C-%D7%94%D7%9E%D7%9C%D7%9A/1798701620?i=1798701622",
+        "title": "ari hill yoeli klein שייע גרוס - לך אל המלך",
+        "comparisonDuration": 215954
+      }
+    ]
+  },
+  "s:6356": {
+    "botIdentity": "7077e2572a981b4517a241837bb638d6",
+    "title": "8th Day We All Belong",
+    "artist": "איתן כץ",
+    "originalModified": 1746730519000,
+    "published": "2019-02-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-02-22",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/we-all-belong/1462587841?i=1462587842",
+        "title": "8th day - we all belong",
+        "comparisonDuration": 238393
+      }
+    ]
+  },
+  "s:6628": {
+    "botIdentity": "7caf6f7635641439e9d9d69799a2c324",
+    "title": "אמיר דדון - עדיין ילד (Prod. by Stav Beger) (128  kbps)",
+    "artist": "איתן כץ",
+    "originalModified": 1746730224000,
+    "published": "2019-06-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-06-20",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A2%D7%93%D7%99%D7%99%D7%9F-%D7%99%D7%9C%D7%93/1468883426?i=1468883427",
+        "title": "amir dadon - עדיין ילד",
+        "comparisonDuration": 218105
+      }
+    ]
+  },
+  "s:6980": {
+    "botIdentity": "42259ce94cdad2af4a015ebe35f20fa5",
+    "title": "מתנה",
+    "artist": "אודי דמארי, אורי דמארי",
+    "originalModified": 1746729826000,
+    "published": "2020-10-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-10-14",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9E%D7%AA%D7%A0%D7%94/1535864332?i=1535864339",
+        "title": "udi damari uri damari - מתנה",
+        "comparisonDuration": 206190
+      }
+    ]
+  },
+  "s:7279": {
+    "botIdentity": "2c72e8462de59e3592d888d4fa7e00d6",
+    "title": "מחרוזת פורים 2024",
+    "artist": "אבישי אשל",
+    "originalModified": 1746729306000,
+    "published": "2024-03-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-03-22",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A4%D7%95%D7%A8%D7%99%D7%9D/1737770143?i=1737770297",
+        "title": "avishai eshel - מחרוזת פורים",
+        "comparisonDuration": 313221
+      }
+    ]
+  },
+  "s:7383": {
+    "botIdentity": "df15da315edf236965107c9a1937ea64",
+    "title": "שיר הפרנויה",
+    "artist": "אריאל זילבר",
+    "originalModified": 1746736735000,
+    "published": "2021-11-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-11-01",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A9%D7%99%D7%A8-%D7%94%D7%A4%D7%A8%D7%A0%D7%95%D7%99%D7%94/1592484430?i=1592484432",
+        "title": "ariel zilber - שיר הפרנויה",
+        "comparisonDuration": 208209
+      }
+    ]
+  },
+  "s:7459": {
+    "botIdentity": "458b75c210ca4cbcfd0321e2d1b5b56e",
+    "title": "תפילה ישנה",
+    "artist": "דניאל אדמון",
+    "originalModified": 1746736605000,
+    "published": "2021-01-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-19",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%AA%D7%A4%D7%99%D7%9C%D7%94-%D7%99%D7%A9%D7%A0%D7%94/1549717558?i=1549717562",
+        "title": "daniel admon - תפילה ישנה",
+        "comparisonDuration": 217653
+      }
+    ]
+  },
+  "s:198": {
+    "botIdentity": "bd5da6d7c62918212d3a53f59867d2a2",
+    "title": "01 - אבי בן ישראל - אשת חיל - [Windos.Co]",
+    "artist": "אבי בן ישראל",
+    "originalModified": 1746738385000,
+    "published": "2013-10-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-10-14",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%A9%D7%AA-%D7%97%D7%99%D7%9C/1018976034?i=1018976340",
+        "title": "avi ben israel - אשת חיל",
+        "comparisonDuration": 287840
+      }
+    ]
+  },
+  "s:243": {
+    "botIdentity": "6339503927643b82ad78190f2c136f01",
+    "title": "ישראל צוברי במחרוזת שרים ל''אמא''",
+    "artist": "ישראל צוברי",
+    "originalModified": 1746738324000,
+    "published": "2022-12-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-27",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA-%D7%A9%D7%A8%D7%99%D7%9D-%D7%9C%D7%90%D7%9E%D7%90/1661702402?i=1661702658",
+        "title": "israel tzuberi - מחרוזת שרים לאמא",
+        "comparisonDuration": 327805
+      }
+    ]
+  },
+  "s:291": {
+    "botIdentity": "20ea419f8dda7955cf9a90976f52e82a",
+    "title": "והנה ה' ניצב עליו",
+    "artist": "מקהלת מלכות יענקי דאסקאל ודוד פולק",
+    "originalModified": 1746738904000,
+    "published": "2017-11-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-11-03",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%95%D7%94%D7%A0%D7%94-%D7%94-%D7%A0%D7%99%D7%A6%D7%91/6766628995?i=6766628996",
+        "title": "מקהלת מלכות yanki daskal דודי פולק - והנה ה ניצב",
+        "comparisonDuration": 364096
+      }
+    ]
+  },
+  "s:546": {
+    "botIdentity": "f24fe737586b4272b2bba8a1757fc818",
+    "title": "בשלב הבא",
+    "artist": "יוסף נטיב, ישי ריבו",
+    "originalModified": 1746738136000,
+    "published": "2021-05-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-05-18",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%91%D7%A9%D7%9C%D7%91-%D7%94%D7%91%D7%90-feat-%D7%99%D7%A9%D7%99-%D7%A8%D7%99%D7%91%D7%95/1564634394?i=1564634541",
+        "title": "yossef nativ - בשלב הבא feat ישי ריבו",
+        "comparisonDuration": 182700
+      }
+    ]
+  },
+  "s:109": {
+    "botIdentity": "6f75745a60d53bfc83c85fcf292b31ca",
+    "title": "אוהב את החיים",
+    "artist": "בנימין ישראל",
+    "originalModified": 1746738570000,
+    "published": "2015-11-16",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2015-11-16",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/19418/",
+        "title": "זמר החתונות בנימין ישראל בסינגל: אוהב את החיים",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-11-17",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/11/blog-post_56.html",
+        "title": "בנימין ישראל - אוהב את החיים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:111": {
+    "botIdentity": "9dca284997c9583862a300494a4837d7",
+    "title": "אוהב את החיים",
+    "artist": "בנימין ישראל",
+    "originalModified": 1746738568000,
+    "published": "2015-11-16",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2015-11-16",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/19418/",
+        "title": "זמר החתונות בנימין ישראל בסינגל: אוהב את החיים",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-11-17",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/11/blog-post_56.html",
+        "title": "בנימין ישראל - אוהב את החיים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:533": {
+    "botIdentity": "91d0e0e96c10093a389caa615396b406",
+    "title": "בוא ונצא",
+    "artist": "יוחאי בן אבי",
+    "originalModified": 1746738151000,
+    "published": "2015-11-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-11-08",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/11/blog-post_7.html",
+        "title": "יוחאי בן אב\"י - בוא ונצא",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
