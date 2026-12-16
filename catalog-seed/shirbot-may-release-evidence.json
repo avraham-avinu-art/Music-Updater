@@ -11343,13 +11343,6 @@
         "url": "https://www.thejewishinsights.com/wp/beri-arele-samet-kerestir/",
         "title": "BERI & Arele Samet – On The Way To Kerestir",
         "comparisonDuration": null
-      },
-      {
-        "day": "2018-06-25",
-        "provider": "jewish-insights",
-        "url": "https://www.thejewishinsights.com/wp/beri-arele-samet-kerestir/",
-        "title": "BERI & Arele Samet – On The Way To Kerestir [dWFGDsamcaI] בערי וועבער, אהר'לע סאמעט - קרעסטיר",
-        "comparisonDuration": 171000
       }
     ]
   },
@@ -12557,6 +12550,64 @@
         "url": "https://samech1.blogspot.com/2015/11/blog-post_7.html",
         "title": "יוחאי בן אב\"י - בוא ונצא",
         "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5417": {
+    "botIdentity": "37cffa1d79005cedb84d4350893406a5",
+    "title": "ריבון העולמים-וקאלי",
+    "artist": "ארז יחיאל",
+    "originalModified": 1746731460000,
+    "published": "2016-05-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-05",
+        "provider": "lobby",
+        "url": "https://youtu.be/ZKSK68vxcQ8",
+        "title": "ארז יחיאל | ריבון העולמים הנני בידך | ווקאלי",
+        "comparisonDuration": 332000
+      }
+    ]
+  },
+  "s:289": {
+    "botIdentity": "a0635908237f0f08512ad86512138231",
+    "title": "ניגון סלונים",
+    "artist": "מקהלת יחד",
+    "originalModified": 1746738909000,
+    "published": "2018-01-31",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-01-31",
+        "provider": "lobby",
+        "url": "https://youtu.be/Y92MuTckODc",
+        "title": "מנדי גפנר & מקהלת 'יחד' - ניגון סְלוֹנִים | Mendi Gefner & Yachad Choir - Nigun Slonim",
+        "comparisonDuration": 237000
+      },
+      {
+        "day": "2018-02-01",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/23019/",
+        "title": "מקהלת 'יחד' מגישה \"ניגון סלונים\" עם מנדי גפנר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:372": {
+    "botIdentity": "e4b75bcbbaff7f2a50a1c84d35e5890b",
+    "title": "ריבון העולמים עם ילדי תת פרי מגדים פת",
+    "artist": "יענקי רובין",
+    "originalModified": 1746739004000,
+    "published": "2015-12-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-12-17",
+        "provider": "lobby",
+        "url": "https://youtu.be/3n8AjLFIFkU",
+        "title": "יענקי רובין שר ריבון העולמים עם ילדי ת\"ת פרי מגדים פ\"ת בביצוע מרגש",
+        "comparisonDuration": 571000
       }
     ]
   }
