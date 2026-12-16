@@ -1,0 +1,32 @@
+{
+  "s:70019": {
+    "originalCommit": "580d2e42",
+    "date": "2025-06-02",
+    "previousKind": "archive-month",
+    "previousStart": 1738188000000,
+    "alreadyRestored": false,
+    "botIdentity": "0d27da85e9345f1d60756490f3c81061",
+    "title": "נסים סאאל - בריך שמיה",
+    "size": 19852299
+  },
+  "s:71129": {
+    "originalCommit": "580d2e42",
+    "date": "2025-10-22",
+    "previousKind": "archive-month",
+    "previousStart": 1761166800000,
+    "alreadyRestored": false,
+    "botIdentity": "de9fed1a9510f18e1afee7d23b1ae186",
+    "title": "פול ווליום - סט להיטים חורף 2026",
+    "size": 244898785
+  },
+  "s:72786": {
+    "originalCommit": "580d2e42",
+    "date": "2025-12-18",
+    "previousKind": "external-release",
+    "previousStart": 1766052000000,
+    "alreadyRestored": true,
+    "botIdentity": "8f46b4b84e28d28f6b980eac96b14eff",
+    "title": "משפחת רזאל - מעוז צור",
+    "size": 8000696
+  }
+}

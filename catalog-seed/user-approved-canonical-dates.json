@@ -54,12 +54,35 @@
     {
       "source": "bot",
       "id": "s:70019",
-      "url": "https://drive.usercontent.google.com/download?id=1hT6IKYcgwWXBwODPjZQ9xwfnd-NJSzQL&export=download&confirm=t",
+      "url": "https://shir-bot.ze-kal.top/song/70019/",
       "revision": "",
-      "title": "נסים סאאל - בריך שמיה",
+      "title": "בריך שמיה",
+      "botIdentity": "0d27da85e9345f1d60756490f3c81061",
       "date": "2025-06-02",
       "approvedBy": "user",
-      "approvedOn": "2026-12-09"
+      "approvedOn": "2026-12-16"
+    },
+    {
+      "source": "bot",
+      "id": "s:71129",
+      "url": "https://shir-bot.ze-kal.top/song/71129/",
+      "revision": "",
+      "title": "סט להיטים חורף 2026",
+      "botIdentity": "de9fed1a9510f18e1afee7d23b1ae186",
+      "date": "2025-10-22",
+      "approvedBy": "user",
+      "approvedOn": "2026-12-16"
+    },
+    {
+      "source": "bot",
+      "id": "s:72786",
+      "url": "https://shir-bot.ze-kal.top/song/72786/",
+      "revision": "",
+      "title": "מעוז צור",
+      "botIdentity": "8f46b4b84e28d28f6b980eac96b14eff",
+      "date": "2025-12-18",
+      "approvedBy": "user",
+      "approvedOn": "2026-12-16"
     }
   ]
 }
