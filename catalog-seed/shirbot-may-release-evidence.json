@@ -6012,5 +6012,22 @@
         "comparisonDuration": ""
       }
     ]
+  },
+  "s:3356": {
+    "botIdentity": "59bd514b56538a0478db4737aecb841d",
+    "title": "Dream On",
+    "artist": "DJ Bess",
+    "originalModified": 1746733620000,
+    "published": "2019-07-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-07-03",
+        "provider": "itunes",
+        "url": "https://itunes.apple.com/lookup?id=1471300082",
+        "title": "DJ Bess - Dream On",
+        "comparisonDuration": 164336
+      }
+    ]
   }
 }
