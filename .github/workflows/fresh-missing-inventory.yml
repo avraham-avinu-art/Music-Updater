@@ -3,7 +3,7 @@ name: Fresh missing audio file measurements
 on:
   push:
     branches: [scan/fresh-missing-20261206]
-    paths: ['.github/workflows/fresh-missing-inventory.yml', 'scripts/push-scan-checkpoint.py', 'scripts/public-drive-player-scan.py', 'scripts/resume-public-drive-player.py', 'scripts/recover-missing-from-artifacts.py', 'scripts/merge-exact-file-aliases.py']
+    paths: ['.github/workflows/fresh-missing-inventory.yml', 'scripts/push-scan-checkpoint.py', 'scripts/public-drive-player-scan.py', 'scripts/resume-public-drive-player.py', 'scripts/recover-missing-from-artifacts.py', 'scripts/merge-exact-file-aliases.py', 'scripts/recover-file-inventory.py']
   workflow_dispatch:
 permissions:
   contents: write
