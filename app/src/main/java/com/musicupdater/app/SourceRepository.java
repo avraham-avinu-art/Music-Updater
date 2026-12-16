@@ -445,8 +445,10 @@ public final class SourceRepository {
         Batch local = localRows == null ? newBatch(id) : localRows;
         if ("bot".equals(id) && !local.songs.isEmpty()) {
             batch.knownBotDates = new HashMap<>();
-            for (Song saved : local.songs.values())
+            for (Song saved : local.songs.values()){
+                batch.knownBotDates.put(saved.id,saved);
                 if (saved.date > 0 && saved.dateEnd <= saved.date) batch.knownBotDates.put(saved.driveId, saved);
+            }
         }
         if (progress != null) batch.onDiscovered = song -> progress.update(java.util.Collections.singletonList(song), null, label);
         String status = enabled ? "ok" : "disabled";
@@ -1078,9 +1080,14 @@ public final class SourceRepository {
             // The two site feeds are complementary, not duplicate snapshots:
             // new_songs.json is the dated recent archive; all_songs.json
             // contains older tracks. Read the recent feed first.
+            JSONObject publicIndex=null;
             for(String feed:new String[]{"new_songs.json","all_songs.json"}){
                 JSONArray catalog=new JSONArray(fetch(BOT+feed,JSON_LIMIT));
                 if(catalog.length()==0)throw new UserMessage.Io(AppText.source_repository_load_bot);
+                if(catalog.getJSONObject(0).optString("driveId").isEmpty()){
+                    if(publicIndex==null)publicIndex=new JSONObject(fetch(BOT+"search-index.json",JSON_LIMIT));
+                    catalog=indexedFeed(publicIndex,catalog);
+                }
                 int valid=0;List<Song> page=new ArrayList<>();
                 for(int index=catalog.length()-1;index>=0;index--){
                     if((index&63)==0)NetClient.checkCancelled(cancelled);
@@ -1141,6 +1148,7 @@ public final class SourceRepository {
                 for (Song raw : songs) {
                     Song song = observationStore == null ? raw : observationStore.observedBotSong(raw);
                     members.add(song.driveId);
+                    song.restoreBotDetails(batch.knownBotDates.get(song.id));
                     song.retainDriveDate(batch.knownBotDates.get(song.driveId));
                     // Updates need the raw memberships even when the month's
                     // imprecise rows are excluded from the visible results.
@@ -1171,6 +1179,7 @@ public final class SourceRepository {
         for(Song song:page) {
             NetClient.checkCancelled(cancelled);
             if(matchedFiles.contains(song.driveId)){batch.scanned++;continue;}
+            song.restoreBotDetails(batch.knownBotDates.get(song.id));
             song.retainDriveDate(batch.knownBotDates.get(song.driveId));
             if(batch.add(song))matchedFiles.add(song.driveId);
         }
@@ -1183,6 +1192,27 @@ public final class SourceRepository {
             if (song != null) output.putIfAbsent(song.driveId, song);
         }
         return new ArrayList<>(output.values());
+    }
+
+    // Validate name and artist against the same revision used by the site's search UI.
+    static JSONArray indexedFeed(JSONObject index,JSONArray feed) throws Exception {
+        String revision=index.getString("revision");
+        if(!revision.matches("[a-zA-Z0-9_-]{1,100}"))throw new IOException("Invalid ShirBot revision");
+        JSONArray songs=index.getJSONArray("songs"),artists=index.getJSONArray("artists"),result=new JSONArray();
+        Map<String,JSONArray> rows=new HashMap<>();
+        for(int i=0;i<songs.length();i++){
+            JSONArray row=songs.getJSONArray(i);
+            rows.put(row.getString(0),row);
+        }
+        for(int i=0;i<feed.length();i++){
+            JSONObject item=feed.getJSONObject(i);
+            String serial=item.optString("serial");
+            JSONArray row=rows.get(serial);
+            if(row==null||!serial.matches("[0-9]{1,12}")||!item.optString("name").equals(row.getString(1))
+                    ||!item.optString("singer").equals(artists.getJSONArray(row.getInt(3)).getString(0)))continue;
+            result.put(item.put("botRevision",revision).put("driveId","shirbot_row_"+serial));
+        }
+        return result;
     }
 
     static Song botSong(JSONObject value) {
@@ -1200,6 +1230,9 @@ public final class SourceRepository {
         CatalogRecordPolicy.cleanBotCredit(song);
         if(song.title.equals(name)&&!name.contains(" - ")&&!song.artist.isEmpty())song.title=song.artist+" - "+name;
         song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
+        song.botRevision=value.optString("botRevision");
+        if(driveId.matches("[a-f0-9]{32}"))song.botIdentity=driveId;
+        if(!song.botIdentity.isEmpty()||!song.botRevision.isEmpty())song.url=botPage(song.id);
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
         song.dateKind = song.date > 0 ? "publication" : "unknown";
         song.size = Math.max(0L, value.optLong("size", value.optLong("sizeBytes", 0)));
@@ -1592,6 +1625,26 @@ public final class SourceRepository {
 
     /** Use ShirBot's currently advertised public download entry point.
      * Keep the stored identity URL unchanged for inventory/metadata joins. */
+    static String publicTransfer(Song song,BooleanSupplier cancelled) throws IOException {
+        if(!"bot".equals(song.source)||song.botIdentity.isEmpty()&&song.botRevision.isEmpty())return transferAddress(song);
+        if(botPage(song.id).isEmpty())throw new IOException("Invalid ShirBot serial");
+        long bucket=Long.parseLong(song.id.substring(2))%64;
+        String data=NetClient.getText(BOT+"r2/"+bucket+".json",Collections.emptyMap(),512*1024,cancelled);
+        try{return publicEntry(song,new JSONObject(data));}
+        catch(org.json.JSONException invalid){throw new IOException("Invalid ShirBot data",invalid);}
+    }
+    static String publicEntry(Song song,JSONObject shard) throws IOException {
+        if(botPage(song.id).isEmpty())throw new IOException("Invalid ShirBot serial");
+        JSONArray row=shard.optJSONArray(song.id.substring(2));
+        if(row==null||!row.optString(0).matches("[0-9a-f]{32}")
+                ||(song.botIdentity.isEmpty()?song.botRevision.isEmpty()||!song.botRevision.equals(shard.optString("revision"))
+                :!song.botIdentity.equals(row.optString(0))))throw new IOException("ShirBot entry changed");
+        if(row.length()==2&&row.optString(1).matches("[0-9a-f]{32}"))
+            return "https://media.shir-bot.ze-kal.top/download/"+row.optString(1)+".mp3";
+        if(row.length()==3&&row.isNull(1)&&DRIVE_ID.matcher(row.optString(2)).matches())
+            return "https://drive.google.com/uc?export=download&id="+encode(row.optString(2));
+        throw new IOException("No published ShirBot transfer");
+    }
     static String transferAddress(Song song) {
         if(!"bot".equals(song.source))return song.url;
         String id=driveFileId(song.url);

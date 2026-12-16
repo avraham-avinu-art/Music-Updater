@@ -839,6 +839,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         old.retainEvidence(incoming.fileEvidence);
                         song=old;
                     } else {
+                        song.restoreBotDetails(old);
                         song.retainRecordingHint(old);
                         song.retainDriveDate(old);
                         if(song.date<=0 && old.date>0 && song.url.equals(old.url)&&song.revision.equals(old.revision)) {
@@ -975,11 +976,11 @@ final class SearchArchive extends SQLiteOpenHelper {
                             // Header observations fill gaps only. A conflicting
                             // length cannot invalidate a stronger measurement.
                             if("audio-container-header".equals(method)||player){
-                                if(exact>0&&saved.size>0&&saved.size!=exact)return;
+                                if(exact>0&&saved.size>0&&saved.size!=exact&&!saved.priorBotDetails)return;
                                 boolean changed=false;
                                 long now=System.currentTimeMillis();
-                                if(exact>0&&saved.size<=0){saved.size=exact;saved.sizeCheckedAt=now;saved.fileInfoMethod="audio-header";saved.recordEvidence("size",exact,"audio-header",now);changed=true;}
-                                if(saved.durationMs<=0&&duration>0){saved.durationMs=duration;saved.durationCheckedAt=Math.max(saved.durationCheckedAt,now);saved.recordEvidence("durationMs",duration,method,now);changed=true;}
+                                if(exact>0&&(saved.size<=0||saved.priorBotDetails)){saved.size=exact;saved.sizeCheckedAt=now;saved.fileInfoMethod="audio-header";saved.recordEvidence("size",exact,"audio-header",now);changed=true;}
+                                if((saved.durationMs<=0||saved.priorBotDetails)&&duration>0){saved.priorBotDetails=false;saved.durationMs=duration;saved.durationCheckedAt=Math.max(saved.durationCheckedAt,now);saved.recordEvidence("durationMs",duration,method,now);changed=true;}
                                 if(changed){
                                     db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",
                                             new Object[]{CatalogAnalysis.archiveItem(saved).toString(),saved.source,saved.id});
@@ -995,7 +996,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             }
                             saved.size=exact;saved.sizeCheckedAt=System.currentTimeMillis();saved.fileInfoMethod=method;
                             if(checksum.matches("(?i)[0-9a-f]{32}"))saved.observedMd5=checksum.toLowerCase(java.util.Locale.ROOT);
-                            if(duration>0)saved.durationMs=duration;
+                            if(duration>0){saved.durationMs=duration;saved.priorBotDetails=false;}
                             saved.recordEvidence("size",exact,method,saved.sizeCheckedAt);
                             saved.recordEvidence("durationMs",duration,method,saved.sizeCheckedAt);
                             db.execSQL("UPDATE items SET item=? WHERE source=? AND id=?",

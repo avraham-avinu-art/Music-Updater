@@ -70,7 +70,7 @@ public final class DownloadEngine {
                   java.util.function.LongConsumer admitted,long parallelExpected) throws Exception {
         check(true);
         if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
-        String address=SourceRepository.transferAddress(song);
+        String address=SourceRepository.publicTransfer(song,cancelled);
         boolean direct=destinationDirectory!=null;
         File dir = direct?destinationDirectory:new File(ctx.getCacheDir(), "staging");
         if (!dir.isDirectory() && (direct||(!dir.mkdirs()&&!dir.isDirectory()))) throw new UserMessage.Io(AppText.download_engine_check_2);

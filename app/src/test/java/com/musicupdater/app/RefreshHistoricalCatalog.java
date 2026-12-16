@@ -166,7 +166,11 @@ public final class RefreshHistoricalCatalog {
                 for(Song song:staged.songs.values()) {
                     String key=source+"\u0000"+song.id;
                     if(!retained.containsKey(key))added++;
-                    retained.put(key,mergeObservation(retained.get(key),song));
+                    Song previous=retained.get(key);
+                    // Do not replace a stable archive identity with a transient search revision.
+                    if(previous!=null&&!song.botRevision.isEmpty()&&previous.botRevision.isEmpty()
+                            &&previous.recordingKey().equals(song.recordingKey()))continue;
+                    retained.put(key,mergeObservation(previous,song));
                 }
                 for(int i=0;i<staged.coverage.length();i++) {
                     JSONObject c=staged.coverage.getJSONObject(i).put("checkedAt",now);
@@ -249,6 +253,7 @@ public final class RefreshHistoricalCatalog {
     }
     static Song mergeObservation(Song old,Song fresh) {
         if(old==null)return fresh;
+        fresh.restoreBotDetails(old);
         boolean same=old.source.equals(fresh.source)&&old.id.equals(fresh.id)&&old.url.equals(fresh.url)&&old.revision.equals(fresh.revision);
         if(same&&fresh.date<=0&&old.date>0) {
             fresh.date=old.date;fresh.dateEnd=old.dateEnd;fresh.dateKind=old.dateKind;
@@ -460,6 +465,12 @@ public final class RefreshHistoricalCatalog {
         JSONArray all=new JSONArray(get(BOT+"assets/data/all_songs.json"));
         JSONArray recent=new JSONArray(get(BOT+"assets/data/new_songs.json"));
         if(all.length()==0)throw new java.io.IOException("Empty main feed");
+        if(all.getJSONObject(0).optString("driveId").isEmpty()){
+            JSONObject index=new JSONObject(get(BOT+"assets/data/search-index.json"));
+            all=SourceRepository.indexedFeed(index,all);
+            recent=SourceRepository.indexedFeed(index,recent);
+            if(all.length()==0||recent.length()==0)throw new java.io.IOException("ShirBot index mismatch");
+        }
         Set<String> ids=new HashSet<>(), undated=new HashSet<>(), fields=new HashSet<>();
         for(JSONArray feed:new JSONArray[]{all,recent}) {
             for(int i=0;i<feed.length();i++) {
@@ -468,6 +479,10 @@ public final class RefreshHistoricalCatalog {
                 for(java.util.Iterator<String> k=item.keys();k.hasNext();)fields.add(k.next());
                 Song song=SourceRepository.botSong(item);
                 if(song==null)continue;
+                if(!song.botRevision.isEmpty()&&songs.containsKey(song.id)){
+                    ids.add(songs.get(song.id).driveId);
+                    continue;
+                }
                 ids.add(song.driveId);
                 Song date=dated.get(song.driveId);
                 if(date!=null) {

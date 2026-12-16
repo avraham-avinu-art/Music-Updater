@@ -1075,17 +1075,17 @@ public final class Store extends SQLiteOpenHelper {
         if(probed==null)return;
         Song current=song(probed.id);
         if(current==null||!current.source.equals(probed.source)||!current.url.equals(probed.url)||!current.revision.equals(probed.revision))return;
-        if(size>0&&current.size>0&&current.size!=size)return;
+        if(size>0&&current.size>0&&current.size!=size&&!current.priorBotDetails)return;
         if(checkedAt<=current.durationCheckedAt&&(size<=0||current.size>0)&&(duration<=0||current.durationMs>0))return;
         boolean validDuration=duration>0&&(size>0||player);
-        boolean visibleChange=(size>0&&current.size<=0)||(validDuration&&current.durationMs<=0);
+        boolean visibleChange=(size>0&&(current.size<=0||current.priorBotDetails))||(validDuration&&(current.durationMs<=0||current.priorBotDetails));
         current.durationCheckedAt=Math.max(current.durationCheckedAt,checkedAt);
-        if(size>0&&current.size<=0){
+        if(size>0&&(current.size<=0||current.priorBotDetails)){
             current.size=size;current.sizeCheckedAt=checkedAt;
             current.recordEvidence("size",size,"audio-header",checkedAt);
         }
-        if(validDuration&&current.durationMs<=0){
-            current.durationMs=duration;
+        if(validDuration&&(current.durationMs<=0||current.priorBotDetails)){
+            current.priorBotDetails=false;current.durationMs=duration;
             current.recordEvidence("durationMs",duration,player?"inline-media-player":"audio-container-header",checkedAt);
         }
         ContentValues values=new ContentValues();values.put("json",current.toJson().toString());
@@ -1671,6 +1671,7 @@ public final class Store extends SQLiteOpenHelper {
                     if(song.sameFile(stored))song.retainDriveDate(stored);
                     for(Song observed:new Song[]{previous,stored}){
                     previous=observed;
+                    song.restoreBotDetails(previous);
                     if (previous != null && previous.source.equals(song.source) && previous.url.equals(song.url) && previous.revision.equals(song.revision)
                             && (song.size<=0||previous.size<=0||song.size==previous.size)
                             && (song.observedMd5.isEmpty()||previous.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(previous.observedMd5))) {
@@ -1766,15 +1767,15 @@ public final class Store extends SQLiteOpenHelper {
         if(probed==null||!current.getAsBoolean())return false;
         Song member=searchSizeCandidate(query,probed.id);
         if(member==null||!member.source.equals(probed.source)||!member.url.equals(probed.url)
-                ||!member.revision.equals(probed.revision)||(length>0&&member.size>0&&member.size!=length))return false;
+                ||!member.revision.equals(probed.revision)||(length>0&&member.size>0&&member.size!=length&&!member.priorBotDetails))return false;
         boolean changed=false;
         long now=System.currentTimeMillis();
-        if(length>0&&member.size<=0){
+        if(length>0&&(member.size<=0||member.priorBotDetails)){
             member.size=length;member.sizeCheckedAt=now;
             member.recordEvidence("size",length,"audio-header",now);changed=true;
         }
-        if((length>0||player)&&duration>0&&member.durationMs<=0){
-            member.durationMs=duration;member.recordEvidence("durationMs",duration,player?"inline-media-player":"audio-container-header",now);changed=true;
+        if((length>0||player)&&duration>0&&(member.durationMs<=0||member.priorBotDetails)){
+            member.priorBotDetails=false;member.durationMs=duration;member.recordEvidence("durationMs",duration,player?"inline-media-player":"audio-container-header",now);changed=true;
         }
         boolean visibleChange=changed;
         if(durationChecked>member.durationCheckedAt){member.durationCheckedAt=durationChecked;changed=true;}
