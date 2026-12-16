@@ -52,9 +52,33 @@ final class CatalogRecordPolicy {
         return false;
     }
     /** Operates only at ingestion or on the build host, never as an extra scan. */
+    private static final Pattern CATEGORY=Pattern.compile("(?iu)^(?:סינגלים|סינגל|סינגלים מצוי+נים|singles?|ווקאלי|ווקלי|וואקלי|אלבומים|שירים חדשים)$");
+    static void cleanBotCredit(Song song){
+        if(!"bot".equals(song.source))return;
+        StringBuilder credit=new StringBuilder();
+        boolean changed=false;
+        for(String part:song.artist.split(",",-1)){
+            if(CATEGORY.matcher(part.trim()).matches()){changed=true;continue;}
+            if(credit.length()>0)credit.append(", ");
+            credit.append(part.trim());
+        }
+        if(!changed)return;
+        String prefix=song.artist+" - ";
+        if(song.title.startsWith(prefix))song.title=song.title.substring(prefix.length()).trim();
+        if(song.sourceTitle.startsWith(prefix))song.sourceTitle=song.sourceTitle.substring(prefix.length()).trim();
+        song.artist=credit.toString();
+        String[] match=reviewed.get(key(song.source,song.id));
+        if(song.artist.isEmpty()&&match!=null&&same(song.title,match[2])){
+            if(song.sourceTitle.isEmpty())song.sourceTitle=song.title;
+            song.artist=match[3];song.title=match[4];
+        }
+        song.catalogAnalysis=null;
+        song.duplicateStamp="";
+    }
     static void normalize(Song song){
         if(song==null||!CatalogAnalysis.publicSource(song.source)||excluded(song))return;
         String before=song.title,artistBefore=song.artist,albumBefore=song.album;
+        cleanBotCredit(song);
         String[] repair=reviewed.get(key(song.source,song.id));
         if(repair!=null&&(same(song.title,repair[2])||same(song.sourceTitle,repair[2])||same(song.title,repair[4]))){
             // A newer explicit source artist wins if its title no longer

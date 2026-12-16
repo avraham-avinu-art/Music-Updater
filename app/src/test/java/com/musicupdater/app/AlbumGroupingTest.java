@@ -36,13 +36,14 @@ public final class AlbumGroupingTest {
         assertEquals(a.name, b.name);
     }
 
-    @Test public void untaggedSinglesAndNonDriveSourcesStayFlat() {
+    @Test public void untaggedSinglesStayFlatAndOtherSourcesUseTags() {
         Song root = song("My Music", 0);
         assertFalse(AlbumGrouping.identify(root, null).present());
         Song singles = song("סינגלים", 1);
         assertFalse(AlbumGrouping.identify(singles, null).present());
         Song other = song("Artist - Album", 1); other.source = "nigun";
-        assertFalse(AlbumGrouping.identify(other, new AudioMetadata.Value("Track", "Artist", "Album Name", 1)).present());
+        assertFalse(AlbumGrouping.identify(other, null).present());
+        assertTrue(AlbumGrouping.identify(other, new AudioMetadata.Value("Track", "Artist", "Album Name", 1)).present());
     }
 
     @Test public void tagsGroupAlbumsInsideAGenericOrRootFolder() {

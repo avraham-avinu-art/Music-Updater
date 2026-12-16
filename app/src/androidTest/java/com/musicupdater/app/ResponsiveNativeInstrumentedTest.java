@@ -1254,6 +1254,17 @@ public final class ResponsiveNativeInstrumentedTest {
             for(int i=0;i<DETAILS.length;i++){
                 open(a,DETAILS[i],false);
                 waitView(a,v->label(v,AppText.settings_back_aria_label));
+                if(i==0){
+                    waitView(a,v->"schedule-automatic-card".equals(v.getTag()));
+                    MainActivity scheduleActivity=a;
+                    ins.runOnMainSync(()->assertNull(tagged(scheduleActivity.getWindow().getDecorView(),"schedule-window")));
+                    AppSettings enabled=AppSettings.load(context);
+                    enabled.autoEnabled=true;
+                    enabled.save(context);
+                    NativeUi scheduleUi=actualUi(a);
+                    ins.runOnMainSync(scheduleUi::refresh);
+                    waitView(a,v->"schedule-window".equals(v.getTag()));
+                }
                 checkScroll(a,5);
                 final int section=i;final MainActivity current=a;
                 ins.runOnMainSync(()->{

@@ -1196,7 +1196,9 @@ public final class SourceRepository {
         Song song = new Song(); song.source = "bot"; song.driveId = driveId;
         song.id = "s:" + value.optString("serial", driveId);
         song.artist = value.optString("singer", "").trim(); song.album = Song.albumLabel(value.optString("album", ""));
-        song.title = name.contains(" - ") || song.artist.isEmpty() ? name : song.artist + " - " + name;
+        song.title = name;
+        CatalogRecordPolicy.cleanBotCredit(song);
+        if(song.title.equals(name)&&!name.contains(" - ")&&!song.artist.isEmpty())song.title=song.artist+" - "+name;
         song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
         song.dateKind = song.date > 0 ? "publication" : "unknown";

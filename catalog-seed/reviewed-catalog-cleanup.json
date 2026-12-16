@@ -33,6 +33,111 @@
       "id": "n:1tetwl5",
       "title": "יהודה גרין & דובי מייזעלס - נגילה",
       "reason": "Absent from complete public archive; replacement n:9i5en5 is already in catalog; audit 49291978208"
+    },
+    {
+      "source": "bot",
+      "id": "s:882",
+      "driveId": "125XZFPFAH_j5ctrVWjBXvT-WzGepENKQ",
+      "title": "אברהם דוד בלה",
+      "reason": "Drive metadata: empty file, 0 bytes (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:1542",
+      "driveId": "1vf3Dn6LN3b7_wQIxxhBdMlIE7xfcqoev",
+      "title": "אורות",
+      "reason": "Drive metadata: empty file, 0 bytes (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:2356",
+      "driveId": "1Oa0yKRJPZ-nVytIP3apYeKvq7_ba5O3E",
+      "title": "קום לך לך",
+      "reason": "Word document (.docx), 15613 bytes (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:2475",
+      "driveId": "1GJHz6-PAs80YWwROF2mjty1c_TSLshLv",
+      "title": "מרדכי בן דוד ואברהם פריד בדואט מיוחד בסיום הש''ס",
+      "reason": "Full file contains only ID3 metadata, no decodable audio (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:3377",
+      "driveId": "1Bkk6m9iQ7BgWDTX2Rp_PjDJ5PbveaDTi",
+      "title": "01 Daled Boves",
+      "reason": "Full file HTML (Music Table), no audio (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:3902",
+      "driveId": "1SHhAUrIH_0Wxv95YiRNV9oeK9J26_Hmy",
+      "title": "קוֹלַעוֹילֶם - מקהלת מלכות, פנחס ביכלר, הערשי סגל - ממלכת כהנים  _ Malchus Choir",
+      "reason": "Verified H.264 video stream, not attached artwork (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:3912",
+      "driveId": "1_DieTNyvH0WvX_cK8oV-0xEFFoWjI1Zs",
+      "title": "ארץ אל תכסי דמם",
+      "reason": "Verified H.264 video stream, not attached artwork (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:4616",
+      "driveId": "15VJk5UUgnqtMTUyJnVNksKOf8INdtZSw",
+      "title": "ימין ה' רוממה",
+      "reason": "Full file contains only ID3 metadata, no decodable audio (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:4617",
+      "driveId": "1tDYdiQG_jaZK08WfA7xFeSu6zIbpK_Ft",
+      "title": "נתן גושן ו- נחכה לך - רמיקס",
+      "reason": "Full file contains only ID3 metadata, no decodable audio (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:4958",
+      "driveId": "1TEJDcQiQfhZZQxSX5AzuDjI3znvC_HUV",
+      "title": "קטנתי",
+      "reason": "Full file contains only ID3 metadata, no decodable audio (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:5432",
+      "driveId": "1XktFqlgWJZ1Z9o9D47NZJg7fH7b6VctD",
+      "title": "חג_בי _ תכף יפתח הלב ווקאלי -  Hajby _ Techef Yipatach Halev",
+      "reason": "Verified H.264 video stream, not attached artwork (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:5587",
+      "driveId": "1achtCmqaMjZbn-LSSEaJ4Ig94SFvGbc8",
+      "title": "06 - סיום האסק 22",
+      "reason": "Full file contains only ID3 metadata, no decodable audio (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:5974",
+      "driveId": "1AqIRhXSCbYaZauNCZLuDkcCan29wYXE2",
+      "title": "בן מלך",
+      "reason": "Verified H.264 video stream, not attached artwork (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:7186",
+      "driveId": "1yt_CveABmtrc-fdtSHK3ZlIGQTjU-HL4",
+      "title": "y2mate.com-ראש-חודש-קיבע-גרומן-אהרלה-סמט-שמעון-דוידוביץ-יונתן-שינפלד-rosh-chodesh-Akiva-Groman_360p",
+      "reason": "Verified H.264 video stream, not attached artwork (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:7214",
+      "driveId": "1ZoJtXWj7lznok_bf_1V1uhyVGtC43Qeo",
+      "title": "יצחק אלחנן שמאלה",
+      "reason": "Full file contains only ID3 metadata, no decodable audio (2026-12-16)"
     }
   ],
   "names": [
@@ -557,6 +662,998 @@
       "title": "אבחנה צעירה",
       "album": "",
       "evidence": "Exact source title"
+    },
+    {
+      "source": "bot",
+      "id": "s:72169",
+      "before": "שרולי פלס & יידי לוין - קנא",
+      "artist": "שרולי פלס & יידי לוין",
+      "title": "קנא",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72168",
+      "before": "מקהלת מוזיקאליש - אני מאמין",
+      "artist": "מקהלת מוזיקאליש",
+      "title": "אני מאמין",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72166",
+      "before": "שמחה יעקבי & מוקי סלומון - אנא רחום",
+      "artist": "שמחה יעקבי & מוקי סלומון",
+      "title": "אנא רחום",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72165",
+      "before": "אלחנן שטיינמץ - ידיד נפש",
+      "artist": "אלחנן שטיינמץ",
+      "title": "ידיד נפש",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72163",
+      "before": "יוסף פוגל - נחמו",
+      "artist": "יוסף פוגל",
+      "title": "נחמו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72162",
+      "before": "בערל פיידן - אני מאמין",
+      "artist": "בערל פיידן",
+      "title": "אני מאמין",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72160",
+      "before": "לייבי וידער - אני מאמין",
+      "artist": "לייבי וידער",
+      "title": "אני מאמין",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72158",
+      "before": "בערל פיידן - אנחנו נס",
+      "artist": "בערל פיידן",
+      "title": "אנחנו נס",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72151",
+      "before": "מורדי ויינשטיין - השיבנו",
+      "artist": "מורדי ויינשטיין",
+      "title": "השיבנו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72150",
+      "before": "מקהלת זמרו - די לעלוב'ע ניגון",
+      "artist": "מקהלת זמרו",
+      "title": "די לעלוב'ע ניגון",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72147",
+      "before": "יחיאל שראן - עד אנה",
+      "artist": "יחיאל שראן",
+      "title": "עד אנה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72143",
+      "before": "קובי ברגר & יהודה פכטר - ותחזינה עינינו",
+      "artist": "קובי ברגר & יהודה פכטר",
+      "title": "ותחזינה עינינו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:72142",
+      "before": "אלחנן שטיינמץ - ארץ אל תכסי דמם",
+      "artist": "אלחנן שטיינמץ",
+      "title": "ארץ אל תכסי דמם",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71884",
+      "before": "מקהלת נועם - תורת אמת",
+      "artist": "מקהלת נועם",
+      "title": "תורת אמת",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71877",
+      "before": "מענדי ויזל - כדי שיטהרו",
+      "artist": "מענדי ויזל",
+      "title": "כדי שיטהרו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71876",
+      "before": "אלי מרקוס - אודך השם",
+      "artist": "אלי מרקוס",
+      "title": "אודך השם",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71874",
+      "before": "נתי רובין - א שווערע וועלט",
+      "artist": "נתי רובין",
+      "title": "א שווערע וועלט",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71873",
+      "before": "שי וינר - יבוא שלום",
+      "artist": "שי וינר",
+      "title": "יבוא שלום",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71871",
+      "before": "חג'בי - להתאחד",
+      "artist": "חג'בי",
+      "title": "להתאחד",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71869",
+      "before": "מוטי כרמל - מקדש מלך",
+      "artist": "מוטי כרמל",
+      "title": "מקדש מלך",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71867",
+      "before": "ארי קראוס - מלך ברחמיו",
+      "artist": "ארי קראוס",
+      "title": "מלך ברחמיו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71863",
+      "before": "TYH Boys - I Wanna Be Like Zusha",
+      "artist": "TYH Boys",
+      "title": "I Wanna Be Like Zusha",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71860",
+      "before": "דובי אילאוויטש - השיבנו",
+      "artist": "דובי אילאוויטש",
+      "title": "השיבנו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71859",
+      "before": "AiCapella - 2026 Volume 2",
+      "artist": "AiCapella",
+      "title": "2026 Volume 2",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71854",
+      "before": "מקהלת שטעלע - הללו",
+      "artist": "מקהלת שטעלע",
+      "title": "הללו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71852",
+      "before": "אריה לייב הורוויץ - אילו פינו",
+      "artist": "אריה לייב הורוויץ",
+      "title": "אילו פינו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71844",
+      "before": "נתי ברוידא - Don't Leave Me On My Own",
+      "artist": "נתי ברוידא",
+      "title": "Don't Leave Me On My Own",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71843",
+      "before": "מוטי עויזר - הדרך אליך",
+      "artist": "מוטי עויזר",
+      "title": "הדרך אליך",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71840",
+      "before": "סנדי דינקל - מי שאתה",
+      "artist": "סנדי דינקל",
+      "title": "מי שאתה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71839",
+      "before": "AiCapella - 2026 Volume 1",
+      "artist": "AiCapella",
+      "title": "2026 Volume 1",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71832",
+      "before": "חג'בי - אמונה",
+      "artist": "חג'בי",
+      "title": "אמונה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71831",
+      "before": "חג'בי - הכל בסדר",
+      "artist": "חג'בי",
+      "title": "הכל בסדר",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71830",
+      "before": "חג'בי - השם",
+      "artist": "חג'בי",
+      "title": "השם",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71828",
+      "before": "יעקב גיפטר - מאמע רחל",
+      "artist": "יעקב גיפטר",
+      "title": "מאמע רחל",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:71824",
+      "before": "סנדי דינקל - קברי הצדיקים",
+      "artist": "סנדי דינקל",
+      "title": "קברי הצדיקים",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70718",
+      "before": "מקהלת ווקאל CHOIR - ובירושלים תנוחמו",
+      "artist": "מקהלת ווקאל CHOIR",
+      "title": "ובירושלים תנוחמו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70717",
+      "before": "עוזיאל דייטש - מתי תמלוך",
+      "artist": "עוזיאל דייטש",
+      "title": "מתי תמלוך",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70707",
+      "before": "משה זרצקי - היה נא קרוב",
+      "artist": "משה זרצקי",
+      "title": "היה נא קרוב",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70428",
+      "before": "מאטי אילאוויטש & מקהלת תנועה - רבי עקיבא",
+      "artist": "מאטי אילאוויטש & מקהלת תנועה",
+      "title": "רבי עקיבא",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70426",
+      "before": "מקהלת מוזיקאליש & שלום למר - קרוץ מחומר",
+      "artist": "מקהלת מוזיקאליש & שלום למר",
+      "title": "קרוץ מחומר",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70423",
+      "before": "שי זוהר - לא אירא רע",
+      "artist": "שי זוהר",
+      "title": "לא אירא רע",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70422",
+      "before": "מוישי בלוך - סט ווקאלי חסידי תשפ''ה",
+      "artist": "מוישי בלוך",
+      "title": "סט ווקאלי חסידי תשפ''ה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70418",
+      "before": "מעכי רוזנברג - זה קלי",
+      "artist": "מעכי רוזנברג",
+      "title": "זה קלי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70416",
+      "before": "יהושע העשיל שארף - רבי ישעי'לעס השגות",
+      "artist": "יהושע העשיל שארף",
+      "title": "רבי ישעי'לעס השגות",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70409",
+      "before": "דניאל יטיב - ר' חיים",
+      "artist": "דניאל יטיב",
+      "title": "ר' חיים",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70408",
+      "before": "אריאל ברוסוצקי - עד מתי",
+      "artist": "אריאל ברוסוצקי",
+      "title": "עד מתי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70407",
+      "before": "אלייצור & בן צור - טאטע תטהר & סיפורי צדיקים",
+      "artist": "אלייצור & בן צור",
+      "title": "טאטע תטהר & סיפורי צדיקים",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70405",
+      "before": "אלייצור - תמיד אוהב אותי",
+      "artist": "אלייצור",
+      "title": "תמיד אוהב אותי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70401",
+      "before": "יחיאל גיניגר - עמדי",
+      "artist": "יחיאל גיניגר",
+      "title": "עמדי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70400",
+      "before": "מיילך ברוינשטיין & יענקי שטיינמץ - יודע תעלומות",
+      "artist": "מיילך ברוינשטיין & יענקי שטיינמץ",
+      "title": "יודע תעלומות",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70394",
+      "before": "אברימי סול - התפילה",
+      "artist": "אברימי סול",
+      "title": "התפילה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70391",
+      "before": "אהר'לע סאמעט - שומר השם",
+      "artist": "אהר'לע סאמעט",
+      "title": "שומר השם",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70389",
+      "before": "משה דוד וייסמאנדל - אפריון",
+      "artist": "משה דוד וייסמאנדל",
+      "title": "אפריון",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70387",
+      "before": "שלמה מנדלזון - קה ריבון",
+      "artist": "שלמה מנדלזון",
+      "title": "קה ריבון",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70386",
+      "before": "אלייצור - טאטע תטהר",
+      "artist": "אלייצור",
+      "title": "טאטע תטהר",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70385",
+      "before": "יוני ולביא גנוט - אחינו כל בית ישראל",
+      "artist": "יוני ולביא גנוט",
+      "title": "אחינו כל בית ישראל",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70384",
+      "before": "יניב מדר - לאן",
+      "artist": "יניב מדר",
+      "title": "לאן",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70379",
+      "before": "דוד רוטברג - Harmony 2 - תקציר האלבום",
+      "artist": "דוד רוטברג",
+      "title": "Harmony 2 - תקציר האלבום",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70378",
+      "before": "סנדי דינקל - אשרינו",
+      "artist": "סנדי דינקל",
+      "title": "אשרינו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70376",
+      "before": "שי וינר - בכיים של הילדים",
+      "artist": "שי וינר",
+      "title": "בכיים של הילדים",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:70369",
+      "before": "מורדי ויינשטיין - כל המשמח - תקציר האלבום",
+      "artist": "מורדי ויינשטיין",
+      "title": "כל המשמח - תקציר האלבום",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3279",
+      "before": "בערי וובר אדמה ושמים",
+      "artist": "בערי וובר",
+      "title": "אדמה ושמים",
+      "album": "תשעט"
+    },
+    {
+      "source": "bot",
+      "id": "s:3281",
+      "before": "שדרני קול חי וקול חי מיוזיק - כשהלב נפתח",
+      "artist": "שדרני קול חי וקול חי מיוזיק",
+      "title": "כשהלב נפתח",
+      "album": "תשעט"
+    },
+    {
+      "source": "bot",
+      "id": "s:3289",
+      "before": "אייל טויטו בבלדה מרגשת ילדיי היקרים",
+      "artist": "אייל טויטו",
+      "title": "בבלדה מרגשת ילדיי היקרים",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3297",
+      "before": "מנחם מושקוביץ מקפיץ עם מחרוזת אנרגטית בחתונה",
+      "artist": "מנחם מושקוביץ",
+      "title": "מקפיץ עם מחרוזת אנרגטית בחתונה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3298",
+      "before": "מתי שריקי בסינגל חדש שער המזרח",
+      "artist": "מתי שריקי",
+      "title": "בסינגל חדש שער המזרח",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3301",
+      "before": "פרץ חן - ברוך השם",
+      "artist": "פרץ חן",
+      "title": "ברוך השם",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3312",
+      "before": "שדרני קול חי וקול חי מיוזיק - כשהלב נפתח",
+      "artist": "שדרני קול חי וקול חי מיוזיק",
+      "title": "כשהלב נפתח",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3317",
+      "before": "The Place Where They Belong - Abie Rotenberg & Baruch Levine",
+      "artist": "Abie Rotenberg & Baruch Levine",
+      "title": "The Place Where They Belong",
+      "album": "שירי קורונה"
+    },
+    {
+      "source": "bot",
+      "id": "s:3347",
+      "before": "נמואל - ואתה אמרת",
+      "artist": "נמואל",
+      "title": "ואתה אמרת",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3355",
+      "before": "קעמפ מונקאטש - דאס לעצטע דוכנ'ען",
+      "artist": "קעמפ מונקאטש",
+      "title": "דאס לעצטע דוכנ'ען",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3356",
+      "before": "DJ Bess - Dream On",
+      "artist": "DJ Bess",
+      "title": "Dream On",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3378",
+      "before": "יענקי היל זמן חופה",
+      "artist": "יענקי היל",
+      "title": "זמן חופה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3385",
+      "before": "Yossi Zucker The Beinoni",
+      "artist": "Yossi Zucker",
+      "title": "The Beinoni",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3386",
+      "before": "Shmueli Ungar - Shalom Aleichem (Album Sampler) (1)",
+      "artist": "Shmueli Ungar",
+      "title": "Shalom Aleichem (Album Sampler) (1)",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3388",
+      "before": "הישיבה הגבוהה מצפה יריחו - אל נקמות ה",
+      "artist": "הישיבה הגבוהה מצפה יריחו",
+      "title": "אל נקמות ה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3389",
+      "before": "המדרגות - 7 הקפות",
+      "artist": "המדרגות",
+      "title": "7 הקפות",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3393",
+      "before": "מנדי טוורסקי - גוט מארגן",
+      "artist": "מנדי טוורסקי",
+      "title": "גוט מארגן",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3394",
+      "before": "אחותינו - דוד ושמעון קליין",
+      "artist": "דוד ושמעון קליין",
+      "title": "אחותינו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3395",
+      "before": "והנה נער בוכה - יוסל לייפער",
+      "artist": "יוסל לייפער",
+      "title": "והנה נער בוכה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:3396",
+      "before": "מחרוזת שירי נפתלי קמפה - יוסי פרל ומקהלת ידידים",
+      "artist": "יוסי פרל ומקהלת ידידים",
+      "title": "מחרוזת שירי נפתלי קמפה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5395",
+      "before": "ארז יחיאל - ריבון העולמים וקאלי",
+      "artist": "ארז יחיאל",
+      "title": "ריבון העולמים וקאלי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5396",
+      "before": "יוסי גרין - אתה קדוש וקאלי",
+      "artist": "יוסי גרין",
+      "title": "אתה קדוש וקאלי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5397",
+      "before": "יוסי גרין - מים רבים וקאלי",
+      "artist": "יוסי גרין",
+      "title": "מים רבים וקאלי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5398",
+      "before": "מאיר חגבי - תכף יפתח הלב",
+      "artist": "מאיר חגבי",
+      "title": "תכף יפתח הלב",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5399",
+      "before": "שמחה ליינר - ידעתי",
+      "artist": "שמחה ליינר",
+      "title": "ידעתי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5400",
+      "before": "שלשלת ג'וניור - אתה אחד",
+      "artist": "שלשלת ג'וניור",
+      "title": "אתה אחד",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5401",
+      "before": "רפאל דוד אנא ממך",
+      "artist": "רפאל דוד",
+      "title": "אנא ממך",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5402",
+      "before": "ציון גולן ויוסף יצחק מימון - אתה המלך",
+      "artist": "ציון גולן ויוסף יצחק מימון",
+      "title": "אתה המלך",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5403",
+      "before": "עמירן דביר, רולי אזרחי ודי ג'יי רפי - שועתי",
+      "artist": "עמירן דביר, רולי אזרחי ודי ג'יי רפי",
+      "title": "שועתי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5404",
+      "before": "ניר קפטן - בני אהוביי",
+      "artist": "ניר קפטן",
+      "title": "בני אהוביי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5405",
+      "before": "מנדי ג'רופי - כאייל תערוג",
+      "artist": "מנדי ג'רופי",
+      "title": "כאייל תערוג",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5406",
+      "before": "מנדי J - הרבי",
+      "artist": "מנדי J",
+      "title": "הרבי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5407",
+      "before": "יוסי גרין - מים רבים - ווקאלי (אידיש נחת 2)",
+      "artist": "יוסי גרין",
+      "title": "מים רבים - ווקאלי (אידיש נחת 2)",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5408",
+      "before": "ארז יחיאל - הנני בידך - (ידעתי)",
+      "artist": "ארז יחיאל",
+      "title": "הנני בידך - (ידעתי)",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5409",
+      "before": "אליקם בוטה חוזר הביתה",
+      "artist": "אליקם בוטה",
+      "title": "חוזר הביתה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5410",
+      "before": "אופיר סלומון - גל עיני",
+      "artist": "אופיר סלומון",
+      "title": "גל עיני",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5411",
+      "before": "Rogers park - Pushka - Acapella - רוג'רס פארק - פושקה",
+      "artist": "Rogers park",
+      "title": "Pushka - Acapella - רוג'רס פארק - פושקה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5412",
+      "before": "ארי גולדוואג וחברים - מעין עולם הבא",
+      "artist": "ארי גולדוואג וחברים",
+      "title": "מעין עולם הבא",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5413",
+      "before": "מאיר גרין - נקודה של אור",
+      "artist": "מאיר גרין",
+      "title": "נקודה של אור",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5414",
+      "before": "יוסי גרין - אתה קדוש-וקאלי",
+      "artist": "יוסי גרין",
+      "title": "אתה קדוש-וקאלי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5415",
+      "before": "ברי וועבר - תעיתי - אקאפלה",
+      "artist": "ברי וועבר",
+      "title": "תעיתי - אקאפלה",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5416",
+      "before": "יוסי גרין - מים רבים-וקאלי",
+      "artist": "יוסי גרין",
+      "title": "מים רבים-וקאלי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5417",
+      "before": "ארז יחיאל - ריבון העולמים-וקאלי",
+      "artist": "ארז יחיאל",
+      "title": "ריבון העולמים-וקאלי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5419",
+      "before": "דוד חסקלסון - אדיר במרום",
+      "artist": "דוד חסקלסון",
+      "title": "אדיר במרום",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5420",
+      "before": "אודי & אורי דמארי - מלאך",
+      "artist": "אודי & אורי דמארי",
+      "title": "מלאך",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5421",
+      "before": "הלל קאפניק - אליהו הנביא (ווקאלי)",
+      "artist": "הלל קאפניק",
+      "title": "אליהו הנביא (ווקאלי)",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5422",
+      "before": "ברוך נפתל ונתי ברוידא - בעזרת השם",
+      "artist": "ברוך נפתל ונתי ברוידא",
+      "title": "בעזרת השם",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5423",
+      "before": "ארי גולדוואג - לא נפסיק לרקוד",
+      "artist": "ארי גולדוואג",
+      "title": "לא נפסיק לרקוד",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5424",
+      "before": "מאיר גרין - כי אני יהודי",
+      "artist": "מאיר גרין",
+      "title": "כי אני יהודי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5425",
+      "before": "אפי האפי תעיתי כשה אובד",
+      "artist": "אפי האפי",
+      "title": "תעיתי כשה אובד",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5426",
+      "before": "דוד חסקלסון אדיר במרום",
+      "artist": "דוד חסקלסון",
+      "title": "אדיר במרום",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5427",
+      "before": "נתן גושן & ישי ריבו - נחכה לך - ווקאלי - D8",
+      "artist": "נתן גושן & ישי ריבו",
+      "title": "נחכה לך - ווקאלי - D8",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5431",
+      "before": "מאיר חג_בי - תכף יפתח הלב - ווקאלי מייל מיוזיק",
+      "artist": "מאיר חג'בי",
+      "title": "תכף יפתח הלב - ווקאלי מייל מיוזיק",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5433",
+      "before": "אודי דמארי - נפשי",
+      "artist": "אודי דמארי",
+      "title": "נפשי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5434",
+      "before": "ישי שלר - הנני בידך",
+      "artist": "ישי שלר",
+      "title": "הנני בידך",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5435",
+      "before": "יואלי דיקמן - ואפיל תחינתי",
+      "artist": "יואלי דיקמן",
+      "title": "ואפיל תחינתי",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5436",
+      "before": "מרדכי ברגר ומקהלת הילדים - את צמח דוד",
+      "artist": "מרדכי ברגר ומקהלת הילדים",
+      "title": "את צמח דוד",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5438",
+      "before": "מאיר חג'בי - הלב שלי (ישי ריבו)",
+      "artist": "מאיר חג'בי",
+      "title": "הלב שלי (ישי ריבו)",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5439",
+      "before": "משה סטורץ - ספירת העומר",
+      "artist": "משה סטורץ",
+      "title": "ספירת העומר",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5440",
+      "before": "עמרם אדר - איציק שמלי - המכביטס - דספסיטו",
+      "artist": "עמרם אדר, איציק שמלי והמכביטס",
+      "title": "דספסיטו",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5447",
+      "before": "רועי ולוי יצחק לביא - קלי אתה (ווקאלי)",
+      "artist": "רועי ולוי יצחק לביא",
+      "title": "קלי אתה (ווקאלי)",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5448",
+      "before": "מתי שריקי - אתה כאן (ווקאלי)",
+      "artist": "מתי שריקי",
+      "title": "אתה כאן (ווקאלי)",
+      "album": ""
+    },
+    {
+      "source": "bot",
+      "id": "s:5449",
+      "before": "בנימין לוריא מארח את עדיאל בראל - שחור ולבן (ווקאלי)",
+      "artist": "בנימין לוריא מארח את עדיאל בראל",
+      "title": "שחור ולבן (ווקאלי)",
+      "album": ""
     }
   ]
 }

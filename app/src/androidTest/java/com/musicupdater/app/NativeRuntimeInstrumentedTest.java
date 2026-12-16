@@ -27,12 +27,22 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class NativeRuntimeInstrumentedTest {
+    @Test public void modifiedDatesAndCompressedFilesUseActualMetadata() throws Exception {
+        JSONObject row=new JSONObject().put("date",1796119200000L).put("source","bot").put("dateKind","drive-created");
+        String day=NativeUi.resultDetails(row);
+        assertFalse(day.isEmpty());
+        assertEquals(day,NativeUi.resultDetails(row.put("dateKind","drive-modified")));
+        row.put("mime","application/zip").put("size",1012956288L).put("durationMs",185000L);
+        assertEquals("ZIP",NativeUi.archiveType(row));
+        assertTrue(NativeUi.resultDetails(row).contains("ZIP"));
+        assertFalse(NativeUi.resultDetails(row).contains("3:05"));
+    }
     @Test public void boundedPhonePagesPreserveDesktopCapacity() {
         assertEquals(NativeUi.SEARCH_PAGE,NativeUi.searchPageForViewport(393,780));
         assertEquals(24,NativeUi.libraryPageForViewport(393,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(800,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,1000));
-        assertEquals(12,NativeUi.searchPageForViewport(393,780));
+        assertEquals(20,NativeUi.searchPageForViewport(393,780));
         assertEquals(40,NativeUi.searchPageForViewport(1280,1440));
         assertEquals(24,NativeUi.searchPageForViewport(1000,800));
     }

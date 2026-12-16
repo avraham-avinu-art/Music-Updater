@@ -99,7 +99,25 @@ jobs:
           git fetch --depth=1 origin refs/heads/catalog-data
           git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/latest-catalog-report.json"
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
-          python scripts/load-latest-catalog.py --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
+          # Validate the original digest and allow only reviewed prior removals.
+          git fetch --depth=1 origin refs/heads/main
+          git show FETCH_HEAD:catalog-seed/reviewed-catalog-cleanup.json > "$RUNNER_TEMP/reviewed.json"
+          python - <<'PYTHON'
+          import gzip,json,os,pathlib
+          tmp=pathlib.Path(os.environ["RUNNER_TEMP"])
+          rules=json.loads((tmp/"reviewed.json").read_text())
+          if rules.get("version")!=1: raise ValueError("Unknown cleanup policy")
+          ids={(r["source"],r["id"]) for r in rules["excluded"] if r["source"]!="bot"}
+          drives={r["driveId"] for r in rules["excluded"] if r["source"]=="bot"}
+          def keep(r):
+              if r["source"]=="bot": return r.get("driveId") not in drives
+              return (r["source"],r["id"]) not in ids
+          old=json.load(gzip.open("catalog-seed/verified-live.json.gz"))
+          old["items"]=[r for r in old["items"] if keep(r)]
+          (tmp/"scan-seed.gz").write_bytes(gzip.compress(json.dumps(old,ensure_ascii=False).encode()))
+          PYTHON
+          python scripts/load-latest-catalog.py --seed "$RUNNER_TEMP/scan-seed.gz" --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
+          cp "$RUNNER_TEMP/scan-seed.gz" catalog-seed/verified-live.json.gz
       - name: Apply published size policy under the shared scan lock
         if: steps.due.outputs.run == 'true'
         run: |
