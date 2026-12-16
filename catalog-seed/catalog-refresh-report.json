@@ -32,27 +32,16 @@
     }
   },
   "checkedAt": 1797371141242,
-  "previousRows": 26138,
+  "previousRows": 26136,
   "reviewedCleanupAudit": {
-    "before": 26138,
     "after": 26136,
+    "before": 26136,
     "changedNamingRows": 0,
     "filledArtists": 0,
-    "removed": [
-      {
-        "source": "bot",
-        "id": "s:3368",
-        "title": "שלמים"
-      },
-      {
-        "source": "bot",
-        "id": "s:7269",
-        "title": "חצי יובל"
-      }
-    ]
+    "removed": []
   },
-  "reviewedRemoved": 2,
+  "reviewedRemoved": 0,
   "rows": 26136,
-  "snapshotSha256": "5510b6bfc445c937ff0edbae20238c55f61ad83ce6d91f20d15ca5080fb21b48",
+  "snapshotSha256": "302658c0d2136fed3eed427a011bf532773f0d52e954e807da6786b48891f9f0",
   "sqliteRows": 26136
 }
