@@ -1,8 +1,6 @@
 {
   "active_sources": [
-    "news",
     "nigun",
-    "shmil",
     "bot"
   ],
   "by_source": {
@@ -28,21 +26,17 @@
       "after_both": 5189,
       "after_durationMs": 5165,
       "after_size": 5189,
-      "attempted": 2,
-      "before_durationMs": 5163,
-      "before_size": 5187,
+      "before_durationMs": 5165,
+      "before_size": 5189,
       "duration_not_applicable": 24,
-      "eligible": 2,
       "exact_size": 5185,
-      "missing_at_start": 2,
       "missing_durationMs": 0,
       "missing_either": 0,
       "missing_size": 0,
-      "new_durationMs": 2,
-      "new_size": 2,
+      "new_durationMs": 0,
+      "new_size": 0,
       "published_size_only": 4,
-      "rows": 5189,
-      "status_verified": 2
+      "rows": 5189
     },
     "nigun": {
       "after_both": 9657,
@@ -67,21 +61,17 @@
       "after_both": 966,
       "after_durationMs": 966,
       "after_size": 966,
-      "attempted": 1,
-      "before_durationMs": 965,
+      "before_durationMs": 966,
       "before_size": 966,
       "duration_not_applicable": 0,
-      "eligible": 1,
       "exact_size": 754,
-      "missing_at_start": 1,
       "missing_durationMs": 0,
       "missing_either": 0,
       "missing_size": 0,
-      "new_durationMs": 1,
+      "new_durationMs": 0,
       "new_size": 0,
       "published_size_only": 212,
-      "rows": 966,
-      "status_verified": 1
+      "rows": 966
     }
   },
   "drive_policy": "public-temporary-download",
@@ -109,14 +99,11 @@
     "shmil": 0
   },
   "published_metadata_only_sources": [],
-  "requests": {
-    "archive": 8,
-    "shmil": 1
-  },
+  "requests": {},
   "retry_at_ms": {
     "nigun": 1797454313909
   },
-  "started_at_ms": 1797441040407,
+  "started_at_ms": 1797441065071,
   "unattempted": {
     "archive": 0,
     "drive": 0,
