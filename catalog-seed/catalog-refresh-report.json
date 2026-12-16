@@ -32,93 +32,16 @@
     }
   },
   "checkedAt": 1797371141242,
-  "previousRows": 26153,
+  "previousRows": 26138,
   "reviewedCleanupAudit": {
     "after": 26138,
-    "before": 26153,
-    "changedNamingRows": 239,
+    "before": 26138,
+    "changedNamingRows": 6,
     "filledArtists": 0,
-    "removed": [
-      {
-        "id": "s:882",
-        "source": "bot",
-        "title": "אברהם דוד בלה"
-      },
-      {
-        "id": "s:1542",
-        "source": "bot",
-        "title": "אורות"
-      },
-      {
-        "id": "s:2356",
-        "source": "bot",
-        "title": "קום לך לך"
-      },
-      {
-        "id": "s:2475",
-        "source": "bot",
-        "title": "מרדכי בן דוד ואברהם פריד בדואט מיוחד בסיום הש''ס"
-      },
-      {
-        "id": "s:3377",
-        "source": "bot",
-        "title": "01 Daled Boves"
-      },
-      {
-        "id": "s:3902",
-        "source": "bot",
-        "title": "קוֹלַעוֹילֶם - מקהלת מלכות, פנחס ביכלר, הערשי סגל - ממלכת כהנים  _ Malchus Choir"
-      },
-      {
-        "id": "s:3912",
-        "source": "bot",
-        "title": "ארץ אל תכסי דמם"
-      },
-      {
-        "id": "s:4616",
-        "source": "bot",
-        "title": "ימין ה' רוממה"
-      },
-      {
-        "id": "s:4617",
-        "source": "bot",
-        "title": "נתן גושן ו- נחכה לך - רמיקס"
-      },
-      {
-        "id": "s:4958",
-        "source": "bot",
-        "title": "קטנתי"
-      },
-      {
-        "id": "s:5432",
-        "source": "bot",
-        "title": "חג_בי _ תכף יפתח הלב ווקאלי -  Hajby _ Techef Yipatach Halev"
-      },
-      {
-        "id": "s:5587",
-        "source": "bot",
-        "title": "06 - סיום האסק 22"
-      },
-      {
-        "id": "s:5974",
-        "source": "bot",
-        "title": "בן מלך"
-      },
-      {
-        "id": "s:7186",
-        "source": "bot",
-        "title": "y2mate.com-ראש-חודש-קיבע-גרומן-אהרלה-סמט-שמעון-דוידוביץ-יונתן-שינפלד-rosh-chodesh-Akiva-Groman_360p"
-      },
-      {
-        "id": "s:7214",
-        "source": "bot",
-        "title": "יצחק אלחנן שמאלה"
-      }
-    ]
+    "removed": []
   },
-  "reviewedRemoved": 15,
+  "reviewedRemoved": 0,
   "rows": 26138,
-  "snapshotSha256": "f970d8e730c0f4fc1f78a04e86ae6dea474b7556973ce33b44ccf5b7889a2436",
-  "sqliteRows": 26138,
-  "reviewedArtistFills": 134
+  "snapshotSha256": "d1f09fc86f37441d495c2822f384c868fd7272d854de650c13e708f372d0ee29",
+  "sqliteRows": 26138
 }
