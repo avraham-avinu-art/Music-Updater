@@ -2228,7 +2228,7 @@ final class NativeUi {
         else if(item.optLong("sizeEstimate")>0){long estimate=item.optLong("sizeEstimate");parts.add(estimate<1048576?trafficBytes(estimate):bytes(estimate));}
         String kind=item.optString("dateKind"),month=item.optString("archiveMonthLabel");
         if(!month.isEmpty()&&"archive-month".equals(kind))parts.add(month);
-        else if(date>0&&!kind.startsWith("drive-modified")&&!("local".equalsIgnoreCase(item.optString("source"))&&("unknown".equals(kind)||kind.isEmpty()))){
+        else if(date>0&&!("local".equalsIgnoreCase(item.optString("source"))&&("unknown".equals(kind)||kind.isEmpty()))){
             ZoneId zone = Song.ARCHIVE_ARRIVAL.equals(kind) ? ZoneId.of("Asia/Jerusalem") : ZoneId.systemDefault();
             String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(zone).toLocalDate());
             parts.add(day);
