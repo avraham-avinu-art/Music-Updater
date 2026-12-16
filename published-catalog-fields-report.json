@@ -1,8 +1,8 @@
 {
-  "checkedAt": 1797437126725,
+  "checkedAt": 1797441030740,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 1,
+  "recoveredObservations": 16,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 75,
@@ -12,17 +12,20 @@
       "archiveRows": 24,
       "conflictingIdentityFields": 1,
       "displaySizeOnly": 4,
-      "recovered_durationMs": 1,
-      "rows": 5187
+      "recovered_durationMs": 5,
+      "recovered_size": 6,
+      "rows": 5189
     },
     "nigun": {
       "conflictingIdentityFields": 409,
       "displaySizeOnly": 3,
+      "recovered_size": 8,
       "rows": 9701
     },
     "shmil": {
-      "displaySizeOnly": 212,
-      "rows": 965
+      "displaySizeOnly": 213,
+      "recovered_durationMs": 2,
+      "rows": 966
     }
   }
 }
