@@ -349,7 +349,10 @@ public final class DuplicateDetectorInstrumentedTest {
             assertTrue(match.reason,match.found());
             assertEquals(saved,match.uri);
             assertEquals("metadata",match.kind);
-            assertFalse(detector.beforeDownload(song("ארשת - ווקאלי",incoming.artist,16081)).found());
+            assertTrue(detector.beforeDownload(song("ארשת - ווקאלי",incoming.artist,16081)).found());
+            Song other=song("ארשת - ווקאלי",incoming.artist,48000);
+            other.date=existing.date-90L*86400000;
+            assertFalse(detector.beforeDownload(other).found());
         }
     }
 }

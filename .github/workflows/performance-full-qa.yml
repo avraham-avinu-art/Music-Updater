@@ -75,6 +75,7 @@ jobs:
           unauthorized=runpy.run_path("scripts/catalog-review-policy.py")["unauthorized_loss"]
           if len(ids(new))!=len(new["items"]) or unauthorized(old,new):raise ValueError("Latest catalog loses unapproved baseline identities")
           if len(ids(new))!=report["rows"]:raise ValueError("Catalog count mismatch")
+          pathlib.Path("catalog-seed/recording-baseline.json.gz").write_bytes(pathlib.Path("catalog-seed/verified-live.json.gz").read_bytes())
           pathlib.Path("catalog-seed/verified-live.json.gz").write_bytes(data)
           PY
           else

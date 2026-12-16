@@ -182,12 +182,12 @@ final class SingerCredits {
         return tail.length()>=3&&!tail.contains(" ")&&(tail.startsWith("וו")||tail.contains("יי"));
     }
     static boolean contextual(Song a,Song b,boolean close,boolean dated,boolean liveCaption){
-        boolean tight=close&&Math.abs(a.durationMs-b.durationMs)<=1000;
+        boolean tight=close&&Math.abs(a.matchingDuration()-b.matchingDuration())<=1000;
         Label x=new Label(a),y=new Label(b);
         Set<String> shared=new HashSet<>(x.credits);
         shared.retainAll(y.credits);
         if(shared.isEmpty()){
-            return (close||a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<10000)&&!liveCaption&&!norm(a.artist).equals(norm(b.artist))
+            return (close||a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000)&&!liveCaption&&!norm(a.artist).equals(norm(b.artist))
                     &&sameRepairedName(repaired(a.artist,a.title),repaired(b.artist,b.title));
         }
         String tx=norm(a.title),ty=norm(b.title);
@@ -199,7 +199,7 @@ final class SingerCredits {
             String ax=" "+norm(a.artist)+" ",ay=" "+norm(b.artist)+" ";
             if(!ax.contains(ay)&&!ay.contains(ax))return false;
             if(tx.startsWith("מחרוזת ")&&!close&&!dated
-                    &&!(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=Math.max(a.durationMs,b.durationMs)/10))return false;
+                    &&!(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=Math.max(a.matchingDuration(),b.matchingDuration())/10))return false;
             return tx.contains(" ")&&MusicIdentity.nonGenericTitle(tx)
                     &&(x.structured.containsAll(y.structured)||y.structured.containsAll(x.structured))
                     &&!Collections.disjoint(x.structured,y.structured);
@@ -211,16 +211,16 @@ final class SingerCredits {
         if(tight&&shared.size()>=2&&x.credits.equals(y.credits)&&!Collections.disjoint(x.structured,y.structured)
                 &&(parallelLanguages(tx,ty)||parallelLanguages(ty,tx)))return true;
         if(shortMedleyLabel(tx)&&shortMedleyLabel(ty)&&dated&&!Collections.disjoint(x.structured,y.structured)
-                &&a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=20000){
+                &&a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=20000){
             Set<String> words=new HashSet<>(Arrays.asList(norm(a.artist).split(" ")));
             words.retainAll(Arrays.asList(norm(b.artist).split(" ")));
             if(words.size()>=3)return true;
         }
-        if(tight&&a.durationMs>=600000&&a.durationMs==b.durationMs
+        if(tight&&a.matchingDuration()>=600000&&a.matchingDuration()==b.matchingDuration()
                 &&(norm(a.artist+" "+a.title).contains("מקהלת "+ty)
                 ||norm(b.artist+" "+b.title).contains("מקהלת "+tx))
                 &&Math.min(x.credits.size(),y.credits.size())>=2)return true;
-        if(!close&&!dated&&!(a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<=10000))return false;
+        if(!close&&!dated&&!(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=10000))return false;
         if(!tight&&(Collections.disjoint(shared,x.structured)||Collections.disjoint(shared,y.structured)))return false;
         if(Collections.disjoint(x.structured,y.structured)
                 &&(!x.structured.isEmpty()&&!y.structured.isEmpty()||!tight))return false;
@@ -323,7 +323,7 @@ final class SingerCredits {
         boolean same=norm(a.artist).equals(norm(b.artist))||equivalent(a.artist,b.artist);
         boolean shared=same||!Collections.disjoint(x,y)||includes(ax,ay)||includes(ay,ax)
                 ||includes(tx,ay)||includes(ty,ax);
-        boolean tight=time&&Math.abs(a.durationMs-b.durationMs)<=1000;
+        boolean tight=time&&Math.abs(a.matchingDuration()-b.matchingDuration())<=1000;
         if(tight&&ax.length()>4&&ay.length()>4&&nearWord(stem(ax),stem(ay)))shared=true;
         if(!shared)for(String p:x)for(String q:y)if(p.length()>=4&&(stem(p).equals(stem(q))
                 ||p.length()>=7&&p.replace("ע","").equals(q.replace("ע",""))))shared=true;
@@ -343,24 +343,25 @@ final class SingerCredits {
         if(!shared){
             if(!tight||!date||brief.length()<5||!includes(longText,shortText))return false;
             return shortText.contains(" ")&&(tx.contains(ty)||ty.contains(tx))
-                    ||a.durationMs>=600000&&Math.abs(a.durationMs-b.durationMs)<100
+                    &&(commonWords(ax,ay)>0||commonWords(ax,ty)>0||commonWords(ay,tx)>0)
+                    ||a.matchingDuration()>=600000&&Math.abs(a.matchingDuration()-b.matchingDuration())<100
                     &&longText.equals("מחרוזת "+shortText);
         }
-        if(tight&&Math.abs(a.durationMs-b.durationMs)<=300&&l.split(" ")[0].length()>=5
+        if(tight&&Math.abs(a.matchingDuration()-b.matchingDuration())<=300&&l.split(" ")[0].length()>=5
                 &&l.split(" ")[0].equals(r.split(" ")[0])&&(a.title.contains("(")||b.title.contains("(")))return true;
-        if(time&&l.contains("מחרוזת")&&r.contains("מחרוזת")&&Math.min(a.durationMs,b.durationMs)>600000
+        if(time&&l.contains("מחרוזת")&&r.contains("מחרוזת")&&Math.min(a.matchingDuration(),b.matchingDuration())>600000
                 &&FOREIGN.matcher(l).find()!=FOREIGN.matcher(r).find()
                 &&x.size()>=2&&y.size()>=2&&commonCredits(x,y)>=2)return true;
-        if(time&&(date||l.contains("מחרוזת")||r.contains("מחרוזת"))&&commonWords(l,r)>0&&commonCredits(x,y)>=2&&Math.abs(a.durationMs-b.durationMs)<=4000)return true;
-        if(!omitted&&time&&Math.abs(a.durationMs-b.durationMs)<=5000
+        if(time&&(date||l.contains("מחרוזת")||r.contains("מחרוזת"))&&commonWords(l,r)>0&&commonCredits(x,y)>=2&&Math.abs(a.matchingDuration()-b.matchingDuration())<=4000)return true;
+        if(!omitted&&time&&Math.abs(a.matchingDuration()-b.matchingDuration())<=5000
                 &&(MusicIdentity.alignedEnding(l,r)||MusicIdentity.alignedEnding(r,l)))return true;
         if(tight&&date&&shared&&distinctiveOverlap(tx,ty,ax,ay)
                 &&(tx.contains("רמיקס")&&ty.contains("רמיקס")||FOREIGN.matcher(tx).find()&&FOREIGN.matcher(ty).find()))return true;
         if(tight&&date&&!omitted&&(parallelLanguages(l,r)||parallelLanguages(r,l)))return true;
         if(tight&&(same||ax.startsWith("להקת ")||ay.startsWith("להקת "))&&(MusicIdentity.sameRomanization(l,r.substring(r.lastIndexOf(' ')+1))
                 ||MusicIdentity.sameRomanization(r,l.substring(l.lastIndexOf(' ')+1))))return true;
-        if(tight&&a.durationMs==b.durationMs&&brief.length()>=4&&!brief.equals(full)&&full.contains(brief)&&shared)return true;
-        if(tight&&shared&&a.durationMs>600000&&Math.abs(a.durationMs-b.durationMs)<=100
+        if(tight&&a.matchingDuration()==b.matchingDuration()&&brief.length()>=4&&!brief.equals(full)&&full.contains(brief)&&shared)return true;
+        if(tight&&shared&&a.matchingDuration()>600000&&Math.abs(a.matchingDuration()-b.matchingDuration())<=100
                 &&(tx.contains("מיקס")&&ty.contains("מחרוזת")||ty.contains("מיקס")&&tx.contains("מחרוזת")))return true;
         if(tight&&date&&distinctiveOverlap(l,r,ax,ay)&&!brief.equals(full)&&!shortText.startsWith("שיר ")
                 &&!l.contains("אחוז")&&!r.contains("אחוז")&&(l.length()!=r.length()||commonWords(l,r)>1))return true;
@@ -371,7 +372,7 @@ final class SingerCredits {
 
         if(brief.equals(full)&&brief.length()>=2){
             if(shared&&time&&HEBREW.matcher(shortText).find()&&shortText.split(" ").length>=3)return true;
-            if(tight&&Math.abs(a.durationMs-b.durationMs)<300&&shared&&shortText.length()>=4
+            if(tight&&Math.abs(a.matchingDuration()-b.matchingDuration())<300&&shared&&shortText.length()>=4
                     &&(!a.artist.contains("&")||!b.artist.contains("&")))return true;
             if(!same&&!date&&!(tight&&shortText.contains(" ")&&(!a.artist.contains("&")||!b.artist.contains("&")))&&!ax.contains(ay)&&!ay.contains(ax)&&x.size()>1&&y.size()>1&&!x.containsAll(y)&&!y.containsAll(x)
                     &&!norm(a.artist).contains(norm(b.artist))&&!norm(b.artist).contains(norm(a.artist)))return false;
@@ -389,7 +390,7 @@ final class SingerCredits {
         if(time&&shared&&date&&(l.startsWith("דער ")!=r.startsWith("דער "))
                 &&stem(l.replaceFirst("^(די|דער) ","").replace("ער ","ע ")).equals(stem(r.replaceFirst("^(די|דער) ","").replace("ער ","ע "))))return true;
         if(tight&&same&&brief.length()>=3&&nearWord(brief,full)&&!shortText.contains("אחוז"))return true;
-        if(time&&date&&shared&&commonWords(l,r)>0&&Math.abs(a.durationMs-b.durationMs)<=3000
+        if(time&&date&&shared&&commonWords(l,r)>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=3000
                 &&(l.contains("מחרוזת")||r.contains("מחרוזת")))return true;
         if(tight&&same&&l.split(" ").length>=3&&r.split(" ").length>=3
                 &&(l.startsWith(r.substring(0,r.indexOf(' ',r.indexOf(' ')+1))+" ")
@@ -539,8 +540,8 @@ final class SingerCredits {
         common.retainAll(y.credits);
         if(common.isEmpty())return false;
         int smaller=Math.min(x.credits.size(),y.credits.size());
-        boolean tight=close&&Math.abs(a.durationMs-b.durationMs)<=1000;
-        boolean exactTime=!x.structured.isEmpty()&&!y.structured.isEmpty()&&!a.title.equals(b.title)&&tight&&a.durationMs==b.durationMs&&a.durationMs>=600000;
+        boolean tight=close&&Math.abs(a.matchingDuration()-b.matchingDuration())<=1000;
+        boolean exactTime=!x.structured.isEmpty()&&!y.structured.isEmpty()&&!a.title.equals(b.title)&&tight&&a.matchingDuration()==b.matchingDuration()&&a.matchingDuration()>=600000;
         boolean misplacedRole=tight&&(x.role&&!Collections.disjoint(common,y.structured)
                 ||y.role&&!Collections.disjoint(common,x.structured));
         if(!exactTime&&!misplacedRole&&(Collections.disjoint(common,x.structured)||Collections.disjoint(common,y.structured))
@@ -557,25 +558,25 @@ final class SingerCredits {
             if(l.equals(r))return true;
             if((x.structured.equals(y.structured)&&!x.structured.isEmpty()&&x.credits.equals(y.credits)
                     ||common.size()>=2&&common.size()==smaller)
-                    &&Math.abs(a.durationMs-b.durationMs)<=250&&MusicIdentity.nearTitleWords(l,r))return true;
+                    &&Math.abs(a.matchingDuration()-b.matchingDuration())<=250&&MusicIdentity.nearTitleWords(l,r))return true;
             // Sparse and full spellings must retain the same consonants,
             // token boundaries and full performer set.
             if(x.credits.equals(y.credits)&&Math.min(left.length(),right.length())>=6
                     &&left.replace("י","").equals(right.replace("י",""))
                     &&left.replace("י","").length()>=4)return true;
-            if(smaller>=4&&common.size()>=2&&a.durationMs>=600000&&b.durationMs>=600000
+            if(smaller>=4&&common.size()>=2&&a.matchingDuration()>=600000&&b.matchingDuration()>=600000
                     &&left.split(" ")[0].equals(right.split(" ")[0])&&left.split(" ")[0].length()>=5
                     &&l.size()<=2&&r.size()<=2&&trailingCredit(left)&&trailingCredit(right))return true;
             // Very long concert titles are often cut after the first guest's
             // first name or abbreviated to the opening words by a provider.
-            if(common.size()>=2&&a.durationMs>=480000&&b.durationMs>=480000){
+            if(common.size()>=2&&a.matchingDuration()>=480000&&b.matchingDuration()>=480000){
                 String shortName=left.startsWith("מחרוזת ")?left.substring(7):left;
                 String extended=right.startsWith("מחרוזת ")?right.substring(7):right;
                 if(shortName.length()>extended.length()){String tmp=extended;extended=shortName;shortName=tmp;}
                 if(shortName.length()>=4&&extended.startsWith(shortName+" ")
-                        &&Math.abs(a.durationMs-b.durationMs)<=100&&common.size()==smaller)return true;
+                        &&Math.abs(a.matchingDuration()-b.matchingDuration())<=100&&common.size()==smaller)return true;
             }
-            if((common.size()>=2||smaller==1&&Math.min(a.durationMs,b.durationMs)>=600000)&&Math.abs(l.size()-r.size())==1){
+            if((common.size()>=2||smaller==1&&Math.min(a.matchingDuration(),b.matchingDuration())>=600000)&&Math.abs(l.size()-r.size())==1){
                 List<String> more=l.size()>r.size()?l:r,less=more==l?r:l;
                 if(more.remove("מחרוזת")&&more.equals(less))return true;
                 // A truncated guest list may leave a lone first/last name.

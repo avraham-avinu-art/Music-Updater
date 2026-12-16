@@ -839,6 +839,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         old.retainEvidence(incoming.fileEvidence);
                         song=old;
                     } else {
+                        song.retainRecordingHint(old);
                         song.retainDriveDate(old);
                         if(song.date<=0 && old.date>0 && song.url.equals(old.url)&&song.revision.equals(old.revision)) {
                             song.date=old.date; song.dateEnd=old.dateEnd; song.dateKind=old.dateKind;

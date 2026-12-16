@@ -465,4 +465,44 @@ public final class BuildDuplicateIndexTest {
         assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceArtistKeys(left),MusicIdentity.evidenceArtistKeys(right)));
         assertTrue(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,195900,a,null,50000000));
     }
+    @Test public void unrelatedCreditsNeedAudioEvenOnTheSameDate(){
+        Song a=song("x","bot","First Performer","Saved Local Recording 2e40",16500);
+        Song b=song("y","bot","Other Label",a.title,16500);
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,false);
+    }
+
+    @Test public void rotatingFileUrlsPreserveOnlyRecordingEvidence() throws Exception {
+        Song prior=song("1","bot","ישראל כהן","קרוב ללב",211000);
+        Song fresh=song("1","bot",prior.artist,prior.title,0);
+        fresh.url="https://example.org/new.mp3";
+        fresh.size=0;
+        BuildHistoricalArchive.mergeVerifiedLive(prior,fresh);
+        Song restored=Song.fromJson(CatalogAnalysis.archiveItem(fresh));
+        assertEquals(0,restored.size);
+        assertEquals(0,restored.durationMs);
+        assertEquals(211000,restored.matchingDuration());
+        restored.durationMs=275000;
+        assertEquals(275000,restored.matchingDuration());
+        for(Song other:Arrays.asList(song("2","bot",prior.artist,prior.title,0),
+                song("1","news",prior.artist,prior.title,0),song("1","bot","אמן אחר",prior.title,0),
+                song("1","bot",prior.artist,"כותרת אחרת",0))){
+            other.retainRecordingHint(prior);
+            assertEquals(0,other.matchingDuration());
+        }
+    }
+
+    @Test public void archiveMonthSupportsSimilarAudioWithoutPretendingToKnowTheDay(){
+        Song month=song("1","bot","ישראל כהן","דרך חדשה",200000);
+        Song exact=song("2","news",month.artist,month.title,202000);
+        month.dateKind="archive-month";month.date=1700000000000L;month.dateEnd=month.date+29L*86400000;
+        exact.dateKind="publication";exact.date=month.dateEnd;
+        assertTrue(CatalogDuplicateMatch.recentRelease(month,exact,true));
+        assertTrue(CatalogDuplicateMatch.recentRelease(exact,month,true));
+        assertFalse(CatalogDuplicateMatch.recentRelease(month,exact,false));
+        exact.date=month.date;
+        assertFalse(CatalogDuplicateMatch.recentRelease(month,exact,false));
+        exact.date=month.dateEnd+1;
+        assertFalse(CatalogDuplicateMatch.recentRelease(month,exact,true));
+    }
 }

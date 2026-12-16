@@ -33,6 +33,7 @@ jobs:
           old=json.loads(gzip.decompress(path.read_bytes()));new=json.loads(gzip.decompress(data))
           def ids(doc):return {(r["source"],r["id"]) for r in doc["items"]}
           if hashlib.sha256(data).hexdigest()!=report["snapshotSha256"] or runpy.run_path("scripts/catalog-review-policy.py")["unauthorized_loss"](old,new) or len(ids(new))!=report["rows"]:raise ValueError("Invalid catalog provenance")
+          pathlib.Path("catalog-seed/recording-baseline.json.gz").write_bytes(pathlib.Path("catalog-seed/verified-live.json.gz").read_bytes())
           path.write_bytes(data)
           PY
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206

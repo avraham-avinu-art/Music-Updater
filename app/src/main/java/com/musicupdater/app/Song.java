@@ -16,6 +16,20 @@ public final class Song {
     public String archiveMonthId = "", archiveMonthLabel = "";
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
+    // For recording comparisons only. Never advertise this as measured file metadata.
+    long recordingDurationHint;
+    long matchingDuration(){return durationMs>0?durationMs:recordingDurationHint;}
+    String recordingKey(){
+        String t=MusicIdentity.normalize(title),a=MusicIdentity.normalize(artist);
+        if(source.isEmpty()||id.isEmpty()||t.isEmpty()||a.isEmpty())return "";
+        return source+"\0"+id+"\0"+t+"\0"+a;
+    }
+    void retainRecordingHint(Song previous){
+        if(previous==null||matchingDuration()>0||previous.matchingDuration()<=0)return;
+        String key=recordingKey();
+        if(!key.isEmpty()&&key.equals(previous.recordingKey()))recordingDurationHint=previous.matchingDuration();
+    }
+
     public long date, dateEnd, firstSeenAt, size, sizeLowerBound, durationMs;
     /** Verified file upload date, independent of publication date. */
     public long driveUploadDate;
@@ -178,6 +192,7 @@ public final class Song {
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
+            if(durationMs<=0&&recordingDurationHint>0)value.put("recordingDurationHint",recordingDurationHint);
             if (driveModifiedDate > 0) value.put("driveModifiedDate", driveModifiedDate);
             if(fileEvidence!=null){
                 JSONObject evidence=new JSONObject(fileEvidence.toString());
@@ -215,6 +230,7 @@ public final class Song {
         song.observedNew = song.firstSeenAt > 0 && value.optBoolean("observedNew", false);
         song.size = Math.max(0, value.optLong("size", 0));
         song.sizeLowerBound = Math.max(0, value.optLong("sizeLowerBound", 0));
+        song.recordingDurationHint=Math.max(0,value.optLong("recordingDurationHint",0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
         song.codec=text(value,"codec");
         song.sampleRateHz=Math.max(0,value.optInt("sampleRateHz"));
