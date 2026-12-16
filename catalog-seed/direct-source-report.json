@@ -1,11 +1,23 @@
 {
   "sources": {
+    "shmil": {
+      "rows": 964,
+      "publicPages": 1,
+      "missingDuration": 1,
+      "publishedSizeKnown": 1
+    },
     "nigun": {
       "rows": 9697,
-      "publicPages": 24,
-      "duplicateCandidates": 20,
-      "missingAnySize": 47,
-      "missingDuration": 2
+      "liveCooldown": 1,
+      "duplicateCandidates": 8,
+      "missingAnySize": 44,
+      "missingDuration": 1
+    },
+    "news": {
+      "rows": 5187,
+      "liveCooldown": 1,
+      "missingDuration": 6,
+      "missingAnySize": 6
     }
   },
   "nigunUnresolved": [
@@ -405,83 +417,75 @@
       "missing": [
         "size"
       ]
-    },
-    {
-      "id": "n:dn9yuo",
-      "title": "כי לא אעזבך",
-      "url": "https://nigun.pages.dev/d/1BUMcwMDJpLmwfZCqJdfXUkIQ8WqjRIF9/Yumi%20Lowy%20-%20%D7%9B%D7%99%20%D7%9C%D7%90%20%D7%90%D7%A2%D7%96%D7%91%D7%9A.mp3",
-      "date": 1797344789000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
-    },
-    {
-      "id": "n:1l6p9ug",
-      "title": "מי אדיר",
-      "url": "https://nigun.pages.dev/d/1Drwrvk2m2G7mEz73sS6krwHJFVe1nwTj/%D7%99%D7%90%D7%99%D7%A8%20%D7%9E%D7%A9%D7%A2%D7%A0%D7%99%D7%99%D7%94%20-%20%D7%9E%D7%99%20%D7%90%D7%93%D7%99%D7%A8.mp3",
-      "date": 1797335804000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:14pjyp3",
-      "title": "Sonny - ודבקנו",
-      "url": "https://nigun.pages.dev/d/1tSuUEQYqJs8IFx6321cKh5lSQfeK1K4a/%D7%A1%D7%A0%D7%99%20-%20Sonny%20-%20%D7%95%D7%93%D7%91%D7%A7%D7%A0%D7%95.mp3",
-      "date": 1797290296000,
-      "missing": [
-        "size"
-      ]
     }
   ],
   "recentUnresolved": {
-    "nigun": [
+    "nigun": [],
+    "shmil": [
       {
-        "id": "n:dn9yuo",
-        "date": 1797344789000,
+        "id": "shmil:1165",
+        "date": 1797199200000,
+        "missing": [
+          "durationMs"
+        ]
+      }
+    ],
+    "news": [
+      {
+        "id": "h:f861fc9c2cc9e1c63d8d1319",
+        "date": 1797341580000,
         "missing": [
           "durationMs",
           "size"
         ]
       },
       {
-        "id": "n:1l6p9ug",
-        "date": 1797335804000,
+        "id": "h:048b7c810f1eac70744e5ad8",
+        "date": 1797299700000,
         "missing": [
+          "durationMs",
           "size"
         ]
       },
       {
-        "id": "n:14pjyp3",
-        "date": 1797290296000,
+        "id": "h:bb17b8fcb1c55c7141b61ee6",
+        "date": 1797296580000,
         "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:352a37ca4b046edf3c433298",
+        "date": 1797295560000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:d7c4bbc045efd2e620ab7309",
+        "date": 1797294960000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:b87ed6c574ca02b6505e6b0d",
+        "date": 1797224400000,
+        "missing": [
+          "durationMs",
           "size"
         ]
       }
-    ],
-    "news": [],
-    "shmil": []
+    ]
   },
   "duplicateCandidates": [
     {
       "source": "nigun",
-      "id": "n:8mj553",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:72612"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
       "id": "n:l6kkw8",
       "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:72361"
-        },
         {
           "source": "shmil",
           "id": "shmil:408"
@@ -490,125 +494,11 @@
     },
     {
       "source": "nigun",
-      "id": "n:st0qz9",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:72289"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:nuh5fx",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:72144"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:1uoh049",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:72128"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:ymf6a5",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:72066"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:1sgwcpk",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:71984"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:1831vy7",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:71964"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:jw752l",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:71941"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:fr0zu5",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:71892"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:1hyhi8r",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:71862"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:r1tgub",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:71822"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
       "id": "n:e231on",
       "alternatives": [
         {
-          "source": "bot",
-          "id": "s:71818"
-        },
-        {
           "source": "shmil",
           "id": "shmil:725"
-        }
-      ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:3c7k25",
-      "alternatives": [
-        {
-          "source": "bot",
-          "id": "s:71810"
         }
       ]
     },
@@ -674,5 +564,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797371209781
+  "checkedAt": 1797407021003
 }
