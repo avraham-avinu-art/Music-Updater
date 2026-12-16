@@ -7,7 +7,7 @@
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 10297
+      "rows": 10295
     },
     "news": {
       "lastVerifiedAt": 1797211185483,
@@ -34,14 +34,25 @@
   "checkedAt": 1797371141242,
   "previousRows": 26138,
   "reviewedCleanupAudit": {
-    "after": 26138,
     "before": 26138,
-    "changedNamingRows": 6,
+    "after": 26136,
+    "changedNamingRows": 0,
     "filledArtists": 0,
-    "removed": []
+    "removed": [
+      {
+        "source": "bot",
+        "id": "s:3368",
+        "title": "שלמים"
+      },
+      {
+        "source": "bot",
+        "id": "s:7269",
+        "title": "חצי יובל"
+      }
+    ]
   },
-  "reviewedRemoved": 0,
-  "rows": 26138,
-  "snapshotSha256": "d1f09fc86f37441d495c2822f384c868fd7272d854de650c13e708f372d0ee29",
-  "sqliteRows": 26138
+  "reviewedRemoved": 2,
+  "rows": 26136,
+  "snapshotSha256": "5510b6bfc445c937ff0edbae20238c55f61ad83ce6d91f20d15ca5080fb21b48",
+  "sqliteRows": 26136
 }
