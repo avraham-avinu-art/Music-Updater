@@ -65,8 +65,8 @@ final class NativeUi {
     private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?libraryPageForViewport(layoutWidth(),effectiveViewportHeight()):PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
-    private static final String[] SORTS={"relevance","title","artist","album","source","newest","oldest","smallest","largest","shortest","longest"};
-    private static final String[] SORT_LABELS={"לפי התאמה לחיפוש",AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_album,AppText.search_sort_source,AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_smallest,AppText.search_sort_largest,AppText.search_sort_shortest,AppText.search_sort_longest};
+    private static final String[] SORTS={"relevance","newest","oldest","title","artist","album","source","shortest","longest","smallest","largest"};
+    private static final String[] SORT_LABELS={"לפי התאמה לחיפוש",AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_album,AppText.search_sort_source,AppText.search_sort_shortest,AppText.search_sort_longest,AppText.search_sort_smallest,AppText.search_sort_largest};
     static {for(int i=0;i<SORT_LABELS.length;i++)SORT_LABELS[i]=SORT_LABELS[i].replace('—','-').replace('–','-');}
     private static final String[] SOURCES={"nigun","news","shmil","bot","drive"};
     private static final String[] SOURCE_LABELS={"שיר חדש","חדשות המוזיקה","מיוזיק שמיל","שיר בוט","Google Drive"};
@@ -522,6 +522,12 @@ final class NativeUi {
                 int target=MeasureSpec.getMode(width)==MeasureSpec.UNSPECIFIED?cap:Math.min(cap,MeasureSpec.getSize(width));
                 // All callers use WRAP_CONTENT, so an AT_MOST constraint can
                 // legitimately be reduced to the content's practical width.
+                if("compact-numeric-row".equals(tag)&&getChildCount()==2){
+                    LinearLayout.LayoutParams slot=(LinearLayout.LayoutParams)getChildAt(1).getLayoutParams();
+                    TextView label=(TextView)getChildAt(0);
+                    int limit=Math.max(1,target-slot.width-slot.getMarginStart());
+                    if(label.getMaxWidth()!=limit)label.setMaxWidth(limit);
+                }
                 super.onMeasure(MeasureSpec.makeMeasureSpec(Math.max(1,target),MeasureSpec.EXACTLY),height);
             }
         };
@@ -1122,7 +1128,7 @@ final class NativeUi {
         centerCompoundButton(searchStart,18,8);
         searchFormFields=column();line(panel,searchFormFields);renderSearchFormFields();
         lineGap(panel,searchStart,compact?4:8);
-        divider(panel,compact?5:shortPhone()?6:10,compact||shortPhone()?8:16);
+
         searchStatus=caption("");searchStatus.setMaxLines(4);searchStatus.setVisibility(View.GONE);
         searchStatus.setGravity(Gravity.CENTER);searchStatus.setPadding(dp(4),dp(6),dp(4),dp(8));
         panel.addView(searchStatus);
@@ -1171,14 +1177,15 @@ final class NativeUi {
         lineGap(resultPanel,clearResults,4);
         TextView sortLabel=text("מיון תוצאות",15,true);
         // Fit the longest option, independent of the currently selected one.
-        LinearLayout sortRow=column();sortRow.setTag("search-sort-reset-group");
-        lineGap(sortRow,sortLabel,4);
+        LinearLayout sortRow=row();sortRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);sortRow.setTag("search-sort-reset-group");
+        sortRow.addView(sortLabel);
         searchSortButton.setGravity(Gravity.CENTER);
         searchSortButton.setMinLines(2);
         searchSortButton.setMinimumHeight(dp(52));
-        searchSortButton.setTextSize(sp(15));
+        searchSortButton.setTextSize(sp(14));
         searchSortButton.setPadding(dp(6),dp(6),dp(6),dp(6));
-        lineGap(sortRow,searchSortButton,0);
+        LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(0,-2,1);
+        sortSlot.setMarginStart(dp(8));sortRow.addView(searchSortButton,sortSlot);
         lineGap(searchResultActions,sortRow,4);
         searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(compact?3:8),dp(10),dp(compact?3:8));
         selectedLabel=caption(AppText.search_selection);selectedLabel.setTag("search-selection-label");
@@ -1252,12 +1259,12 @@ final class NativeUi {
         group.setContentDescription(description);
         group.setGravity(Gravity.CENTER_VERTICAL);
         group.setBackground(gradient(control,control,controlLine,12));
-        group.setPadding(dp(3),dp(3),dp(3),dp(3));
+        group.setPadding(dp(2),dp(2),dp(2),dp(2));
         for(boolean choice:new boolean[]{true,false}){
             Button option=button(choice?AppText.calendar_hebrew:AppText.calendar_gregorian,()->change.accept(choice));
             segment(option,choice==heb);
             option.setTextSize(sp(14));option.setGravity(Gravity.CENTER);
-            option.setMinHeight(dp(44));option.setMinimumHeight(dp(44));
+            option.setMinHeight(dp(40));option.setMinimumHeight(dp(40));
             option.setMinWidth(0);option.setMinimumWidth(0);
             option.setPadding(dp(6),dp(5),dp(6),dp(5));
             option.setSingleLine(false);option.setHorizontallyScrolling(false);option.setEllipsize(null);
@@ -1280,7 +1287,7 @@ final class NativeUi {
             lineGap(box,calendarChoice(useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar),10);
         TextView heading=text(label,18,true);heading.setTag("date-heading-label");
         LinearLayout title=row();title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        title.addView(heading,new LinearLayout.LayoutParams(-1,-2));
+        title.addView(heading,new LinearLayout.LayoutParams(-2,-2));
         lineGap(box,title,6);
         LinearLayout fields=new AlignedPair("date-parts");fields.setGravity(Gravity.CENTER_VERTICAL);
         String[] names={AppText.day,AppText.month,AppText.year};
@@ -1308,15 +1315,13 @@ final class NativeUi {
         }
         String equivalent=useHebrew?ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu",Locale.ROOT))):parts.optString("label",iso);
         fields.setMinimumWidth(preferredFields);
-        TextView equivalentDate=caption(equivalent);equivalentDate.setTextSize(sp(13));equivalentDate.setGravity(Gravity.CENTER);equivalentDate.setHorizontallyScrolling(false);equivalentDate.setMinHeight(dp(36));equivalentDate.setTag("date-equivalent");
-        int equivalentWidth=(int)Math.ceil(android.text.Layout.getDesiredWidth("כ״ט במרחשוון תשפ״ז",equivalentDate.getPaint()));
-        equivalentDate.setMinimumWidth(equivalentWidth);
-        equivalentDate.setWidth(equivalentWidth);
-        equivalentDate.setEllipsize(null);equivalentDate.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        // Move the equivalent date below the selectors ONLY when the actual
-        // available card width cannot contain all four readable fields.
-        LinearLayout dates=adaptivePair(fields,equivalentDate,true,0,0,"date-fields-container:"+label);
-        lineGap(box,dates,0);lineGap(panel,box,8);
+        TextView equivalentDate=caption(equivalent);
+        equivalentDate.setTag("date-equivalent");
+        equivalentDate.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        equivalentDate.setTextSize(sp(15));
+        LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);
+        slot.setMarginStart(dp(6));title.addView(equivalentDate,slot);
+        lineGap(box,fields,0);lineGap(panel,box,8);
     }
     private void pickDatePart(View anchor,String iso,boolean useHebrew,int part,Consumer<String> result){
         LocalDate d=LocalDate.parse(iso);ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> values=new ArrayList<>();
@@ -1415,7 +1420,7 @@ final class NativeUi {
             if(source.has("count"))heading.addView(caption(source.optInt("count")+" שירים"));
             lineGap(entry,heading,4);
             String status=recordedStatus(source,false);
-            if(!status.isEmpty())help(entry,status);
+            if(!status.isEmpty()&&!AppText.sources_available.equals(status))help(entry,status);
             lineGap(searchSourcePanel,entry,6);
         }
     }
@@ -1522,7 +1527,7 @@ final class NativeUi {
                 journal=k;offset=0;epoch++;
                 for(int n=0;n<tabs.getChildCount();n++){
                     Button tab=(Button)tabs.getChildAt(n);boolean current=entries[n][0].equals(journal);
-                    styleButton(tab,current?accentSoft:control,current?accent:foreground,true);tab.setSelected(current);
+                    styleButton(tab,current?accentSoft:control,current?accent:foreground,true);tab.setTypeface(Typeface.DEFAULT_BOLD);tab.setSelected(current);
                 }
                 TextView heading=panel.findViewWithTag("graphic-panel-title");
                 if(heading!=null)heading.setText("duplicates".equals(k)?AppText.journal_duplicates_title:"failures".equals(k)?AppText.journal_failures_title:AppText.journal_filtered_title);
@@ -1535,7 +1540,7 @@ final class NativeUi {
                 beginReplacementPage();refresh();
             });
             if(k.equals(journal))styleButton(button,accentSoft,accent,true);
-            button.setSelected(k.equals(journal));button.setMinimumHeight(dp(40));button.setMinHeight(dp(40));button.setPadding(dp(6),dp(3),dp(6),dp(3));button.setTextSize(sp(14));
+            button.setTypeface(Typeface.DEFAULT_BOLD);button.setSelected(k.equals(journal));button.setMinimumHeight(dp(40));button.setMinHeight(dp(40));button.setPadding(dp(6),dp(3),dp(6),dp(3));button.setTextSize(sp(14));
             weighted(tabs,button);
         }
         lineGap(panel,tabs,14);
@@ -1610,7 +1615,7 @@ final class NativeUi {
     private void clearTextButton(LinearLayout container,EditText input,Runnable afterClear){
         ImageButton clear=new ImageButton(host,null,0);
         clear.setContentDescription(AppText.search_clear);
-        clear.setImageDrawable(tintedIcon(R.drawable.action_clear,muted,18));
+        clear.setPadding(0,0,0,0);clear.setImageDrawable(tintedIcon(R.drawable.action_clear,muted,18));
         clear.setScaleType(ImageView.ScaleType.CENTER);
         clear.setOnClickListener(v->{input.setText("");if(afterClear!=null)afterClear.run();});
         clear.setTag("clear-search-text");clear.setVisibility(input.length()==0?View.GONE:View.VISIBLE);
@@ -2080,7 +2085,7 @@ final class NativeUi {
                         actionWidth+=Math.max(0,lp.width)+lp.leftMargin+lp.rightMargin;
                     }
                     boolean labelVisible=RowView.this.sourceMeta.getVisibility()!=GONE;
-                    int textWidth=labelVisible?Math.min(dp(100),desiredTextWidth(RowView.this.sourceMeta)):0;
+                    int textWidth=labelVisible?Math.min(dp(100)+RowView.this.sourceMeta.getPaddingStart(),desiredTextWidth(RowView.this.sourceMeta)):0;
                     boolean stacked=actions!=null&&actionWidth>0&&labelVisible&&MeasureSpec.getMode(width)!=MeasureSpec.UNSPECIFIED&&actionWidth+textWidth>available;
                     setOrientation(stacked?VERTICAL:HORIZONTAL);
                     setGravity(stacked?Gravity.END:Gravity.CENTER_VERTICAL);
@@ -2293,11 +2298,25 @@ final class NativeUi {
         }
         return String.join(" • ",parts);
     }
+    // Keep punctuation on the digit baseline even on fonts with tiny decimal points.
+    private static final class MetricSeparator extends android.text.style.ReplacementSpan {
+        final char mark;
+        MetricSeparator(char mark){this.mark=mark;}
+        @Override public int getSize(android.graphics.Paint p,CharSequence text,int start,int end,android.graphics.Paint.FontMetricsInt metrics){
+            return Math.round(p.getTextSize()*.33f);
+        }
+        @Override public void draw(android.graphics.Canvas canvas,CharSequence text,int start,int end,float x,int top,int y,int bottom,android.graphics.Paint p){
+            float radius=Math.max(1f,p.getTextSize()*.077f);
+            float center=x+getSize(p,text,start,end,null)/2f;
+            if(mark==':')canvas.drawCircle(center,y-.51f*p.getTextSize(),radius,p);
+            canvas.drawCircle(center,y-(mark==':'?.17f*p.getTextSize():radius),radius,p);
+        }
+    }
     private void emphasizeSeparators(android.text.SpannableStringBuilder value){
         for(int at=1;at+1<value.length();at++){
             char mark=value.charAt(at);
             if((mark==':'||mark=='.')&&Character.isDigit(value.charAt(at-1))&&Character.isDigit(value.charAt(at+1))){
-                value.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),at,at+1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                value.setSpan(new MetricSeparator(mark),at,at+1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 value.setSpan(new android.text.style.ForegroundColorSpan(foreground),at,at+1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
@@ -2360,6 +2379,7 @@ final class NativeUi {
         String title=library?libraryResultTitle(item):originalResultTitle(item);row.name.setText(title);
         CharSequence details=journalRow||library?resultDetailsWithSource(item,journalRow):coloredResultDetails(item);
         String source=journalRow||library?"":resultSourceLabel(item);
+        row.sourceMeta.setPaddingRelative(selectable?dp(36):0,0,0,0);
         row.sourceMeta.setText(source.isEmpty()?"":"מקור: "+source);row.sourceMeta.setVisibility(source.isEmpty()?View.GONE:View.VISIBLE);
         row.sourceActions.setVisibility(source.isEmpty()&&(row.actions==null||row.actions.getParent()!=row.sourceActions)?View.GONE:View.VISIBLE);
         if(!alternate&&checked&&alternateChoices.containsKey(id))details=new android.text.SpannableStringBuilder(details).append("\nנבחר מקור חלופי: ").append(alternateLabels.getOrDefault(id,""));
@@ -2546,7 +2566,12 @@ final class NativeUi {
             Button folder=button(AppText.settings_storage_select,()->command("pickFolder"));styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");lineGap(p,folder,6);
             TextView location=caption(settings.treeName.isEmpty()?AppText.storage_settings_folder:settings.treeName);location.setGravity(Gravity.CENTER);lineGap(p,location,8);
             Button browse=button(AppText.storage_span,()->command("browseFolders"));styleButton(browse,control,foreground,true);lineGap(p,browse,8);
-            Button managed=button("שימוש באחסון הפנימי של האפליקציה",()->command("useAppFolder"));styleButton(managed,control,muted,true);managed.setGravity(Gravity.CENTER);lineGap(p,managed,4);help(p,AppText.storage_p);
+            Button managed=button("שימוש באחסון הפנימי של האפליקציה",()->command("useAppFolder"));styleButton(managed,control,muted,true);managed.setGravity(Gravity.CENTER);
+            for(Button action:new Button[]{folder,browse,managed}){
+                action.setMinimumHeight(dp(50));action.setMinHeight(dp(50));
+                action.setTypeface(Typeface.DEFAULT_BOLD);action.setGravity(Gravity.CENTER);
+            }
+            lineGap(p,managed,4);help(p,AppText.storage_p);
             if(RuntimePlatform.isDesktopRuntime()){
                 LinearLayout shared=disclosure(p,AppText.settings_storage_shared);help(shared,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);help(shared,AppText.storage_shared_folder_status);line(shared,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));
             }
@@ -2611,13 +2636,12 @@ final class NativeUi {
                 help(monthly,AppText.quotas_monthly_quota_fields+" "+AppText.quotas_quota_renewal_help+("both".equals(settings.quotaMode)?" "+AppText.quotas_quota_combined_help:""));
             }
 
-            help(p,AppText.quotas_p_2);
+
             p=settingsGroup(detailsPanel,AppText.quotas_h2_2,R.drawable.entry_network_quota);
             help(p,AppText.quotas_p_3);
             binaryChoice(p,"הגבלת שימוש חודשית","monthly".equals(settings.generalQuotaMode),on->save("generalQuotaMode",on?"monthly":"none"));
             if("monthly".equals(settings.generalQuotaMode)){
                 gigabytes(p,"מכסה חודשית מותאמת אישית","generalMonthlyLimitMb",settings.generalMonthlyLimitMb);
-                help(p,AppText.quotas_general_monthly_fields);
                 number(p,AppText.quotas_general_quota_reset_day,"generalQuotaResetDay",settings.generalQuotaResetDay,1,31);
                 help(p,AppText.quotas_general_monthly_fields_2);
             }
@@ -2627,9 +2651,17 @@ final class NativeUi {
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);
             lineGap(p,text(AppText.schedule_fresh_updates_policy,15,false),8);
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));
-            for(String key:new String[]{"newFirst","continue"}){Button choice=button("newFirst".equals(key)?AppText.schedule_fresh_updates_policy_new_first:AppText.schedule_fresh_updates_policy_continue,()->save("freshUpdatesPolicy",key));segment(choice,key.equals(settings.freshUpdatesPolicy));segmentItem(priority,choice);}lineGap(p,priority,8);
+            for(String key:new String[]{"newFirst","continue"}){Button choice=button("newFirst".equals(key)?AppText.schedule_fresh_updates_policy_new_first:AppText.schedule_fresh_updates_policy_continue,()->save("freshUpdatesPolicy",key));segment(choice,key.equals(settings.freshUpdatesPolicy));choice.setPadding(dp(2),dp(4),dp(2),dp(4));fitMetric(choice,14);segmentItem(priority,choice);}lineGap(p,priority,8);
             help(p,AppText.schedule_p_5);
-            choose(p,"מספר הורדות במקביל",new String[]{"הורדה אחת","שתי הורדות"},settings.parallelDownloads-1,i->save("parallelDownloads",i+1));
+            lineGap(p,text("מספר הורדות במקביל",16,true),6);
+            LinearLayout transfers=new AlignedPair("parallel-download-options");
+            transfers.setBackground(gradient(control,control,controlLine,12));
+            transfers.setPadding(dp(3),dp(3),dp(3),dp(3));
+            for(int count:new int[]{1,2}){
+                Button option=button(count==1?"הורדה אחת":"שתי הורדות",()->save("parallelDownloads",count));
+                segment(option,settings.parallelDownloads==count);segmentItem(transfers,option);
+            }
+            lineGap(p,transfers,4);
             help(p,"ברירת המחדל היא הורדה אחת. במצב שתי הורדות, שירים מתאימים מורדים במקביל ונבדקים ונשמרים לפי הסדר. כשאין נפח מאומת או שיש חשש לכפילות, ההורדה נשארת סדרתית.");
             p=settingsGroup(detailsPanel,"מעבר למקור חלופי",R.drawable.entry_download_preferences);
             toggle(p,"אם ההורדה נכשלת",settings.fallbackDownload,v->save("fallbackDownload",v));
@@ -2869,7 +2901,17 @@ final class NativeUi {
         // Keep short operational states visible. Collapse only longer explanatory text.
         if("settings".equals(screen)&&(description.length()>115||description.startsWith(AppText.quotas_monthly_quota_fields))){
             Button trigger=resultLink("מידע נוסף על הגדרה זו",()->{});trigger.setTextSize(sp(14));
-            note.setVisibility(View.GONE);plainDisclosureState(trigger,false);lineAtStart(parent,trigger,0);
+            if(parent.getChildCount()>0){
+                View previous=parent.getChildAt(parent.getChildCount()-1);
+                if(previous.getLayoutParams() instanceof LinearLayout.LayoutParams){
+                    LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)previous.getLayoutParams();
+                    lp.bottomMargin=Math.min(lp.bottomMargin,dp(1));
+                }
+            }
+            trigger.setMinHeight(dp(40));trigger.setMinimumHeight(dp(40));
+            trigger.setPadding(dp(4),0,dp(4),0);
+            trigger.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            note.setVisibility(View.GONE);plainDisclosureState(trigger,false);lineAtStart(parent,trigger,4);
             trigger.setOnClickListener(v->{boolean open=note.getVisibility()!=View.VISIBLE;note.setVisibility(open?View.VISIBLE:View.GONE);trigger.setText(open?"הסתרת ההסבר על ההגדרה":"מידע נוסף על הגדרה זו");plainDisclosureState(trigger,open);});
         }
         line(parent,note);
@@ -3196,7 +3238,10 @@ final class NativeUi {
         input.setHint(AppText.quotas_excluded_word_input_placeholder);
         input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(TitleFilter.MAX_WORD_CHARS)});
         LinearLayout entry=row();
-        entry.addView(input,new LinearLayout.LayoutParams(0,-2,1));clearTextButton(entry,input,null);
+        LinearLayout editor=row();editor.setBackground(bg(background,true));editor.setBaselineAligned(false);
+        input.setBackground(null);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        editor.addView(input,new LinearLayout.LayoutParams(0,-2,1));clearTextButton(editor,input,null);
+        entry.addView(editor,new LinearLayout.LayoutParams(0,-2,1));
         Runnable add=()->{
             JSONArray values=new JSONArray(settings.excludedTitleWords);
             values.put(input.getText().toString().trim());
@@ -3212,14 +3257,19 @@ final class NativeUi {
             if(!wordFiltersExpanded&&wordIndex++>=3)break;
             LinearLayout item=row();
             item.addView(text(word,16,false),new LinearLayout.LayoutParams(0,-2,1));
-            Button remove=iconButton(R.drawable.action_clear,AppText.format(AppText.filter_remove_word_accessibility,word),()->{
+            ImageButton remove=new ImageButton(host,null,0);
+            remove.setImageDrawable(tintedIcon(R.drawable.action_clear,accent,18));
+            remove.setBackground(bg(control,true));remove.setPadding(0,0,0,0);
+            remove.setScaleType(ImageView.ScaleType.CENTER);
+            remove.setContentDescription(AppText.format(AppText.filter_remove_word_accessibility,word));
+            remove.setOnClickListener(v->{
                 List<String> remaining=new ArrayList<>(settings.excludedTitleWords);
                 remaining.remove(word);save("excludedTitleWords",new JSONArray(remaining));
             });
             item.addView(remove,new LinearLayout.LayoutParams(dp(44),dp(44)));
             line(words,item);
         }
-        if(settings.excludedTitleWords.size()>3){Button more=resultLink(wordFiltersExpanded?"הצגת שלוש מילים בלבד":"הצגת עוד "+(settings.excludedTitleWords.size()-3)+" מילים",()->{wordFiltersExpanded=!wordFiltersExpanded;renderSettings();});inlineDisclosureState(more,wordFiltersExpanded,accent);lineGap(panel,more,0);}
+        if(settings.excludedTitleWords.size()>3){Button more=resultLink(wordFiltersExpanded?"הצגת שלוש מילים בלבד":"הצגת עוד "+(settings.excludedTitleWords.size()-3)+" מילים",()->{wordFiltersExpanded=!wordFiltersExpanded;renderSettings();});plainDisclosureState(more,wordFiltersExpanded);more.setTextSize(sp(14));lineGap(panel,more,0);}
         if(settings.excludedTitleWords.isEmpty())help(panel,AppText.quotas_excluded_words_empty);
         help(panel,AppText.format(AppText.filter_word_count,settings.excludedTitleWords.size()));
         // The existing dynamic word count already includes the maximum.
@@ -3418,7 +3468,7 @@ final class NativeUi {
                         if(referenceChoice==popup)closeReferenceChoice();
                     });
             });
-            if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);}
+            if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);if("search-sort-field".equals(anchor.getTag())&&selected==0)list.setSelectionFromTop(0,0);}
         }
     }
     private void choose(LinearLayout parent,String label,String[] labels,int index,java.util.function.IntConsumer chosen){
@@ -3489,7 +3539,7 @@ final class NativeUi {
             String[] unitParts=unit.split(" ",2);
             LinearLayout amount=row();amount.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);amount.addView(input,new LinearLayout.LayoutParams(-2,-2));
             TextView suffix=caption(unitParts[0]);suffix.setTextDirection(View.TEXT_DIRECTION_LTR);suffix.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);suffix.setTag("numeric-unit");amount.addView(suffix,new LinearLayout.LayoutParams(-2,-2));unitGroup.addView(amount,new LinearLayout.LayoutParams(-2,-2));
-            if(unitParts.length==2){TextView period=caption(unitParts[1]);period.setGravity(Gravity.CENTER);LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);slot.setMarginStart(0);unitGroup.addView(period,slot);}
+            if(unitParts.length==2){TextView period=caption(unitParts[1]);period.setGravity(Gravity.CENTER);LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(-2,-2);slot.setMarginStart(dp(6));unitGroup.addView(period,slot);}
             field.setGravity(Gravity.CENTER);
             field.addView(unitGroup,new LinearLayout.LayoutParams(-2,-2));
             field.setOnClickListener(v->{input.requestFocus();((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).showSoftInput(input,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
@@ -3499,10 +3549,11 @@ final class NativeUi {
         input.setOnFocusChangeListener((v,focused)->{field.setBackground(gradient(control,control,focused?accent:controlLine,12));if(!focused){if(input.isAttachedToWindow())apply.run();}});
         if(compact){
             LinearLayout pair=boundedRow(360,"compact-numeric-row");pair.setContentDescription(label);
-            TextView numericLabel=text(AppText.range_days_label.equals(label)?"ימים עד תחילת הטווח":label,16,true);int fieldDp=AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label)?58:72;
-            // Reserve the input's real width, then let the label wrap within
-            // the remaining card width rather than overflowing a fixed row.
-            numericLabel.setMaxWidth(dp(Math.max(100,Math.min(246,layoutWidth()-fieldDp-96))));
+            boolean renewal=AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
+            String compactLabel=renewal?"יום חידוש בחודש הלועזי":AppText.range_days_label.equals(label)?"ימים עד תחילת הטווח":label;
+            int fieldDp=renewal?52:64;
+            TextView numericLabel=text(compactLabel,15,true);
+            fitMetric(numericLabel,15);
             pair.addView(numericLabel,new LinearLayout.LayoutParams(-2,-2));
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(dp(fieldDp),-2);slot.setMarginStart(dp(8));pair.addView(field,slot);
             lineAtStart(parent,pair,12);

@@ -488,6 +488,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 View selectionGroup=tagged(a.getWindow().getDecorView(),"search-selection-toolbar");
                 assertNotNull("Missing unified sort/reset group",sortGroup);
                 assertNotNull("Missing compact selection group",selectionGroup);
+                assertEquals(LinearLayout.HORIZONTAL,((LinearLayout)sortGroup).getOrientation());
                 checkButtons(sortGroup);checkButtons(selectionGroup);
                 assertFalse("Remote preview must be disabled offline like download",play.isEnabled());
                 assertFalse("Disabled preview must not start a remote player",play.performClick());
@@ -652,13 +653,15 @@ public final class ResponsiveNativeInstrumentedTest {
             assertEquals("date-part-choice",child.getTag());
             assertTrue("Missing accessible date field label",child.getContentDescription().toString().startsWith(label+" — "+parts[i]+" — "));
         }
-        LinearLayout container=(LinearLayout)tagged(root,"date-fields-container:"+label);
+        LinearLayout container=(LinearLayout)tagged(root,"date-heading:"+label);
         assertNotNull("Missing date container",container);
         View equivalent=tagged(container,"date-equivalent");
         assertNotNull("Equivalent calendar date disappeared",equivalent);
         assertEquals("date-equivalent",equivalent.getTag());
         assertTrue("Equivalent calendar date outside container",equivalent.getLeft()>=0&&equivalent.getRight()<=container.getWidth()+1);
-        if(container.getOrientation()==LinearLayout.VERTICAL)assertTrue("Equivalent date overlaps selectors",equivalent.getTop()>=group.getBottom());
+        assertEquals(LinearLayout.HORIZONTAL,container.getOrientation());
+        assertTrue("Date must be left of the heading",equivalent.getRight()<=tagged(container,"date-heading-label").getLeft());
+        assertTrue("Equivalent date overlaps selectors",container.getBottom()<=group.getTop());
         assertTrue(equivalent instanceof TextView);
         assertFalse("Missing equivalent calendar date",((TextView)equivalent).getText().toString().isEmpty());
         completeText((TextView)equivalent);
@@ -1359,6 +1362,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertTrue("Number and unit must be adjacent",Math.abs(number.getRight()-unit.getLeft())<=2);
                     }else if(section==2){
                         checkCompactSettingsRows(root,current,"compact-numeric-row",360);
+                        horizontalGroup(root,"parallel-download-options",2);
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                         assertNotNull(tagged(root,"reference-scan-status"));
                         assertNotNull(tagged(root,"reference-scan-actions"));
@@ -1381,6 +1385,15 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                 });
                 capture(a,dir,"settings-"+i);
+                if(section==1||section==2){
+                    String focusTag=section==1?"numeric-value-unit":"parallel-download-options";
+                    ins.runOnMainSync(()->{
+                        View focus=tagged(current.getWindow().getDecorView(),focusTag);
+                        if(focus!=null)focus.requestRectangleOnScreen(new Rect(0,0,focus.getWidth(),focus.getHeight()),true);
+                    });
+                    ins.waitForIdleSync();SystemClock.sleep(300);
+                    capture(a,dir,focusTag);
+                }
                 if(i==0){
                     checkUniformSchedulePicker(a,dir,"windowEnd","07:00",false);
                     checkUniformSchedulePicker(a,dir,"windowStart","01:00",true);
