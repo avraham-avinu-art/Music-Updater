@@ -529,7 +529,7 @@ public final class MainActivity extends Activity {
     }
     private void preview(Song song,String key,SourceFallback chain,InlinePlayer prior) throws Exception {
         Store store=Store.get(this);
-                String remoteAddress=SourceRepository.transferAddress(song);
+                String remoteAddress=SourceRepository.publicTransfer(song,()->Thread.currentThread().isInterrupted());
                 NetClient.validatedUrl(remoteAddress);
                 // Prefer a locally saved copy when present, including offline.
                 String savedUri=store.uriForSong(song.id);

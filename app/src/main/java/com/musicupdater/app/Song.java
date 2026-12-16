@@ -17,6 +17,32 @@ public final class Song {
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
     // For recording comparisons only. Never advertise this as measured file metadata.
+    String botIdentity="",botRevision="";
+    boolean priorBotDetails;
+    void restoreBotDetails(Song old){
+        if(old==null||!"bot".equals(source)||!"bot".equals(old.source)||!id.equals(old.id)
+                ||id.isEmpty())return;
+        boolean sameBinding=!botIdentity.isEmpty()&&botIdentity.equals(old.botIdentity);
+        boolean sameName=!recordingKey().isEmpty()&&recordingKey().equals(old.recordingKey());
+        boolean sameOriginal=!sourceTitle.isEmpty()&&sourceTitle.equals(old.sourceTitle)&&artist.equals(old.artist);
+        if(!sameBinding&&!sameName&&!sameOriginal)return;
+        if(botIdentity.isEmpty()&&(driveId.equals(old.driveId)||!botRevision.isEmpty()))botIdentity=old.botIdentity;
+        if(sameFile(old)&&!old.priorBotDetails)return;
+        if(!botIdentity.isEmpty()&&!old.botIdentity.isEmpty()&&!botIdentity.equals(old.botIdentity))return;
+        if(size>0&&old.size>0&&size!=old.size||durationMs>0&&old.durationMs>0&&durationMs!=old.durationMs)return;
+        if(durationMs<=0&&old.durationMs>0){durationMs=old.durationMs;priorBotDetails=true;}
+        if(size<=0&&old.size>0){size=old.size;priorBotDetails=true;}
+        if(sizeEstimate<=0&&size<=0)sizeEstimate=old.sizeEstimate;
+        if(bitrateKbps<=0)bitrateKbps=old.bitrateKbps;
+        if(sampleRateHz<=0)sampleRateHz=old.sampleRateHz;
+        if(channels<=0)channels=old.channels;
+        if(codec.isEmpty())codec=old.codec;
+        if(old.date>0&&(date<=0||"archive-month".equals(dateKind)&&dateFitsMonth(old.date)
+                &&!"archive-month".equals(old.dateKind))){
+            date=old.date;dateEnd=old.dateEnd;dateKind=old.dateKind;priorBotDetails=true;
+        }
+        // No checksums, download keys or byte-verification claims cross file revisions.
+    }
     long recordingDurationHint;
     long matchingDuration(){return durationMs>0?durationMs:recordingDurationHint;}
     String recordingKey(){
@@ -192,6 +218,9 @@ public final class Song {
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
+            if(!botIdentity.isEmpty())value.put("botIdentity",botIdentity);
+            if(!botRevision.isEmpty())value.put("botRevision",botRevision);
+            if(priorBotDetails)value.put("priorBotDetails",true);
             if(durationMs<=0&&recordingDurationHint>0)value.put("recordingDurationHint",recordingDurationHint);
             if (driveModifiedDate > 0) value.put("driveModifiedDate", driveModifiedDate);
             if(fileEvidence!=null){
@@ -230,6 +259,8 @@ public final class Song {
         song.observedNew = song.firstSeenAt > 0 && value.optBoolean("observedNew", false);
         song.size = Math.max(0, value.optLong("size", 0));
         song.sizeLowerBound = Math.max(0, value.optLong("sizeLowerBound", 0));
+        song.botIdentity=text(value,"botIdentity");song.botRevision=text(value,"botRevision");
+        song.priorBotDetails=value.optBoolean("priorBotDetails");
         song.recordingDurationHint=Math.max(0,value.optLong("recordingDurationHint",0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
         song.codec=text(value,"codec");

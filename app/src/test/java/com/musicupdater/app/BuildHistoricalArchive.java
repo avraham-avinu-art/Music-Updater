@@ -39,7 +39,7 @@ public final class BuildHistoricalArchive {
         // Matching rules are part of the prepared catalog, even when source data is identical.
         hash.update("recording-match-20261216-v10".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
-        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","shirbot-identities.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
             Path input=seed.resolve(name);
             if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
@@ -288,19 +288,35 @@ public final class BuildHistoricalArchive {
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
         // A provider can rotate file URLs without changing the catalog entry.
-        // Keep prior measurements strictly separate from the new file's metadata.
+        // Mark carried details explicitly and never reuse old checksums for a new URL.
         Path baseline=path.resolveSibling("recording-baseline.json.gz");
-        Map<String,Long> hints=new LinkedHashMap<>();
+        Map<String,Song> hints=new LinkedHashMap<>();
+        Path migration=path.resolveSibling("shirbot-identities.json.gz");
+        JSONObject bindings=new JSONObject();
+        if(Files.isRegularFile(migration))try(InputStream in=new GZIPInputStream(Files.newInputStream(migration))){
+            bindings=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+        }
         if(Files.isRegularFile(baseline))try(InputStream in=new GZIPInputStream(Files.newInputStream(baseline))){
             JSONArray previous=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8)).getJSONArray("items");
             for(int i=0;i<previous.length();i++){
                 Song old=Song.fromJson(previous.getJSONObject(i));
-                if(old.durationMs>0&&!old.recordingKey().isEmpty())hints.put(old.recordingKey(),old.durationMs);
+                if("bot".equals(old.source))hints.put(old.id,old);
             }
         }
         for(int i=0;i<rows.length();i++){
             Song fresh=Song.fromJson(rows.getJSONObject(i));
-            if(fresh.durationMs<=0)fresh.recordingDurationHint=hints.getOrDefault(fresh.recordingKey(),0L);
+            if("bot".equals(fresh.source)){
+                JSONArray binding=bindings.optJSONArray(fresh.id);
+                if(binding!=null&&fresh.driveId.equals(binding.getString(0)))fresh.botIdentity=binding.getString(1);
+                if(fresh.driveId.matches("[0-9a-f]{32}")){
+                    fresh.botIdentity=fresh.driveId;
+                    fresh.url=SourceRepository.botPage(fresh.id);
+                }
+                Song previous=hints.get(fresh.id);
+                if(previous!=null&&binding!=null&&previous.driveId.equals(binding.getString(0)))
+                    previous.botIdentity=binding.getString(1);
+                fresh.restoreBotDetails(previous);
+            }
             putVerifiedLive(fresh);
         }
         JSONArray periods=data.getJSONArray("coverage");

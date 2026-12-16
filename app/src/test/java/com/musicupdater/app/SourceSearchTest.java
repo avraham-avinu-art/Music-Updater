@@ -193,4 +193,39 @@ public final class SourceSearchTest {
         try {return new JSONObject().put("count", 1).put("done", done).put("html", "<article class='song'><span class='d-greg'>" + date + "</span><button class='pp' data-pid='" + id + "' data-title='" + title + "'></button><a href='https://nigun.pages.dev/audio/" + id + ".mp3'>Audio</a></article>").toString();} catch (org.json.JSONException error) {throw new java.io.IOException(error);} }
     private static String news(String title, String id, String date) { return "<div class='post-outer'><h3 class='post-title'>" + title + "</h3><abbr itemprop='datePublished' title='" + date + "'></abbr><a href='https://archive.org/download/fixture/" + id + ".mp3'>Audio</a></div>"; }
     private static JSONObject status(SourceRepository.Result result, String source) throws Exception { for (int i = 0; i < result.statuses.length(); i++) if (source.equals(result.statuses.getJSONObject(i).optString("id"))) return result.statuses.getJSONObject(i); throw new AssertionError(); }
+
+    @Test public void shirBotResolvesOnePublishedRouteForEachSerial() throws Exception {
+        String identity="0123456789abcdef0123456789abcdef",token="abcdef0123456789abcdef0123456789";
+        JSONObject raw=new JSONObject().put("serial","7").put("name","שמחה").put("singer","משה כהן");
+        JSONObject index=new JSONObject().put("revision","rev1")
+                .put("songs",new JSONArray().put(new JSONArray().put("7").put("שמחה").put(0).put(0)))
+                .put("artists",new JSONArray().put(new JSONArray().put("משה כהן")));
+        Song song=SourceRepository.botSong(SourceRepository.indexedFeed(index,new JSONArray().put(raw)).getJSONObject(0));
+        JSONObject part=new JSONObject().put("revision","rev1").put("7",new JSONArray().put(identity).put(token));
+        assertEquals("https://media.shir-bot.ze-kal.top/download/"+token+".mp3",SourceRepository.publicEntry(song,part));
+        part.put("revision","rev2");
+        assertThrows(IOException.class,()->SourceRepository.publicEntry(song,part));
+        song.botIdentity=identity;
+        part.put("7",new JSONArray().put(identity).put(JSONObject.NULL).put("publicDriveKey"));
+        assertEquals("https://drive.google.com/uc?export=download&id=publicDriveKey",SourceRepository.publicEntry(song,part));
+        part.put("7",new JSONArray().put(identity).put("bad").put("publicDriveKey"));
+        assertThrows(IOException.class,()->SourceRepository.publicEntry(song,part));
+        part.put("7",new JSONArray().put(token).put(identity));
+        assertThrows(IOException.class,()->SourceRepository.publicEntry(song,part));
+    }
+    @Test public void priorBotFactsAreShownButChecksumsNeverFollowAnAddressChange() throws Exception {
+        Song prior=new Song(),current=new Song();
+        for(Song s:new Song[]{prior,current}){
+            s.source="bot";s.id="s:8";s.artist="משה כהן";s.title="שמחה";
+        }
+        prior.url="https://example.org/old";prior.durationMs=178000;prior.size=2500000;prior.bitrateKbps=112;
+        prior.observedMd5="unverified";current.url="https://example.org/new";
+        current.restoreBotDetails(prior);
+        Song result=Song.fromJson(current.toJson());
+        assertEquals(prior.durationMs,result.durationMs);assertEquals(prior.size,result.size);
+        assertEquals(112,result.bitrateKbps);assertTrue(result.priorBotDetails);
+        assertTrue(result.observedMd5.isEmpty());
+        current.durationMs=220000;current.restoreBotDetails(prior);
+        assertEquals(220000,current.durationMs);
+    }
 }
