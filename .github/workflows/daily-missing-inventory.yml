@@ -118,6 +118,33 @@ jobs:
           PYTHON
           python scripts/load-latest-catalog.py --seed "$RUNNER_TEMP/scan-seed.gz" --latest "$RUNNER_TEMP/latest-catalog.json.gz" --report "$RUNNER_TEMP/latest-catalog-report.json"
           cp "$RUNNER_TEMP/scan-seed.gz" catalog-seed/verified-live.json.gz
+          # Retire only reviewed files which have also left the signed-off
+          # snapshot. Keep measurements for live identities and older routes.
+          python - <<'PYTHON'
+          import gzip,json,os,pathlib,urllib.parse
+          rules=json.loads((pathlib.Path(os.environ["RUNNER_TEMP"])/"reviewed.json").read_text())
+          removed={(r["source"],r["id"]):r for r in rules["excluded"]}
+          root=pathlib.Path("catalog-seed")
+          live={(r["source"],r["id"]) for r in json.load(gzip.open(root/"verified-live.json.gz"))["items"]}
+          def retired(r):
+              key=(r["source"],r["id"])
+              if key in live or key not in removed: return False
+              if key[0]!="bot": return True
+              query=urllib.parse.parse_qs(urllib.parse.urlsplit(r["url"]).query)
+              return query.get("id")==[removed[key]["driveId"]]
+          path=root/"file-details-20261203.json.gz"
+          inventory=json.load(gzip.open(path))
+          count=0
+          for field in ("observations","attempts"):
+              rows=inventory[field]
+              inventory[field]=[r for r in rows if not retired(r)]
+              count+=len(rows)-len(inventory[field])
+          if count:
+              tmp=path.with_suffix(".incoming")
+              tmp.write_bytes(gzip.compress(json.dumps(inventory,ensure_ascii=False,separators=(",",":")).encode(),mtime=0))
+              tmp.replace(path)
+          print("Reviewed stale observations and attempts removed:",count)
+          PYTHON
       - name: Apply published size policy under the shared scan lock
         if: steps.due.outputs.run == 'true'
         run: |
