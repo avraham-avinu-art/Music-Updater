@@ -34,9 +34,10 @@ public final class ReleaseAuditInstrumentedTest {
             policy.sourceOrder = Arrays.asList("news","nigun","shmil","bot","drive");
             Song preferred = song("first","news","Golden Autumn Sunrise");
             Song fallback = song("alternate","nigun","Golden Autumn Sunrise");
-            Song live = song("live","shmil","Golden Autumn Sunrise (live)");
-            preferred.size = 2000; fallback.size = 900; live.size = 500;
-            store.merge(Arrays.asList(preferred,fallback,live));
+            // An explicit remix remains separate even for a simultaneous release.
+            Song remix = song("remix","shmil","Golden Autumn Sunrise (remix)");
+            preferred.size = 2000; fallback.size = 900; remix.size = 500;
+            store.merge(Arrays.asList(preferred,fallback,remix));
             assertEquals(2,store.songPage(false,policy,"","new").info.getInt("total"));
             assertEquals(2500,store.catalogSummary(policy).getLong("eligibleBytes"));
             assertEquals(3,store.candidates(policy,"").size());

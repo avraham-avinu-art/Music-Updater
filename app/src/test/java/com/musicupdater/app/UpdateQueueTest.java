@@ -105,4 +105,19 @@ public final class UpdateQueueTest {
         while ((song = queue.take()) != null) ids.add(song.id);
         return ids;
     }
+
+    @org.junit.Test public void oneSourceOmittingLiveWithMatchingTimeDiffersFromExplicitRemix(){
+        Song original=new Song(),live=new Song(),remix=new Song();
+        int n=0;
+        for(Song song:java.util.Arrays.asList(original,live,remix)){
+            song.id="recording-"+(++n);song.url="https://example.test/"+song.id+".wav";
+            song.artist="Archive Ensemble";song.durationMs=160000;song.date=1740000000000L;
+        }
+        original.source="news";live.source="shmil";remix.source="nigun";
+        original.title="Golden Autumn Sunrise";
+        live.title=original.title+" (live)";remix.title=original.title+" (remix)";
+        AppSettings policy=new AppSettings();
+        org.junit.Assert.assertTrue(SourceFallback.grouped(original,live,policy));
+        org.junit.Assert.assertFalse(SourceFallback.grouped(original,remix,policy));
+    }
 }
