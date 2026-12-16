@@ -570,6 +570,16 @@ public final class ResponsiveNativeInstrumentedTest {
                 if(!visibleResult)SystemClock.sleep(200);
             }
             assertTrue("Actual accessibility window does not show the result: "+diagnostic,visibleResult);
+            // The accessibility tree can lead the displayed frame on slow emulators.
+            ins.waitForIdleSync();
+            SystemClock.sleep(350);
+            ins.runOnMainSync(()->{
+                View item=rowRef.get();
+                if(item.isAttachedToWindow())item.requestRectangleOnScreen(
+                        new Rect(0,0,item.getWidth(),item.getHeight()),true);
+            });
+            ins.waitForIdleSync();
+            SystemClock.sleep(250);
             capture(a,dir,"search-real-result-rows");
             ins.runOnMainSync(()->{
                 View root=a.getWindow().getDecorView();View row=rowRef.get();
@@ -593,6 +603,9 @@ public final class ResponsiveNativeInstrumentedTest {
             long pageDeadline=SystemClock.elapsedRealtime()+5000;boolean visible=false;
             while(SystemClock.elapsedRealtime()<pageDeadline){AtomicReference<Boolean> shown=new AtomicReference<>(false);ins.runOnMainSync(()->shown.set(firstNext.getGlobalVisibleRect(new Rect())));if(shown.get()){visible=true;break;}SystemClock.sleep(100);}
             assertTrue("The first row of a replacement page must become visible without a manual scroll",visible);
+            ins.waitForIdleSync();
+            SystemClock.sleep(350);
+            captureWindow(dir,"search-next-page");
             ins.runOnMainSync(()->{
                 Button previous=(Button)tagged(a.getWindow().getDecorView(),"results-previous");
                 assertTrue(previous.getBackground() instanceof android.graphics.drawable.ColorDrawable);

@@ -138,6 +138,20 @@
       "driveId": "1ZoJtXWj7lznok_bf_1V1uhyVGtC43Qeo",
       "title": "יצחק אלחנן שמאלה",
       "reason": "Full file contains only ID3 metadata, no decodable audio (2026-12-16)"
+    },
+    {
+      "source": "bot",
+      "id": "s:3368",
+      "driveId": "13XPwIpDyhSfmpyp_rXQJojVJwnZ3o0sJ",
+      "title": "שלמים",
+      "reason": "Full download identified as JPEG, no playable audio stream. Embedded fragment belongs to another song. SHA256 4f1d4f0fe3db105c040d1baa227d7a22ec156aeed331bf8e20c7e83feead37d2"
+    },
+    {
+      "source": "bot",
+      "id": "s:7269",
+      "driveId": "1WAAPE39DKtigAXLncceuuPNKDBXIFtgF",
+      "title": "חצי יובל",
+      "reason": "Full download cannot be opened as media. No playable audio stream. SHA256 f6851e087cc5e349772eda0d76f92b0d7d78edc3b7ef0177616e4b279e364050"
     }
   ],
   "names": [
