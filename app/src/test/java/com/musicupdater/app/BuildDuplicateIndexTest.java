@@ -524,4 +524,58 @@ public final class BuildDuplicateIndexTest {
         BuildHistoricalArchive.applyBotMeasurement(old,fact);
         assertEquals(239980,old.durationMs);
     }
+    @Test public void videoCopyAndExtraCredits() {
+        Song a=song("a","news","מקהלת דוגמה","ברכת הדרך | קליפ אנימציה קסום לילדים ולכל המשפחה",173000);
+        Song b=song("b","news",a.artist,"אורות העיר | שיר שמח לילדים | קליפ אנימציה קסום",173000);
+        bothPaths(a,b,false);
+        b.title="ברכת הדרך | קליפ חדש לילדים";
+        bothPaths(a,b,true);
+        a.title="70"; b.title="70 (שבעים)";
+        bothPaths(a,b,true);
+        a.title="אור הבוקר"; b.title="אור הבוקר - מקורי";
+        b.artist="זמר אורח | מקהלת דוגמה";
+        bothPaths(a,b,true);
+    }
+    @Test public void sharedSeriesIsNotTheSongTitle() {
+        Song first=song("a","nigun","מקהלת מלכות, בנצי קלצקין, פנחס ביכלר","רחם - קוֹלַעוֹילֶם",433077);
+        Song second=song("b","bot","בנצי קלצקין","מקהלת מלכות בנצי קלצקין בשירת המונים ''רחם''",433000);
+        Song other=song("c","bot","מקהלת מלכות, פנחס ביכלר, הרשי סגל","ממלכת כהנים - קולעוילם",433726);
+        bothPaths(first,second,true);
+        bothPaths(first,other,false);
+        bothPaths(other,second,false);
+    }
+    @Test public void sameDayBackingTrackIsAnAlternativeOnly() {
+        Song a=song("a","news","זמר לדוגמה","שערי שמים",209090);
+        Song b=song("b","news",a.artist,"שערי שמים - פלייבק",209920);
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,true);
+        b.title="שערי שמים - רמיקס";
+        bothPaths(a,b,false);
+        b.title="שערי שמים - פלייבק";
+        b.date=0;
+        bothPaths(a,b,false);
+    }
+    @Test public void independentCaptionsAndGuestCredits() {
+        Song a=song("a","bot","מקהלת מעיינות, זמר אורח","אבני דרך",241000);
+        Song b=song("b","news","זמר אורח","מקהלת מעיינות זמר אורח בשירת המונים 'אבני דרך'",241100);
+        bothPaths(a,b,true);
+        bothPaths(b,a,true);
+        a.title="שביל העמק | סינגל חדש לכל המשפחה";
+        b.title="גשמי ברכה | סינגל חדש לכל המשפחה";
+        b.artist=a.artist;
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,false);
+        b.title="שביל העמק | official music video";
+        bothPaths(a,b,true);
+        a.title="שביל העמק";
+        b.title="שביל העמק - שרים עם מעיינות 1";
+        bothPaths(a,b,true);
+    }
+    @Test public void partsStayDistinctEvenWithAnIdenticalLineup() {
+        Song a=song("a","news","מקהלת גבעה, זמר ראשון, זמר שני","חלק א",171000);
+        Song b=song("b","bot",a.artist,"חלק ב",171000);
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,false);
+        bothPaths(b,a,false);
+    }
 }
