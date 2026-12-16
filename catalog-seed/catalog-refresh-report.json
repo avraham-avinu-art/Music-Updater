@@ -42,6 +42,20 @@
   },
   "reviewedRemoved": 0,
   "rows": 26174,
-  "snapshotSha256": "229661ccd09eabef7bc3262897624ea077785cf538e81993fe6968b781a14b76",
-  "sqliteRows": 26174
+  "snapshotSha256": "50f60f9fa93b8a2a9fabd7df0f927154cb00e4035f70ea9c3735805511816b33",
+  "sqliteRows": 26174,
+  "metadataResolution": {
+    "policy": "single-date-seconds-reviewed-evidence",
+    "previousSnapshotSha256": "229661ccd09eabef7bc3262897624ea077785cf538e81993fe6968b781a14b76",
+    "newExactSizes": 1,
+    "newDuration": 0,
+    "newDate": 1,
+    "sourceFormatCorrections": 0,
+    "priorDurationProvenanceAdded": 0,
+    "cumulativeNewDuration": 0,
+    "cumulativeNewDate": 1,
+    "auditSqliteValidated": true,
+    "appPackageVerified": false,
+    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/49864861800"
+  }
 }

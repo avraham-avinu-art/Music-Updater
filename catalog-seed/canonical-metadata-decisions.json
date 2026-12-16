@@ -1,11 +1,11 @@
 [
   {
-    "source": "news",
-    "id": "h:b87ed6c574ca02b6505e6b0d",
-    "url": "https://archive.org/download/hadshotmusic_20261214_0210/%D7%9E%D7%90%D7%99%D7%A8%20%D7%92%D7%A8%D7%99%D7%9F%20-%20Found%20You.mp3",
+    "source": "bot",
+    "id": "s:72786",
+    "url": "https://shir-bot.ze-kal.top/song/72786/",
     "revision": "",
-    "title": "Found You",
-    "durationMs": 205000,
-    "durationRule": "exact-majority"
+    "title": "מעוז צור",
+    "date": "2025-12-18",
+    "dateRule": "single-release-day"
   }
 ]
