@@ -61,6 +61,7 @@ final class UpdateQueue {
         List<Song> unresolved=new ArrayList<>();
         boolean exactOnly="content".equals(settings.duplicateMode);
         for(Song item:ordered){
+            PageRead.checkpoint();
             String key=PreparedDuplicates.group(item,exactOnly);
             if(key.isEmpty()){unresolved.add(item);continue;}
             Group group=prepared.get(key);
@@ -79,6 +80,7 @@ final class UpdateQueue {
             }
         }
         for (Song item : unresolved) {
+            PageRead.checkpoint();
             Group group = null;
             List<String> exactKeys=exactKeys(item);
             for(String key:exactKeys){group=exact.get(key);if(group!=null)break;}
@@ -91,6 +93,7 @@ final class UpdateQueue {
                 }
                 int best=-1;
                 for (Group candidate : possible) {
+                    PageRead.checkpoint();
                     if (titleHits.contains(candidate)&&compatible(item,profile,candidate)) {
                         int value=CatalogDuplicateMatch.bestEvidence(item,candidate.members);
                         if(value>best){best=value;group=candidate;}
@@ -115,6 +118,7 @@ final class UpdateQueue {
         // Grouping prepared rows first must not change queue priority.
         groups.sort((a,b)->priority.compare(a.members.get(0),b.members.get(0)));
         for (Group cluster : groups) {
+            PageRead.checkpoint();
             List<Song> group = cluster.members;
             if(group.size()>1)group.sort(priority);
             Song representative=preferredRepresentative(group,settings);

@@ -33,7 +33,7 @@ def exact_day(r):
     return day
 def date_rank(r):
     if not exact_day(r):return 0
-    return {"external-release":1,"drive-created":2,"archive-arrival":2,"user-approved":3}.get(r.get("dateKind"),4)
+    return {"source-modified":1,"external-release":1,"drive-created":2,"archive-arrival":2,"user-approved":3}.get(r.get("dateKind"),4)
 def evidence_time(r,field,fallback=0):
     rec=(r.get("fileEvidence") or r.get("fieldEvidence") or {}).get(field)
     if isinstance(rec,list) and len(rec)==3 and rec[0]==r.get(field) and rec[1] and type(rec[2]) is int and rec[2]>0:

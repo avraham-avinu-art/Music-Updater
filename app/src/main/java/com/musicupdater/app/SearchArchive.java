@@ -33,6 +33,16 @@ final class SearchArchive extends SQLiteOpenHelper {
     private final java.util.concurrent.locks.ReentrantLock mutations = new java.util.concurrent.locks.ReentrantLock(true);
     private final java.util.concurrent.atomic.AtomicInteger waitingWriters=new java.util.concurrent.atomic.AtomicInteger();
     private final java.util.concurrent.atomic.AtomicBoolean upgrading=new java.util.concurrent.atomic.AtomicBoolean();
+    // The prepared generation remains readable during staging. Yield disk/CPU
+    // to its readers without restarting the copy or delaying queued writes.
+    private final java.util.concurrent.atomic.AtomicInteger foregroundReads=new java.util.concurrent.atomic.AtomicInteger();
+    private boolean yieldForSearch(){
+        for(int i=0;i<8 && foregroundReads.get()>0 && waitingWriters.get()==0;i++){
+            try{Thread.sleep(12);}
+            catch(InterruptedException stop){Thread.currentThread().interrupt();return true;}
+        }
+        return false;
+    }
     private volatile long nextUpgradeAttempt;
     private volatile boolean packagedSuperseded;
     private void beginMutation(){
@@ -47,7 +57,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     static void releaseIdleConnection() {
         SearchArchive current;
         synchronized (SearchArchive.class) { current=instance; }
-        if(current==null || !current.access.writeLock().tryLock()) return;
+        if(current==null || current.upgrading.get() || !current.access.writeLock().tryLock()) return;
         try { current.close(); }
         finally { current.access.writeLock().unlock(); }
     }
@@ -118,13 +128,13 @@ final class SearchArchive extends SQLiteOpenHelper {
             staged=java.io.File.createTempFile("catalog-replacement-",".db",target.getParentFile());
             // This is the only large copy, and it is not performed under either
             // the reader lock or the mutation gate.
-            installAsset(context,staged);
+            installAsset(context,staged,this::yieldForSearch);
             // prepareMerged checks the generation immediately on opening and
             // performs the full quick_check after all local observations have
             // been applied, before activation. Do not read the entire bundled
             // database twice just to verify the same immutable seed.
             upgradeMemory("asset-staged");
-            boolean replaced=replaceWithStaged(target,version,staged,()->false,null);
+            boolean replaced=replaceWithStaged(target,version,staged,this::yieldForSearch,null);
             if(replaced)android.util.Log.i("CatalogQA","CATALOG_UPGRADE_COMPLETED elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
             return replaced;
         }catch(java.io.InterruptedIOException deferred){
@@ -329,6 +339,9 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private static void installAsset(Context context,java.io.File target) throws java.io.IOException {
+        installAsset(context,target,()->false);
+    }
+    private static void installAsset(Context context,java.io.File target,BooleanSupplier cancelled) throws java.io.IOException {
         java.io.File dir=target.getParentFile();
         if(!dir.isDirectory() && !dir.mkdirs())throw new java.io.IOException("Cannot create archive directory");
         java.io.File tmp=java.io.File.createTempFile("ready-archive-",".db",dir);
@@ -336,7 +349,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             try(java.io.InputStream in=context.getAssets().open(ASSET);
                 java.io.FileOutputStream out=new java.io.FileOutputStream(tmp)) {
                 byte[] buffer=new byte[65536];int n;
-                while((n=in.read(buffer))!=-1)out.write(buffer,0,n);
+                while((n=in.read(buffer))!=-1){checkReplacement(cancelled);out.write(buffer,0,n);}
                 out.getFD().sync();
             }
             java.nio.file.Files.move(tmp.toPath(),target.toPath(),
@@ -980,6 +993,10 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 if(exact>0&&saved.size>0&&saved.size!=exact&&!saved.priorBotDetails)return;
                                 boolean changed=false;
                                 long now=System.currentTimeMillis();
+                                if("source-modified".equals(observed.dateKind)&&saved.applyModifiedDay(observed,observed.date,now)){
+                                    db.execSQL("UPDATE items SET start=?,end=? WHERE source=? AND id=?",new Object[]{saved.date,saved.date,saved.source,saved.id});
+                                    changed=true;
+                                }
                                 if(exact>0&&(saved.size<=0||saved.priorBotDetails)){saved.size=exact;saved.sizeCheckedAt=now;saved.fileInfoMethod="audio-header";saved.recordEvidence("size",exact,"audio-header",now);changed=true;}
                                 if((saved.durationMs<=0||saved.priorBotDetails)&&duration>0){saved.priorBotDetails=false;saved.durationMs=duration;saved.durationCheckedAt=Math.max(saved.durationCheckedAt,now);saved.recordEvidence("durationMs",duration,method,now);changed=true;}
                                 if(changed){
@@ -1136,6 +1153,7 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     void read(String source,long from,long to,String query,boolean includeUndated,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
         access.readLock().lock();
+        foregroundReads.incrementAndGet();
         try {
             List<String> args=new ArrayList<>();args.add(source);
             String base="SELECT i.item,CASE WHEN d.stamp IS NULL THEN a.analysis ELSE NULL END,f.url,f.revision,f.size,f.estimate,f.checked_at,f.duration_ms,f.observed_md5,f.method,i.words,d.stamp FROM items i LEFT JOIN catalog_analysis a ON i.source=a.source AND i.id=a.id LEFT JOIN catalog_file_info f ON i.source=f.source AND i.id=f.id LEFT JOIN "+PreparedDuplicates.TABLE+" d ON i.source=d.source AND i.id=d.id WHERE i.source=?";
@@ -1180,7 +1198,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                     if(!ids.isEmpty()&&!full.getAsBoolean())readMatches(base,source,ids,cancelled,accept,full);
                 }
             }
-        } finally { access.readLock().unlock(); }
+        } finally { foregroundReads.decrementAndGet();access.readLock().unlock(); }
     }
 
     private void readMatches(String base,String source,List<String> ids,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {

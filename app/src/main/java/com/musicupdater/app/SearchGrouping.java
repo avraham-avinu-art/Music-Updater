@@ -174,6 +174,7 @@ final class SearchGrouping {
                 SQLiteStatement member=db.compileStatement("INSERT INTO "+CLUSTERS+"(id,anchor,ordinal) VALUES(?,?,?)")){
                 int ordinal=0;
                 while(candidates.moveToNext()){
+                    PageRead.checkpoint();
                     Song song;
                     try{song=Song.fromJson(new JSONObject(candidates.getString(1)));}catch(JSONException malformed){continue;}
                     if(!candidates.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
@@ -217,6 +218,7 @@ final class SearchGrouping {
                 SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
                 String anchor=null;List<Song> group=new ArrayList<>();
                 while(rows.moveToNext()){
+                    PageRead.checkpoint();
                     String next=rows.getString(2);
                     if(!next.equals(anchor)){count+=persist(group,settings,insert);group.clear();anchor=next;}
                     try{group.add(Song.fromJson(new JSONObject(rows.getString(1))));}catch(JSONException malformed){}

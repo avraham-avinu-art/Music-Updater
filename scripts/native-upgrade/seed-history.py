@@ -88,6 +88,7 @@ def run(mode):
                     history.append((id,url,encoded,"{}",uri,"fixture-%05d.mp3"%i,now-i,1000000))
                 db.executemany("INSERT INTO songs(id,source,json,status,local_uri,updated,downloaded_at,catalog_active,library_visible) VALUES(?,?,?,?,?,?,?,?,?)",library)
                 db.executemany("INSERT INTO download_history(song_id,remote_identity,song_json,metadata_json,original_uri,original_name,downloaded_at,size) VALUES(?,?,?,?,?,?,?,?)",history)
+                db.execute("INSERT OR REPLACE INTO state(key,value) VALUES('search',?)",(json.dumps(dict(query="יעקב שוואקי",status="complete",message=""),ensure_ascii=False),))
                 db.commit();db.execute("PRAGMA wal_checkpoint(TRUNCATE)");db.execute("PRAGMA journal_mode=DELETE")
                 # Choose tomorrow, so the real periodic job must stay asleep today.
                 today=int(shell("date","+%u"))%7

@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * a bounded queue and the same durable general-network quota as downloads. */
 final class SearchSizeResolver {
     static final int MAX_PROBES=64;
-    static final long MAX_WINDOW_MS=60000L, DURATION_RETRY_MS=24L*60*60*1000;
+    static final long MAX_WINDOW_MS=60000L, DURATION_RETRY_MS=5L*60*1000;
     private static final AtomicReference<SearchSizeResolver> CURRENT=new AtomicReference<>();
     private final Context context;
     private final Store store;
@@ -65,6 +65,12 @@ final class SearchSizeResolver {
     static boolean durationDue(Song song,long now){
         return !CompressedFile.is(song)&&song.durationMs<=0&&(song.durationCheckedAt<=0||now<song.durationCheckedAt||now-song.durationCheckedAt>=DURATION_RETRY_MS);
     }
+    void published(java.util.List<Song> rows){
+        for(Song row:rows){
+            if(total.get()>=MAX_PROBES||!current())break;
+            if(row.needsBotDay()||row.catalogSize()<=0||durationDue(row,System.currentTimeMillis()))offer(row.id);
+        }
+    }
     void offer(String id){
         // Store.writeSearchResults already merges durable local observations.
         // A blocked network cannot supply anything further; avoid decoding
@@ -76,10 +82,10 @@ final class SearchSizeResolver {
         boolean duration=durationDue(song,now);
         Long cached=song.size<=0?store.cachedProbe(song,now):null;
         if(cached!=null&&cached>0){store.applySearchSize(query,song,cached,this::current);song.size=cached;}
-        if(!duration&&(song.catalogSize()>0||cached!=null))return;
+        if(!duration&&!song.needsBotDay()&&(song.catalogSize()>0||cached!=null))return;
         if(!permitted())return;
         if(duration&&store.recentMissingProbe(song,true,now))duration=false;
-        if(!duration&&(song.catalogSize()>0||cached!=null||store.recentMissingProbe(song,false,now)))return;
+        if(!duration&&!song.needsBotDay()&&(song.catalogSize()>0||cached!=null||store.recentMissingProbe(song,false,now)))return;
         final boolean probeDuration=duration;
         String key=song.source+"\n"+song.id+"\n"+song.url+"\n"+song.revision;
         synchronized(offered){
@@ -115,6 +121,8 @@ final class SearchSizeResolver {
                 NetClient.HeaderDetails details=NetClient.probeSearchMissingDuration(address,this::stopped,scope,remaining());
                 length=details.size;seconds=details.duration;
             }else length=NetClient.probeSearchSize(address,this::stopped,scope,remaining());
+            if(length>0&&(song.size<=0||length==song.size))
+                song.applyModifiedDay(song,scope.modified.getOrDefault(address,0L),System.currentTimeMillis());
         }catch(java.io.IOException unavailable){
             // Missing metadata is not a failed search. Never invent a duration.
         }catch(RuntimeException failure){Log.w("MusicUpdater","Search metadata lookup unavailable",failure);}
@@ -132,7 +140,7 @@ final class SearchSizeResolver {
                     if(store.applySearchDetails(query,song,length,seconds,durationChecked,this::current)){
                         if(length>0&&(song.size<=0||song.size==length)){song.size=length;store.cacheProbe(song,now);}
                         else if(length<=0&&song.size<=0&&permitted())store.cacheProbe(song,now);
-                        if(duration){
+                        if(duration||"source-modified".equals(song.dateKind)){
                             if(durationChecked>0)store.recordProbedDetails(song,length,seconds,durationChecked);
                             if(length>0)SearchArchive.rememberHeaderDetails(context,song,length,seconds);
                         }else if(length>0){store.recordProbedSize(song);SearchArchive.rememberSize(context,song,length);}

@@ -150,6 +150,36 @@ def submit_query(query):
     diagnostic("search-input")
     raise AssertionError("Could not enter the query in the focused native search field")
 
+if "--first-search" in sys.argv:
+    click("חיפוש",timeout=20)
+    query="יעקב שוואקי"
+    submit_query(query)
+    started=time.monotonic()
+    deadline=started+25
+    while time.monotonic()<deadline:
+        tree=dump()
+        # Assert that actual bound catalog rows are displayed, not a removed
+        # page counter or a generic status message.
+        result_titles=[n.get("text","").strip() for n in tree.iter("node")
+                       if n.get("package")==pkg and n.get("resource-id")==pkg+":id/native_result_title"]
+        if any(result_titles):break
+        # The app no longer jumps on completion; navigate its actual viewport to the results.
+        scrollers=[n for n in tree.iter("node") if n.get("package")==pkg and n.get("class")=="android.widget.ScrollView" and n.get("scrollable")=="true"]
+        if scrollers:
+            x,y,X,Y=map(int,re.findall(r"\d+",scrollers[-1].get("bounds")))
+            if Y-y>80 and X>x: shell("input","swipe",str((x+X)//2),str(y+int((Y-y)*.8)),str((x+X)//2),str(y+int((Y-y)*.2)),"350")
+        time.sleep(2)
+    else:
+        (out/"search-failed-window.xml").write_text(ET.tostring(tree,encoding="unicode"))
+        raise AssertionError("Offline release search did not show rows: "+query)
+    elapsed=time.monotonic()-started
+    metric=dict(seconds=elapsed,query=query,title=next(filter(bool,result_titles)))
+    (out/"upgrade-first-search.json").write_text(json.dumps(metric,ensure_ascii=False))
+    print("UPGRADE_FIRST_SEARCH",metric)
+    click("ראשי")
+    if elapsed>25:raise AssertionError("First search exceeded 25 seconds")
+    sys.exit(0)
+
 def upgrade_activation_age_ms():
     # The marker contains the Android monotonic boot timestamp of the atomic
     # catalog swap. Never grant an exception based solely on --upgrade.

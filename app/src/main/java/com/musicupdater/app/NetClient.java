@@ -240,6 +240,12 @@ public final class NetClient {
     /** Metadata requests have independent cancellation ownership. They never touch
      * the active catalog/download connection or the shared update pause state. */
     static final class SizeProbeScope {
+        final java.util.Map<String,Long> modified=new java.util.concurrent.ConcurrentHashMap<>();
+        void observe(String address,HttpURLConnection response){
+            if(address.startsWith("https://media.shir-bot.ze-kal.top/download/")
+                    &&address.equals(response.getURL().toString())&&response.getLastModified()>0)
+                modified.put(address,response.getLastModified());
+        }
         private final java.util.Set<HttpURLConnection> connections = java.util.concurrent.ConcurrentHashMap.newKeySet();
         private final java.util.Set<String> limitedHosts = java.util.concurrent.ConcurrentHashMap.newKeySet();
         private volatile boolean closed;
@@ -277,7 +283,7 @@ public final class NetClient {
             response = openInternal(address, Collections.emptyMap(), stopped, false, "HEAD", true, scope, deadline);
             int code = responseCode(response);
             long length = audioLength(response, code);
-            if (length > 0) return length;
+            if (length > 0) {scope.observe(address,response);return length;}
             // Do not double the cost of timeouts, rate limits, missing files or non-audio responses.
             rangeFallback = code == 405 || code == 501 || (code >= 200 && code < 300
                     && (response.getContentType() == null || response.getContentType().isEmpty() || possibleAudio(response.getContentType())));
@@ -291,7 +297,9 @@ public final class NetClient {
         response = null;
         try {
             response = openInternal(address, Collections.singletonMap("Range", "bytes=0-0"), stopped, false, "GET", true, scope, deadline);
-            return audioLength(response, responseCode(response));
+            long length=audioLength(response,responseCode(response));
+            if(length>0)scope.observe(address,response);
+            return length;
         } catch (DrivePreviewRequired drive) {
             return probeDrivePreview(drive.url,stopped,scope,deadline,false).size;
         } finally {
@@ -429,6 +437,7 @@ public final class NetClient {
                 return new HeaderDetails(audioLength(response,responseCode(response)),0);
             }
             long size=audioLength(response,code);
+            if(size>0)scope.observe(address,response);
             if(size<=0)return new HeaderDetails(0,0);
             // Some audio hosts ignore Range and return the entire resource.
             // Read only a quota-accounted prefix, then disconnect; never fetch

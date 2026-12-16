@@ -265,6 +265,7 @@ public final class SyncSession {
                             long now=android.os.SystemClock.elapsedRealtime();
                             if(statuses!=null || pendingSearchRows.size()>=128 || lastPublication[0]==0 || now-lastPublication[0]>=250) {
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
+                                if(searchSizes!=null)searchSizes.published(pendingSearchRows);
                                 pendingSearchRows.clear();lastPublication[0]=now;
                             }
                             if (statuses != null) state("searching", message, 0, true);
@@ -274,6 +275,7 @@ public final class SyncSession {
                 check();
                 if(!pendingSearchRows.isEmpty()){
                     store.appendSearchResults(songId,pendingSearchRows,null,AppText.sync_search_active);
+                    if(searchSizes!=null)searchSizes.published(pendingSearchRows);
                     pendingSearchRows.clear();
                 }
                 // Newest missing fields first, after online source discovery.

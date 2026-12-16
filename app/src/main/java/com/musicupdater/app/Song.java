@@ -147,13 +147,21 @@ public final class Song {
         // Modification time is an observation, not a verified creation/publication date.
         if(date<=0||"archive-month".equals(dateKind)||"unknown".equals(dateKind)||"drive-modified".equals(dateKind)||"drive-modified-day".equals(dateKind))return 0;
         if(dateEnd>0&&!day(date).equals(day(dateEnd)))return 0;
-        if("external-release".equals(dateKind))return 1;
+        if("external-release".equals(dateKind)||"source-modified".equals(dateKind))return 1;
         if("drive-created".equals(dateKind)||ARCHIVE_ARRIVAL.equals(dateKind))return 2;
         if("user-approved".equals(dateKind))return 3;
         return 4;
     }
     boolean sameFile(Song other){
         return other!=null&&source.equals(other.source)&&id.equals(other.id)&&url.equals(other.url)&&revision.equals(other.revision);
+    }
+    boolean needsBotDay(){
+        return "bot".equals(source)&&!botIdentity.isEmpty()&&"archive-month".equals(dateKind)&&date>0&&dateEnd>date;
+    }
+    boolean applyModifiedDay(Song observed,long timestamp,long now){
+        if(!needsBotDay()||!sameFile(observed)||!botIdentity.equals(observed.botIdentity)
+                ||timestamp<date||timestamp>dateEnd||timestamp>now)return false;
+        date=timestamp;dateEnd=0;dateKind="source-modified";return true;
     }
     private boolean dateFitsMonth(long value){
         return !"archive-month".equals(dateKind)||date<=0||dateEnd<date

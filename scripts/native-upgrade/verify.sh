@@ -39,8 +39,8 @@ adb shell svc wifi disable
 adb shell svc data disable
 adb install -r deliver/current.apk
 adb shell am start -W -n com.musicupdater.app/.MainActivity
-sleep 6
 failures=0
+if ! python3 scripts/native-runtime/measure.py --first-search; then failures=$((failures+1)); fi
 if ! python3 scripts/native-runtime/measure.py --upgrade; then failures=$((failures+1)); fi
 adb shell dumpsys jobscheduler > metrics/jobscheduler.txt
 if ! grep -F 'com.musicupdater.app' metrics/jobscheduler.txt; then failures=$((failures+1)); fi

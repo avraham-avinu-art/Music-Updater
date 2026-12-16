@@ -120,7 +120,8 @@ final class NativeUi {
     private String searchText="", dateFrom, dateTo, reviewToken="";
     private boolean resultHebrew=true;
     private boolean dateMode, hebrew=true, active, destroyed, reading, pending, busy, connected, restoredSearch, pageLoading;
-    private int epoch, offset, total;
+    private volatile int epoch;
+    private int offset, total;
     // Reader-thread only: do not trim on every UI revision.
     private String lastReadScreen="";
     private int background, surface, foreground, muted, accent, border;
@@ -1132,6 +1133,7 @@ final class NativeUi {
         searchStatus=caption("");searchStatus.setMaxLines(4);searchStatus.setVisibility(View.GONE);
         searchStatus.setGravity(Gravity.CENTER);searchStatus.setPadding(dp(4),dp(6),dp(4),dp(8));
         panel.addView(searchStatus);
+        toggle(panel,"בירור פרטים חסרים ברשת",settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
 
         searchTransferPanel=column();searchTransferPanel.setTag("search-download-progress");
         searchTransferPanel.setBackground(gradient(surface,surface,border,12));searchTransferPanel.setPadding(dp(12),dp(10),dp(12),dp(10));
@@ -3628,11 +3630,13 @@ final class NativeUi {
         final Map<String,Long> selection=new LinkedHashMap<>(selected);
         reader.execute(()->{
             Data data=null;Exception failure=null;
+            PageRead.begin(()->generation!=epoch);
             try{
                 App.prepareData(host.getApplicationContext());
                 Data out=new Data();out.settings=AppSettings.load(host);Store store=Store.get(host);long revision=Store.uiRevision();
                 out.busy=App.running||ManualUpdateService.isRequested();out.searching=ManualUpdateService.isSearchRequested();out.referenceScanning=ManualUpdateService.isReferenceIndexRequested();out.libraryScanning=ManualUpdateService.isLibraryIndexRequested();out.homeRunning=ManualUpdateService.isHomeUpdateRequested()||UpdatePause.homeUpdateActive();out.searchDownloading=ManualUpdateService.isSearchDownloadRequested();out.metadata=ManualUpdateService.isPreparedMetadata();out.downloadQueued=ManualUpdateService.preparedDownloadQueued();
                 out.schedulerError=Scheduler.error(host);out.review=DuplicateReview.snapshot();
+                PageRead.checkpoint();
                 store.releaseInactiveUiPages(tab,kind);
                 if("home".equals(tab)){
                     out.today=store.downloadTodayBytes();out.month=store.downloadMonthBytes(out.settings);out.library=store.visibleLibrarySavedCount();
@@ -3675,6 +3679,7 @@ final class NativeUi {
                 if(revision==Store.uiRevision())out.revision=revision;
                 data=out;
             }catch(Exception e){failure=e;}
+            finally{PageRead.end();}
             final Data value=data;final Exception error=failure;
             host.runOnUiThread(()->{
                 reading=false;if(destroyed||!active)return;

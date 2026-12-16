@@ -212,6 +212,11 @@ public final class Store extends SQLiteOpenHelper {
     @Override public void onOpen(SQLiteDatabase db) {
         super.onOpen(db);
         if (db.isReadOnly()) return;
+        // Resetting search membership must not rescan all saved identities
+        // and blocked events for every unused result of a previous search.
+        db.execSQL("CREATE INDEX IF NOT EXISTS identities_song_id ON identities(song_id)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS pending_song_id ON pending(song_id)");
+        db.execSQL("CREATE INDEX IF NOT EXISTS filtered_events_song_id ON filtered_events(song_id)");
         // Only repair a legacy or missing delivery table, not the entire
         // successful-download history at every process startup.
         boolean exists;
@@ -1034,7 +1039,7 @@ public final class Store extends SQLiteOpenHelper {
     synchronized boolean recentMissingProbe(Song song,boolean duration,long now){
         ensureMissingProbeTable();
         try(Cursor c=getReadableDatabase().rawQuery("SELECT checked FROM "+MISSING_PROBES+" WHERE identity=? AND kind=?",new String[]{probeKey(song),duration?"duration":"size"})){
-            if(!c.moveToFirst())return false;long at=c.getLong(0);return at>0&&now>=at&&now-at<24L*60*60*1000;
+            if(!c.moveToFirst())return false;long at=c.getLong(0);return at>0&&now>=at&&now-at<SearchSizeResolver.DURATION_RETRY_MS;
         }
     }
     synchronized void recordMissingProbe(Song song,boolean duration,long now){
@@ -1479,6 +1484,7 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().query("songs", new String[]{"json"}, where,
                 args, null, null, "published DESC, updated DESC")) {
             while (c.moveToNext()) {
+                PageRead.checkpoint();
                 try {
                     Song s = Song.fromJson(new JSONObject(c.getString(0)));
                     if (sourceEnabledForSong(settings,s.source,s.driveSourceId) && (requestedId.length() > 0
@@ -1735,7 +1741,7 @@ public final class Store extends SQLiteOpenHelper {
     synchronized List<String> searchMissingMetadataIds(String query,int limit){
         List<String> ids=new ArrayList<>();
         if(!query.equals(searchQuery()))return ids;
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM search_results WHERE query=? AND (sort_duration<=0 OR sort_size<=0) ORDER BY sort_date DESC,CASE WHEN sort_duration<=0 THEN 0 ELSE 1 END,position,id LIMIT ?",
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM search_results WHERE query=? AND (sort_duration<=0 OR sort_size<=0 OR instr(json,'archive-month')>0) ORDER BY sort_date DESC,CASE WHEN sort_duration<=0 THEN 0 ELSE 1 END,position,id LIMIT ?",
                 new String[]{query,Integer.toString(Math.max(1,limit))})){
             while(c.moveToNext())ids.add(c.getString(0));
         }
@@ -1778,6 +1784,7 @@ public final class Store extends SQLiteOpenHelper {
         if((length>0||player)&&duration>0&&(member.durationMs<=0||member.priorBotDetails)){
             member.priorBotDetails=false;member.durationMs=duration;member.recordEvidence("durationMs",duration,player?"inline-media-player":"audio-container-header",now);changed=true;
         }
+        if(length>0&&"source-modified".equals(probed.dateKind)&&member.applyModifiedDay(probed,probed.date,now))changed=true;
         boolean visibleChange=changed;
         if(durationChecked>member.durationCheckedAt){member.durationCheckedAt=durationChecked;changed=true;}
         if(changed&&current.getAsBoolean()){
@@ -1909,6 +1916,7 @@ public final class Store extends SQLiteOpenHelper {
     }
     private void ensureNativeGrouping(AppSettings settings,String query,String sourcePolicy) {
         String groupingKey=query+"|"+searchMembershipRevision+"|"+sourcePolicy+"|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb;
+        PageRead.checkpoint();
         if(groupingKey.equals(nativeGroupingKey))return;
         SQLiteDatabase db=getWritableDatabase();
         db.beginTransaction();
@@ -2362,6 +2370,7 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor c = getReadableDatabase().query("songs", new String[]{"id","json","status","local_uri","error","downloaded_at","source","catalog_active","duplicate_reason","technical_failures"},
                 where, args, null, null, order, inspectRows ? null : (offset + "," + limit))) {
             while (c.moveToNext()) {
+                PageRead.checkpoint();
                 try {
                     if (alternatives.contains(c.getString(0))) continue;
                     JSONObject j = new JSONObject(c.getString(1)); String status = c.getString(2);
