@@ -74,6 +74,7 @@ def merge(catalog,inventories):
     obs,attempts={},{}
     routed={(s,i,rev) for s,i,url,rev in allowed
             if s=="nigun" and url.startswith("https://nigun.pages.dev/dl/")}
+    bot_routes={(s,i,rev) for s,i,url,rev in allowed if s=="bot" and url.startswith("https://shir-bot.ze-kal.top/song/")}
     for index,inventory in enumerate(inventories):
         # Preserve earlier public routes in the retained baseline only.
         # Do not accept any fresh measurements against an obsolete URL.
@@ -82,6 +83,10 @@ def merge(catalog,inventories):
             eligible=allowed | {key(r) for r in inventory.get("observations",[])
                 if (r.get("source"),r.get("id"),r.get("revision","")) in routed
                 and str(r.get("url","")).startswith("https://nigun.pages.dev/d/")}
+            # Retain the original key only. A serial is not a file identity.
+            eligible.update(key(r) for r in inventory.get("observations",[])
+                if (r.get("source"),r.get("id"),r.get("revision","")) in bot_routes
+                and str(r.get("url","")).startswith("https://drive.usercontent.google.com/download?"))
         if inventory.get("version")!=1:raise ValueError("Invalid inventory version")
         for row in inventory.get("observations",[]):
             k=key(row)
@@ -146,6 +151,12 @@ class Tests(unittest.TestCase):
         out=merge([current],[{"version":1,"observations":[old]},
             {"version":1,"observations":[dict(old,size=5000,checkedAt=20)]}])
         self.assertEqual(out["observations"][0]["size"],old["size"])
+    def test_bot_route_preserves_only_prior_exact_key(self):
+        old=self.row(source="bot",url="https://drive.usercontent.google.com/download?id=1234567890")
+        new=dict(old,url="https://shir-bot.ze-kal.top/song/123/")
+        out=merge([new],[{"version":1,"observations":[old]},
+            {"version":1,"observations":[dict(old,size=5000,checkedAt=20)]}])
+        self.assertEqual(out["observations"],[old])
     def test_newest_attempt_is_retained(self):
         data=merge([self.row()],[{"version":1,"attempts":[self.row(checkedAt=30,status="verified"),self.row(checkedAt=20,status="size-only")]}])
         self.assertEqual(data["attempts"][0]["checkedAt"],30)
