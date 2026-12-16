@@ -42,11 +42,10 @@
       "after_both": 9657,
       "after_durationMs": 9700,
       "after_size": 9657,
-      "attempted": 1,
       "before_durationMs": 9700,
       "before_size": 9657,
+      "cooldown": 1,
       "duration_not_applicable": 0,
-      "eligible": 44,
       "exact_size": 9654,
       "missing_at_start": 44,
       "missing_durationMs": 1,
@@ -54,9 +53,9 @@
       "missing_size": 44,
       "new_durationMs": 0,
       "new_size": 0,
+      "provider_cooldown": 43,
       "published_size_only": 3,
-      "rows": 9701,
-      "status_http-502": 1
+      "rows": 9701
     },
     "shmil": {
       "after_both": 965,
@@ -100,17 +99,15 @@
     "shmil": 0
   },
   "published_metadata_only_sources": [],
-  "requests": {
-    "nigun": 1
-  },
+  "requests": {},
   "retry_at_ms": {
     "nigun": 1797454313909
   },
-  "started_at_ms": 1797439912418,
+  "started_at_ms": 1797440549351,
   "unattempted": {
     "archive": 0,
     "drive": 0,
-    "nigun": 43,
+    "nigun": 0,
     "shmil": 0
   }
 }
