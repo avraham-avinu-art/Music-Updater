@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - '.github/catalog/**'
       - 'scripts/recover-visible-source-fields.py'
       - 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java'
       - '.github/workflows/daily-catalog-refresh.yml'
@@ -144,6 +145,16 @@ jobs:
                              observedNew=True,firstSeenAt=1797089649526)
           path.write_text(json.dumps(doc,ensure_ascii=False,separators=(",",":")))
           PY
+      - name: Measure missing recent fields from original media
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          python3 .github/catalog/test_recent.py
+          python3 .github/catalog/recent.py
       - name: Build and verify indexed database
         if: steps.due.outputs.run == 'true'
         run: |
