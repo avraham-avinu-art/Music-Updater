@@ -1,0 +1,460 @@
+{
+  "baseline": "500d3b78571dc77fd7464e7fe2c4eda75b08504ae531fb8e97143501f2246189",
+  "snapshotSha256": "22a0b1f26ab87219fcb9b433966dbdec5aa325b01b2c2225b02e23ad7db24a9c",
+  "filled": 113,
+  "remaining": 0,
+  "records": {
+    "shmil:1088": {
+      "artist": "שמילי לנדאו & שרולי גרין",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:1086": {
+      "artist": "שמילי לנדאו & שייע גרוס & ארי סאמעט & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:971": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:970": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:969": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:968": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:967": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:966": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:961": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:960": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:959": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:958": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:923": {
+      "artist": "יהודה וינברג & פייבל פרנק",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:912": {
+      "artist": "נריה עמר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:892": {
+      "artist": "נריה עמר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:885": {
+      "artist": "מני שטרייכר & מוישי מנדלסון",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "shmil:844": {
+      "artist": "שביל הניגון",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:757": {
+      "artist": "מוטי איילוביץ & ר׳ שלום בער סורוצקין",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:756": {
+      "artist": "מוטי איילוביץ & ר׳ אלימלך בידרמן",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:755": {
+      "artist": "מוטי איילוביץ & ר׳ יואל גולד",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:754": {
+      "artist": "מוטי איילוביץ & ר׳ אברהם מרדכי מלאך",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:753": {
+      "artist": "מוטי איילוביץ & ר׳ מאיר צוויבל",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:741": {
+      "artist": "שייע גרוס & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:736": {
+      "artist": "אברהם פריד & מיילך בראונשטיין",
+      "evidence": "ID3 artist"
+    },
+    "shmil:399": {
+      "artist": "מרדכי קאהן",
+      "evidence": "https://www.shazam.com/track/896771518/di-beste-zach"
+    },
+    "shmil:368": {
+      "artist": "מקהלת רוממו | ישעי' גראס",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:362": {
+      "artist": "דוד חפצדי",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "shmil:246": {
+      "artist": "נחמן פילמר",
+      "evidence": "Source title or track filename"
+    },
+    "n:1pw4fsb": {
+      "artist": "ארי גולדוואג",
+      "evidence": "Nights of Chanukah cover, https://nigun.pages.dev/img/1pw4fsb/0"
+    },
+    "n:i7kzvp": {
+      "artist": "דב פרידמן",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "n:hxojlp": {
+      "artist": "מקהלת רוממו, שמחה בירנהאק, שימי קפלן, מנדי רוט, שיעלה רוט, שייע גרוס",
+      "evidence": "ID3 artist"
+    },
+    "n:124h1f7": {
+      "artist": "אורי סגל",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "n:1rmc3ne": {
+      "artist": "נתן דוד אטינגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "n:6wasb9": {
+      "artist": "ר׳ יואל ראטה",
+      "evidence": "R' Yoel Roth"
+    },
+    "n:6sqpfr": {
+      "artist": "אברהם בינדר",
+      "evidence": "https://www.prog.co.il/posts/16895602/"
+    },
+    "n:15qjy4q": {
+      "artist": "פיני איינהורן",
+      "evidence": "ID3 artist"
+    },
+    "n:sgea3m": {
+      "artist": "דודי קאליש ודוד ברגר",
+      "evidence": "ID3 artist"
+    },
+    "n:1tcocec": {
+      "artist": "Rabbi's Sons",
+      "evidence": "ID3 artist"
+    },
+    "n:1s006jk": {
+      "artist": "בערי וועבער",
+      "evidence": "https://www.shazam.com/track/331298258/rabi-shimon and https://www.prog.co.il/posts/5749829/"
+    },
+    "h:e5a32722a77d4772db33868e": {
+      "artist": "חיים דבש",
+      "evidence": "Source title or track filename"
+    },
+    "h:63fab88ad67cad70f6b981ad": {
+      "artist": "צוות ערב חי – רדיו קול חי",
+      "evidence": "https://newsmusic.blogspot.com/2016/04/blog-post_13.html"
+    },
+    "h:dab74f0509a9dbb6feebbaf7": {
+      "artist": "חיים דבש",
+      "evidence": "Source title or track filename"
+    },
+    "h:bd991d521f61aa5c8c6b1bfd": {
+      "artist": "מוטי מונק",
+      "evidence": "Source title or track filename"
+    },
+    "h:70a8d6823928003ee22ea3e7": {
+      "artist": "יהודה ברוך",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:a17d4919d4bc01030e711ad2": {
+      "artist": "ת״ת ישיבת ותגדלם",
+      "evidence": "Source title or track filename"
+    },
+    "h:ed7094358c77a5165ad3d9bc": {
+      "artist": "שרולי ליפשיץ",
+      "evidence": "שרולי ליפשיץ/חדשות המוזיקה להורדה"
+    },
+    "h:5d84ded7af3cd1a16a0f327b": {
+      "artist": "ת״ת ישיבת תורת אפרים",
+      "evidence": "Source title or track filename"
+    },
+    "h:6db1e9b3f6378d28a7491036": {
+      "artist": "ת״ת ישיבת היכל יוסף קרית ספר",
+      "evidence": "Source title or track filename"
+    },
+    "h:d229d3aa5c48ae32316a309b": {
+      "artist": "DJ Bentzy",
+      "evidence": "https://archive.org/metadata/hadshotmusic_20190315"
+    },
+    "h:b949d132e999c6993ca51140": {
+      "artist": "ישיבת חוקי חיים",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:f0301912cfa00414c0c30eb9": {
+      "artist": "ישיבת טשכנוב",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:4c1749a93f2b28659c998f07": {
+      "artist": "ישיבת מטה ראובן",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:8390697d300bf493bb54ca70": {
+      "artist": "ישיבת עטרת ציון",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:9dc64390145dc65c408ac424": {
+      "artist": "תראפיה, נועם אביטון & יעקב חמו",
+      "evidence": "Source title or track filename"
+    },
+    "h:bdc50712208504665970c578": {
+      "artist": "צביקי לוקר וחברים",
+      "evidence": "Source title or track filename"
+    },
+    "h:274f35679099fa4de19cdc4d": {
+      "artist": "ישיבת פורת יוסף העתיקה",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:97db003c0c240576739ca364": {
+      "artist": "ישיבת היכל מרדכי",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:4afca1767764ce96ecc24ca9": {
+      "artist": "ישיבת היכל טוביה",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:010ebc8d06f95ec65d9593a4": {
+      "artist": "ישיבת היכל שמואל",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:84cb03da3be50106e1bbe8f6": {
+      "artist": "ת״ת ישיבת אור שמואל",
+      "evidence": "Source title or track filename"
+    },
+    "h:222abc01f5cc90addcbb68ac": {
+      "artist": "אברהם פריד",
+      "evidence": "Source title or track filename"
+    },
+    "h:9eb9839fa66263f93bce15b6": {
+      "artist": "מאיר אליאס & יעקב בראון",
+      "evidence": "Source title or track filename"
+    },
+    "h:37305c94c563636a98d8caa4": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:c47fd36ffaf17e5aa2a7a68d": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:361bd09a7425f1f641f7aad5": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:ca27a3253a2497fcb39595ab": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:6159b3910d74c3106dd82bf5": {
+      "artist": "אנונימי",
+      "evidence": "https://newsmusic.blogspot.com/2022/01/blog-post_20.html — ביצוע: אנונימי"
+    },
+    "h:5fd2d1ba959ba37c9de1dbb0": {
+      "artist": "בנצי הנדל",
+      "evidence": "Source title or track filename"
+    },
+    "h:96a59b455525b7daa4a736a4": {
+      "artist": "אליאב",
+      "evidence": "ID3 artist"
+    },
+    "h:702d6b5a333f8c31143dc40a": {
+      "artist": "הרשי רוטנברג",
+      "evidence": "Source title or track filename"
+    },
+    "h:296f0de686d86984ad828be3": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:09489366e4b28b87dd798bd3": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:2108ced50f915827d3c52ca5": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:1668c702a86e931db3b65b31": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:773fb2846929afc0268a6f84": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:d927bde9dd06bfd10bfdac32": {
+      "artist": "ישי שין",
+      "evidence": "Source title or track filename"
+    },
+    "h:4d2af07f5b44a8503692c1c6": {
+      "artist": "בערי וועבער",
+      "evidence": "Source title or track filename"
+    },
+    "h:0b0bb47fb7bfef1fbd156a4b": {
+      "artist": "דוד ברגר",
+      "evidence": "Source title or track filename"
+    },
+    "h:b9d5749012ccd7ae3f1bb7e0": {
+      "artist": "בערי וועבער & דוד ברגר",
+      "evidence": "Source title or track filename"
+    },
+    "h:184ae407c512691b6107bdff": {
+      "artist": "שמואל הררי",
+      "evidence": "https://archive.org/metadata/hadshotmusic_20250215_2030"
+    },
+    "h:4e939cc324dd048750bce0f0": {
+      "artist": "איציק אשל",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:d70333a948f487fbb035137f": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:f44fea2c57e7856b513aab7f": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:439b1b1092cd7631b13e7b25": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:bab09e8b4b3ccfae07ac129f": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:129e16084d0ab2b9f0cc680c": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:059021d4a7fef971ce5fac76": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:e17deb1a11489608ad4a795e": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:a346ea56755ba2e50bded94e": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:ba65433778d74f714d9d98cd": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:851e24a70041eb650bc9361f": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:04ad515ebc724ab3ed5abede": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:cb8ea015175948523cef0b28": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:5621611464b32355a9494b7c": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:ddf04e3438aa5c54a1255503": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:6d9809f672ac522d8354468a": {
+      "artist": "מוישי מנדלסון, אהרל'ה סאמעט, יואלי דוידוביץ, אברימי לונגר",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:ec02b9137f7987e5da5152e5": {
+      "artist": "מקהלת רוממו, שמחה בירנהאק, שימי קפלן, מנדי רוט, שיעלה רוט, שייע גרוס",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:9acabd54247f9eb7db81e1f1": {
+      "artist": "מקהלת רוממו, שמוליק קליין, מנדי רוט, שיעלה רוט, שייע גרוס",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:865050f879e25bf26f5dee98": {
+      "artist": "מקהלת רוממו, שמוליק קליין, שמחה בירנהאק, שימי קפלן, מוישי הולצמן",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:8777e012888938b861ea8c0c": {
+      "artist": "מקהלת רוממו, שימי קפלן, מנדי רוט, שיעלה רוט, מוישי הולצמן",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:f170f19cbd826d90d7cd63f4": {
+      "artist": "מקהלת רוממו, שימי קפלן, יענקי אויש",
+      "evidence": "סטייג'/מקהלת רוממו/שימי קפלן/יענקי אויש/חדשות המוזיקה להורדה"
+    },
+    "h:7dc543f12b3e2baa145fab86": {
+      "artist": "מקהלת רוממו, שמוליק קליין, שמחה בירנהאק, שיעלה רוט, מוישי הולצמן",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:dd7c4ae1847a7aca9269a608": {
+      "artist": "מקהלת רוממו, שמחה בירנהאק, יענקי אויש, מוישי הולצמן",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:955a5f911322305363d5d222": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:90035341651f6bb7dce746d7": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:926f83f9628c0859b082fff2": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:b233e4f0c9b5c73b7e370367": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:1f6f3671e7de71b0f7eb5f21": {
+      "artist": "יואלי דוידוביץ & מקהלת רוממו",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:aea36fe5353dbfa8e2ad466a": {
+      "artist": "לייבי דייטש",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:c5ff51ec6451c137f182e56a": {
+      "artist": "לייבי דייטש",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:d41f34896a001b90d0502710": {
+      "artist": "לייבי דייטש",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:5a14d3417be17c43e5dd0796": {
+      "artist": "לייבי דייטש",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    },
+    "h:07508645678425e51c02d5b3": {
+      "artist": "לייבי דייטש",
+      "evidence": "catalog-data cea4932 same ID and URL"
+    }
+  }
+}
