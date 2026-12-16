@@ -10545,5 +10545,1233 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:3457": {
+    "botIdentity": "68e3aa582636fea8b52984541e4ab4b5",
+    "title": "ילד הפלא נתנאל מנת ומקהלת מלכות בביצוע מרגש -נעשה ונשמע 1",
+    "artist": "משפחת מנת",
+    "originalModified": 1746733449000,
+    "published": "2018-11-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-14",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/child-netanel-maneth-malchus-choir-performed-exciting-song-naaseh-venishma/",
+        "title": "The Wonder Child Netanel Maneth & The “Malchus” Choir Performed An Exciting Song “Naaseh Ve’Nishma” [f6XyLZb2cmk] נתנאל מנת, מקהלת מלכות - נעשה ונשמע",
+        "comparisonDuration": 317000
+      }
+    ]
+  },
+  "s:570": {
+    "botIdentity": "0b69a8f19c86b6272d6249470914091a",
+    "title": "דורש נא דורשיך – יצחק מאיר בסינגל אלולי",
+    "artist": "יצחק מאיר",
+    "originalModified": 1746738112000,
+    "published": "2016-09-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-21",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yitzchak-meir-drosh-na-dorshecha-special-single-ellul/",
+        "title": "Yitzchak Meir – Drosh Na Dorshecha A Special Single For Ellul [fGJ4gkqAgd8] יצחק מאיר - דרוש נא",
+        "comparisonDuration": 288000
+      }
+    ]
+  },
+  "s:3933": {
+    "botIdentity": "94d44a470e354eb3e61cdda3a4646e43",
+    "title": "והנה ה' נצב עליו",
+    "artist": "מנדי וייס",
+    "originalModified": 1746732984000,
+    "published": "2016-09-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-15",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mendy-weiss-neranenu-choir-vhinei-hashem-nitzov-olov/",
+        "title": "Mendy Weiss & Neranenu Choir “V’hinei Hashem Nitzov Olov” [ZnpD-h0eVfM] מנדי וייס, מקהלת נרננה - והנה ה' נצב עליו",
+        "comparisonDuration": 369000
+      }
+    ]
+  },
+  "s:7482": {
+    "botIdentity": "91e5e96feaddae3a56fb4057ccdb04ed",
+    "title": "מאיר רוזנברג שהלחין את ״בן פיגא״ עם להיט חדש ״איה״",
+    "artist": "מאיר רוזנברג",
+    "originalModified": 1746736570000,
+    "published": "2015-10-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-10-09",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/chassidic-carlebach-discovered-meir-rosenberg-composer-ben-feiga-hit-ayeh/",
+        "title": "The Chassidic Carlebach Has Been Discovered! Meir Rosenberg, Composer of “Ben Feiga”, With His New Hit “Ayeh” [-JMtB2dC13w] מאיר רוזנברג - איה",
+        "comparisonDuration": 240000
+      }
+    ]
+  },
+  "s:3919": {
+    "botIdentity": "5dd35e0220308bc5ff2cdfe66cdaa750",
+    "title": "שמחה",
+    "artist": "מנדי וייס",
+    "originalModified": 1746732999000,
+    "published": "2014-12-24",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2014-12-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/12/blog-post_20.html",
+        "title": "מנדי וייס ושמוליק לוטרמן - שמחה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2014-12-28",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mendy-weiss-shmulik-lotterman-release-exciting-wedding-hit/",
+        "title": "Mendy Weiss & Shmulik Lotterman Release Exciting New Wedding Hit [MnnfqcN4Lzk] מנדי וייס, שמוליק לוטרמן - שמחה",
+        "comparisonDuration": 231000
+      }
+    ]
+  },
+  "s:3943": {
+    "botIdentity": "37298aa9fbc3ce5365ef2677017d213b",
+    "title": "שמחה",
+    "artist": "מנדי וייס",
+    "originalModified": 1746732971000,
+    "published": "2014-12-24",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2014-12-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/12/blog-post_20.html",
+        "title": "מנדי וייס ושמוליק לוטרמן - שמחה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2014-12-28",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mendy-weiss-shmulik-lotterman-release-exciting-wedding-hit/",
+        "title": "Mendy Weiss & Shmulik Lotterman Release Exciting New Wedding Hit [MnnfqcN4Lzk] מנדי וייס, שמוליק לוטרמן - שמחה",
+        "comparisonDuration": 231000
+      }
+    ]
+  },
+  "s:2586": {
+    "botIdentity": "203278c07dbfa4ac4e12c2272172ab26",
+    "title": "כד עיל שבתא",
+    "artist": "שמחה ליינר",
+    "originalModified": 1746734666000,
+    "published": "2016-03-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-03-19",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/baruch-levine-simcha-leiner-kad-ayil-shabsa-composed-shlomo-yehuda-rechnitz/",
+        "title": "Baruch Levine & Simcha Leiner: Kad Ayil Shabsa Composed By Shlomo Yehuda Rechnitz [TWsX5ezkPzQ] ברוך לוין, שמחה ליינר - כד עייל שבתא",
+        "comparisonDuration": 315000
+      }
+    ]
+  },
+  "s:1095": {
+    "botIdentity": "99a04db0e20cefb9c7e094b435f9dcf6",
+    "title": "שלום ברנהולץ שמעה תפילתי.134",
+    "artist": "שלום ברנהולץ",
+    "originalModified": 1746737375000,
+    "published": "2020-08-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-22",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/uncle-composed-shalom-bernholtz-performs-shema-tefilosi/",
+        "title": "His Uncle Composed & Shalom Bernholtz Performs: “Shema Tefilosi”! [BaI9JZR6lwo] שלום ברנהולץ - שמעה תפילתי",
+        "comparisonDuration": 263000
+      }
+    ]
+  },
+  "s:560": {
+    "botIdentity": "4df6a7b5aed233a11d07b3708b2d92e5",
+    "title": "אלהא די ליה",
+    "artist": "יצחק מאיר",
+    "originalModified": 1746738121000,
+    "published": "2021-01-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-27",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yitzchak-meir-single-elaka-dilei/",
+        "title": "Yitzchak Meir With A New Single “Elaka Dilei” [zY3esemfE7k] יצחק מאיר - אלהא די ליה - קרליבך - יחדיו ירננו",
+        "comparisonDuration": 241000
+      }
+    ]
+  },
+  "s:5144": {
+    "botIdentity": "82fd4d39d90235f46bc0755fb18809d7",
+    "title": "דער רבה איז דא",
+    "artist": "יהודה גרין",
+    "originalModified": 1746731790000,
+    "published": "2021-01-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-23",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yehuda-green-di-rebbe-iz/",
+        "title": "Yehuda Green – Di Rebbe Iz Do [ULbsZ7g9OWY] יהודה גרין - דער רבי איז דא",
+        "comparisonDuration": 406000
+      }
+    ]
+  },
+  "s:3152": {
+    "botIdentity": "27f4ec8ead7a8d3c72aad75db30972c9",
+    "title": "טוב להודות לה ואמונתך בלילות",
+    "artist": "פיני איינהורן",
+    "originalModified": 1746733939000,
+    "published": "2017-08-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-13",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/cheeky-playful-video-pinny-einhorn-smash-media-networks/",
+        "title": "Cheeky & Playful New Video From Pinny Einhorn Is On Its Way To Smash Through Media Networks!!! [kpIJghyQknM] פיני איינהורן - ואמונתך",
+        "comparisonDuration": 375000
+      }
+    ]
+  },
+  "s:1040": {
+    "botIdentity": "21209ff8ff3a67e76bc7506daeaee047",
+    "title": "והיה השם",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737454000,
+    "published": "2017-08-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-02",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/israel-lubin-presents-chassidic-superstar-nemouel-hit-single-summer-vhaya-hashem/",
+        "title": "Israel Lubin Presents: Chassidic Superstar Nemouel With THe Hit Single Of The Summer “V’Haya Ha’Shem” [8jxMsDWWFrQ] נמואל הרוש - והיה השם",
+        "comparisonDuration": 231000
+      }
+    ]
+  },
+  "s:1054": {
+    "botIdentity": "cea721c357848630b7b34e5b8100581f",
+    "title": "נמואל והיה השם",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737441000,
+    "published": "2017-08-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-02",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/israel-lubin-presents-chassidic-superstar-nemouel-hit-single-summer-vhaya-hashem/",
+        "title": "Israel Lubin Presents: Chassidic Superstar Nemouel With THe Hit Single Of The Summer “V’Haya Ha’Shem” [8jxMsDWWFrQ] נמואל הרוש - והיה השם",
+        "comparisonDuration": 231000
+      }
+    ]
+  },
+  "s:4847": {
+    "botIdentity": "e06ca54b97ae7fa518559db97a109520",
+    "title": "יוסי גרין הלחין ושר יחד עם אברימי רוט 'מצוא חן בניגונם' 1",
+    "artist": "יוסי גרין",
+    "originalModified": 1746732102000,
+    "published": "2020-10-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-10-15",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/avremi-roth-metzoy-chein-benigunom/",
+        "title": "Avremi Roth – Metzoy Chein BeNigunom [rQxWMQ4_8CY] אברימי רוט - מצוא חן בניגונם",
+        "comparisonDuration": 202000
+      }
+    ]
+  },
+  "s:1046": {
+    "botIdentity": "3403bb7434426fbb3fd87c16f79544da",
+    "title": "נמואל הרוש ותיק",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737449000,
+    "published": "2018-01-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-01-01",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/nemouel-vatik-official-music-video/",
+        "title": "Nemouel – VaTik [Official Music Video] [WjQpBXRD_kg] נמואל הרוש - ותיק",
+        "comparisonDuration": 255000
+      }
+    ]
+  },
+  "s:1056": {
+    "botIdentity": "7ea0ca51d51d9697a9be59ae5aa8b510",
+    "title": "נמואל ותיק",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737439000,
+    "published": "2018-01-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-01-01",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/nemouel-vatik-official-music-video/",
+        "title": "Nemouel – VaTik [Official Music Video] [WjQpBXRD_kg] נמואל הרוש - ותיק",
+        "comparisonDuration": 255000
+      }
+    ]
+  },
+  "s:2591": {
+    "botIdentity": "e953bb1a50a46a8a66ed14a2faa51e8a",
+    "title": "ריבונו של עולם",
+    "artist": "שמחה ליינר",
+    "originalModified": 1746734662000,
+    "published": "2017-12-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-12-24",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/simcha-leiner-ribono-official-video/",
+        "title": "Simcha Leiner | Ribono | Official Video [7pTpdY6_oBY] שמחה ליינר - ריבונו",
+        "comparisonDuration": 270000
+      }
+    ]
+  },
+  "s:6637": {
+    "botIdentity": "b0104b88952c2c48f0a19d34fb0517a2",
+    "title": "מי יודע - מזרחי",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730218000,
+    "published": "2021-03-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-23",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mi-yodeah-itzik-dadya-optomistic-song-pesach/",
+        "title": "“Mi Yodeah?” Itzik Dadya With A New Optomistic Song For Pesach [8RAQtce7pGs] איציק דדיה - מי יודע",
+        "comparisonDuration": 191000
+      }
+    ]
+  },
+  "s:2163": {
+    "botIdentity": "a5ddb247ea59bdda7226471cdf4336c3",
+    "title": "מליון חלומות",
+    "artist": "שולם למר ודוד היל",
+    "originalModified": 1746729001000,
+    "published": "2018-11-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-21",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/million-dreams-performed-shulem-lemmer-dovid-hill-chai-lifelines-2018-annual-gala/",
+        "title": "“A Million Dreams” Performed by Shulem Lemmer and Dovid Hill – Chai Lifeline’s 2018 Annual Gala [ajpRIBwFYjU] שלום למר - מליון חלומות",
+        "comparisonDuration": 300000
+      }
+    ]
+  },
+  "s:5559": {
+    "botIdentity": "86ee75965d91cff6dd462e619cd52b5f",
+    "title": "Lucky (מזל)",
+    "artist": "היום השמיני",
+    "originalModified": 1746731314000,
+    "published": "2021-10-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-10-18",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/8th-day-lucky-official-music-video/",
+        "title": "8th Day – “Lucky” (Official Music Video) [IkE1zg8gNoU] היום השמיני - Lucky",
+        "comparisonDuration": 221000
+      }
+    ]
+  },
+  "s:5858": {
+    "botIdentity": "e13941dfceccd311dd0fdf78d47d05df",
+    "title": "ברוך שלום בלסופסקי מחדש את - בנים, שיר של מנדי וורך",
+    "artist": "ברוך שלום",
+    "originalModified": 1746730995000,
+    "published": "2024-03-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-03-29",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/boruch-sholom-with-a-new-music-video-bunim/",
+        "title": "Boruch Sholom With A New Music Video “Bunim” [R-7_DtmEEZU] ברוך שלום - בנים",
+        "comparisonDuration": 187000
+      }
+    ]
+  },
+  "s:4515": {
+    "botIdentity": "2a4003a276bc2db2d711e38f04ea4d1a",
+    "title": "ישיבה בויס אדיר",
+    "artist": "ישיבה בויס",
+    "originalModified": 1746732427000,
+    "published": "2014-09-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-09-29",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yeshiva-boys-choir-adir-official-music-video/",
+        "title": "The Yeshiva Boys Choir – “Adir” [Official Music Video] [sneLnXjvsHY] ישיבה בויס - אדיר",
+        "comparisonDuration": 323000
+      }
+    ]
+  },
+  "s:946": {
+    "botIdentity": "6e9365b4d50e8a24a9e1cc3de6c71d24",
+    "title": "אליסף חפץ בסינגל חדש ומרגש לכבוד יו''ד שבט ''מתגברים''",
+    "artist": "אליסף חפץ",
+    "originalModified": 1746737615000,
+    "published": "2023-02-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-02-01",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/elyasaf-cheifetz-song-honor-yud-shvat-mitgabrim/",
+        "title": "Elyasaf Cheifetz With A Song In Honor of Yud Shvat “Mitgabrim” [w4L8qAUdtp4] אליסף חפץ - מתגברים",
+        "comparisonDuration": 209000
+      }
+    ]
+  },
+  "s:1051": {
+    "botIdentity": "583ef6f0b2ccc9c50a906e70594e035f",
+    "title": "נמואל הרוש אלוקי",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737444000,
+    "published": "2017-01-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-01-22",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/israel-lubin-presents-nemuel-music-video-single-elokai/",
+        "title": "Israel Lubin Presents: Nemuel & The Music Video For His New Single “Elokai” [N8FdbFZRmPw] נמואל הרוש - אלוקי",
+        "comparisonDuration": 303000
+      }
+    ]
+  },
+  "s:4268": {
+    "botIdentity": "d9c30e0d6cb7fbe58e4d2ec8a7eb1c9b",
+    "title": "מוטי וייס בלהיט חדש ''אני לא יודע''",
+    "artist": "מוטי וייס",
+    "originalModified": 1746732662000,
+    "published": "2022-10-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-10-06",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/moti-weiss-single-video-ani-lo-yodeah/",
+        "title": "Moti Weiss In A New Single & Video: “Ani Lo Yodeah” [RYe1EQCktwE] מוטי וייס - אני לא יודע",
+        "comparisonDuration": 140000
+      }
+    ]
+  },
+  "s:7052": {
+    "botIdentity": "662c3c83b6888e1918e65cf83ff8f309",
+    "title": "אהרן רזאל  חברי בית מדרש תורה והלכה  הולך ללמוד הקליפ הרשמי (1)",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729750000,
+    "published": "2020-03-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-08",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/aaron-razel-torah-vehalacha-yeshiva-holeich-lilmod-official-music-video/",
+        "title": "Aaron Razel with the Torah Vehalacha Yeshiva “Holeich Lilmod” [Official Music Video] [AUL2aPNJ2Us] אהרן רזאל - הולך ללמוד",
+        "comparisonDuration": 243000
+      }
+    ]
+  },
+  "s:4704": {
+    "botIdentity": "34af1010c1e5920f21acab5be3d475ab",
+    "title": "אני יכול - I CAN BE - Official music video by Shwekey",
+    "artist": "יעקב שוואקי",
+    "originalModified": 1746732247000,
+    "published": "2015-07-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-07-02",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yaakov-shwekey-official-music-video/",
+        "title": "Yaakov Shwekey – I Can Be [Official Music Video] [C3nF2KHmQ60] יעקב שוואקי - I Can Be",
+        "comparisonDuration": 262000
+      }
+    ]
+  },
+  "s:4517": {
+    "botIdentity": "ccec71f83ba452fd2daa40dc237c9be7",
+    "title": "ישיבה בויס יהללו",
+    "artist": "ישיבה בויס",
+    "originalModified": 1746732425000,
+    "published": "2014-04-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-04-07",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yeshiva-boys-choir-yihalilu-official-music-video/",
+        "title": "The Yeshiva Boys Choir – “YI-HA-LI-LU” OFFICIAL MUSIC VIDEO [gkfSdr-jG1c] ישיבה בויס - יהללו",
+        "comparisonDuration": 304000
+      }
+    ]
+  },
+  "s:2045": {
+    "botIdentity": "71768e3658010c4dabd7f48347325ded",
+    "title": "עילאי אבידני - אתה אבינו",
+    "artist": "עילי אבידני",
+    "originalModified": 1746736401000,
+    "published": "2014-03-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-03-06",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yeled-hapella-ilai-avidani-releases-debut-single-ata-ovinu/",
+        "title": "Yeled Hapella Ilai Avidani Releases His Debut Single “Ata Ovinu” [-kwhGqMC3ss] עילי אבידני - אתה אבינו",
+        "comparisonDuration": 204000
+      }
+    ]
+  },
+  "s:2904": {
+    "botIdentity": "78bff24298b3fdaca0b6b02758584d67",
+    "title": "הקינדרלעך ועוזיה צדוק - פורים חגיגה",
+    "artist": "קינדרלעך",
+    "originalModified": 1746734241000,
+    "published": "2014-02-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-02-26",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/purim-chagiga-kinderlach-wunderkind-uziah-tzadok-yorks-shira-choir/",
+        "title": "“Purim Chagiga” Kinderlach, Wunderkind Uziah Tzadok & New York’s Shira Choir [_stS2OuIM0M] קינדרלעך - פורים חגיגה",
+        "comparisonDuration": 232000
+      }
+    ]
+  },
+  "s:309": {
+    "botIdentity": "6416a210e9be561dc3f98ff17e937567",
+    "title": "אל הנער הזה",
+    "artist": "מקהלת שירה",
+    "originalModified": 1746738878000,
+    "published": "2013-12-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-12-18",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/el-hanaar-hazeh-shira-choir-touching-tribute-performed-meyers-bar-mitzvah/",
+        "title": "“El Hanaar Hazeh” by Shira Choir — Touching Tribute Performed at Meyer’s Bar Mitzvah [BjrCMS6wKmU] מקהלת שירה - אל הנער הזה",
+        "comparisonDuration": 414000
+      }
+    ]
+  },
+  "s:7063": {
+    "botIdentity": "755ac747416235382a15188ebb83446a",
+    "title": "אהרן רזאל לכבוד לג בעומר - עולו בנים קדישין",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729738000,
+    "published": "2020-05-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-05-11",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/fresh-hit-open-summer-season-aaron-razel-ulu/",
+        "title": "The Fresh New Hit To Open The Summer Season: Aaron Razel – Ulu [aaDg2QbW6IE] אהרן רזאל - עולו",
+        "comparisonDuration": 259000
+      }
+    ]
+  },
+  "s:599": {
+    "botIdentity": "60e1ffeac3460529d57cb8d0abb9ca34",
+    "title": "- מאיר גרין ושרולי בוכנר - עדלאידע - מקורי מודרני",
+    "artist": "מאיר גרין",
+    "originalModified": 1746738083000,
+    "published": "2021-02-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-02-15",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/sruli-broncher-feat-meir-green-adeloyada-purim-2021/",
+        "title": "Sruli Broncher Feat. Meir Green – Adeloyada (Purim 2021) [uJpDOhtzNnU] מאיר גרין - עדלאידע",
+        "comparisonDuration": 189000
+      }
+    ]
+  },
+  "s:5891": {
+    "botIdentity": "dd9a11af7eff700c7bebb55fb43d179f",
+    "title": "ברוך לוין ואיתן כץ - אחותינו",
+    "artist": "ברוך לוין",
+    "originalModified": 1746730961000,
+    "published": "2020-08-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-02",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/achoseinu-baruch-levine-eitan-katz/",
+        "title": "Achoseinu – Baruch Levine & Eitan Katz [0pR0-EuEyW0] ברוך לוין, איתן כץ - אחותינו",
+        "comparisonDuration": 329000
+      }
+    ]
+  },
+  "s:7370": {
+    "botIdentity": "7d0ea2b4011d8279fc9a05725d629863",
+    "title": "אנא ה'",
+    "artist": "אברומי שפיץ",
+    "originalModified": 1746736785000,
+    "published": "2019-02-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-02-23",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/ana-avromi-spitz-feat-eli-levin-music-video/",
+        "title": "Ana – Avromi Spitz feat. Eli Levin (Music Video) [QK9MrVnaJlw] אברומי שפיץ, אלי לוין - אנא השם",
+        "comparisonDuration": 251000
+      }
+    ]
+  },
+  "s:3916": {
+    "botIdentity": "0a7a3b1c3f9226de226ca4a6f8a32fab",
+    "title": "שמוליק לוטרמן - שמחה",
+    "artist": "מנדי וייס",
+    "originalModified": 1746733002000,
+    "published": "2014-12-24",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2014-12-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/12/blog-post_20.html",
+        "title": "מנדי וייס ושמוליק לוטרמן - שמחה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2014-12-28",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mendy-weiss-shmulik-lotterman-release-exciting-wedding-hit/",
+        "title": "Mendy Weiss & Shmulik Lotterman Release Exciting New Wedding Hit [MnnfqcN4Lzk] מנדי וייס, שמוליק לוטרמן - שמחה",
+        "comparisonDuration": 231000
+      }
+    ]
+  },
+  "s:2038": {
+    "botIdentity": "8cd4aa829ec2238c2a3b567fb169b95f",
+    "title": "בשעות הכי קטנות",
+    "artist": "עילי אבידני",
+    "originalModified": 1746736408000,
+    "published": "2015-02-06",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2015-02-06",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/02/blog-post_60.html",
+        "title": "חיים ישראל ועילי אבידני - בשעות הכי קטנות",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-02-08",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/chaim-israel-ilai-avidani-bashaot-hachi-ktanot/",
+        "title": "Chaim Israel & Ilai Avidani – Bashaot Hachi Ktanot [SH4B4kuQuPQ] עילי אבידני, חיים ישראל - בשעות הכי קטנות",
+        "comparisonDuration": 261000
+      }
+    ]
+  },
+  "s:2988": {
+    "botIdentity": "4e05a61046bd541a4858f4e665096fb1",
+    "title": "יונתן רזאל אין עוד מלבדו בניגון חבד",
+    "artist": "צמאה",
+    "originalModified": 1746734141000,
+    "published": "2019-11-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-11-24",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/single-yonatan-razel-ein-od-milvado-upcoming-tzama-5-album/",
+        "title": "New Single – Yonatan Razel “Ein Od Milvado” From The Upcoming Tzama 5 Album [Moq1Xkh4wiQ] יונתן רזאל - אין עוד מלבדו",
+        "comparisonDuration": 192000
+      }
+    ]
+  },
+  "s:4916": {
+    "botIdentity": "a2408a9fe29d57acce95ca28175a4c8a",
+    "title": "יונתן רזאל מחדש את הניגון החבדי הותיק אין עוד מלבדו, מתוך צמאה 5",
+    "artist": "יונתן רזאל",
+    "originalModified": 1746732034000,
+    "published": "2019-11-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-11-24",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/single-yonatan-razel-ein-od-milvado-upcoming-tzama-5-album/",
+        "title": "New Single – Yonatan Razel “Ein Od Milvado” From The Upcoming Tzama 5 Album [Moq1Xkh4wiQ] יונתן רזאל - אין עוד מלבדו",
+        "comparisonDuration": 192000
+      }
+    ]
+  },
+  "s:7280": {
+    "botIdentity": "c5cbbfb0af19e03de5d608fbefd4178f",
+    "title": "והערב נא",
+    "artist": "אביש בראדט",
+    "originalModified": 1746729303000,
+    "published": "2017-03-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-03-25",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/abish-brodt-yisroel-werdyger-vhaarev-na-yiddish/",
+        "title": "Abish Brodt & Yisroel Werdyger – Vhaarev Na In Yiddish [viK7G4VbDOw] אביש בראדט, ישראל ורדיגר - והערב נא",
+        "comparisonDuration": 392000
+      }
+    ]
+  },
+  "s:4633": {
+    "botIdentity": "031568ce7961766ea401a67eb8d1facd",
+    "title": "שיר-השמחה-I-שוקי-סלומון- -ישי-לפידות-Shir-HaSimchaMP3 70K",
+    "artist": "ישי לפידות",
+    "originalModified": 1746732314000,
+    "published": "2020-08-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-09",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/air-shir-hasimcha-shuki-salomon-yishai-lapidot-official-music-video/",
+        "title": "Now On The Air! Shir HaSimcha By Shuki Salomon & Yishai Lapidot [Official Music Video] [kp9VGPpAh8Y] שוקי סלומון, ישי לפידות - שיר השמחה",
+        "comparisonDuration": 183000
+      }
+    ]
+  },
+  "s:929": {
+    "botIdentity": "ed0248f55b2622bdbae41ce66e6e9be5",
+    "title": "יואלי ווייס מגיש סינגל חדש ''הייליגע שבת''",
+    "artist": "אלי וייס",
+    "originalModified": 1746737643000,
+    "published": "2020-08-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-07",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yoely-weiss-shabbos/",
+        "title": "Yoely Weiss – Shabbos [vKqSBZt4CP0] יואלי וייס - שבת",
+        "comparisonDuration": 289000
+      }
+    ]
+  },
+  "s:1651": {
+    "botIdentity": "d23fa489d8129fc126b53199ebbd9c6f",
+    "title": "בן תורה",
+    "artist": "הערשי רוטנברג",
+    "originalModified": 1746735717000,
+    "published": "2018-06-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-06-09",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/ben-torah-hershy-rottenberg-shira-choir/",
+        "title": "Ben Torah – Hershy Rottenberg and Shira Choir [bwS5f9d4c7o] הערשי רוטנברג - בן תורה",
+        "comparisonDuration": 312000
+      }
+    ]
+  },
+  "s:4676": {
+    "botIdentity": "7de3d16cec105a553cf5acca1085e24c",
+    "title": "יעקב שוואקי מגיש  א-לי למה עזבתני  לזכר הקדושים מאסון מירון",
+    "artist": "יעקב שוואקי",
+    "originalModified": 1746732276000,
+    "published": "2021-05-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-05-11",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/shwekey-music-video-memory-kedoshim-meron-keli-keli/",
+        "title": "Shwekey With A Music Video In Memory Of The Kedoshim From Meron “Keli Keli” [xOBJFQBY1qk] יעקב שוואקי - א-לי  למה עזבתני",
+        "comparisonDuration": 323000
+      }
+    ]
+  },
+  "s:7177": {
+    "botIdentity": "46d28c1551317d2ae5e5ae2aeea16400",
+    "title": "בערי וועבער & אהר'לע סאמעט - קרעסטיר",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729608000,
+    "published": "2018-06-21",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-06-21",
+        "provider": "lobby",
+        "url": "https://youtu.be/dWFGDsamcaI",
+        "title": "\"Kerestir\" - BERI | \"בערי וועבר, אהרלה סאמעט, ומקהלת מלכות \"קרעסטיר",
+        "comparisonDuration": 171000
+      },
+      {
+        "day": "2018-06-25",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/beri-arele-samet-kerestir/",
+        "title": "BERI & Arele Samet – On The Way To Kerestir",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-06-25",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/beri-arele-samet-kerestir/",
+        "title": "BERI & Arele Samet – On The Way To Kerestir [dWFGDsamcaI] בערי וועבער, אהר'לע סאמעט - קרעסטיר",
+        "comparisonDuration": 171000
+      }
+    ]
+  },
+  "s:3750": {
+    "botIdentity": "3474d7f167e5fea5c3926ef8ceca80f7",
+    "title": "את אחיי",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733163000,
+    "published": "2018-06-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-06-16",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/es-achai-mbd-shira-choir-sababa-band/",
+        "title": "Es Achai – MBD, Shira Choir, Sababa Band [wMR29g49l1Y] מרדכי בן דוד, מקהלת שירה - את אחיי",
+        "comparisonDuration": 367000
+      }
+    ]
+  },
+  "s:1118": {
+    "botIdentity": "b5d2a34fba0a1f16292c86370b7e600b",
+    "title": "שמוליק לונגר יואלי קליין מאיר ל מיין קינד Shmulik Lunger Yoeli Klein.135",
+    "artist": "שמוליק קליין",
+    "originalModified": 1746737340000,
+    "published": "2020-08-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-13",
+        "provider": "lobby",
+        "url": "https://youtu.be/ECEujdjUD34",
+        "title": "מאירל מיין קיינד",
+        "comparisonDuration": 283000,
+        "catalogId": "s:5001",
+        "matchedBytes": 4522883
+      }
+    ]
+  },
+  "s:1229": {
+    "botIdentity": "e57960d7e85c233057647b15a1431b7e",
+    "title": "יוני שלמה על משמרתי",
+    "artist": "יוני שלמה",
+    "originalModified": 1746737178000,
+    "published": "2015-07-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-07-29",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/07/blog-post_4.html",
+        "title": "יוני שלמה - על משמרתי",
+        "comparisonDuration": null,
+        "catalogId": "s:1240",
+        "matchedBytes": 5083535
+      }
+    ]
+  },
+  "s:1441": {
+    "botIdentity": "c7e02ccbfb08e22f7d23f01a42af2875",
+    "title": "בדרך לאלבום השלישי מישל פרדס בסינגל חדש – על נהרות בבל",
+    "artist": "מישל פרדס",
+    "originalModified": 1746736223000,
+    "published": "2018-10-21",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-10-21",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/23937/",
+        "title": "על נהרות בבל – סינגל חדש, מאולפנו של מישל פרדס",
+        "comparisonDuration": "",
+        "catalogId": "s:1442",
+        "matchedBytes": 13336709
+      },
+      {
+        "day": "2018-10-25",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/10/blog-post_71.html",
+        "title": "מישל פרדס - על נהרות בבל",
+        "comparisonDuration": "",
+        "catalogId": "s:1442",
+        "matchedBytes": 13336709
+      }
+    ]
+  },
+  "s:1924": {
+    "botIdentity": "c8949b95c0cfa108e9b6183ab616021d",
+    "title": "מוטי k והזמר מענדי שפירא – ניגון ראש חודש",
+    "artist": "מוטי k",
+    "originalModified": 1746735021000,
+    "published": "2018-11-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-06",
+        "provider": "nigun",
+        "url": "https://nigun.pages.dev/dl/13tta25/0/%D7%9E%D7%A0%D7%93%D7%99%20%D7%A9%D7%A4%D7%99%D7%A8%D7%90%20%26%20%D7%9E%D7%95%D7%98%D7%99%20K%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%A8%D7%90%D7%A9%20%D7%97%D7%95%D7%93%D7%A9%20%D7%9B%D7%A1%D7%9C%D7%95.mp3",
+        "title": "מנדי שפירא & מוטי K - ניגון ראש חודש כסלו",
+        "comparisonDuration": 155638,
+        "catalogId": "s:1453",
+        "matchedBytes": 6438045
+      }
+    ]
+  },
+  "s:1958": {
+    "botIdentity": "57aff2818b16010ba8dbdd75253ae40f",
+    "title": "עילאי אבידן מאמין",
+    "artist": "עילאי אבידן",
+    "originalModified": 1746734922000,
+    "published": "2015-10-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-10-07",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/10/blog-post_6.html",
+        "title": "עילי אבידני - מאמין",
+        "comparisonDuration": null,
+        "catalogId": "s:2042",
+        "matchedBytes": 9246944
+      }
+    ]
+  },
+  "s:2032": {
+    "botIdentity": "401ea14a47dc703946b003d1dbc384b7",
+    "title": "04 ילד יהודי",
+    "artist": "נריה עוקבי",
+    "originalModified": 1746736417000,
+    "published": "2011-02-18",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2011-02-18",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2011/02/blog-post_18.html",
+        "title": "נריה עוקבי - ילד יהודי",
+        "comparisonDuration": "",
+        "catalogId": "s:2027",
+        "matchedBytes": 8836504
+      },
+      {
+        "day": "2011-02-21",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/4979/",
+        "title": "אמא של נריה עוקבי כותבת לבנה: ילד יהודי",
+        "comparisonDuration": "",
+        "catalogId": "s:2027",
+        "matchedBytes": 8836504
+      }
+    ]
+  },
+  "s:2134": {
+    "botIdentity": "5666b65011c71b79f1dbe7a6bfcb04e5",
+    "title": "אלוקי עוז",
+    "artist": "יעקב ומנחם שוואקי",
+    "originalModified": 1746729084000,
+    "published": "2018-09-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-20",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%9C%D7%A7%D7%99-%D7%A2%D7%96/1883505405?i=1883505406",
+        "title": "yaakov shwekey - אלקי עז",
+        "comparisonDuration": 422222,
+        "catalogId": "s:4684",
+        "matchedBytes": 13833120
+      }
+    ]
+  },
+  "s:2986": {
+    "botIdentity": "11dd9c94d31b43e03b04dabd95a9070b",
+    "title": "ביני לנדאו בשיר 'ניגון לשבת קודש' מתוך צמאה 5",
+    "artist": "צמאה",
+    "originalModified": 1746734143000,
+    "published": "2018-11-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-18",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/ther-single-tzama-5-bini-landau-landau-melody-shabbat-yom-tov/",
+        "title": "Ther Fifth Single Off Tzama 5 – Bini Landau Landau In A Melody For Shabbat & Yom Tov",
+        "comparisonDuration": null,
+        "catalogId": "s:6094",
+        "matchedBytes": 10822691
+      },
+      {
+        "day": "2018-11-18",
+        "provider": "lobby",
+        "url": "https://youtu.be/_GdcYMUYtmk",
+        "title": "ביני לנדאו // ניגון לשבת קודש - מתוך פרויקט צמאה 5",
+        "comparisonDuration": 249000,
+        "catalogId": "s:6094",
+        "matchedBytes": 10822691
+      }
+    ]
+  },
+  "s:3469": {
+    "botIdentity": "be4c45b6a98e999407f1a774a2837626",
+    "title": "והיא שעמדה",
+    "artist": "משפחת מנת",
+    "originalModified": 1746733436000,
+    "published": "2019-04-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-04-10",
+        "provider": "nigun",
+        "url": "https://nigun.pages.dev/dl/821m4w/0/%D7%A0%D7%AA%D7%A0%D7%90%D7%9C%20%D7%9E%D7%A0%D7%AA%20%26%20%D7%99%D7%95%D7%A0%D7%AA%D7%9F%20-%20%D7%95%D7%94%D7%99%D7%90%20%D7%A9%D7%A2%D7%9E%D7%93%D7%94.mp3",
+        "title": "נתנאל מנת & יונתן - והיא שעמדה",
+        "comparisonDuration": 256784,
+        "catalogId": "s:1954",
+        "matchedBytes": 10392822
+      }
+    ]
+  },
+  "s:3851": {
+    "botIdentity": "4b67593bfe64a7c3806772110d853d89",
+    "title": "בערי וובר מארח את אהרל'ה סאמט ומקהלת מלכות קרעסטיר",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733072000,
+    "published": "2018-06-21",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-06-21",
+        "provider": "lobby",
+        "url": "https://youtu.be/dWFGDsamcaI",
+        "title": "\"Kerestir\" - BERI | \"בערי וועבר, אהרלה סאמעט, ומקהלת מלכות \"קרעסטיר",
+        "comparisonDuration": 171000,
+        "catalogId": "s:5944",
+        "matchedBytes": 6865435
+      },
+      {
+        "day": "2018-06-25",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/beri-arele-samet-kerestir/",
+        "title": "BERI & Arele Samet – On The Way To Kerestir",
+        "comparisonDuration": null,
+        "catalogId": "s:5944",
+        "matchedBytes": 6865435
+      }
+    ]
+  },
+  "s:3855": {
+    "botIdentity": "c681034a435e27a111ab760095a864d2",
+    "title": "דודי קנופלר ומקהלת מלכות במבואות ירושלים העתיקה  נחמו",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733068000,
+    "published": "2017-08-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-07",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/08/blog-post_7.html",
+        "title": "דודי קנופלר ומקהלת מלכות - נחמו",
+        "comparisonDuration": null,
+        "catalogId": "s:5593",
+        "matchedBytes": 7887317
+      }
+    ]
+  },
+  "s:4430": {
+    "botIdentity": "a37906c2ef9c1acb3df6236b42f70ce3",
+    "title": "רבינו נחמן בן פיגא",
+    "artist": "ליפא שמעלצר",
+    "originalModified": 1746732518000,
+    "published": "2015-06-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-06-08",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/06/blog-post_29.html",
+        "title": "ליפא שמעלצר ומאט דאב - בן פייגא",
+        "comparisonDuration": null,
+        "catalogId": "s:4438",
+        "matchedBytes": 10468749
+      }
+    ]
+  },
+  "s:6672": {
+    "botIdentity": "d86ac180a661baaf7640724246cba363",
+    "title": "איציק דדיה רבי נחמן",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730177000,
+    "published": "2012-08-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-08-27",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2012/08/blog-post_1995.html",
+        "title": "איציק דדיה ודניאל אהביאל - רבי נחמן",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6953": {
+    "botIdentity": "1b9a623bd4a8e51d47d1d30800347407",
+    "title": "עשה למענך_1",
+    "artist": "אודי דמארי",
+    "originalModified": 1746729864000,
+    "published": "2021-06-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-06-02",
+        "provider": "lobby",
+        "url": "https://youtu.be/TT4hV17FG-g",
+        "title": "אודי דמארי & ציון גולן - עשה למענך  (music prod. by udi damari)",
+        "comparisonDuration": 203000
+      }
+    ]
+  },
+  "s:7175": {
+    "botIdentity": "63cf7915a32272a4987b42a6c73b9711",
+    "title": "אהרלה סמט ואברומי ברקו בקטע מרטיט נוסח ויז ניץ",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729611000,
+    "published": "2019-09-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-26",
+        "provider": "nigun",
+        "url": "https://nigun.pages.dev/dl/4r0ny7/0/%D7%90%D7%94%D7%A8%D7%9C%D7%94%20%D7%A1%D7%9E%D7%98%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20%26%20%D7%90%D7%91%D7%A8%D7%9E%D7%99%20%D7%91%D7%A8%D7%A7%D7%95%20-%20%D7%A0%D7%95%D7%A1%D7%97%20%D7%95%D7%95%D7%99%D7%96'%D7%A0%D7%99%D7%A5.mp3",
+        "title": "אהרלה סמט & מקהלת שירה & אברמי ברקו - נוסח וויז'ניץ",
+        "comparisonDuration": 395990,
+        "catalogId": "s:7204",
+        "matchedBytes": 15913610
+      }
+    ]
+  },
+  "s:273": {
+    "botIdentity": "3508668617dc8e695c05f6287541776e",
+    "title": "צמאה",
+    "artist": "מקהלת חסידי בעלזא",
+    "originalModified": 1746738920000,
+    "published": "2006-01-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2006-01-28",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A6%D7%9E%D7%90%D7%94/1728746575?i=1728746587",
+        "title": "בעלזא - צמאה",
+        "comparisonDuration": 613329,
+        "catalogId": "s:1421",
+        "matchedBytes": 9817112
+      }
+    ]
+  },
+  "s:1031": {
+    "botIdentity": "100bfc2262652b5e72326c3a9cfa9c19",
+    "title": "רפואה",
+    "artist": "נחמן כהן",
+    "originalModified": 1746737465000,
+    "published": "2017-08-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-29",
+        "provider": "lobby",
+        "url": "https://youtu.be/kJYX_CN6XQg",
+        "title": "נחמן כהן בשיר בכורה: רפואה",
+        "comparisonDuration": 333000
+      }
+    ]
+  },
+  "s:3005": {
+    "botIdentity": "5c576ee4dc3de428c7ae495606db5fcb",
+    "title": "אריאל זילבר עוצו עצה מתוך פרויקט צמאה 5.136",
+    "artist": "צמאה",
+    "originalModified": 1746734124000,
+    "published": "2019-08-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-08-29",
+        "provider": "net",
+        "url": "https://netube.co.il/video/7ePngd",
+        "title": "אריאל זילבר // עוצו עצה - מתוך פרויקט צמאה 5",
+        "comparisonDuration": 172000
+      }
+    ]
+  },
+  "s:4230": {
+    "botIdentity": "26ceb4723427adfc998f916bf2195205",
+    "title": "פתח לנו שער",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732702000,
+    "published": "2017-09-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-09-19",
+        "provider": "net",
+        "url": "https://netube.co.il/video/7znJx7",
+        "title": "\"פתח לנו שער \" מוטי שטיינמץ רובי בנט מקהלת מלכות אלעד תשע\"ז/PTACH LANU/MOTTY STEINMETZ/RUVI BANET",
+        "comparisonDuration": 342000
+      }
+    ]
+  },
+  "s:7069": {
+    "botIdentity": "04d2247669da691c25292e96bbe296a6",
+    "title": "אני לדודי",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729732000,
+    "published": "2013-12-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-12-15",
+        "provider": "net",
+        "url": "https://netube.co.il/video/QkJPZ7",
+        "title": "אני לדודי - אהרן רזאל - Ani L'dodi - Aaron Razel",
+        "comparisonDuration": 316000
+      }
+    ]
   }
 }
