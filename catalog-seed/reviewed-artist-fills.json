@@ -1,0 +1,544 @@
+{
+  "baseline": "044ee5c31e027ea9f082afe64c0fdcaf4e847b461cc85267f2b33d3f0857cc71",
+  "snapshotSha256": "f970d8e730c0f4fc1f78a04e86ae6dea474b7556973ce33b44ccf5b7889a2436",
+  "filled": 134,
+  "remaining": 41,
+  "records": {
+    "s:72159": {
+      "artist": "עקב",
+      "evidence": "Chromaprint n:52tibo 1.0"
+    },
+    "s:70368": {
+      "artist": "TYH Nation",
+      "evidence": "ID3 cover artwork"
+    },
+    "s:3280": {
+      "artist": "New York School of Jewish Song",
+      "evidence": "ID3 New York School of Jewish Song"
+    },
+    "s:3282": {
+      "artist": "קן ברגס",
+      "evidence": "ID3 קן ברגס 3"
+    },
+    "s:3284": {
+      "artist": "קן ברגס",
+      "evidence": "ID3 ÷ï áøâñ 3"
+    },
+    "s:3287": {
+      "artist": "Shloime Dachs",
+      "evidence": "ID3 cover artwork"
+    },
+    "s:3290": {
+      "artist": "אברומי וינברג & ישיבת רש״י",
+      "evidence": "https://www.shazam.com/track/503829070/%D7%91%D7%A8%D7%9B%D7%AA-%D7%9B%D7%94%D7%A0%D7%99%D7%9D"
+    },
+    "s:3292": {
+      "artist": "Luis Fonsi & Daddy Yankee",
+      "evidence": "https://www.shazam.com/track/371851246/despacito"
+    },
+    "s:3303": {
+      "artist": "עמירן דביר",
+      "evidence": "https://www.shazam.com/track/404928976/%D7%A9%D7%95%D7%A9-%D7%90%D7%A9%D7%99%D7%A9"
+    },
+    "s:3305": {
+      "artist": "נח פלאי",
+      "evidence": "Chromaprint n:kb5mkh 0.955"
+    },
+    "s:3306": {
+      "artist": "ישי ריבו",
+      "evidence": "Chromaprint s:4589 1.0"
+    },
+    "s:3307": {
+      "artist": "מנדי ג'רופי",
+      "evidence": "Chromaprint h:30d1cc7d0730ef0d798991d0 0.93"
+    },
+    "s:3308": {
+      "artist": "ישי ריבו",
+      "evidence": "Chromaprint s:4566 0.98"
+    },
+    "s:3309": {
+      "artist": "נמואל הרוש",
+      "evidence": "Chromaprint s:1047 0.969"
+    },
+    "s:3310": {
+      "artist": "מרדכי בן דוד",
+      "evidence": "מב''ד- כדאי ר' שמעון"
+    },
+    "s:3311": {
+      "artist": "שדרני קול חי מיוזיק",
+      "evidence": "Chromaprint h:473e6f0ba18899835b0c131a 0.989"
+    },
+    "s:3319": {
+      "artist": "מחנה בני תורה",
+      "evidence": "קליפ ג'ינגל - מחנה בני תורה תשע ח 2018"
+    },
+    "s:3321": {
+      "artist": "מקהלת מלכות",
+      "evidence": "מלכות משקה"
+    },
+    "s:3323": {
+      "artist": "חסידיזיץ",
+      "evidence": "צפו נעים להכיר - חסידיזיץ!"
+    },
+    "s:3326": {
+      "artist": "אוהד מושקוביץ & קינדרלעך",
+      "evidence": "https://www.shazam.com/track/141033433/%D7%9E%D7%9C%D7%9A-%D7%9E%D7%9C%D7%9B%D7%99-%D7%94%D7%9E%D7%9C%D7%9B%D7%99%D7%9D + source title"
+    },
+    "s:3327": {
+      "artist": "מאיר גרין",
+      "evidence": "ID3 @MusicOnTime Meir Green"
+    },
+    "s:3328": {
+      "artist": "מאיר בנט & מ. כהן",
+      "evidence": "ID3 מאיר בנט  & מ. כהן"
+    },
+    "s:3330": {
+      "artist": "חיים ישראל",
+      "evidence": "https://www.shazam.com/track/200895882/%D7%A2%D7%95%D7%93-%D7%99%D7%A0%D7%92%D7%A0%D7%95 + source title"
+    },
+    "s:3331": {
+      "artist": "פריילאך באנד & להקת פומפדיתא",
+      "evidence": "https://www.shazam.com/track/494434122/see-einayich + source title"
+    },
+    "s:3332": {
+      "artist": "פריילאך באנד",
+      "evidence": "פרילייך באנד"
+    },
+    "s:3333": {
+      "artist": "Nir & Moshe",
+      "evidence": "ID3 Nir & Moshe"
+    },
+    "s:3334": {
+      "artist": "אופיר סלומון",
+      "evidence": "ID3 {'TPE2': 'àåôéø ñìåîåï', 'TIT2': 'øáé ðçîï'}"
+    },
+    "s:3335": {
+      "artist": "8th Day",
+      "evidence": "ID3 8th day"
+    },
+    "s:3337": {
+      "artist": "חיים שלמה מאיעס",
+      "evidence": "ID3 @MusicOnTime Chaim Shlomo Mayesz"
+    },
+    "s:3338": {
+      "artist": "דוד & ניר",
+      "evidence": "ID3 דוד & ניר"
+    },
+    "s:3339": {
+      "artist": "יואלי קליין ושייע גראס",
+      "evidence": "Chromaprint s:5054 0.944"
+    },
+    "s:3342": {
+      "artist": "שנידר & זיברט",
+      "evidence": "שנידר זיברט הביתה"
+    },
+    "s:3343": {
+      "artist": "יעקב שוואקי",
+      "evidence": "https://www.shazam.com/track/312985060/smachot"
+    },
+    "s:3344": {
+      "artist": "קינדרלעך",
+      "evidence": "https://www.shazam.com/track/131941827/%D7%A9%D7%9E%D7%A2-%D7%94"
+    },
+    "s:3345": {
+      "artist": "איציק אשל",
+      "evidence": "https://www.shazam.com/track/106407567/%D7%A9%D7%A8-%D7%99%D7%A9%D7%A8%D7%90%D7%9C-%D7%A9%D7%A8-%D7%94%D7%AA%D7%95%D7%A8%D7%94"
+    },
+    "s:3349": {
+      "artist": "שדרני קול חי מיוזיק",
+      "evidence": "Chromaprint h:824ece457a10fe1202e9fa97 0.999"
+    },
+    "s:3350": {
+      "artist": "בערי וועבר",
+      "evidence": "Chromaprint s:5938 0.987"
+    },
+    "s:3351": {
+      "artist": "מנדי וייס & שמוליק לוטרמן",
+      "evidence": "Audio matches s:3943 and s:3919, title credits Lutterman"
+    },
+    "s:3352": {
+      "artist": "עומר אדם",
+      "evidence": "ID3 עומר אדם | ISONG"
+    },
+    "s:3357": {
+      "artist": "פ״א דל״ת",
+      "evidence": "ID3 פ\"א דל\"ת"
+    },
+    "s:3358": {
+      "artist": "פ״א דל״ת",
+      "evidence": "ID3 פ\"א דל\"ת"
+    },
+    "s:3359": {
+      "artist": "גד אלבז & די ג׳יי אהרון קופמן",
+      "evidence": "ID3 remix credit and audio match s:5750"
+    },
+    "s:3360": {
+      "artist": "פ״א דל״ת",
+      "evidence": "ID3 פ\"א דל\"ת"
+    },
+    "s:3362": {
+      "artist": "צדוק ונגר",
+      "evidence": "סדר העבודה צדוק ונגר"
+    },
+    "s:3363": {
+      "artist": "מיכאל שטרייכר",
+      "evidence": "שטרייכר אין ערוך"
+    },
+    "s:3364": {
+      "artist": "יוסף חיים שוואקי",
+      "evidence": "Chromaprint h:6a9d48d493f8803647f501ab 1.0"
+    },
+    "s:3369": {
+      "artist": "מענדל ראטה",
+      "evidence": "ID3 cover artwork"
+    },
+    "s:3371": {
+      "artist": "יונתן שינפלד",
+      "evidence": "Chromaprint h:e99f1fabdaf21408ecfd19ed 1.0"
+    },
+    "s:3372": {
+      "artist": "עמרם אדר & יוסי בייליס",
+      "evidence": "Source title and audio match n:fht2oy"
+    },
+    "s:3373": {
+      "artist": "מוטי גרינבוים",
+      "evidence": "motty grenboim sings halev sheli on the grave of a fallen soldier at birthday.your heart will melt"
+    },
+    "s:3374": {
+      "artist": "מוטי גרינבוים",
+      "evidence": "מיקס פרומו לדיבק גרינבוים זיץ"
+    },
+    "s:3375": {
+      "artist": "משה קליין",
+      "evidence": "Chromaprint h:a118ff728f8c92fbaf814e53 0.946"
+    },
+    "s:3376": {
+      "artist": "טוביה פרידמן",
+      "evidence": "ID3 טוביה פרידמן "
+    },
+    "s:3379": {
+      "artist": "מאיר גרין",
+      "evidence": "ID3 Meir Green"
+    },
+    "s:3380": {
+      "artist": "עקיבא",
+      "evidence": "סט עקיבא 2022 - כל השירים הטובים~1"
+    },
+    "s:3381": {
+      "artist": "דניאל אדמון",
+      "evidence": "Chromaprint h:8f49dc288a4ed3cc062aeec6 1.0"
+    },
+    "s:3382": {
+      "artist": "מענדל ראטה",
+      "evidence": "Chromaprint n:dmy98u 0.874"
+    },
+    "s:3387": {
+      "artist": "שמואל פרידמן",
+      "evidence": "ID3 cover artwork"
+    },
+    "s:3391": {
+      "artist": "שימי אנגל",
+      "evidence": "ID3 artist and cover Shimmy Engel - Chaval"
+    },
+    "s:3392": {
+      "artist": "Alan Walker",
+      "evidence": "טראק אלן ווקר"
+    },
+    "s:5392": {
+      "artist": "ארי גולדוואג",
+      "evidence": "ID3 ארי גולדוואג"
+    },
+    "s:5393": {
+      "artist": "תומר כהן",
+      "evidence": "y2mate.com סט ווקאלי 2023 תומר כהן מיתוג תקשורתי ויחסי ציבור Acapella Set 2023 Tomer Cohen PR"
+    },
+    "s:5394": {
+      "artist": "איתן כץ",
+      "evidence": "Chromaprint s:6506 0.935"
+    },
+    "s:5418": {
+      "artist": "רולי דיקמן & נתנאל מנת",
+      "evidence": "ID3 øåìé ãé÷îï & ðúðàì îðú"
+    },
+    "s:5428": {
+      "artist": "אייל אביב",
+      "evidence": "ID3 אייל אביב"
+    },
+    "s:5429": {
+      "artist": "איתן כץ",
+      "evidence": "Chromaprint s:6506 0.935"
+    },
+    "s:5430": {
+      "artist": "ארי גולדוואג",
+      "evidence": "ID3 ארי גולדוואג"
+    },
+    "s:5437": {
+      "artist": "משה גאלדמאן",
+      "evidence": "ID3 משה גאלדמאן"
+    },
+    "s:5441": {
+      "artist": "בערי וועבער",
+      "evidence": "ID3 Beri Weber"
+    },
+    "s:5442": {
+      "artist": "ר' שמשון ניימאן, משה אייזענבערג, ילד הפלא משה ברוין ",
+      "evidence": "ID3 ר' שמשון ניימאן, משה אייזענבערג, ילד הפלא משה ברוין "
+    },
+    "s:5445": {
+      "artist": "חנן בן ארי",
+      "evidence": "ID3 חנן בן ארי"
+    },
+    "s:5450": {
+      "artist": "תומר כהן",
+      "evidence": "y2mate.com-סט-ווקאלי-2023-תומר-כהן-מיתוג-תקשורתי-ויחסי-ציבור-Acapella-Set-2023-Tomer-Cohen-PR"
+    },
+    "shmil:971": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:970": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:969": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:968": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:967": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:966": {
+      "artist": "שמוליק קליין & שמחה בירנהאק & יענקי אויש & שימי קפלן & שיעלה רוט & מנדי רוט & מוישי הולצמן & מקהלת רוממו",
+      "evidence": "ID3 artist"
+    },
+    "shmil:885": {
+      "artist": "מני שטרייכר & מוישי מנדלסון",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "shmil:736": {
+      "artist": "אברהם פריד & מיילך בראונשטיין",
+      "evidence": "ID3 artist"
+    },
+    "shmil:399": {
+      "artist": "מרדכי קאהן",
+      "evidence": "https://www.shazam.com/track/896771518/di-beste-zach"
+    },
+    "shmil:246": {
+      "artist": "נחמן פילמר",
+      "evidence": "Source title or track filename"
+    },
+    "n:1pw4fsb": {
+      "artist": "ארי גולדוואג",
+      "evidence": "Nights of Chanukah cover, https://nigun.pages.dev/img/1pw4fsb/0"
+    },
+    "n:hxojlp": {
+      "artist": "מקהלת רוממו, שמחה בירנהאק, שימי קפלן, מנדי רוט, שיעלה רוט, שייע גרוס",
+      "evidence": "ID3 artist"
+    },
+    "n:124h1f7": {
+      "artist": "אורי סגל",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "n:6wasb9": {
+      "artist": "ר׳ יואל ראטה",
+      "evidence": "R' Yoel Roth"
+    },
+    "n:6sqpfr": {
+      "artist": "אברהם בינדר",
+      "evidence": "https://www.prog.co.il/posts/16895602/"
+    },
+    "n:15qjy4q": {
+      "artist": "פיני איינהורן",
+      "evidence": "ID3 artist"
+    },
+    "n:sgea3m": {
+      "artist": "דודי קאליש ודוד ברגר",
+      "evidence": "ID3 artist"
+    },
+    "n:1tcocec": {
+      "artist": "Rabbi's Sons",
+      "evidence": "ID3 artist"
+    },
+    "n:1s006jk": {
+      "artist": "בערי וועבער",
+      "evidence": "https://www.shazam.com/track/331298258/rabi-shimon and https://www.prog.co.il/posts/5749829/"
+    },
+    "h:e5a32722a77d4772db33868e": {
+      "artist": "חיים דבש",
+      "evidence": "Source title or track filename"
+    },
+    "h:63fab88ad67cad70f6b981ad": {
+      "artist": "צוות ערב חי – רדיו קול חי",
+      "evidence": "https://newsmusic.blogspot.com/2016/04/blog-post_13.html"
+    },
+    "h:dab74f0509a9dbb6feebbaf7": {
+      "artist": "חיים דבש",
+      "evidence": "Source title or track filename"
+    },
+    "h:bd991d521f61aa5c8c6b1bfd": {
+      "artist": "מוטי מונק",
+      "evidence": "Source title or track filename"
+    },
+    "h:a17d4919d4bc01030e711ad2": {
+      "artist": "ת״ת ישיבת ותגדלם",
+      "evidence": "Source title or track filename"
+    },
+    "h:ed7094358c77a5165ad3d9bc": {
+      "artist": "שרולי ליפשיץ",
+      "evidence": "שרולי ליפשיץ/חדשות המוזיקה להורדה"
+    },
+    "h:5d84ded7af3cd1a16a0f327b": {
+      "artist": "ת״ת ישיבת תורת אפרים",
+      "evidence": "Source title or track filename"
+    },
+    "h:6db1e9b3f6378d28a7491036": {
+      "artist": "ת״ת ישיבת היכל יוסף קרית ספר",
+      "evidence": "Source title or track filename"
+    },
+    "h:d229d3aa5c48ae32316a309b": {
+      "artist": "DJ Bentzy",
+      "evidence": "https://archive.org/metadata/hadshotmusic_20190315"
+    },
+    "h:b949d132e999c6993ca51140": {
+      "artist": "ישיבת חוקי חיים",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:f0301912cfa00414c0c30eb9": {
+      "artist": "ישיבת טשכנוב",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:4c1749a93f2b28659c998f07": {
+      "artist": "ישיבת מטה ראובן",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:8390697d300bf493bb54ca70": {
+      "artist": "ישיבת עטרת ציון",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:9dc64390145dc65c408ac424": {
+      "artist": "תראפיה, נועם אביטון & יעקב חמו",
+      "evidence": "Source title or track filename"
+    },
+    "h:bdc50712208504665970c578": {
+      "artist": "צביקי לוקר וחברים",
+      "evidence": "Source title or track filename"
+    },
+    "h:274f35679099fa4de19cdc4d": {
+      "artist": "ישיבת פורת יוסף העתיקה",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:97db003c0c240576739ca364": {
+      "artist": "ישיבת היכל מרדכי",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:4afca1767764ce96ecc24ca9": {
+      "artist": "ישיבת היכל טוביה",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:010ebc8d06f95ec65d9593a4": {
+      "artist": "ישיבת היכל שמואל",
+      "evidence": "Named act or yeshiva in source title"
+    },
+    "h:84cb03da3be50106e1bbe8f6": {
+      "artist": "ת״ת ישיבת אור שמואל",
+      "evidence": "Source title or track filename"
+    },
+    "h:222abc01f5cc90addcbb68ac": {
+      "artist": "אברהם פריד",
+      "evidence": "Source title or track filename"
+    },
+    "h:9eb9839fa66263f93bce15b6": {
+      "artist": "מאיר אליאס & יעקב בראון",
+      "evidence": "Source title or track filename"
+    },
+    "h:37305c94c563636a98d8caa4": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:c47fd36ffaf17e5aa2a7a68d": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:361bd09a7425f1f641f7aad5": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:ca27a3253a2497fcb39595ab": {
+      "artist": "נחמן ישראל תורג׳מן",
+      "evidence": "ID3 album artist"
+    },
+    "h:6159b3910d74c3106dd82bf5": {
+      "artist": "אנונימי",
+      "evidence": "https://newsmusic.blogspot.com/2022/01/blog-post_20.html — ביצוע: אנונימי"
+    },
+    "h:5fd2d1ba959ba37c9de1dbb0": {
+      "artist": "בנצי הנדל",
+      "evidence": "Source title or track filename"
+    },
+    "h:96a59b455525b7daa4a736a4": {
+      "artist": "אליאב",
+      "evidence": "ID3 artist"
+    },
+    "h:702d6b5a333f8c31143dc40a": {
+      "artist": "הרשי רוטנברג",
+      "evidence": "Source title or track filename"
+    },
+    "h:296f0de686d86984ad828be3": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:09489366e4b28b87dd798bd3": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:2108ced50f915827d3c52ca5": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:1668c702a86e931db3b65b31": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:773fb2846929afc0268a6f84": {
+      "artist": "שימי סקלר, מקהלת מלכות, אהרל'ה סאמט, מוטי ויזל, מנדי וייס, יואלי דווידוביץ, שוכי גולדשטיין, אברימי לונגר",
+      "evidence": "ID3 performing credits"
+    },
+    "h:d927bde9dd06bfd10bfdac32": {
+      "artist": "ישי שין",
+      "evidence": "Source title or track filename"
+    },
+    "h:4d2af07f5b44a8503692c1c6": {
+      "artist": "בערי וועבער",
+      "evidence": "Source title or track filename"
+    },
+    "h:0b0bb47fb7bfef1fbd156a4b": {
+      "artist": "דוד ברגר",
+      "evidence": "Source title or track filename"
+    },
+    "h:b9d5749012ccd7ae3f1bb7e0": {
+      "artist": "בערי וועבער & דוד ברגר",
+      "evidence": "Source title or track filename"
+    },
+    "h:184ae407c512691b6107bdff": {
+      "artist": "שמואל הררי",
+      "evidence": "https://archive.org/metadata/hadshotmusic_20250215_2030"
+    },
+    "h:f170f19cbd826d90d7cd63f4": {
+      "artist": "מקהלת רוממו, שימי קפלן, יענקי אויש",
+      "evidence": "סטייג'/מקהלת רוממו/שימי קפלן/יענקי אויש/חדשות המוזיקה להורדה"
+    },
+    "h:a01f2f7f49deb56d607282be": {
+      "artist": "אמנים שונים",
+      "evidence": "https://archive.org/metadata/hadshotmusic_20180710 — compilation ZIP"
+    },
+    "n:zelnoz": {
+      "artist": "אלחנן משמרתי, עמנואל זאודה, משה לוק, אליה והב, יוסף חיים בוסקילה, משה דואק, אשר בן דוד, אופיר סלומון",
+      "evidence": "https://nigun.pages.dev/img/zelnoz/0"
+    }
+  }
+}

@@ -118,6 +118,7 @@
   },
   "reviewedRemoved": 15,
   "rows": 26138,
-  "snapshotSha256": "044ee5c31e027ea9f082afe64c0fdcaf4e847b461cc85267f2b33d3f0857cc71",
-  "sqliteRows": 26138
+  "snapshotSha256": "f970d8e730c0f4fc1f78a04e86ae6dea474b7556973ce33b44ccf5b7889a2436",
+  "sqliteRows": 26138,
+  "reviewedArtistFills": 134
 }
