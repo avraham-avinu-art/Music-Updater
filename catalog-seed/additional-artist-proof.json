@@ -1,0 +1,74 @@
+{
+  "s:3285": {
+    "artist": "עמירן דביר",
+    "sha256": "d9784f71f32448588bc346f59f6a54244cc7d57d6cb88b01d96505357a325ed8",
+    "driveId": "1zj1vRqF0YwIi4BkaJ5cQQCKPZAUFQ2so",
+    "track": {
+      "title": "אלוקים נתן לך במתנה",
+      "subtitle": "Amiran Dvir",
+      "url": "https://www.shazam.com/track/404927427/%D7%90%D7%9C%D7%95%D7%A7%D7%99%D7%9D-%D7%A0%D7%AA%D7%9F-%D7%9C%D7%9A-%D7%91%D7%9E%D7%AA%D7%A0%D7%94"
+    },
+    "offsetSeconds": [
+      38,
+      134,
+      230
+    ]
+  },
+  "s:3299": {
+    "artist": "עלמא דאתי",
+    "sha256": "91e48c23fd42a64d1833b1775d9920d1c14237fe386b9ed5110f1a70d4aacace",
+    "driveId": "1652U6_WTuN-NBdZ-iQmaMVyV34Jnfyji",
+    "track": {
+      "title": "עורו ישנים",
+      "subtitle": "עלמא דאתי",
+      "url": "https://www.shazam.com/track/607007757/%D7%A2%D7%95%D7%A8%D7%95-%D7%99%D7%A9%D7%A0%D7%99%D7%9D"
+    },
+    "offsetSeconds": [
+      38,
+      48,
+      82
+    ]
+  },
+  "s:3336": {
+    "artist": "אברהם פריד",
+    "sha256": "3212fac6a759c4bada4e8c9d02dfec80337a037a89c3fb9040100bcd32977042",
+    "driveId": "1LRNxvv6MSBrqr-yjt5XWnsG7ZTXkz7bm",
+    "track": {
+      "title": "R'Foeni",
+      "subtitle": "Avraham Fried",
+      "url": "https://www.shazam.com/track/116669055/rfoeni"
+    },
+    "offsetSeconds": [
+      38,
+      364
+    ]
+  },
+  "s:3366": {
+    "artist": "רביב כנר",
+    "sha256": "0f0d3bef4a9473cb15de207152c70278ca532ddd3be689d2d1257d22ad7954b6",
+    "driveId": "1Rzs4mjC_LbBI86qN6OJEfyYeSbjaxaax",
+    "track": {
+      "title": "רסיסים",
+      "subtitle": "Raviv Kaner",
+      "url": "https://www.shazam.com/track/529343254/%D7%A8%D7%A1%D7%99%D7%A1%D7%99%D7%9D"
+    },
+    "offsetSeconds": [
+      38,
+      146
+    ]
+  },
+  "s:3367": {
+    "artist": "יוסף משה כהנא",
+    "sha256": "ea51417f5faa64a81f03e5a1c8a6321ddf4b654741e1ca76719545557cd61532",
+    "driveId": "1VmjODOL9RAlpUtwS2_NfJ2H8sQC1an6w",
+    "track": {
+      "title": "חמול, עוד יזכור-ויזניץ",
+      "subtitle": "Yosef Moshe Kahana",
+      "url": "https://www.shazam.com/track/434911123/%D7%97%D7%9E%D7%95%D7%9C-%D7%A2%D7%95%D7%93-%D7%99%D7%96%D7%9B%D7%95%D7%A8-%D7%95%D7%99%D7%96%D7%A0%D7%99%D7%A5"
+    },
+    "offsetSeconds": [
+      38,
+      257
+    ]
+  }
+}
