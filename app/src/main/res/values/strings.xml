@@ -581,7 +581,7 @@
     <string name="storage_folder_mode_hebrew">חודשים עבריים</string>
     <string name="storage_folder_mode_none">הכול באותה תיקייה</string>
     <string name="storage_p_2">כשחלוקה לתיקיות פעילה, התיקייה נקבעת לפי התאריך שבמקור. פריטים שאין להם תאריך או חודש ארכיון מזוהה נשמרים בתיקיית ״ללא תאריך״.</string>
-    <string name="storage_h2_2">תיקיות ואלבומים מ־Drive</string>
+    <string name="storage_h2_2">תיקיות אלבומים בכל המקורות</string>
     <string name="storage_strong">אלבומים בתיקיות נפרדות</string>
     <string name="storage_small">בדיקת תיקיות האלבומים שנמצאות ישירות בתוך כל תיקייה שהוספתם. האלבומים נשמרים לפי שם האמן והאלבום, למשל ״שם האמן - שם האלבום״.</string>
     <string name="storage_strong_2">בדיקה גם בעומק תיקיות המשנה</string>

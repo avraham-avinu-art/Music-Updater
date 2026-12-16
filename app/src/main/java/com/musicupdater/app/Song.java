@@ -234,6 +234,7 @@ public final class Song {
         song.albumArtist = text(value, "albumArtist");
         song.reconcileBotUploadDate(); // migrate any legacy alternative upload day into the single chosen date
         song.recoverNewsTitle();
+        CatalogRecordPolicy.cleanBotCredit(song);
         return song;
     }
 

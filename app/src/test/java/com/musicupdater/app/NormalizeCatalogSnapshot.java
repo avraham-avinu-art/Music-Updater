@@ -22,7 +22,7 @@ public final class NormalizeCatalogSnapshot {
             if(CatalogRecordPolicy.excluded(song)){
                 removed.put(new JSONObject().put("source",song.source).put("id",song.id).put("title",song.title));continue;
             }
-            String title=song.title,artist=song.artist,album=song.album;
+            String title=row.optString("title"),artist=row.optString("artist"),album=song.album;
             CatalogRecordPolicy.normalize(song);
             if(!title.equals(song.title)||!artist.equals(song.artist)||!album.equals(song.album)){
                 changed++;

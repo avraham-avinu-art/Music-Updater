@@ -24,14 +24,14 @@ final class AlbumGrouping {
     private AlbumGrouping() { }
 
     static Group identify(Song song, AudioMetadata.Value tags) {
-        if (song == null || !"drive".equals(song.source)) return new Group("", "");
+        if (song == null) return new Group("", "");
         AudioMetadata.Value value = tags == null ? AudioMetadata.empty().fallback(song) : tags.fallback(song);
         String album = meaningfulAlbum(value.album) ? value.album.trim() : "";
         String artist = meaningfulArtist(value.albumArtist) ? value.albumArtist.trim()
                 : meaningfulArtist(song.albumArtist) ? song.albumArtist.trim() : "";
         String trackArtist = meaningfulArtist(value.artist) ? value.artist.trim() : "";
         String parent = song.parentFolderName.trim();
-        boolean folderAlbum = song.parentFolderDepth > 0 && !song.parentFolderId.isEmpty()
+        boolean folderAlbum = "drive".equals(song.source) && song.parentFolderDepth > 0 && !song.parentFolderId.isEmpty()
                 && meaningfulAlbum(parent) && !dateContainer(parent);
         if (folderAlbum) {
             // Prefer the folder's album artist to a featured performer on an individual track.
@@ -54,7 +54,7 @@ final class AlbumGrouping {
         }
         if (artist.isEmpty()) artist = AppText.album_unknown_artist;
         String key = folderAlbum ? "drive-folder:" + song.parentFolderId
-                : "drive-tags:" + song.driveSourceId + ":" + song.parentFolderId + ":"
+                : ("drive".equals(song.source) ? "drive-tags:" : "album-tags:") + song.driveSourceId + ":" + song.parentFolderId + ":"
                     + MusicIdentity.normalize(artist) + ":" + MusicIdentity.normalize(album);
         return new Group(key, CoreRules.safeName(label(artist, 70) + " - " + label(album, 95)));
     }
