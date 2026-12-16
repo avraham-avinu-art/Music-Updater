@@ -1,5 +1,5 @@
 {
-  "added": 3,
+  "added": 0,
   "allSourcesVerified": true,
   "bySource": {
     "bot": {
@@ -7,7 +7,7 @@
       "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 10312
+      "rows": 10297
     },
     "news": {
       "lastVerifiedAt": 1797211185483,
@@ -18,7 +18,7 @@
     },
     "nigun": {
       "lastVerifiedAt": 1797371141242,
-      "newRows": 3,
+      "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 9697
@@ -32,16 +32,92 @@
     }
   },
   "checkedAt": 1797371141242,
-  "previousRows": 26150,
+  "previousRows": 26153,
   "reviewedCleanupAudit": {
-    "after": 26153,
+    "after": 26138,
     "before": 26153,
-    "changedNamingRows": 0,
+    "changedNamingRows": 239,
     "filledArtists": 0,
-    "removed": []
+    "removed": [
+      {
+        "id": "s:882",
+        "source": "bot",
+        "title": "אברהם דוד בלה"
+      },
+      {
+        "id": "s:1542",
+        "source": "bot",
+        "title": "אורות"
+      },
+      {
+        "id": "s:2356",
+        "source": "bot",
+        "title": "קום לך לך"
+      },
+      {
+        "id": "s:2475",
+        "source": "bot",
+        "title": "מרדכי בן דוד ואברהם פריד בדואט מיוחד בסיום הש''ס"
+      },
+      {
+        "id": "s:3377",
+        "source": "bot",
+        "title": "01 Daled Boves"
+      },
+      {
+        "id": "s:3902",
+        "source": "bot",
+        "title": "קוֹלַעוֹילֶם - מקהלת מלכות, פנחס ביכלר, הערשי סגל - ממלכת כהנים  _ Malchus Choir"
+      },
+      {
+        "id": "s:3912",
+        "source": "bot",
+        "title": "ארץ אל תכסי דמם"
+      },
+      {
+        "id": "s:4616",
+        "source": "bot",
+        "title": "ימין ה' רוממה"
+      },
+      {
+        "id": "s:4617",
+        "source": "bot",
+        "title": "נתן גושן ו- נחכה לך - רמיקס"
+      },
+      {
+        "id": "s:4958",
+        "source": "bot",
+        "title": "קטנתי"
+      },
+      {
+        "id": "s:5432",
+        "source": "bot",
+        "title": "חג_בי _ תכף יפתח הלב ווקאלי -  Hajby _ Techef Yipatach Halev"
+      },
+      {
+        "id": "s:5587",
+        "source": "bot",
+        "title": "06 - סיום האסק 22"
+      },
+      {
+        "id": "s:5974",
+        "source": "bot",
+        "title": "בן מלך"
+      },
+      {
+        "id": "s:7186",
+        "source": "bot",
+        "title": "y2mate.com-ראש-חודש-קיבע-גרומן-אהרלה-סמט-שמעון-דוידוביץ-יונתן-שינפלד-rosh-chodesh-Akiva-Groman_360p"
+      },
+      {
+        "id": "s:7214",
+        "source": "bot",
+        "title": "יצחק אלחנן שמאלה"
+      }
+    ]
   },
-  "reviewedRemoved": 0,
-  "rows": 26153,
-  "snapshotSha256": "5db03e30d6eab84f72ef4ee834aeb73e2d01af1303e7d806d776911e7370c020",
-  "sqliteRows": 26153
+  "reviewedRemoved": 15,
+  "rows": 26138,
+  "snapshotSha256": "044ee5c31e027ea9f082afe64c0fdcaf4e847b461cc85267f2b33d3f0857cc71",
+  "sqliteRows": 26138
 }
