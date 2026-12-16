@@ -192,7 +192,7 @@ public final class MusicIdentity {
     private static Profile profile(String title,String artist,String album,String filename,boolean keepLabel) {
         album = Song.albumLabel(album);
         boolean limited = tooLong(title) || tooLong(artist) || tooLong(album) || tooLong(filename);
-        title = bounded(title); artist = bounded(artist); album = bounded(album); filename = basename(bounded(filename));
+        title = RecordingText.withoutSite(bounded(title)); artist = bounded(artist); album = bounded(album); filename = RecordingText.withoutSite(basename(bounded(filename)));
         Set<String> versions = variants(protectNames(title) + " " + protectNames(artist) + " " + protectNames(album) + " " + protectNames(filename));
         List<String> artistForms = aliases(artist);
         if (GENERIC_ARTIST.contains(normalize(artist))) artistForms = Collections.singletonList("");
@@ -358,10 +358,11 @@ public final class MusicIdentity {
         for (Candidate c : p.candidates) if (c.title.meaningful(false) && c.artist.meaningful(true)) return true;
         return false;
     }
-    private static boolean conflictingEvidence(List<Profile> evidence,boolean allowCover) {
+    private static boolean conflictingEvidence(List<Profile> evidence,boolean allowCorroboratedVersion) {
         for (int i = 0; i < evidence.size(); i++) {
             Profile a = evidence.get(i);
-            if (!a.versions.isEmpty() && !(allowCover && a.versions.equals(Collections.singleton("cover")))) return true;
+            if (!a.versions.isEmpty() && !(allowCorroboratedVersion && a.versions.size()==1
+                    &&(a.versions.contains("cover")||a.versions.contains("a_cappella")||a.versions.contains("live")))) return true;
             if (!completeEvidence(a)) continue;
             for (int j = i + 1; j < evidence.size(); j++) {
                 Profile b = evidence.get(j);
@@ -378,10 +379,15 @@ public final class MusicIdentity {
     }
     /** Compare catalog, tag and filename identities with available evidence. Conflicting
      * embedded tags or filename evidence still require acoustic verification. */
+    private static boolean retainsVersion(Profile candidate,List<Profile> evidence){
+        for(Profile p:evidence)if(!p.versions.isEmpty()&&!candidate.versions.containsAll(p.versions))return false;
+        return true;
+    }
     static boolean recordingEvidenceMatch(List<Profile> a,List<Profile> b,long da,long db,Song incoming,Song origin,long fileSize){
         if(conflictingEvidence(a,true)||conflictingEvidence(b,true))return false;
         for(Profile left:a)for(Profile right:b){
             if(left.inputLimited||right.inputLimited||!left.meaningfulArtist||!right.meaningfulArtist)continue;
+            if(!retainsVersion(left,a)||!retainsVersion(right,b))continue;
             Song x=new Song(),y=new Song();
             x.size=incoming.catalogSize();x.date=incoming.date;x.dateKind=incoming.dateKind;
             y.size=fileSize;
@@ -773,6 +779,17 @@ public final class MusicIdentity {
             else if (Character.isLetter(c)) other++;
         }
         return hebrew > 0 && latin == 0 && other == 0 ? 1 : latin > 0 && hebrew == 0 && other == 0 ? 2 : 0;
+    }
+    // A translated multi-word caption may retain only the last name or noun.
+    static void addEndingHints(Set<String> keys,String token){
+        for(String key:phoneticKeys(token,script(token)))if(key.length()>=2)keys.add("t:end:"+key);
+    }
+    static boolean alignedEnding(String hebrew,String latin){
+        if(script(hebrew)!=1||script(latin)!=2||hebrew.length()>90||latin.length()>90)return false;
+        String[] x=hebrew.split(" "),y=latin.split(" ");
+        if(x.length<2||x.length!=y.length)return false;
+        String key=latinKey(y[y.length-1]);
+        return key.length()>=(x.length>=3?2:3)&&phoneticKeys(x[x.length-1],1).contains(key);
     }
     static boolean sameRomanization(String hebrew,String latin){
         if(script(hebrew)!=1||script(latin)!=2||hebrew.length()>64||latin.length()>64)return false;

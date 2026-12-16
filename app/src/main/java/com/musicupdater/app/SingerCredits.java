@@ -118,7 +118,7 @@ final class SingerCredits {
     private static final Pattern TAIL=Pattern.compile(" (?:מתוכ|התזמורת|קמפיינ|בחסות|לכבוד אירוע) .+$");
     private static final Pattern FOREIGN=Pattern.compile("[a-z]+");
     private static final Pattern HEBREW=Pattern.compile("[א-ת]+");
-    private static final Pattern DECORATION=Pattern.compile("^(?:בדואט(?: מיוחד)?|שואלימ|שרימ|מבצעימ|מחדשים) | (?:גרסה אקוסטית|אקוסטי)$");
+    private static final Pattern DECORATION=Pattern.compile("^(?:בדואט(?: מיוחד)?|שואלימ|שרימ|מבצעימ|מחדשימ) | (?:גרסה אקוסטית|אקוסטי)$");
     private static final Pattern EXPORT=Pattern.compile("[.]\\d{3}$");
     private static final Pattern ENSEMBLE=Pattern.compile("(?:^| )ו?ה?(?:סימפונית|תזמורת|מקהלת|אנסמבל|הרכב) ");
     static boolean ensemble(String text){return ENSEMBLE.matcher(text).find();}
@@ -145,7 +145,7 @@ final class SingerCredits {
     // A source may split a surname at the artist/title boundary, or repeat it in full.
     // Accept the repair only when the resulting complete artist exists in the lexicon.
     private static String repaired(String artist,String title){
-        String a=norm(artist),t=norm(title);
+        String a=norm(artist),t=norm(title).replaceFirst(" (?:חזנות|חסידי|מזרחי|אנגלית|אידיש)$","");
         int space=t.indexOf(' '),last=a.lastIndexOf(' ');
         if(space<1||last<1)return a+" "+t;
         String head=t.substring(0,space),surname=a.substring(last+1);
@@ -187,7 +187,7 @@ final class SingerCredits {
         Set<String> shared=new HashSet<>(x.credits);
         shared.retainAll(y.credits);
         if(shared.isEmpty()){
-            return close&&!liveCaption&&!norm(a.artist).equals(norm(b.artist))
+            return (close||a.durationMs>0&&b.durationMs>0&&Math.abs(a.durationMs-b.durationMs)<10000)&&!liveCaption&&!norm(a.artist).equals(norm(b.artist))
                     &&sameRepairedName(repaired(a.artist,a.title),repaired(b.artist,b.title));
         }
         String tx=norm(a.title),ty=norm(b.title);
@@ -241,7 +241,207 @@ final class SingerCredits {
         return false;
     }
 
+    // Parse again from the original fields. A provider may have left the
+    // performer, track number, format and publicity in the display title.
+    private static final Pattern CONTEXT=Pattern.compile("(?iu)(?<!\\S)(?:מתוכ|לזכר|לכבוד|בקמפיינ|מהאלבומ|גרסת|בגרסת|פרויקט|מופע השקה|קליפ רשמי|בביצוע|בסינגל|בקליפ|בדואט|משחרר|מגיש|מארח|מחדש|הדואט|החדש|המחודש|שירי|שירימ|להיטי|מלהיטי|להיטימ|מקורי|חסידי|מזרחי|פאנק|אנגלית|אידיש|ווקאלי|ווקלי|וואקלי|לייב|live|official|video|audio|version|kbps|amp)(?!\\S)");
+    private static final Pattern TRAILING=Pattern.compile("(?iu)(?:[.]\\d{3}|_\\d{1,2}|\\s+\\(\\d{1,2}\\)|\\s+\\d{2,3}\\s*kbps)$");
+    private static final Pattern CREDIT_SPLIT=Pattern.compile("(?iu)\\s*(?:[,;&+|/]|\\bfeat\\.?|\\bft\\.?)\\s*|\\s+(?:עמ|עם|ו)\\s+");
+    private static String stem(String s){
+        return s.replaceAll("(?<![א-ת])[וה](?=[א-ת]{3})","").replaceAll("(?<=[א-ת])[יו](?=[א-ת])","").replace(" ","");
+    }
+    static String rawTitle(String input){
+        String t=RecordingText.filename(input).trim();
+        t=t.replaceAll("(?iu)\\s*[(]מתוך [^)]*[)]"," ").replaceAll("(?iu)\\s*[(]mp3[^)]*[)]"," ");
+        return TRAILING.matcher(t.trim()).replaceFirst("");
+    }
+    private static final Pattern SHARED_FAMILY=Pattern.compile("^([א-ת]{2,}) +(?:& *|ו)([א-ת]{2,}) +([א-ת]{3,})$");
+    private static Set<String> performers(String artist,String title){
+        Set<String> people=new HashSet<>();
+        structured(artist,people);
+        Set<String> embedded=new HashSet<>();
+        extract(title,embedded);
+        for(String name:embedded)if(names.containsKey(name)||norm(title).length()>name.length()+4)people.add(name);
+        java.util.regex.Matcher family=SHARED_FAMILY.matcher(artist);
+        if(family.matches())people.add(norm(family.group(1)+" "+family.group(3)));
+        for(String part:CREDIT_SPLIT.split(artist)){
+            String a=norm(part).replaceFirst("^להקת ","");
+            if(a.length()>=3&&!ROLE.matcher(a).matches()&&!MusicIdentity.websiteCredit(a))people.add(a);
+        }
+        return people;
+    }
+    private static String core(String text,Set<String> people){
+        String t=" "+TRACK.matcher(norm(rawTitle(text))).replaceFirst("")+" ";
+        List<String> ordered=new ArrayList<>(people);
+        ordered.sort((a,b)->Integer.compare(b.length(),a.length()));
+        for(String name:ordered){
+            t=t.replace(" "+name+" "," ").replace(" ו"+name+" "," ").replace(" "+name+" "," ");
+        }
+        String original=t;
+        t=CONTEXT.matcher(t).replaceAll(" ");
+        if(t.trim().isEmpty())t=original;
+        return norm(t).replaceFirst("^(?:את |של |הזמר |מחדש את )","").trim();
+    }
+    static void coreHints(Set<String> keys,String title,String artist,boolean artistIndex){
+        Set<String> people=performers(artist,title);
+        String basic=core(title,people);
+        String key=stem(basic);
+        if(artistIndex){
+            if(key.length()>=5)keys.add("a:subject:"+key);
+            if(key.length()>=5&&basic.startsWith("מחרוזת "))keys.add("a:subject:"+stem(basic.substring(7)));
+            for(String person:people)if(person.length()>=3)keys.add("a:stem:"+stem(person));
+        }else{
+            if(!key.isEmpty())keys.add("t:subject:"+key);
+            if(basic.length()>=3&&basic.length()<=32){
+                String last=basic.substring(basic.lastIndexOf(' ')+1);
+                MusicIdentity.addEndingHints(keys,last);
+            }
+            for(String token:basic.split(" "))if(token.length()>=3)keys.add("t:word:"+stem(token));
+        }
+    }
+    private static boolean includes(String text,String part){
+        return (" "+text+" ").contains(" "+part+" ");
+    }
+    static boolean repeatedCredit(Song a,Song b){
+        if(!equivalent(a.artist,b.artist))return false;
+        Set<String> people=performers(a.artist,a.title);
+        people.addAll(performers(b.artist,b.title));
+        String l=core(a.title,people),r=core(b.title,people);
+        return l.length()>=4&&l.equals(r)&&!l.matches(".*[0-9].*")
+                &&(!norm(a.title).equals(l)||!norm(b.title).equals(l));
+    }
+    static boolean supportedText(Song a,Song b,boolean time,boolean date,boolean omitted){
+        Set<String> x=performers(a.artist,a.title),y=performers(b.artist,b.title);
+        Set<String> people=new HashSet<>(x);people.addAll(y);
+        if(x.isEmpty()||y.isEmpty())return false;
+        String ax=norm(a.artist),ay=norm(b.artist);
+        String tx=norm(rawTitle(a.title)),ty=norm(rawTitle(b.title));
+        if(tx.contains("תקציר האלבומ")!=ty.contains("תקציר האלבומ")&&!date)return false;
+        // If only the release date corroborates the title, an embedded mention
+        // of another singer is insufficient without a shared performer.
+        if(date&&!time&&!ax.equals(ay)&&!includes(ax,ay)&&!includes(ay,ax)
+                &&Collections.disjoint(performers(a.artist,""),performers(b.artist,"")))return false;
+        boolean same=norm(a.artist).equals(norm(b.artist))||equivalent(a.artist,b.artist);
+        boolean shared=same||!Collections.disjoint(x,y)||includes(ax,ay)||includes(ay,ax)
+                ||includes(tx,ay)||includes(ty,ax);
+        boolean tight=time&&Math.abs(a.durationMs-b.durationMs)<=1000;
+        if(tight&&ax.length()>4&&ay.length()>4&&nearWord(stem(ax),stem(ay)))shared=true;
+        if(!shared)for(String p:x)for(String q:y)if(p.length()>=4&&(stem(p).equals(stem(q))
+                ||p.length()>=7&&p.replace("ע","").equals(q.replace("ע",""))))shared=true;
+        String l=core(a.title,people),r=core(b.title,people);
+        if(l.isEmpty()||r.isEmpty()){
+            if(!shared||!tight)return false;
+            String base=tx.length()<ty.length()?tx:ty,more=tx.length()<ty.length()?ty:tx;
+            return base.length()>=4&&includes(more,base);
+        }
+        String shortText=l.length()<=r.length()?l:r,longText=l.length()<=r.length()?r:l;
+        String brief=stem(shortText),full=stem(longText);
+        // An identical cloud modification timestamp can belong to a bulk import.
+        // Do not let it alone bridge a generic caption or a partial title.
+        if(!time&&a.date==b.date&&"drive-modified".equals(a.dateKind)&&"drive-modified".equals(b.dateKind)
+                &&(!brief.equals(full)||brief.equals("מחרוזת")||omitted))return false;
+        if(!tight&&shortText.equals("מחרוזת")&&!l.equals(r))return false;
+        if(!shared){
+            if(!tight||!date||brief.length()<5||!includes(longText,shortText))return false;
+            return shortText.contains(" ")&&(tx.contains(ty)||ty.contains(tx))
+                    ||a.durationMs>=600000&&Math.abs(a.durationMs-b.durationMs)<100
+                    &&longText.equals("מחרוזת "+shortText);
+        }
+        if(tight&&Math.abs(a.durationMs-b.durationMs)<=300&&l.split(" ")[0].length()>=5
+                &&l.split(" ")[0].equals(r.split(" ")[0])&&(a.title.contains("(")||b.title.contains("(")))return true;
+        if(time&&l.contains("מחרוזת")&&r.contains("מחרוזת")&&Math.min(a.durationMs,b.durationMs)>600000
+                &&FOREIGN.matcher(l).find()!=FOREIGN.matcher(r).find()
+                &&x.size()>=2&&y.size()>=2&&commonCredits(x,y)>=2)return true;
+        if(time&&(date||l.contains("מחרוזת")||r.contains("מחרוזת"))&&commonWords(l,r)>0&&commonCredits(x,y)>=2&&Math.abs(a.durationMs-b.durationMs)<=4000)return true;
+        if(!omitted&&time&&Math.abs(a.durationMs-b.durationMs)<=5000
+                &&(MusicIdentity.alignedEnding(l,r)||MusicIdentity.alignedEnding(r,l)))return true;
+        if(tight&&date&&shared&&distinctiveOverlap(tx,ty,ax,ay)
+                &&(tx.contains("רמיקס")&&ty.contains("רמיקס")||FOREIGN.matcher(tx).find()&&FOREIGN.matcher(ty).find()))return true;
+        if(tight&&date&&!omitted&&(parallelLanguages(l,r)||parallelLanguages(r,l)))return true;
+        if(tight&&(same||ax.startsWith("להקת ")||ay.startsWith("להקת "))&&(MusicIdentity.sameRomanization(l,r.substring(r.lastIndexOf(' ')+1))
+                ||MusicIdentity.sameRomanization(r,l.substring(l.lastIndexOf(' ')+1))))return true;
+        if(tight&&a.durationMs==b.durationMs&&brief.length()>=4&&!brief.equals(full)&&full.contains(brief)&&shared)return true;
+        if(tight&&shared&&a.durationMs>600000&&Math.abs(a.durationMs-b.durationMs)<=100
+                &&(tx.contains("מיקס")&&ty.contains("מחרוזת")||ty.contains("מיקס")&&tx.contains("מחרוזת")))return true;
+        if(tight&&date&&distinctiveOverlap(l,r,ax,ay)&&!brief.equals(full)&&!shortText.startsWith("שיר ")
+                &&!l.contains("אחוז")&&!r.contains("אחוז")&&(l.length()!=r.length()||commonWords(l,r)>1))return true;
+        if(tight&&date&&((a.title.endsWith("..")&&ty.startsWith(tx))||(b.title.endsWith("..")&&tx.startsWith(ty)))&&same)return true;
+        if(tight&&date&&same&&tx.contains(ax)&&ty.contains(ax)&&x.size()>=2&&y.size()>=2
+                &&(tx.startsWith("הדואט ")||ty.startsWith("הדואט ")))return true;
+        if(tight&&date&&shared&&brief.equals("מחרוזת")&&full.startsWith("מחרוזת"))return true;
+
+        if(brief.equals(full)&&brief.length()>=2){
+            if(shared&&time&&HEBREW.matcher(shortText).find()&&shortText.split(" ").length>=3)return true;
+            if(tight&&Math.abs(a.durationMs-b.durationMs)<300&&shared&&shortText.length()>=4
+                    &&(!a.artist.contains("&")||!b.artist.contains("&")))return true;
+            if(!same&&!date&&!(tight&&shortText.contains(" ")&&(!a.artist.contains("&")||!b.artist.contains("&")))&&!ax.contains(ay)&&!ay.contains(ax)&&x.size()>1&&y.size()>1&&!x.containsAll(y)&&!y.containsAll(x)
+                    &&!norm(a.artist).contains(norm(b.artist))&&!norm(b.artist).contains(norm(a.artist)))return false;
+            return true;
+        }
+        if(omitted&&!tight&&!date&&!shortText.contains(" "))return false;
+        if(time&&same&&brief.length()>=4&&longText.startsWith(shortText+" "+shortText+" "))return true;
+        if(brief.length()>=2&&includes(longText,shortText)
+                &&(tight||date||shortText.contains(" ")))return true;
+        if(brief.length()>=3&&(tight||date)&&full.contains(brief))return true;
+        if(tight&&date&&shortText.length()>=2&&includes(longText,"ה"+shortText))return true;
+        if(time&&commonWords(l,r)>=2&&(shortText.split(" ").length!=longText.split(" ").length
+                ||l.contains("מחרוזת")&&r.contains("מחרוזת")))return true;
+        if(tight&&l.replace("ו","").equals(r.replace("ו",""))&&brief.length()>=4)return true;
+        if(time&&shared&&date&&(l.startsWith("דער ")!=r.startsWith("דער "))
+                &&stem(l.replaceFirst("^(די|דער) ","").replace("ער ","ע ")).equals(stem(r.replaceFirst("^(די|דער) ","").replace("ער ","ע "))))return true;
+        if(tight&&same&&brief.length()>=3&&nearWord(brief,full)&&!shortText.contains("אחוז"))return true;
+        if(time&&date&&shared&&commonWords(l,r)>0&&Math.abs(a.durationMs-b.durationMs)<=3000
+                &&(l.contains("מחרוזת")||r.contains("מחרוזת")))return true;
+        if(tight&&same&&l.split(" ").length>=3&&r.split(" ").length>=3
+                &&(l.startsWith(r.substring(0,r.indexOf(' ',r.indexOf(' ')+1))+" ")
+                ||r.startsWith(l.substring(0,l.indexOf(' ',l.indexOf(' ')+1))+" "))
+                &&Math.min(l.length(),r.length())*2<Math.max(l.length(),r.length()))return true;
+        if(tight&&shortText.length()>=4&&full.length()>=4&&shared
+                &&(brief.endsWith("ה")||brief.endsWith("ע")||full.endsWith("ה")||full.endsWith("ע"))
+                &&nearWord(brief,full.substring(Math.max(0,full.length()-brief.length()))))return true;
+        if(tight&&brief.length()>=5&&full.length()>=5&&shared){
+            String v=brief.replace("ה","").replace("ע",""),w=full.replace("ה","").replace("ע","");
+            if(v.length()>=5&&w.length()>=5&&(v.endsWith(w)||w.endsWith(v)))return true;
+        }
+        if(time&&brief.length()>=4&&brief.replace('ק','ה').equals(full.replace('ק','ה')))return true;
+        if(tight&&brief.length()>=4&&!l.contains("אחוז")&&nearWord(brief,full))return true;
+        if(brief.length()>=5&&time&&date&&nearWord(brief,full))return true;
+        return false;
+    }
+    private static boolean distinctiveOverlap(String l,String r,String ax,String ay){
+        Set<String> words=new HashSet<>();
+        for(String token:l.split(" "))if(token.length()>=3&&!token.equals("מחרוזת"))words.add(stem(token));
+        for(String token:(ax+" "+ay).split(" "))words.remove(stem(token));
+        for(String token:r.split(" "))if(words.contains(stem(token)))return true;
+        return false;
+    }
+    private static int commonCredits(Set<String> a,Set<String> b){
+        Set<String> common=new HashSet<>(a);
+        common.retainAll(b);
+        for(String name:a)if(!common.contains(name)&&name.length()>=6){
+            for(String alias:b)if(stem(name).equals(stem(alias))||equivalent(name,alias)
+                        ||name.contains(" ")&&alias.contains(" ")&&name.split(" ")[0].equals(alias.split(" ")[0])
+                        &&name.replaceAll("[יוע]","").equals(alias.replaceAll("[יוע]",""))){
+                common.add(name);break;
+            }
+        }
+        return common.size();
+    }
+    private static int commonWords(String a,String b){
+        Set<String> distinct=new HashSet<>();
+        for(String t:a.split(" "))if(t.length()>=2&&!t.equals("מחרוזת"))distinct.add(stem(t));
+        int count=0;
+        for(String t:b.split(" "))if(distinct.remove(stem(t)))count++;
+        return count;
+    }
+    private static boolean hasOverlap(String a,String b){return commonWords(a,b)>0;}
+    private static boolean nearWord(String a,String b){
+        if(Math.abs(a.length()-b.length())>1)return false;
+        if(a.length()>b.length())return nearWord(b,a);
+        int i=0;while(i<a.length()&&a.charAt(i)==b.charAt(i))i++;
+        return i==a.length()||a.substring(i+(a.length()==b.length()?1:0)).equals(b.substring(i+1));
+    }
     static void titleHints(Set<String> keys,String title,String artist){
+        coreHints(keys,title,artist,false);
         String t=norm(title);
         if(t.length()>=4&&(t.contains("ני ")||t.endsWith("י")&&!t.contains(" ")))
             keys.add("t:stem:"+t.substring(0,3));
@@ -256,6 +456,7 @@ final class SingerCredits {
         if(t.contains("מחרוזת ")||t.contains(" medley"))keys.add("t:medley");
     }
     static void hints(Set<String> keys,String title,String artist){
+        coreHints(keys,title,artist,true);
         if(!artist.isEmpty()&&title.length()>=7&&artist.length()>=6)
             keys.add("a:full-title:"+norm(title));
         Set<String> credits=new HashSet<>();

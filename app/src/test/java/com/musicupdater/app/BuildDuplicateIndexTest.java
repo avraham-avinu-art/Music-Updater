@@ -352,6 +352,8 @@ public final class BuildDuplicateIndexTest {
         assertFalse(CatalogAnalysis.profile(full).versions.contains("live"));
         bothPaths(full,shortName,true);
         shortName.title="אילו פינו - לייב";
+        bothPaths(full,shortName,true);
+        shortName.durationMs=360000;
         bothPaths(full,shortName,false);
         Song swapped=song("m","bot","ווקאלי","אריה לייב הורוויץ - אילו פינו",316000);
         Song vocal=song("v","nigun",full.artist,"אילו פינו - ווקאלי",316755);
@@ -433,5 +435,34 @@ public final class BuildDuplicateIndexTest {
         bothPaths(a,b,false);
         a.title="עולם וועלט";b.title="עולם";b.durationMs=a.durationMs;
         bothPaths(a,b,true);
+    }
+    @Test public void corroborateIndependentSignalsAndIgnoreSourceLabels(){
+        Song a=song("x","bot","אורי כהן","07 - אורי כהן - מחר בהיר [media.example.org]",190000);
+        Song b=song("y","bot","אורי כהן","08 - אורי כהן - רוח צפונית [media.example.org]",190000);
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,false);
+        b.artist="אורי כהן & דני לוי";
+        b.title="מחר בהיר - ווקאלי";b.durationMs=257000;
+        b.date+=10L*86400000;b.size=60000000;
+        bothPaths(a,b,true);
+        bothPaths(b,a,true);
+        b.date+=86400000;
+        bothPaths(a,b,false);
+        b.durationMs=199999;
+        bothPaths(a,b,true);
+        b.durationMs=200000;
+        bothPaths(a,b,false);
+        b.date=a.date;b.dateKind=Song.ARCHIVE_ARRIVAL;
+        bothPaths(a,b,false);
+        b.dateKind="unknown";a.title="מחר בהיר - רמיקס";
+        bothPaths(a,b,false);
+    }
+    @Test public void localTagsAndFilesShareCorroboration(){
+        Song a=song("a","nigun","אורי כהן","מחר בהיר - ווקאלי",187000);
+        List<MusicIdentity.Profile> left=MusicIdentity.evidenceProfiles(a.title,a.artist,"","","","","");
+        List<MusicIdentity.Profile> right=MusicIdentity.evidenceProfiles("","","","03 אורי כהן מחר בהיר","אורי כהן","","");
+        assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceTitleKeys(left),MusicIdentity.evidenceTitleKeys(right)));
+        assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceArtistKeys(left),MusicIdentity.evidenceArtistKeys(right)));
+        assertTrue(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,195900,a,null,50000000));
     }
 }
