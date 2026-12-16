@@ -148,6 +148,17 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
                     and item.get("provider")== "inn" and item.get("url","").startswith("https://www.inn.co.il/news/")):
                 announcements[key(record)].add(item.get("audioFirstReleaseDay"))
     obs={key(r):r for r in inv["observations"]}
+    # A bulk Drive copy can span midnight. Keep historical modification
+    # observations in the detection set even after the song gets a better date.
+    batches=collections.defaultdict(set)
+    for item in list(obs.values())+doc["items"]:
+        if item.get("source")!="bot":continue
+        when=epoch_day(item.get("verifiedDriveModified"))
+        if not when and item.get("dateKind") in ("drive-modified","drive-modified-day"):
+            when=epoch_day(item.get("date"))
+        if when:batches[when].add(item["id"])
+    blocked={day for day,ids in batches.items() if len(ids)>=100}
+    blocked.update((dt.date(2025,5,8),dt.date(2025,5,9)))
     stats=collections.defaultdict(collections.Counter); changes=[]; pending=[]
     for r in doc["items"]:
         k=key(r);o=obs.get(k,{});c=stats[r["source"]];c["rows"]+=1
@@ -188,6 +199,9 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
             c["modificationFallback"]+=1
         if not own or (fallback and upload and upload<=dt.date.today()):
             modified=epoch_day(o.get("verifiedDriveModified")) if r.get("source")=="bot" and not upload else None
+            if modified and (modified in blocked or dates[k] or overrides.get(k)):
+                if modified in blocked:c["bulkModificationRejected"]+=1
+                modified=None
             if modified and modified<=dt.date.today():
                 upload=modified
             vals=[upload.isoformat()] if upload else dates[k]
@@ -304,6 +318,12 @@ class Tests(unittest.TestCase):
                  url="https://www.inn.co.il/news/452115",audioFirstReleaseDay=first)])]
             resolve({"items":[row]},{"observations":[]},cross,info,lambda x:False)
             self.assertEqual(bool(exact(row)),ok)
+    def test_bulk_change_is_not_release(self):
+        for n,date in ((100,dt.date(2025,6,1)),(1,dt.date(2025,5,9))):
+            rows=[dict(source="bot",id=str(i),url="https://example.invalid/"+str(i),dateKind="unknown") for i in range(n)]
+            obs=[dict(row,verifiedDriveModified=stamp(date)) for row in rows]
+            resolve({"items":rows},{"observations":obs},[],[],lambda x:False)
+            self.assertTrue(all(not exact(row) for row in rows))
     def test_modified_fallback(self):
         for created,expected in [(None,"drive-modified"),(dt.date(2024,2,1),"drive-created")]:
             row=dict(source="bot",id="x",url="https://example.invalid/a",dateKind="unknown")
