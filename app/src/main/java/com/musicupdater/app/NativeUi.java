@@ -2085,7 +2085,7 @@ final class NativeUi {
                         actionWidth+=Math.max(0,lp.width)+lp.leftMargin+lp.rightMargin;
                     }
                     boolean labelVisible=RowView.this.sourceMeta.getVisibility()!=GONE;
-                    int textWidth=labelVisible?Math.min(dp(100)+RowView.this.sourceMeta.getPaddingStart(),desiredTextWidth(RowView.this.sourceMeta)):0;
+                    int textWidth=labelVisible?Math.min(dp(100),desiredTextWidth(RowView.this.sourceMeta)):0;
                     boolean stacked=actions!=null&&actionWidth>0&&labelVisible&&MeasureSpec.getMode(width)!=MeasureSpec.UNSPECIFIED&&actionWidth+textWidth>available;
                     setOrientation(stacked?VERTICAL:HORIZONTAL);
                     setGravity(stacked?Gravity.END:Gravity.CENTER_VERTICAL);
@@ -2379,7 +2379,8 @@ final class NativeUi {
         String title=library?libraryResultTitle(item):originalResultTitle(item);row.name.setText(title);
         CharSequence details=journalRow||library?resultDetailsWithSource(item,journalRow):coloredResultDetails(item);
         String source=journalRow||library?"":resultSourceLabel(item);
-        row.sourceMeta.setPaddingRelative(selectable?dp(36):0,0,0,0);
+        // Align the footer with the text column, excluding the checkbox gutter.
+        row.sourceActions.setPadding(0,0,selectable?dp(36):0,0);
         row.sourceMeta.setText(source.isEmpty()?"":"מקור: "+source);row.sourceMeta.setVisibility(source.isEmpty()?View.GONE:View.VISIBLE);
         row.sourceActions.setVisibility(source.isEmpty()&&(row.actions==null||row.actions.getParent()!=row.sourceActions)?View.GONE:View.VISIBLE);
         if(!alternate&&checked&&alternateChoices.containsKey(id))details=new android.text.SpannableStringBuilder(details).append("\nנבחר מקור חלופי: ").append(alternateLabels.getOrDefault(id,""));

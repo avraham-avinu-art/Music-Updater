@@ -469,6 +469,10 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertSame("Source must be in the actions row",sourceLine,sourceLabel.getParent());
                 assertEquals("Source row must be visible",View.VISIBLE,sourceLine.getVisibility());
                 assertTrue("Source must appear below numeric metadata",sourceLine.getTop()>=details.getBottom());
+                int[] detailPos=new int[2],sourcePos=new int[2];
+                details.getLocationOnScreen(detailPos);sourceLabel.getLocationOnScreen(sourcePos);
+                assertEquals("Right edge of source and metadata must match",
+                        detailPos[0]+details.getWidth(),sourcePos[0]+sourceLabel.getWidth(),2);
                 completeText((TextView)sourceLabel);
                 assertTrue("Duration, size and date must be in that order",text.indexOf("3:05")<text.indexOf("MB")&&text.indexOf("MB")<text.indexOf("12/10/2026"));
                 completeText(details);
