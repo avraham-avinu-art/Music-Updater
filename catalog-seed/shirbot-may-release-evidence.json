@@ -23212,5 +23212,366 @@
       }
     ],
     "secondaryIdentityCheck": "https://www.prog.co.il/posts/6442395/"
+  },
+  "s:3852": {
+    "botIdentity": "49e9279c4fb0253c456d06246b556f75",
+    "title": "ברוך ויזל ומקהלת 'מלכות' מגישים 'לשמוע אל הרינה'",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733071000,
+    "published": "2016-09-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-22",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/350619",
+        "title": "ברוך ויזל ומקהלת 'מלכות' מגישים: 'לשמוע אל הרינה'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:514": {
+    "botIdentity": "ae04c4aac85de4310b9d9ee60b8a5260",
+    "title": "שלום קוראים לי עולם עמירן דביר מילים ולחן שמואל יונה h T5D1Nctyo",
+    "artist": "שמואל יונה",
+    "originalModified": 1746738177000,
+    "published": "2021-05-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-05-25",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/694488",
+        "title": "עמירן דביר: \"שלום קוראים לי עולם\" | האזינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3950": {
+    "botIdentity": "0ac3a775f53014e670b088e0dd9c0eef",
+    "title": "- שמעון וקנין מארח את מנדי גרופי אבישי אשל משה דוויק ועוד - בר יוחאי הוא מלך - מזרחי וקצת חסידי",
+    "artist": "מנדי ג'רופי",
+    "originalModified": 1746732964000,
+    "published": "2021-04-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-04-29",
+        "provider": "catalog-publication h:f6286278717a2c7783221d4b",
+        "url": "https://archive.org/download/hadshotmusic_20210429_1223/%D7%90%D7%91%D7%99%D7%A9%D7%99%20%D7%90%D7%A9%D7%9C%2C%20%D7%90%D7%A8%D7%96%20%D7%99%D7%97%D7%99%D7%90%D7%9C%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%95%D7%99%D7%A7%2C%20%D7%A9%D7%9E%D7%A2%D7%95%D7%9F%20%D7%A1%D7%99%D7%91%D7%95%D7%A0%D7%99%2C%20%D7%90%D7%9C%D7%99%D7%A8%D7%9F%20%D7%90%D7%9C%D7%91%D7%96%2C%20%D7%93%D7%95%D7%93%20%D7%A9%D7%99%D7%A8%D7%95%2C%20%D7%95%D7%9E%D7%A0%D7%93%D7%99%20%D7%92%27%D7%A8%D7%95%D7%A4%D7%99%20-%20%D7%91%D7%A8%20%D7%99%D7%95%D7%97%D7%90%D7%99%20%D7%94%D7%95%D7%90%20%D7%9E%D7%9C%D7%9A.mp3",
+        "title": "אבישי אשל, ארז יחיאל, משה דוויק, שמעון סיבוני, אלירן אלבז, דוד שירו, ומנדי ג'רופי - בר יוחאי הוא מלך",
+        "comparisonDuration": 446900
+      },
+      {
+        "day": "2021-04-29",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/686699",
+        "title": "גדולי הזמר החסידי והמזרחי בשיר אחד: \"בר יוחאי הוא מלך\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6813": {
+    "botIdentity": "bf7b31fa24625ede610aefadef6b16e6",
+    "title": "איציק אשל במחרוזת שירי תורה לכבוד ז' אדר הילולת משה רבנו",
+    "artist": "איציק אשל",
+    "originalModified": 1746730015000,
+    "published": "2023-02-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-02-28",
+        "provider": "catalog-publication n:guji09",
+        "url": "https://nigun.pages.dev/dl/guji09/0/%D7%90%D7%99%D7%A6%D7%99%D7%A7%20%D7%90%D7%A9%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%94%D7%9B%D7%A0%D7%A1%D7%AA%20%D7%A1%D7%A4%D7%A8%20%D7%AA%D7%95%D7%A8%D7%94%20%D7%95%D7%A9%D7%9E%D7%97%D7%AA%20%D7%AA%D7%95%D7%A8%D7%94.mp3",
+        "title": "איציק אשל - מחרוזת הכנסת ספר תורה ושמחת תורה",
+        "comparisonDuration": 786899
+      },
+      {
+        "day": "2023-02-28",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/874380",
+        "title": "לכבוד הילולת משה רבנו: מחרוזת שירי תורה סוחפת",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2552": {
+    "botIdentity": "23458a308d033a316d4a852339c1cbf8",
+    "title": "מחרוזת ניגוני חבד בקצב מזרחי",
+    "artist": "שמחה פרידמן",
+    "originalModified": 1746734701000,
+    "published": "2017-03-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-03-17",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/389005",
+        "title": "שמחה פרידמן מגיש: מחרוזת ניגוני חב\"ד בקצב מזרחי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1956": {
+    "botIdentity": "0b784add5cfcfabedb5e9c7581d8c8b1",
+    "title": "בחור רגיש - מזרחי",
+    "artist": "עומר ביטון",
+    "originalModified": 1746734928000,
+    "published": "2021-05-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-05-20",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/693070",
+        "title": "עומר ביטון בסינגל בכורה \"אני בחור רגיש\" | האזינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5359": {
+    "botIdentity": "647f30484940db0db399adb251c6e23d",
+    "title": ", אהר'לע סאמט & מקהלת מלכות  אלו הם הצדיקים",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731516000,
+    "published": "2020-01-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-01-16",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/586524",
+        "title": "\"אלו הם הצדיקים\" זאנוויל ויינברגר אהרל'ה סאמעט ו'מלכות' • האזינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:322": {
+    "botIdentity": "e716d01fc78483d8c3d96ce57d24a571",
+    "title": "ילד הפלא יענקי גרין ומקהלת שירה מחדשים את הקלאסיקה של שלמה כהן 'רחם נא'",
+    "artist": "מקהלת שירה",
+    "originalModified": 1746738866000,
+    "published": "2019-07-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-07-28",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/551524",
+        "title": "ילד הפלא ו'שירה' מחדשים את הקלאסיקה של שלמה כהן • צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2699": {
+    "botIdentity": "d5c530defbda4b2fbe752b2e33e3e691",
+    "title": "ילד הפלא יענקי גרין ומקהלת שירה מחדשים את הקלאסיקה של שלמה כהן 'רחם נא'",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734556000,
+    "published": "2019-07-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-07-28",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/551524",
+        "title": "ילד הפלא ו'שירה' מחדשים את הקלאסיקה של שלמה כהן • צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4292": {
+    "botIdentity": "fab6efb7bd5be96bf1cc186d7fcc05b3",
+    "title": "שימי מרקוביץ ולהקתו מארחים את מוטי אילאוויטש & מקהלת שירה ''בענטשן''",
+    "artist": "מוטי אילוביץ",
+    "originalModified": 1746732634000,
+    "published": "2024-01-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-01-28",
+        "provider": "catalog-publication n:1srps06",
+        "url": "https://nigun.pages.dev/dl/1srps06/0/%D7%9E%D7%90%D7%98%D7%99%20%D7%90%D7%99%D7%9C%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%91%D7%A2%D7%A0%D7%98%D7%A9%D7%9F.mp3",
+        "title": "מאטי אילאוויטש & מקהלת שירה - בענטשן",
+        "comparisonDuration": 888790
+      }
+    ]
+  },
+  "s:4458": {
+    "botIdentity": "2842bdeb9536237df24d4835dff371aa",
+    "title": "- לוי פאלקוביץ ואפשרים מרקוביץ - היום הרת עולם - חסידי",
+    "artist": "לוי פלקוביץ",
+    "originalModified": 1746732490000,
+    "published": "2021-09-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-09-03",
+        "provider": "catalog-publication n:1kd10iz",
+        "url": "https://nigun.pages.dev/dl/1kd10iz/0/%D7%9C%D7%95%D7%99%20%D7%A4%D7%90%D7%9C%D7%A7%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%20%26%20%D7%90%D7%A4%D7%A8%D7%99%D7%9D%20%D7%9E%D7%90%D7%A8%D7%A7%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%20-%20%D7%94%D7%99%D7%95%D7%9D%20%D7%94%D7%A8%D7%AA%20%D7%A2%D7%95%D7%9C%D7%9D.mp3",
+        "title": "לוי פאלקאוויטש & אפרים מארקאוויטש - היום הרת עולם",
+        "comparisonDuration": 258429
+      }
+    ]
+  },
+  "s:4880": {
+    "botIdentity": "78bfe10dac1ae002c38d4c2669434339",
+    "title": "שמילי אונגר, יוסי גרין, ישיבת דרכי תורה, ברכת הבנים",
+    "artist": "יוסי גרין",
+    "originalModified": 1746732069000,
+    "published": "2022-01-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-01-10",
+        "provider": "catalog-publication n:1xcoji8",
+        "url": "https://nigun.pages.dev/dl/1xcoji8/0/%D7%99%D7%95%D7%A1%D7%99%20%D7%92%D7%A8%D7%99%D7%9F%20%D7%A9%D7%9E%D7%99%D7%9C%D7%99%20%D7%90%D7%95%D7%A0%D7%92%D7%A8%20%26%20%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%93%D7%A8%D7%9B%D7%99%20%D7%AA%D7%95%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%9C%D7%94%D7%99%D7%98%D7%99%D7%9D.mp3",
+        "title": "יוסי גרין שמילי אונגר & ישיבת דרכי תורה - מחרוזת להיטים",
+        "comparisonDuration": 331076
+      }
+    ]
+  },
+  "s:5666": {
+    "botIdentity": "ff50594cba1c8a36e55bcbf4692f0a02",
+    "title": "מזמור שיר אהר לה סאמעט ומוטי ויזל ודודי קאליש ומשה דוד וייסמנדל ומקהלת נשמה",
+    "artist": "דודי קאליש",
+    "originalModified": 1746731201000,
+    "published": "2022-12-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-17",
+        "provider": "catalog-publication n:1y7cii7",
+        "url": "https://nigun.pages.dev/dl/1y7cii7/0/%D7%A0%D7%A9%D7%9E%D7%94%2C%20%D7%93%D7%95%D7%93%D7%99%20%D7%A7%D7%90%D7%9C%D7%99%D7%A9%2C%20%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%2C%20%D7%9E%D7%95%D7%98%D7%99%20%D7%95%D7%99%D7%96%D7%9C%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%95%D7%99%D7%99%D7%A1%D7%9E%D7%A0%D7%93%D7%9C%20-%20%D7%9E%D7%96%D7%9E%D7%95%D7%A8%20%D7%A9%D7%99%D7%A8%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%94%D7%93%D7%9C%D7%A7%D7%AA%20%D7%A0%D7%A8%D7%95%D7%AA%20%D7%97...mp3",
+        "title": "נשמה, דודי קאליש, אהר'לע סאמעט, מוטי ויזל, משה דוד וייסמנדל - מזמור שיר - מחרוזת הדלקת נרות ח..",
+        "comparisonDuration": 689882
+      }
+    ]
+  },
+  "s:960": {
+    "botIdentity": "1e175a74ff616e345001cfd2a3464b68",
+    "title": "ארי גולדוואג - זה קלי (ווקאלי)",
+    "artist": "ארי גולד",
+    "originalModified": 1746737586000,
+    "published": "2023-07-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-07-16",
+        "provider": "shirulo",
+        "url": "https://shirulo.co.il/api/albums/6c79cd14-7001-4a60-931e-5bcb1a3fdde5",
+        "title": "ארי גולדוואג – זה קלי ווקאלי",
+        "comparisonDuration": 203000
+      }
+    ]
+  },
+  "s:3404": {
+    "botIdentity": "65cd3b9428dfe88dc9064498ada84f0b",
+    "title": "זמן חירותינו",
+    "artist": "ניסים בלאק",
+    "originalModified": 1746733510000,
+    "published": "2016-04-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-04-19",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/04/blog-post_62.html",
+        "title": "ניסים - זמן חרותנו",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2016-04-19",
+        "provider": "shirulo",
+        "url": "https://shirulo.co.il/api/albums/fe9e4720-3cb0-4a54-b094-c774d268b704",
+        "title": "ניסים בלאק – זמן חרותנו",
+        "comparisonDuration": 277000
+      }
+    ]
+  },
+  "s:4679": {
+    "botIdentity": "2d9c32cf65e8d0c9dfcce1c522c660dd",
+    "title": "יבוא היום - מקורי (1)",
+    "artist": "יעקב שוואקי",
+    "originalModified": 1746732273000,
+    "published": "2021-08-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-08-02",
+        "provider": "shirulo",
+        "url": "https://shirulo.co.il/api/albums/b9810c79-da52-4257-b0c3-fc4ebc4a7bed",
+        "title": "יעקב שוואקי – יבוא היום",
+        "comparisonDuration": 258000
+      }
+    ]
+  },
+  "s:5698": {
+    "botIdentity": "b176dde25733d2a45b7c75002ad79638",
+    "title": "פיוט 'יצוה צור'",
+    "artist": "דוד בן ארזה",
+    "originalModified": 1746731163000,
+    "published": "2020-11-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-11-26",
+        "provider": "shirulo",
+        "url": "https://shirulo.co.il/api/albums/3f9a2b2e-b656-4561-a884-1d2ad71eee22",
+        "title": "דוד בן ארזה – יצוה צור",
+        "comparisonDuration": 372982
+      }
+    ]
+  },
+  "s:7300": {
+    "botIdentity": "1a19509b6b2d19458304be75329ff3c6",
+    "title": "מקיים העולם",
+    "artist": "אבי הס & ישיבת תהילת שלמה",
+    "originalModified": 1746729278000,
+    "published": "2020-02-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-02-09",
+        "provider": "shirulo",
+        "url": "https://shirulo.co.il/api/albums/ba744cf2-4d2a-4e84-976d-236bf14b26d3",
+        "title": "אבי הס – מקיים העולם",
+        "comparisonDuration": 234800
+      }
+    ]
+  },
+  "s:5647": {
+    "botIdentity": "525483c131ac62edf6be2626133936cd",
+    "title": "דודי קאליש ומקהלת ידידים בקליפ מרגש מתי",
+    "artist": "דודי קאליש",
+    "originalModified": 1746731221000,
+    "published": "2016-09-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-04",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/09/blog-post_93.html",
+        "title": "מקהלת ידידים ודודי קאליש - מתי ווען",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3181": {
+    "botIdentity": "61f5334995b272cdcc2516fba02c40c3",
+    "title": "-פורים-2023-פיני-איינהורן-ושמחה-אברמציק",
+    "artist": "פיני איינהורן",
+    "originalModified": 1746733908000,
+    "published": "2023-03-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-03-05",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/29508/",
+        "title": "פיני איינהורן ושמחה אברמצ'יק במחרוזת פורים 2023",
+        "comparisonDuration": 503156
+      }
+    ]
   }
 }
