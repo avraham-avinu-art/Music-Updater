@@ -21027,5 +21027,87 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:902": {
+    "botIdentity": "ee814a0781b22cb42e983aa9a1dac659",
+    "title": "תקע בשופר",
+    "artist": "אלי קליין",
+    "originalModified": 1746737687000,
+    "published": "2018-09-05",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-09-05",
+        "provider": "video-publication",
+        "url": "https://youtu.be/-2ux9HS9C-k",
+        "title": "חיים ישראל ויואלי קליין - תקע בשופר",
+        "comparisonDuration": 231000
+      },
+      {
+        "day": "2018-09-06",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/298",
+        "title": "דואט השנה:חיים ישראל ויואלי קליין \"תקע בשופר\"",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-09-07",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/09/blog-post_4.html",
+        "title": "חיים ישראל ויואלי קליין - תקע בשופר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7337": {
+    "botIdentity": "ac739e5d13661196da77a4054ec187f8",
+    "title": "רפואה",
+    "artist": "אבי אילסון",
+    "originalModified": 1746729233000,
+    "published": "2020-03-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-30",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1440",
+        "title": "אבי אילסון & דביר כהן והלהקה: \"רפואה\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7345": {
+    "botIdentity": "de271cba6a8eebb42817c0ea4aae6be5",
+    "title": "רחם",
+    "artist": "אבי אילסון",
+    "originalModified": 1746729224000,
+    "published": "2020-04-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-04-06",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1470",
+        "title": "אבי אילסון & דביר כהן והלהקה: \"רחם\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2716": {
+    "botIdentity": "d237584c5bebce18f8a87600f5e2cd42",
+    "title": "10 ומלאכים",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734536000,
+    "published": "2012-09-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-09-13",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/12530/",
+        "title": "ערב ראש השנה: תזמורת המנגנים ושלמה כהן–ומלאכים",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
