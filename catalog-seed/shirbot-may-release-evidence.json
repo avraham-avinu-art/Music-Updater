@@ -25663,5 +25663,111 @@
         "comparisonDuration": 455045
       }
     ]
+  },
+  "s:6135": {
+    "botIdentity": "a1b32e12508c48d8c885b0ccb503cfa8",
+    "title": "ארי היל במחרוזת שמחה",
+    "artist": "ארי היל",
+    "originalModified": 1746730714000,
+    "published": "2021-03-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-14",
+        "provider": "catalog-publication n:1l5dh1i",
+        "url": "https://nigun.pages.dev/dl/1l5dh1i/0/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%20%D7%AA%D7%96%D7%9E%D7%95%D7%A8%D7%AA%20%D7%A4%D7%99%D7%99%D7%A2%D7%A8%20%D7%95%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A0%D7%A9%D7%9E%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A8%D7%99%D7%A7%D7%95%D7%93%D7%99%D7%9D.mp3",
+        "title": "ארי היל תזמורת פייער ומקהלת נשמה - מחרוזת ריקודים",
+        "comparisonDuration": 717296
+      },
+      {
+        "day": "2021-03-14",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%90%d7%a8%d7%99-%d7%94%d7%99%d7%9c-%d7%aa%d7%96%d7%9e%d7%95%d7%a8%d7%aa-%d7%a4%d7%99%d7%99%d7%a2%d7%a8-%d7%95%d7%9e%d7%a7%d7%94%d7%9c%d7%aa-%d7%a0%d7%a9%d7%9e%d7%94-%d7%9e%d7%97%d7%a8%d7%95%d7%96/",
+        "title": "ארי היל, תזמורת פייער ומקהלת נשמה, מחרוזת ריקודים | Ari hill, Fire band & nashameh, Dance medley",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5980": {
+    "botIdentity": "c7891d57b4d7366f03185da3369604dc",
+    "title": "קידוש-מלכות פנחס ביכלר עקיבא גורמן יואלי דוידוביץ אהרלה סמט מנדי וויס בנצי קלצקין חונא דויטש",
+    "artist": "בנצי קלצקין",
+    "originalModified": 1746730870000,
+    "published": "2021-02-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-02-09",
+        "provider": "catalog-publication n:181dnd2",
+        "url": "https://nigun.pages.dev/dl/181dnd2/0/%D7%A2%D7%A7%D7%99%D7%91%D7%90%20%D7%92%D7%A8%D7%95%D7%9E%D7%9F%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%9E%D7%90%D7%99%D7%A8%20%D7%90%D7%93%D7%9C%D7%A8%2C%20%D7%A4%D7%A0%D7%97%D7%A1%20%D7%91%D7%99%D7%9B%D7%9C%D7%A8%2C%20%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%2C%20%D7%9E%D7%A2%D7%A0%D7%93%D7%99%20%D7%95%D7%95%D7%99%D7%99%D7%A1%2C%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%93%D7%95%D7%99%D7%93%D7%95%D7%91%D7%99%D7%A5%2C%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A7%D7%9C%D7%A6%D7%A7%D7%99%D7%9F%20-%20%D7%A7%D7%99%D7%93%D7%95%D7%A9.mp3",
+        "title": "עקיבא גרומן, מקהלת מלכות, מאיר אדלר, פנחס ביכלר, אהר'לע סאמעט, מענדי ווייס, יואלי דוידוביץ, בנצי קלצקין - קידוש",
+        "comparisonDuration": 840606
+      },
+      {
+        "day": "2021-02-09",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%a7%d7%99%d7%93%d7%95%d7%a9-%d7%a2%d7%a7%d7%99%d7%91%d7%90-%d7%92%d7%a8%d7%95%d7%9e%d7%9f-%d7%9e%d7%a7%d7%94%d7%9c%d7%aa-%d7%9e%d7%9c%d7%9b%d7%95%d7%aa-%d7%9e%d7%90%d7%99%d7%a8-%d7%90%d7%93/",
+        "title": "קידוש – עקיבא גרומן, מקהלת מלכות, מאיר אדלר, אהרלה סאמט, מענדי ווייס, יואלי דוידוביץ | Malchus Choir",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1411": {
+    "botIdentity": "3d429eab6d76d5be707539040be49d14",
+    "title": "ר' חיים בנט בסינגל חדש ''מי שברך'' לקראת הילולת בעל התוספות יו''ט זי''ע",
+    "artist": "חיים בנט",
+    "originalModified": 1746736911000,
+    "published": "2023-08-19",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2023-08-19",
+        "provider": "bahazit",
+        "url": "https://bahazit.co.il/%d7%a8-%d7%97%d7%99%d7%99%d7%9d-%d7%91%d7%a0%d7%98-%d7%9e%d7%99-%d7%a9%d7%91%d7%a8%d7%9a/",
+        "title": "ר' חיים בנט: \"מי שברך\"",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2023-08-20",
+        "provider": "catalog-publication n:kplkof",
+        "url": "https://nigun.pages.dev/dl/kplkof/0/%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99%20%D7%A8%D7%95%D7%98%20-%20%D7%9E%D7%99%20%D7%A9%D7%91%D7%A8%D7%9A.mp3",
+        "title": "אברימי רוט - מי שברך",
+        "comparisonDuration": 258634
+      }
+    ]
+  },
+  "s:498": {
+    "botIdentity": "e90ed02dfb6f4628a9606049fae059c0",
+    "title": "8A160100 עמרם-אדר-איציק-שמלי-דספסיטו-הגרסה-היהודית-Amram-Adar-Itzik-Sh",
+    "artist": "עמרם אדר",
+    "originalModified": 1746738196000,
+    "published": "2017-07-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-07-07",
+        "provider": "www.kolhazman",
+        "url": "https://www.kolhazman.co.il/226857",
+        "title": "אחרי 2.3 ביליון צפיות: עמרם אדר מגיש גרסה יהודית ללהיט \"דספסיטו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1174": {
+    "botIdentity": "cc916712d4780534a7b122075ca054d0",
+    "title": "אחד אל אחד הלל מאיר וירוחם גולד נשמה Hillel Meir Yerucham Gold Neshama Cover .135",
+    "artist": "הלל מאיר",
+    "originalModified": 1746737252000,
+    "published": "2019-10-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-06",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/21284/",
+        "title": "הלל מאיר וירוחם גולד מחדשים את\"נשמה\" של גלעד פוטולסקי",
+        "comparisonDuration": 206000
+      }
+    ]
   }
 }
