@@ -20026,5 +20026,216 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:2513": {
+    "botIdentity": "5bad4d8ca4333bc9a85433db11e86903",
+    "title": "חשוף",
+    "artist": "שמילי אונגר",
+    "originalModified": 1746734742000,
+    "published": "2016-12-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-12-25",
+        "provider": "video-publication",
+        "url": "https://youtu.be/u4I3bm8xUYA",
+        "title": "\"Chasoif\" (MBD) Blue Melody ft. Shmueli Ungar & Yedidim | חשוף\" שמילי אונגר ומקהלת ידידים\"",
+        "comparisonDuration": 362000
+      }
+    ]
+  },
+  "s:2685": {
+    "botIdentity": "a4dcd7dac96a1113eead7341a8474f26",
+    "title": "מחרוזת להיטים",
+    "artist": "עמי כהן ותזמורתו & שלמה כהן",
+    "originalModified": 1746734570000,
+    "published": "2020-08-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-06",
+        "provider": "video-publication",
+        "url": "https://youtu.be/z3P4-E0IXks",
+        "title": "עמי כהן ותזמורתו & שלמה כהן - מחרוזת להיטים/  Ami cohen & Shlomo cohen Dance medley",
+        "comparisonDuration": 593000
+      }
+    ]
+  },
+  "s:2687": {
+    "botIdentity": "827dcd0aefa5d9ac9133f058dace0c90",
+    "title": "עוד ישמע",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734568000,
+    "published": "2013-08-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-08-12",
+        "provider": "video-publication",
+        "url": "https://youtu.be/L6rhUvXWe2c",
+        "title": "עמי ושלמה כהן | עוד ישמע - קרליבך ♫ Ami & Shlomo Cohen",
+        "comparisonDuration": 107000
+      }
+    ]
+  },
+  "s:2886": {
+    "botIdentity": "64233367bcdd9ca963b70110e82e797b",
+    "title": "מודה אני",
+    "artist": "קינדרלעך",
+    "originalModified": 1746734260000,
+    "published": "2012-10-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-10-10",
+        "provider": "video-publication",
+        "url": "https://youtu.be/oEmpC6FdPsE",
+        "title": "מודה אני קינדרלעך ישי לפידות mode ani kinderlach & lapidot",
+        "comparisonDuration": 204000
+      }
+    ]
+  },
+  "s:3344": {
+    "botIdentity": "f269ccef06e709c2011ca081a52838af",
+    "title": "שמע ה'",
+    "artist": "קינדרלעך",
+    "originalModified": 1746733634000,
+    "published": "2014-01-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-01-19",
+        "provider": "video-publication",
+        "url": "https://youtu.be/JA6_fIW-VCw",
+        "title": "שמע ה' I קינדרלעך ויונתן שיינפלד Sema Hashem I Kinderlach & Yonatan shainfelad",
+        "comparisonDuration": 258000
+      }
+    ]
+  },
+  "s:4180": {
+    "botIdentity": "8504f33cd6e54c83f077eac47d077fd6",
+    "title": "וובר אל תשליכני",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732752000,
+    "published": "2014-10-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-10-07",
+        "provider": "video-publication",
+        "url": "https://youtu.be/__AELr45qTk",
+        "title": "Freilach, Shira, Steinmetz, Weber - Al Tashlicheini פריילך, שירה, מוטי שטיינמץ, וובר - אל תשליכני",
+        "comparisonDuration": 292000
+      }
+    ]
+  },
+  "s:5060": {
+    "botIdentity": "80e07bbda86ac96fed37b64a4fd686cb",
+    "title": "תהום",
+    "artist": "יואלי פלקוביץ",
+    "originalModified": 1746731879000,
+    "published": "2017-06-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-06-11",
+        "provider": "video-publication",
+        "url": "https://youtu.be/LcZg5Y5wCaY",
+        "title": "Yoely Falkowitz, Shmily Spira & Yedidim 'Tehoim'  - יואלי פולקוביץ, שמילי שפירא וידידים 'תהום'",
+        "comparisonDuration": 454000
+      }
+    ]
+  },
+  "s:5172": {
+    "botIdentity": "ffecb664d6a284e53cfe37ce9e6acd07",
+    "title": "דריק דה קנעפל",
+    "artist": "חיים שלמה מאייעס",
+    "originalModified": 1746731718000,
+    "published": "2015-12-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-12-16",
+        "provider": "video-publication",
+        "url": "https://youtu.be/rJUNvjKL7OM",
+        "title": "SmuliX & Mayez דריק דה קנעפל",
+        "comparisonDuration": 260000
+      }
+    ]
+  },
+  "s:6905": {
+    "botIdentity": "43af4033e3e19b7ebd7c5ede3c1bd9c6",
+    "title": "אנא בכח",
+    "artist": "אוהד מושקוביץ",
+    "originalModified": 1746729914000,
+    "published": "2025-02-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2025-02-03",
+        "provider": "video-publication",
+        "url": "https://youtu.be/J4unzlJ2Fx8",
+        "title": "אנא בכח - קן ברג׳ס ז״ל & אוהד מושקוביץ & עמירן דביר | Ken burges & Ohad & Amiran",
+        "comparisonDuration": 242000
+      }
+    ]
+  },
+  "s:223": {
+    "botIdentity": "4fba37a7c8aa71bb28d61e6c8ed84cae",
+    "title": "אדם אחר",
+    "artist": "אבי בניון",
+    "originalModified": 1746738360000,
+    "published": "2015-07-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-07-29",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/07/blog-post_85.html",
+        "title": "אבי בניון - אדם אחר",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-07-29",
+        "provider": "video-publication",
+        "url": "https://youtu.be/DTYfhxU7ABU",
+        "title": "אבי בניון - אדם אחר Avi Benayoun",
+        "comparisonDuration": 249000
+      }
+    ]
+  },
+  "s:3188": {
+    "botIdentity": "ce644357e57aba37619621d41447175c",
+    "title": "שיר הבר מצוה",
+    "artist": "פיאמנטה",
+    "originalModified": 1746733899000,
+    "published": "2011-11-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2011-11-06",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/8737/",
+        "title": "שיר הבר מצוה / אבי ומנדי פיאמנטה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1843": {
+    "botIdentity": "117aeeecf948a4354f4507a477b35f76",
+    "title": "דודי פרישמן בעקבות האדמור מפיאסצנה היד",
+    "artist": "דודי פרישמן",
+    "originalModified": 1746735242000,
+    "published": "2018-04-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-04-12",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/23310/",
+        "title": "זיכרון ישן – דודי פרישמן בעקבות האדמו\"ר מפיאסצנה",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
