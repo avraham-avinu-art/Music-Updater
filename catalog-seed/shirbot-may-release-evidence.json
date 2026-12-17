@@ -23573,5 +23573,141 @@
         "comparisonDuration": 503156
       }
     ]
+  },
+  "s:3275": {
+    "botIdentity": "d74729024c39e547b049c2fd73bf4748",
+    "title": "בקתת הרוחות",
+    "artist": "עדי רן",
+    "originalModified": 1746733712000,
+    "published": "2022-01-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-01-06",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/757111",
+        "title": "הזמר עדי רן בשיר חדש 'בקתת הרוחות'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1307": {
+    "botIdentity": "38ece09eca7db584fcea1a4ae90bb7fb",
+    "title": "וזאת התורה",
+    "artist": "ישי שלר",
+    "originalModified": 1746737072000,
+    "published": "2015-05-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-05-20",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/198015",
+        "title": "האזינו • 'וזאת התורה' ישי שלר בשיר ביכורים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:427": {
+    "botIdentity": "7521e94cd60b034fe65a447285958eb7",
+    "title": "ילד בעולם הגדול",
+    "artist": "אביחי פז גרינוולד",
+    "originalModified": 1746736484000,
+    "published": "2019-01-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-01-01",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/507660",
+        "title": "אביחי פז-גרינוולד מגיש: 'ילד בעולם הגדול' • האזינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7095": {
+    "botIdentity": "183e50fdf7834a17ee544743d52383a2",
+    "title": "לא אשקוט",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729704000,
+    "published": "2017-03-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-03-21",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/389700",
+        "title": "חדש • אהרן רזאל מבטיח: \"לא אשקוט\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:268": {
+    "botIdentity": "39515a2753867f95c6620964dbd37db8",
+    "title": "פשטות מגישים שבת, שבת",
+    "artist": "להקת פשטות",
+    "originalModified": 1746738810000,
+    "published": "2018-01-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-01-05",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/442304",
+        "title": "האזינו • \"פשטות\" מגישים: \"שבת, שבת\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3401": {
+    "botIdentity": "0ab5a42b5ee881a0b53fa3e00c26f00a",
+    "title": "לעוף",
+    "artist": "ניסים בלאק",
+    "originalModified": 1746733513000,
+    "published": "2017-05-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-05-24",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/402483",
+        "title": "האזינו • 'ניסים' עם שיר נוסף מתוך אלבום הבכורה: לעוף",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1456": {
+    "botIdentity": "401622cbc10cbba52d52a99b8a3023ab",
+    "title": "הבא את האור",
+    "artist": "מנחם לוי",
+    "originalModified": 1746736189000,
+    "published": "2015-11-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-11-05",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/247156",
+        "title": "האזינו • מנחם לוי מבקש: הבא את האור",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6568": {
+    "botIdentity": "2db57eba0ce2365b4c3c234ae923ed61",
+    "title": "חנוך בן משה - אבא דואג להכל",
+    "artist": "איתן כץ",
+    "originalModified": 1746730288000,
+    "published": "2019-11-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-11-06",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/571167",
+        "title": "\"אבא דואג להכל\" • תקשיבו לחנוך בן משה",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
