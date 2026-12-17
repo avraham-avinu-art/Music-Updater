@@ -24548,5 +24548,131 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:2734": {
+    "botIdentity": "ef07922c5b178e59585897607c49cdff",
+    "title": "שלום למר, יענקי למר - האיש מוילנא",
+    "artist": "שלום לעמר",
+    "originalModified": 1746734516000,
+    "published": "2021-12-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-12-21",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/man-vilna-shulem-yanky-lemmer/",
+        "title": "The Man From Vilna – Shulem & Yanky Lemmer",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3775": {
+    "botIdentity": "dac6f6acd55bc3e8e9d548f29ba203f3",
+    "title": ", צבי זילברשטיין ו'שירה' בסינגל חדש - 'תבוא'",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733138000,
+    "published": "2016-09-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-16",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/tzvi-silberstein-releases-single-mbd-anticipation-star-album-kol-hakochavim/",
+        "title": "Tzvi Silberstein Releases Single With MBD In Anticipation of All Star Album Kol Hakochavim",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4482": {
+    "botIdentity": "29d2bd67ddbd4413ba7c060db38f4081",
+    "title": "11 משכני (ישראל ורדיגר)",
+    "artist": "ישראל ורדיגר",
+    "originalModified": 1746732460000,
+    "published": "2021-04-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-04-21",
+        "provider": "catalog-publication n:1ma0kbh",
+        "url": "https://nigun.pages.dev/dl/1ma0kbh/0/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%95%D7%A8%D7%93%D7%99%D7%92%D7%A8%20-%20%D7%9E%D7%A9%D7%9B%D7%A0%D7%95.mp3",
+        "title": "ישראל ורדיגר - משכנו",
+        "comparisonDuration": 297143
+      },
+      {
+        "day": "2021-04-21",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/yisroel-werdyger-moshcheini-acapella/",
+        "title": "Yisroel Werdyger – Moshcheini Acapella",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5270": {
+    "botIdentity": "21155220b5cd449e9b0dbd62dfcdf6a3",
+    "title": "חיים ישראל בהסתרה",
+    "artist": "חיים ישראל",
+    "originalModified": 1746731610000,
+    "published": "2014-08-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-08-24",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/chaim-israel-releases-mizrachi-version-hit-song-veafilu-behastorta/",
+        "title": "Chaim Israel Releases Mizrachi Version of The Hit Song “Ve’afilu Behastorta”",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6607": {
+    "botIdentity": "d3baf77f665da6aafb9defb622baadfd",
+    "title": "מרגש איתן כץ בשיר וסיפור – כי לעולם חסדו",
+    "artist": "איתן כץ",
+    "originalModified": 1746730246000,
+    "published": "2016-09-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-19",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/eitan-katz-grateful/",
+        "title": "Eitan Katz – Forever Grateful",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6841": {
+    "botIdentity": "89b4b0ef9ff6138a011665831a3d165a",
+    "title": "יוסי גרין ו אידישע נחת הדרן",
+    "artist": "אידיש נחת",
+    "originalModified": 1746729983000,
+    "published": "2020-01-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-01-01",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/hadran-aloch-talmud-babli-yossi-green-ft-yiddish-nachas/",
+        "title": "Hadran Aloch Talmud Bavli: Yossi Green ft. Yiddish Nachas",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7040": {
+    "botIdentity": "873c1eda21956aa19127581a059d8f1a",
+    "title": "The Holy Hunchback",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729765000,
+    "published": "2019-10-31",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-31",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/holy-hunchback-english-ver-aaron-razel/",
+        "title": "The Holy Hunchback | English Ver. | Aaron Razel",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
