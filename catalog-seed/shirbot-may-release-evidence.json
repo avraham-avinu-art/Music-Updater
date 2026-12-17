@@ -21270,5 +21270,73 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:4602": {
+    "botIdentity": "d39946857f25eecab20b7b51f4b1c5b1",
+    "title": "11 ימין ה'",
+    "artist": "ישי ריבו",
+    "originalModified": 1746732343000,
+    "published": "2016-10-31",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-10-31",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%99%D7%9E%D7%99%D7%9F-%D7%94-%D7%A8%D7%95%D7%9E%D7%9E%D7%94/1171077366?i=1171077512&uo=4",
+        "title": "Ishay Ribo – ימין ה רוממה",
+        "comparisonDuration": 195430
+      }
+    ]
+  },
+  "s:6658": {
+    "botIdentity": "dc696a754b537f0010bb8fc8275baa86",
+    "title": "עם ישראל חי (איכות אולפן)",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730191000,
+    "published": "2011-11-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2011-11-10",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A2%D7%9D-%D7%99%D7%A9%D7%A8%D7%90%D7%9C-%D7%97%D7%99/978577480?i=978577484&uo=4",
+        "title": "Itzik Dadya – עם ישראל חי",
+        "comparisonDuration": 229813
+      }
+    ]
+  },
+  "s:6665": {
+    "botIdentity": "e0a01b9caa0cd2063296f52fad908fa4",
+    "title": "איציק דדיה -ביתפילה מסננים",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730184000,
+    "published": "2011-11-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2011-11-10",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%91%D7%AA%D7%A4%D7%99%D7%9C%D7%94/978577480?i=978577485&uo=4",
+        "title": "Itzik Dadya – בתפילה",
+        "comparisonDuration": 214760
+      }
+    ]
+  },
+  "s:7312": {
+    "botIdentity": "a809cb9fce08e44fddae409d431f7b3d",
+    "title": "וטהר 2",
+    "artist": "אבי הס",
+    "originalModified": 1746729263000,
+    "published": "2020-11-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-11-17",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%95%D7%98%D7%94%D7%A8/1579679725?i=1579680363&uo=4",
+        "title": "אבי הס – וטהר",
+        "comparisonDuration": 270000
+      }
+    ]
   }
 }
