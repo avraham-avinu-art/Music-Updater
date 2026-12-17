@@ -1,42 +1,44 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "229661ccd09eabef7bc3262897624ea077785cf538e81993fe6968b781a14b76",
-  "inventorySha256": "903dbd5222fd395ba948985db8249dbca3cc5e70fa59411f22fc86dc637bba4a",
-  "snapshotSha256": "50f60f9fa93b8a2a9fabd7df0f927154cb00e4035f70ea9c3735805511816b33",
-  "rows": 26174,
+  "catalogInputSha256": "5e1bc2885768fff080f56d641ae58fb144a67efbeec1c4a5ad83025fa4cf1c2d",
+  "inventorySha256": "98833349ad39cecd5b07b7f3724e99ff3f47b41d67e8b8a38e8da9737b12043a",
+  "snapshotSha256": "5791dd29c9913f633b960781013e7394241d64bb8b6555f73fd87b58e9659384",
+  "rows": 26203,
   "counts": {
     "bot": {
-      "rows": 10318,
-      "beforeMissingDuration": 0,
-      "beforeMissingExactDate": 12,
-      "modificationFallback": 5082,
-      "remainingExactDate": 11,
-      "datePending_no-date-evidence": 10,
-      "datePending_outside-archive-over-30-days": 1,
-      "newDate": 1,
-      "date_single-release-day": 1
+      "rows": 10337,
+      "beforeMissingDuration": 18,
+      "beforeMissingExactDate": 30,
+      "modificationFallback": 3673,
+      "remainingExactDate": 25,
+      "datePending_no-date-evidence": 25,
+      "newDate": 5,
+      "date_single-release-day": 5,
+      "remainingDuration": 18,
+      "durationPending_no-evidence": 14,
+      "durationPending_needs-independent-audio-source": 4
     },
     "shmil": {
-      "rows": 966,
+      "rows": 967,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0
     },
     "nigun": {
-      "rows": 9701,
+      "rows": 9707,
       "beforeMissingDuration": 1,
       "beforeMissingExactDate": 0,
       "remainingDuration": 1,
       "durationPending_no-evidence": 1
     },
     "news": {
-      "rows": 5189,
+      "rows": 5192,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 1,
-  "pendingRows": 12,
+  "changedRows": 5,
+  "pendingRows": 30,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -44,8 +46,8 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 1,
+  "newExactSizes": 0,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26174,
+  "auditSqliteRows": 26203,
   "appPackageVerified": false
 }
