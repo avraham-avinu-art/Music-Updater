@@ -24337,5 +24337,124 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:1449": {
+    "botIdentity": "04caa99a49d23c62317b5e55a82214a2",
+    "title": "בנים",
+    "artist": "מנדי וורך",
+    "originalModified": 1746736205000,
+    "published": "2015-11-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-11-12",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/debut-single-mendy-worch-bunim/",
+        "title": "Debut Single from Mendy Worch – Bunim – Now Available!",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6729": {
+    "botIdentity": "415eff142a35f165c4f26705cd88ec43",
+    "title": "בר יוחאי-איציק אשל",
+    "artist": "איציק אשל",
+    "originalModified": 1746730112000,
+    "published": "2020-05-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-05-14",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/honor-shabbos-kodesh-itzik-eshel-song-honor-tanna-melody/",
+        "title": "In Honor Of Shabbos Kodesh: Itzik Eshel With A New Song In Honor of The Tanna With A New Melody",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4964": {
+    "botIdentity": "926b975130c0034eac226a3c6d1985ee",
+    "title": "אודה - רמיקס",
+    "artist": "יוני זי",
+    "originalModified": 1746731980000,
+    "published": "2016-09-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-01",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/yoni-odeh-levyticus-remix/",
+        "title": "Yoni Z – ODEH – LEVYTICUS Remix",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6617": {
+    "botIdentity": "ed9c157f1175dc9d3a5952e222e65c3c",
+    "title": "דער רבי איז דא",
+    "artist": "איתן כץ",
+    "originalModified": 1746730235000,
+    "published": "2021-01-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-23",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/yehuda-green-di-rebbe-iz/",
+        "title": "Yehuda Green – Di Rebbe Iz Do",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6003": {
+    "botIdentity": "e6a42f0fdb51d072ffff08b6db7617ff",
+    "title": "א איד - אנגלית",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730855000,
+    "published": "2021-02-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-02-13",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/doni-gross-presents-yid-benny-friedman/",
+        "title": "Doni Gross Presents: A Yid – Benny Friedman",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5453": {
+    "botIdentity": "073574ff14c6738bf90676d62bfb0be9",
+    "title": "אחת שאלתי",
+    "artist": "הראל טל",
+    "originalModified": 1746731422000,
+    "published": "2019-09-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-11",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/977",
+        "title": "יגאל שטטנר, יוני גנוט והראל טל: \"אחת שאלתי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:571": {
+    "botIdentity": "d2977da9786d9d2eb5465342d215bd0a",
+    "title": "אין קצבה- יצחק מאיר מלכות",
+    "artist": "יצחק מאיר",
+    "originalModified": 1746738111000,
+    "published": "2019-04-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-04-08",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/675",
+        "title": "האזינו: יצחק מאיר וחברים ב'מארש אין קצבה'",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
