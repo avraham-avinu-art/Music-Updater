@@ -24715,5 +24715,617 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:920": {
+    "botIdentity": "0fa400bf71d28319cc5d1e5d64e86c13",
+    "title": "אליהו-לייפער-ואיתמר-שטיין",
+    "artist": "איתמר שטיין",
+    "originalModified": 1746737659000,
+    "published": "2021-01-23",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2021-01-23",
+        "provider": "catalog-publication n:go4vfc",
+        "url": "https://nigun.pages.dev/dl/go4vfc/0/%D7%90%D7%9C%D7%99%D7%94%D7%95%20%D7%9C%D7%99%D7%99%D7%A4%D7%A2%D7%A8%20%26%20%D7%90%D7%99%D7%AA%D7%9E%D7%A8%20%D7%A9%D7%98%D7%99%D7%99%D7%9F%20-%20%D7%91%D7%9E%D7%99%D7%93%D7%94.mp3",
+        "title": "אליהו לייפער & איתמר שטיין - במידה",
+        "comparisonDuration": 188157
+      },
+      {
+        "day": "2021-01-25",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/127193/",
+        "title": "'במידה' – אליהו לייפער ואיתמר שטיין בסינגל בכורה.",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2126": {
+    "botIdentity": "6789ec51a018fd32876206d2175298ce",
+    "title": "ברכת כהנים",
+    "artist": "מוטי ליבוביץ ומקהלת נרננה",
+    "originalModified": 1746729107000,
+    "published": "2019-04-11",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-04-11",
+        "provider": "catalog-publication n:1whgtr",
+        "url": "https://nigun.pages.dev/dl/1whgtr/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%90%D7%99%D7%9C%D7%95%D7%91%D7%99%D7%A5%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A0%D7%A8%D7%A0%D7%A0%D7%94%20%26%20%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%92%D7%9C%D7%99%D7%9C%D7%99%20-%20%D7%91%D7%A8%D7%9B%D7%AA%20%D7%9B%D7%94%D7%A0%D7%99%D7%9D.mp3",
+        "title": "מוטי אילוביץ & מקהלת נרננה & יהודה גלילי - ברכת כהנים",
+        "comparisonDuration": 652800
+      },
+      {
+        "day": "2019-04-12",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/1676/",
+        "title": "ברכת כהנים,מוטי אילוביץ,מקהלת נרננה,יהודה גלילי,סין",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6140": {
+    "botIdentity": "b5347be5ffdfab7dea568b8cff9717b0",
+    "title": "בקאבר סוכהל'ה",
+    "artist": "ארי היל",
+    "originalModified": 1746730709000,
+    "published": "2019-10-10",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-10-10",
+        "provider": "catalog-publication n:16djgl1",
+        "url": "https://nigun.pages.dev/dl/16djgl1/0/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%20-%20%D7%A1%D7%95%D7%9B%D7%9C'%D7%94.mp3",
+        "title": "ארי היל - סוכל'ה",
+        "comparisonDuration": 314175
+      },
+      {
+        "day": "2019-10-12",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/21710/",
+        "title": "ארי היל וחברים בקליפ סוחף ללחנו של יחזקי' וויס – \"סוכהל'ה\" – צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5492": {
+    "botIdentity": "ded1bdd16d41251d5112b6db4b678bfd",
+    "title": "זאנוויל שערי שמים פתח-",
+    "artist": "המנגנים",
+    "originalModified": 1746731386000,
+    "published": "2020-08-19",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2020-08-19",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/76567/",
+        "title": "זאנוויל ויינברגר זועק עם רבבות, שערי שמים פתח\"",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2020-08-20",
+        "provider": "catalog-publication n:1ybz4nl",
+        "url": "https://nigun.pages.dev/dl/1ybz4nl/0/%D7%96%D7%90%D7%A0%D7%95%D7%95%D7%99%D7%9C%20%D7%95%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20-%20%D7%A9%D7%A2%D7%A8%D7%99%20%D7%A9%D7%9E%D7%99%D7%9D%20%D7%A4%D7%AA%D7%97.mp3",
+        "title": "זאנוויל ויינברגר & מקהלת מלכות - שערי שמים פתח",
+        "comparisonDuration": 366498
+      }
+    ]
+  },
+  "s:6260": {
+    "botIdentity": "20c255aaed8ba689ad67f7f49333e7c4",
+    "title": "אלי מרכוס ומשה טישלר מגישים מחרוזת אנרגטית",
+    "artist": "אלי מרכוס",
+    "originalModified": 1746730572000,
+    "published": "2020-08-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-03",
+        "provider": "catalog-publication n:5z06a2",
+        "url": "https://nigun.pages.dev/dl/5z06a2/0/%D7%90%D7%9C%D7%99%20%D7%9E%D7%A8%D7%A7%D7%95%D7%A1%20%26%20%D7%9E%D7%A9%D7%94%20%D7%98%D7%99%D7%A9%D7%9C%D7%A8%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A8%D7%99%D7%A7%D7%95%D7%93%D7%99%D7%9D.mp3",
+        "title": "אלי מרקוס & משה טישלר - מחרוזת ריקודים",
+        "comparisonDuration": 481646
+      },
+      {
+        "day": "2020-08-03",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/71752/",
+        "title": "אלי מרכוס ומשה טישלר יחד עם BLU MELODY – מחרוזת ריקודים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:416": {
+    "botIdentity": "1ece3d2022b3ddcf9079cd8047c79cf0",
+    "title": "יוני אליאב מארח את גדולי הזמר למחרוזת אנרגיה",
+    "artist": "יוני אליאב",
+    "originalModified": 1746738741000,
+    "published": "2020-08-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-02",
+        "provider": "catalog-publication n:cdjk31",
+        "url": "https://nigun.pages.dev/dl/cdjk31/0/%D7%99%D7%95%D7%A0%D7%99%20%D7%90%D7%9C%D7%99%D7%90%D7%91%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A4%D7%90%D7%A0%D7%A7%202020.mp3",
+        "title": "יוני אליאב - מחרוזת פאנק 2020",
+        "comparisonDuration": 476805
+      },
+      {
+        "day": "2020-08-02",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/71616/",
+        "title": "יוני אליאב מארח את גדולי הזמר למחרוזת פאנק",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7193": {
+    "botIdentity": "5cea34b44cdb970e798fa48d07de343e",
+    "title": "אהרלה סאמעט אין מירון",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729592000,
+    "published": "2020-05-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-05-11",
+        "provider": "catalog-publication h:8db7ed8966407236bf5ea82b",
+        "url": "https://archive.org/download/hadshotmusic_20200511_1951/%D7%9E%D7%A9%D7%94%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%91%D7%A2%D7%A8%D7%92%20%D7%95%D7%90%D7%94%D7%A8%D7%B3%D7%9C%D7%94%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%90%D7%99%D7%9F%20%D7%9E%D7%99%D7%A8%D7%95%D7%9F.mp3",
+        "title": "משה אייזנבערג ואהר׳לה סאמעט - אין מירון",
+        "comparisonDuration": 268170
+      },
+      {
+        "day": "2020-05-11",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/44195/",
+        "title": "משה אייזנבערג & אהר'לע סאמעט ומקהלת שירה – אין מירון",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3399": {
+    "botIdentity": "1520a9ed9dec00f4049c575ccbdd8ef1",
+    "title": "נפתלי שניצלער בערי, ליפא, דסקל, שמואלי, לוי, ומקהלת שירה - ריקוד 5 כוכבים",
+    "artist": "נפתלי שניצלער",
+    "originalModified": 1746733568000,
+    "published": "2020-07-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-07-03",
+        "provider": "catalog-publication n:19lbl76",
+        "url": "https://nigun.pages.dev/dl/19lbl76/0/%D7%91%D7%A2%D7%A8%D7%99%20%D7%95%D7%95%D7%A2%D7%91%D7%A2%D7%A8%2C%D7%9C%D7%99%D7%A4%D7%90%20%D7%A9%D7%9E%D7%A2%D7%9C%D7%A6%D7%A8%2C%D7%A9%D7%9C%D7%95%D7%9E%D7%99%20%D7%93%D7%A1%D7%A7%D7%9C%2C%D7%A9%D7%9E%D7%95%D7%90%D7%9C%D7%99%20%D7%90%D7%95%D7%A0%D7%92%D7%A8%2C%D7%9C%D7%95%D7%99%20%D7%A4%D7%90%D7%9C%D7%A7%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A8%D7%99%D7%A7%D7%95%D7%93%D7%99%D7%9D.mp3",
+        "title": "בערי וועבער,ליפא שמעלצר,שלומי דסקל,שמואלי אונגר,לוי פאלקאוויטש & מקהלת שירה - מחרוזת ריקודים",
+        "comparisonDuration": 518504
+      },
+      {
+        "day": "2020-07-03",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/62844/",
+        "title": "נפתלי שניצלער וכל הכוכבים – ריקוד חמש כוכבים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3935": {
+    "botIdentity": "dccb46183f2d8e7b15f94c57438607ff",
+    "title": "מקהלת 'מלכות', לוי פאלקוויטש, יענקי דסקל, מנדי וייס ובנצי קלצקין עם מחרוזת עליה לרגל ''נעלה ונראה''",
+    "artist": "מנדי וייס",
+    "originalModified": 1746732980000,
+    "published": "2022-10-07",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2022-10-07",
+        "provider": "catalog-publication n:1ln8yir",
+        "url": "https://nigun.pages.dev/dl/1ln8yir/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%9C%D7%95%D7%99%20%D7%A4%D7%90%D7%9C%D7%A7%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%2C%20%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%93%D7%A1%D7%A7%D7%9C%2C%20%D7%9E%D7%A0%D7%93%D7%99%20%D7%95%D7%95%D7%99%D7%99%D7%A1%2C%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A7%D7%9C%D7%A6%D7%A7%D7%99%D7%9F%20-%20%D7%A0%D7%A2%D7%9C%D7%94%20%D7%95%D7%A0%D7%A8%D7%90%D7%94.mp3",
+        "title": "מקהלת מלכות, לוי פאלקאוויטש, יענקי דסקל, מנדי ווייס, בנצי קלצקין - נעלה ונראה",
+        "comparisonDuration": 715090
+      },
+      {
+        "day": "2022-10-09",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/314352/",
+        "title": "מקהלת מלכות, לוי פולקוביץ, יענקי דסקל, מנדי וויס, בנצי קלצקין, שמוליק ויינריך – \"נעלה ונראה\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5556": {
+    "botIdentity": "90dbe32ab4eb9abfb2f94502594266fa",
+    "title": "ר' הלל פלאי בביצוע מיוחד ''והראנו''",
+    "artist": "הלל פלאי",
+    "originalModified": 1746731318000,
+    "published": "2023-03-31",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2023-03-31",
+        "provider": "catalog-publication n:jhaamr",
+        "url": "https://nigun.pages.dev/dl/jhaamr/0/%D7%94%D7%9C%D7%9C%20%D7%A4%D7%9C%D7%90%D7%99%20-%20%D7%95%D7%94%D7%A8%D7%90%D7%99%D7%A0%D7%95%20%D7%91%D7%91%D7%A0%D7%99%D7%A0%D7%95.mp3",
+        "title": "הלל פלאי - והראינו בבנינו",
+        "comparisonDuration": 324540
+      },
+      {
+        "day": "2023-04-02",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%94%d7%a8%d7%91-%d7%94%d7%9c%d7%9c-%d7%a4%d7%9c%d7%90%d7%99-%d7%9e%d7%aa%d7%95%d7%9a-%d7%a7%d7%95%d7%9e%d7%96%d7%99%d7%a5-%d7%a9%d7%99%d7%a8%d7%99-%d7%94%d7%aa%d7%a2%d7%95%d7%a8%d7%a8%d7%95%d7%aa/",
+        "title": "הרב הלל פלאי מתוך קומזיץ שירי התעוררות | והראנו בבניינו | האזינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1200": {
+    "botIdentity": "c1f3813a004a5d6d30173d34edc708de",
+    "title": "אני לא לבד ר  יואל ראטה",
+    "artist": "יואל ראטה",
+    "originalModified": 1746737213000,
+    "published": "2022-12-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-04",
+        "provider": "catalog-publication n:16gvxy7",
+        "url": "https://nigun.pages.dev/dl/16gvxy7/0/%D7%99%D7%95%D7%90%D7%9C%20%D7%A8%D7%90%D7%98%D7%94%20-%20%D7%90%D7%99%D7%9A%20%D7%91%D7%99%D7%9F%20%D7%A0%D7%99%D7%A9%D7%98%20%D7%90%D7%9C%D7%99%D7%99%D7%9F.mp3",
+        "title": "יואל ראטה - איך בין נישט אליין",
+        "comparisonDuration": 373002
+      },
+      {
+        "day": "2022-12-04",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%a8-%d7%99%d7%95%d7%90%d7%9c-%d7%a8%d7%90%d7%98%d7%94-%d7%91%d7%a1%d7%99%d7%a0%d7%92%d7%9c-%d7%a7%d7%9c%d7%99%d7%a4-%d7%97%d7%93%d7%a9-%d7%90%d7%a0%d7%99-%d7%9c%d7%90-%d7%9c%d7%91%d7%93/",
+        "title": "ר' יואל ראטה בסינגל קליפ חדש | אני לא לבד \\\\ איך בין נישט אליין | צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4243": {
+    "botIdentity": "428147599742ad05699656be2fe83be3",
+    "title": "מוטי שטיינמץ ומקהלת 'מלכות' בקאבר נוסטלגי ''בלבבי''",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732688000,
+    "published": "2023-03-25",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2023-03-25",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%9e%d7%95%d7%98%d7%99-%d7%a9%d7%98%d7%99%d7%99%d7%a0%d7%9e%d7%a5-%d7%95%d7%9e%d7%a7%d7%94%d7%9c%d7%aa-%d7%9e%d7%9c%d7%9b%d7%95%d7%aa-%d7%91%d7%91%d7%99%d7%a6%d7%95%d7%a2-%d7%9e%d7%a8%d7%92%d7%a9/",
+        "title": "מוטי שטיינמץ ומקהלת מלכות בביצוע מרגש | בלבבי | צפו",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2023-03-26",
+        "provider": "catalog-publication n:zpqlfz",
+        "url": "https://nigun.pages.dev/dl/zpqlfz/0/%D7%9E%D7%95%D7%98%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%A0%D7%9E%D7%A5%20-%20%D7%91%D7%9C%D7%91%D7%91%D7%99.mp3",
+        "title": "מוטי שטיינמץ - בלבבי",
+        "comparisonDuration": 341806
+      }
+    ]
+  },
+  "s:3243": {
+    "botIdentity": "b9ec91232671a7565e7634dc46b978ee",
+    "title": "זיץ חסידי אלול תשפ",
+    "artist": "עמירן דביר, אריק דביר & מקהלת נרננה",
+    "originalModified": 1746733794000,
+    "published": "2020-09-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-09-08",
+        "provider": "catalog-publication n:1kusiol",
+        "url": "https://nigun.pages.dev/dl/1kusiol/0/%D7%90%D7%A8%D7%99%D7%A7%20%26%20%D7%A2%D7%9E%D7%99%D7%A8%D7%9F%20%D7%93%D7%91%D7%99%D7%A8%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A0%D7%A8%D7%A0%D7%A0%D7%94%20-%20%D7%A7%D7%95%D7%9E%D7%96%D7%99%D7%A5%20%D7%90%D7%9C%D7%95%D7%9C%20%D7%AA%D7%A9%22%D7%A4.mp3",
+        "title": "אריק & עמירן דביר & מקהלת נרננה - קומזיץ אלול תש\"פ",
+        "comparisonDuration": 810383
+      },
+      {
+        "day": "2020-09-08",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%a7%d7%95%d7%91%d7%99-%d7%91%d7%a8%d7%95%d7%9e%d7%a8-%d7%90%d7%a8%d7%99%d7%a7-%d7%93%d7%91%d7%99%d7%a8-%d7%95%d7%a2%d7%9e%d7%99%d7%a8%d7%9f-%d7%93%d7%91%d7%99%d7%a8-%d7%95%d7%9e%d7%a7%d7%94%d7%9c/",
+        "title": "קובי ברומר – אריק דביר ועמירן דביר ומקהלת נרננה – קומזיץ אלול תש״פ | Arik & Amiran Dvir And Neranena Choir LIVE",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6733": {
+    "botIdentity": "e9390bb92dc123cd0b03a63ae8559e35",
+    "title": "מחרוזת שירי פורים   Itzik Eshel - Purim Songs Medley[720P]",
+    "artist": "איציק אשל",
+    "originalModified": 1746730108000,
+    "published": "2021-02-14",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2021-02-14",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%90%d7%99%d7%a6%d7%99%d7%a7-%d7%90%d7%a9%d7%9c-%d7%9e%d7%97%d7%a8%d7%95%d7%96%d7%aa-%d7%a9%d7%99%d7%a8%d7%99-%d7%a4%d7%95%d7%a8%d7%99%d7%9d-itzik-eshel-purim-songs-medley/",
+        "title": "איציק אשל – מחרוזת שירי פורים | Itzik Eshel – Purim Songs Medley",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2021-02-15",
+        "provider": "catalog-publication n:1w1oxdx",
+        "url": "https://nigun.pages.dev/dl/1w1oxdx/0/%D7%90%D7%99%D7%A6%D7%99%D7%A7%20%D7%90%D7%A9%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A4%D7%95%D7%A8%D7%99%D7%9D.mp3",
+        "title": "איציק אשל - מחרוזת פורים",
+        "comparisonDuration": 551723
+      }
+    ]
+  },
+  "s:6163": {
+    "botIdentity": "1f83640ed55104e99871c45c78b4185a",
+    "title": "גרש את העצבות  ישיבת בית שמעיה ארי היל ויואלי קליין",
+    "artist": "ארי היל",
+    "originalModified": 1746730684000,
+    "published": "2022-12-03",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2022-12-03",
+        "provider": "catalog-publication n:16ilzhj",
+        "url": "https://nigun.pages.dev/dl/16ilzhj/0/%D7%90%D7%A8%D7%99%20%D7%94%D7%99%D7%9C%20%26%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%93%D7%99%D7%A7%D7%9E%D7%9F%20-%20%D7%92%D7%A8%D7%A9%20%D7%90%D7%AA%20%D7%94%D7%A2%D7%A6%D7%91%D7%95%D7%AA%20-%20%D7%A9%D7%99%D7%A8%D7%AA%20%D7%94%D7%94%D7%9E%D7%95%D7%A0%D7%99%D7%9D.mp3",
+        "title": "ארי היל & יואלי דיקמן - גרש את העצבות - שירת ההמונים",
+        "comparisonDuration": 275722
+      },
+      {
+        "day": "2022-12-04",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%90%d7%a8%d7%99-%d7%94%d7%99%d7%9c-%d7%95%d7%99%d7%a9%d7%99%d7%91%d7%aa-%d7%91%d7%99%d7%aa-%d7%a9%d7%9e%d7%a2%d7%99%d7%94-%d7%91%d7%a9%d7%99%d7%a8%d7%aa-%d7%94%d7%9e%d7%95%d7%a0%d7%99%d7%9d-%d7%9e/",
+        "title": "ארי היל וישיבת בית שמעיה בשירת המונים מרגשת | גרש את העצבות | צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1409": {
+    "botIdentity": "925738361a6459af6c3427d526722926",
+    "title": "ר' חיים בנט בלחן חדש ''מי יתן מציון'' לכבוד החתונה בסערט ויז'ניץ",
+    "artist": "חיים בנט",
+    "originalModified": 1746736913000,
+    "published": "2022-11-30",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2022-11-30",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%9e%d7%99-%d7%99%d7%aa%d7%9f-%d7%9e%d7%a6%d7%99%d7%95%d7%9f-%d7%9e%d7%a7%d7%94%d7%9c%d7%aa-%d7%a8%d7%a0%d7%a0%d7%95-%d7%97%d7%a1%d7%99%d7%93%d7%99%d7%9d-%d7%a9%d7%a8%d7%99%d7%9d/",
+        "title": "מי יתן מציון • מקהלת \"רננו חסידים\" שרים ר' חיים בנט • לכבוד שמחת בית סערט ויז'ניץ | האזינו",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2022-12-01",
+        "provider": "catalog-publication n:8xwbr5",
+        "url": "https://nigun.pages.dev/dl/8xwbr5/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A8%D7%A0%D7%A0%D7%95%20%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9D%20-%20%D7%9E%D7%99%20%D7%99%D7%AA%D7%9F%20%D7%9E%D7%A6%D7%99%D7%95%D7%9F.mp3",
+        "title": "מקהלת רננו חסידים - מי יתן מציון",
+        "comparisonDuration": 195001
+      }
+    ]
+  },
+  "s:4984": {
+    "botIdentity": "a75b544b4515a0616b9816fc40a3ea54",
+    "title": "להקת הילדים ''יונגערליך'' בביצוע מרגש ''שירים של השטעטעל''",
+    "artist": "יונגערליך",
+    "originalModified": 1746731958000,
+    "published": "2022-12-21",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2022-12-21",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%99%d7%95%d7%a0%d7%92%d7%a2%d7%a8%d7%9c%d7%99%d7%9a-%d7%9c%d7%94%d7%a7%d7%aa-%d7%94%d7%99%d7%9c%d7%93%d7%99%d7%9d-%d7%91%d7%91%d7%99%d7%a6%d7%95%d7%a2-%d7%9e%d7%a8%d7%92%d7%a9-%d7%a9%d7%99/",
+        "title": "יונגערליך | להקת הילדים בביצוע מרגש | שירים של השטעטעל | צפו",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2022-12-22",
+        "provider": "catalog-publication n:eo32cy",
+        "url": "https://nigun.pages.dev/dl/eo32cy/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%99%D7%95%D7%A0%D7%92%D7%A2%D7%A8%D7%9C%D7%99%D7%9A%20-%20%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%A9%D7%9C%20%D7%94%D7%A9%D7%98%D7%A2%D7%98%D7%9C.mp3",
+        "title": "מקהלת יונגערליך - שירים של השטעטל",
+        "comparisonDuration": 537930
+      }
+    ]
+  },
+  "s:405": {
+    "botIdentity": "c0d5f7b428705636a7687ae51abd416f",
+    "title": "מחרוזת שירי שבת וניגוני נשמה על הפסנתר",
+    "artist": "דוידי נחשון",
+    "originalModified": 1746738762000,
+    "published": "2021-11-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-11-04",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%93%d7%95%d7%99%d7%93%d7%99-%d7%a0%d7%97%d7%a9%d7%95%d7%9f-%d7%9e%d7%97%d7%a8%d7%95%d7%96%d7%aa-%d7%a9%d7%99%d7%a8%d7%99-%d7%a9%d7%91%d7%aa-%d7%95%d7%a0%d7%99%d7%92%d7%95%d7%a0%d7%99-%d7%a0%d7%a9/",
+        "title": "דוידי נחשון – מחרוזת שירי שבת וניגוני נשמה | על הפסנתר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:493": {
+    "botIdentity": "5fc3bb483b2d1878b4c9edfcb2aeff83",
+    "title": "הולך איתך (רמיקס)",
+    "artist": "די ג'יי ניר טולדנו, נתנאל ישראל",
+    "originalModified": 1746738248000,
+    "published": "2022-01-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-01-26",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%a0%d7%aa%d7%a0%d7%90%d7%9c-%d7%99%d7%a9%d7%a8%d7%90%d7%9c-%d7%93%d7%99-%d7%92%d7%99-%d7%a0%d7%99%d7%a8-%d7%98%d7%95%d7%9c%d7%93%d7%a0%d7%95-%d7%94%d7%95%d7%9c%d7%9a-%d7%90%d7%99%d7%aa%d7%9a/",
+        "title": "נתנאל ישראל & די ג'י ניר טולדנו | הולך איתך | קאבר רמיקס | האזינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:550": {
+    "botIdentity": "40c23497965ae6e5c4a2bcbf119e0904",
+    "title": "סבא היקר",
+    "artist": "יוסף נטיב",
+    "originalModified": 1746738132000,
+    "published": "2022-01-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-01-21",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%99%d7%95%d7%a1%d7%a3-%d7%a0%d7%98%d7%99%d7%91-%d7%91%d7%a9%d7%99%d7%a8-%d7%9e%d7%a8%d7%92%d7%a9-%d7%9c%d7%96%d7%9b%d7%a8-%d7%a1%d7%91%d7%90-%d7%a1%d7%91%d7%90-%d7%94%d7%99%d7%a7%d7%a8-%d7%a6/",
+        "title": "יוסף נטיב בשיר מרגש לזכר סבא | סבא היקר | צפו בקליפ מילים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7411": {
+    "botIdentity": "37dfb4b92d28faf879c6e112f31f6c28",
+    "title": "-סוכות-איחוד-הלהקות-מארחים-את-מרדכי-יצהר-אהללה-מזמור-שיר-שיר-חדש-נשמחה-הניגון-שבלב.",
+    "artist": "מרדכי יצהר",
+    "originalModified": 1746736695000,
+    "published": "2022-10-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-10-10",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%90%d7%99%d7%97%d7%95%d7%93-%d7%94%d7%9c%d7%94%d7%a7%d7%95%d7%aa-%d7%9e%d7%a8%d7%93%d7%9b%d7%99-%d7%99%d7%a6%d7%94%d7%a8-%d7%90%d7%94%d7%9c%d7%9c%d7%94-%d7%9e%d7%96%d7%9e%d7%95%d7%a8-%d7%a9/",
+        "title": "איחוד הלהקות | מרדכי יצהר & אהללה & מזמור שיר & שיר חדש & נשמחה & הניגון שבלב | מחרוזת סוכות | צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1915": {
+    "botIdentity": "ca1eb284ebaed562b1ec014a04b87ef0",
+    "title": "דור אסרף - אמן על הילדים - אינסטרומנטלי",
+    "artist": "ישראל סוסנה",
+    "originalModified": 1746735047000,
+    "published": "2021-12-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-12-07",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%99%d7%a9%d7%a8%d7%90%d7%9c-%d7%a1%d7%95%d7%a1%d7%a0%d7%94-%d7%95%d7%93%d7%95%d7%a8-%d7%90%d7%a1%d7%a8%d7%a3-%d7%90%d7%9e%d7%9f-%d7%a2%d7%9c-%d7%94%d7%99%d7%9c%d7%93%d7%99%d7%9d-%d7%90%d7%99/",
+        "title": "ישראל סוסנה ודור אסרף | אמן על הילדים | אינסטרומנטלי | האזינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1887": {
+    "botIdentity": "25ee7c5d2de2cd08a199b00b3ec36320",
+    "title": "אופק שלא ניגמר",
+    "artist": "יהודה סופיר",
+    "originalModified": 1746735122000,
+    "published": "2021-11-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-11-03",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%99%d7%94%d7%95%d7%93%d7%94-%d7%a1%d7%95%d7%a4%d7%99%d7%a8-%d7%91%d7%a1%d7%99%d7%a0%d7%92%d7%9c-%d7%97%d7%93%d7%a9-%d7%90%d7%95%d7%a4%d7%a7-%d7%a9%d7%9c%d7%90-%d7%a0%d7%92%d7%9e%d7%a8/",
+        "title": "יהודה סופיר בסינגל חדש | אופק שלא נגמר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6166": {
+    "botIdentity": "ec7033171ba22510d05bf4db3de3c32c",
+    "title": "מוטי ויזל - מקהלת נשמה - מופע לייב",
+    "artist": "ארי היל",
+    "originalModified": 1746730681000,
+    "published": "2021-12-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-12-12",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%94%d7%90%d7%95%d7%9e%d7%a0%d7%99%d7%9d-%d7%90%d7%a8%d7%99-%d7%94%d7%99%d7%9c-%d7%9e%d7%95%d7%98%d7%99-%d7%95%d7%99%d7%96%d7%9c-%d7%9e%d7%a7%d7%94%d7%9c%d7%aa-%d7%a0%d7%a9%d7%9e%d7%94-%d7%aa/",
+        "title": "האומנים ארי היל & מוטי ויזל & מקהלת נשמה & תזמורת פייער במופע לייב משותף | צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2069": {
+    "botIdentity": "d5247221eb703a41344c324bb360d3d6",
+    "title": "אני מאמין - חסידי",
+    "artist": "דודי לינקר",
+    "originalModified": 1746736368000,
+    "published": "2021-05-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-05-09",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/153862/",
+        "title": "דודי לינקר בביצוע מרטיט – \"אני מאמין\"",
+        "comparisonDuration": 361012
+      }
+    ]
+  },
+  "s:726": {
+    "botIdentity": "2cf6af361799aa5b2b1fd76068c37e42",
+    "title": "איציק וינגרטן  שמח תמיד DJ 1399-6-18-22-55",
+    "artist": "איציק וינגרטן",
+    "originalModified": 1746737922000,
+    "published": "2020-09-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-09-09",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/83445/",
+        "title": "איציק וינגרטן – שמח תמיד רמיקס",
+        "comparisonDuration": 220776
+      }
+    ]
+  },
+  "s:574": {
+    "botIdentity": "1193483203204f1e385379cddf2af69d",
+    "title": "יצחק-מאיר-אלהא-דיליה",
+    "artist": "יצחק מאיר",
+    "originalModified": 1746738108000,
+    "published": "2021-01-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-27",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/128188/",
+        "title": "ואפק ית עמך מגו גלותא: יצחק מאיר  בסינגל חדש – \"אלקא דיליה\".",
+        "comparisonDuration": 236417
+      }
+    ]
+  },
+  "s:770": {
+    "botIdentity": "19d07352087459930440f232d126120e",
+    "title": "אשת חייל - אבי פודולינסקי",
+    "artist": "אבי פדולינסקי",
+    "originalModified": 1746737841000,
+    "published": "2020-07-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-07-02",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/62581/",
+        "title": "אבי פודולינסקי – אשת חיל",
+        "comparisonDuration": 231105
+      }
+    ]
+  },
+  "s:1149": {
+    "botIdentity": "a99bc254f7c35113ac0229440e70ff84",
+    "title": "ולזבולון",
+    "artist": "דובי מייזלס",
+    "originalModified": 1746737295000,
+    "published": "2020-06-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-06-15",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/56675/",
+        "title": "הרשי ויינברגר ודובי מייזלעס – ולזבולון",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
