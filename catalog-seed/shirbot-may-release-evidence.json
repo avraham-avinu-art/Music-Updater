@@ -16275,5 +16275,313 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:2048": {
+    "botIdentity": "f521d25181ea69a8b8cf6f3aa7584c32",
+    "title": "אשר ברא",
+    "artist": "שלום בראדט",
+    "originalModified": 1746736396000,
+    "published": "2020-02-16",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2020-02-16",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7320559/",
+        "title": "שייע ברקו, אברומי ברקו, שלום בראדט ומקהלת ידידים - אשר ברא https://www.youtube.com/watch?v=TN3Za-SRqPU ‫סינגלים חדשים‬‎ – Google Drive drive.google.com",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2020-02-18",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1308",
+        "title": "האחים ברקו ושלום בראדט בלחן חדש: \"אשר ברא\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2936": {
+    "botIdentity": "d0e7cf0bc36953fee8f260299719970a",
+    "title": "מחרוזת בשישה קולות",
+    "artist": "קובי ברומר",
+    "originalModified": 1746734212000,
+    "published": "2018-10-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-10-14",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/343",
+        "title": "שימי יונייב ותזמורתו בקליפ מחרוזת בשישה קולות",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1324": {
+    "botIdentity": "a0beb559f08bc346e3b96ba7b4622a15",
+    "title": "ניגון זלוטשוב",
+    "artist": "מוטי גולדמן",
+    "originalModified": 1746737045000,
+    "published": "2019-05-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-05-23",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/751",
+        "title": "מוטי גולדמן ומקהלת 'מלכות' בניגון 'זלוטשוב'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7375": {
+    "botIdentity": "7d8b3d6ab8ff0d72ba54f36a86e7e53b",
+    "title": "נשמה יפה",
+    "artist": "אייל ישראל שטרנליב",
+    "originalModified": 1746736770000,
+    "published": "2018-12-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-12-02",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/401",
+        "title": "אייל ישראל שטרנליב מאיר את החושך: נשמה יפה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1618": {
+    "botIdentity": "b88cddcab5332f9aab78f016f14eaabc",
+    "title": "אשריכם ישראל",
+    "artist": "דודי רוט",
+    "originalModified": 1746735802000,
+    "published": "2018-11-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-14",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/377",
+        "title": "דודי רוט בסינגל חדש: \"אשריכם ישראל\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1765": {
+    "botIdentity": "bf4a70e9df655b930232f20e90ea7985",
+    "title": "כל נדרי",
+    "artist": "ישראל נחמן",
+    "originalModified": 1746735426000,
+    "published": "2019-10-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-03",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1063",
+        "title": "ליום כיפור: החזן ישראל נחמן בקליפ - \"כל נדרי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7367": {
+    "botIdentity": "3647709f6d75b154bc7462f90dc19f0d",
+    "title": "שימני כחותם",
+    "artist": "אהרן פרוכטר",
+    "originalModified": 1746736792000,
+    "published": "2019-03-25",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-03-25",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6308803/",
+        "title": "אהרן פרוכטר מארח את דודי קליין בסינגל קליפ חדש - שימני כחותם https://www.youtube.com/watch?v=R3b3HotYVg4 || אהרן פרוכטר ודודי קליין - שימני כחותם.mp3",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2019-03-27",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/648",
+        "title": "אהרון פרוכטר משחרר סינגל חדש: \"שימני כחותם\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2067": {
+    "botIdentity": "1af6d6b4ef6d76577ace65930703dbcb",
+    "title": "ויתן לך",
+    "artist": "דודי לינקר",
+    "originalModified": 1746736370000,
+    "published": "2019-12-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-12-12",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1176",
+        "title": "וידאו: דודי לינקר ומקהלת נרננה - 'ויתן לך'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3924": {
+    "botIdentity": "67b6da4529a9e3dfee95997ede30acd6",
+    "title": "חננו ועננו",
+    "artist": "מנדי וייס",
+    "originalModified": 1746732994000,
+    "published": "2019-12-29",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-12-29",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7169750/",
+        "title": "ילד הפלא אלחנן הלפגוט & מענדי ווייס ומקהלת מלכות - חננו ועננו ילד הפלא אלחנן הלפגוט בסינגל קליפ בו הוא מבצע לצדו של הזמר מנדי וייס ומקהלת מלכות את שירו של פינקי וובר אותו ביצע",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2019-12-31",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1217",
+        "title": "מנדי וייס עם ילד הפלא: \"חננו ועננו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3396": {
+    "botIdentity": "35d81fa2a5fc026a42a349e5cc7ad15d",
+    "title": "מחרוזת שירי נפתלי קמפה",
+    "artist": "יוסי פרל ומקהלת ידידים",
+    "originalModified": 1746733574000,
+    "published": "2025-01-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2025-01-13",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1616373",
+        "title": "הקלאסיקות של נפתלי קמפה • יוסי פרל במחרוזת מרהיבה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7259": {
+    "botIdentity": "b3ac431dfaedbe8c64cbcf354b2624f4",
+    "title": "אזכרה",
+    "artist": "אברהם מרדכי שוורץ",
+    "originalModified": 1746729345000,
+    "published": "2018-12-04",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-12-04",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/avrum-mordche-schwartz-ezkeru/",
+        "title": "Avrum Mordche Schwartz – EZKERU",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-12-04",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6002987/",
+        "title": "אברהם מרדכי שווארץ בסינגל קליפ חדש - אזכרה https://www.youtube.com/watch?v=jbFJlba4P7o",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-12-06",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6006625/",
+        "title": "אברהם מרדכי שווארץ אזכרה נגינתי בלילה -- הקליפ הרשמי --------- מילים: אזכרה נגינתי בלילה, עם לבבי אשיחה ויחפש רוחי. (תהילים עז, ז)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7245": {
+    "botIdentity": "1aae0d93c848a7e861823b6602895987",
+    "title": "צמאה - אברומי וינברג",
+    "artist": "אברומי ויינברג",
+    "originalModified": 1746729543000,
+    "published": "2024-03-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-03-09",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/13371902/",
+        "title": "אברומי וינברג & אבי דרור - צמאה לך נפשי עיבוד ונגינה: אבי דרור. קולות: שרוליק ומוישי הרשטיק, אברומי וינברג, אבי דרור. אבי דרור & א",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1921": {
+    "botIdentity": "949d0d396e1f633b5c24a5016c95e703",
+    "title": "ליפא’ס ערשטע טאנץ - ליפא שמלצר",
+    "artist": "ליפא שמלצער",
+    "originalModified": 1746735030000,
+    "published": "2024-03-09",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2024-03-09",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/13371925/",
+        "title": "ליפא שמעלצר & מקהלת נשמה - ליפא'ס ערשטע טאנץ - מחרוזת ריקודים ראשונים לחנים: ליפא שמעלצר. עיבוד וקלידים: מנדי ברנדויין. צילום: נתי",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2024-03-11",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/stage-art-presents-lipa-schmeltzer-mendy-brandwin-the-neshama-choir-lipas-first-dance/",
+        "title": "Stage Art Presents: Lipa Schmeltzer, Mendy Brandwin & The Neshama Choir – “Lipa’s First Dance”",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6408": {
+    "botIdentity": "a3dfadb3d53523449e7a67e10a0749d1",
+    "title": "ותערב",
+    "artist": "איתן כץ",
+    "originalModified": 1746730461000,
+    "published": "2019-09-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-15",
+        "provider": "nigun",
+        "url": "https://nigun.pages.dev/dl/10fjdkf/0/%D7%A0%D7%AA%D7%A0%D7%90%D7%9C%20%D7%A7%D7%95%D7%A4%D7%A8%D7%9E%D7%9F%20%26%20%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99%20%D7%A8%D7%95%D7%98%20-%20%D7%95%D7%AA%D7%A2%D7%A8%D7%91.mp3",
+        "title": "ותערב נתנאל קופרמן & אברימי רוט - ותערב נתנאל קופרמן & אברימי רוט - ותערב",
+        "comparisonDuration": 288840,
+        "catalogId": "n:10fjdkf",
+        "matchedBytes": 11716289
+      },
+      {
+        "day": "2019-09-15",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6866970/",
+        "title": "נתנאל קופרמן והלהקה מארחים את אברימי רוט - ותערב https://www.youtube.com/watch?v=_PvfAmuPpbY || נתנאל קופרמן ואברימי רוט - ותערב.m",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7346": {
+    "botIdentity": "fd8feee5d8be2e4dd38ce8e45419d5d3",
+    "title": "מחרוזת פורים 2024 - אהרלה סמט ומנדי וייס וישי לפידות ואיציק דדיה ואלחנן שטיינמץ ואבי אילסון",
+    "artist": "אבי אילסון",
+    "originalModified": 1746729222000,
+    "rule": "external-drive-arrival",
+    "sources": [
+      {
+        "day": "2024-03-11",
+        "provider": "external-drive-arrival",
+        "url": "https://drive.google.com/file/d/1Pk4lE7jE_CHLU7NUXXl5lrPe1XkYhdq8/view",
+        "title": "שנים קודמות/תשפ\"ד/אדר ב/סינגלים/מחרוזת פורים 2024 - אהרלה סמט ומנדי וייס וישי לפידות ואיציק דדיה ואלחנן שטיינמץ ואבי אילסון.mp3",
+        "comparisonDuration": null
+      }
+    ],
+    "dateKind": "archive-arrival",
+    "matchedBytes": 23343027,
+    "archiveDay": "2024-03-11"
   }
 }
