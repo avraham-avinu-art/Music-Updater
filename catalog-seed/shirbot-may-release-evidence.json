@@ -21957,5 +21957,141 @@
         "comparisonDuration": 376973
       }
     ]
+  },
+  "s:1873": {
+    "botIdentity": "f7621f1f1b0888f0bd3e944e8732d513",
+    "title": "אמונה - מקורי אידיש",
+    "artist": "הרשי רוטנברג",
+    "originalModified": 1746735159000,
+    "published": "2021-03-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-14",
+        "provider": "catalog-publication n:11stomr",
+        "url": "https://nigun.pages.dev/dl/11stomr/0/%D7%94%D7%A2%D7%A8%D7%A9%D7%99%20%D7%A8%D7%95%D7%98%D7%A0%D7%91%D7%A8%D7%92%20-%20%D7%90%D7%9E%D7%95%D7%A0%D7%94.mp3",
+        "title": "הערשי רוטנברג - אמונה",
+        "comparisonDuration": 287316
+      }
+    ]
+  },
+  "s:2217": {
+    "botIdentity": "9175b0090d332663a1e8c67918c6f42d",
+    "title": "Hashem Hold on to Me",
+    "artist": "דוד גרוס",
+    "originalModified": 1746736837000,
+    "published": "2019-03-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-07",
+        "provider": "catalog-publication n:eyjzsc",
+        "url": "https://nigun.pages.dev/dl/eyjzsc/0/dovid%20gross%20-%20hashem%20hold%20on%20to%20me.mp3",
+        "title": "dovid gross - hashem hold on to me",
+        "comparisonDuration": 252709
+      }
+    ]
+  },
+  "s:2230": {
+    "botIdentity": "5f9fb2d6a19bbe1e32ed0a4736a455d9",
+    "title": "Joey-Newcomb-Kaeileh-יוסף-ניוקם-כאלה",
+    "artist": "יוסף ניוקומב",
+    "originalModified": 1746736818000,
+    "published": "2024-04-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-04-10",
+        "provider": "catalog-publication n:1fv7jyb",
+        "url": "https://nigun.pages.dev/dl/1fv7jyb/0/%D7%92'%D7%95%D7%90%D7%99%20%D7%A0%D7%99%D7%95%D7%A7%D7%95%D7%9E%D7%91%20-%20%D7%9B%D7%90%D7%9C%D7%94.mp3",
+        "title": "ג'ואי ניוקומב - כאלה",
+        "comparisonDuration": 235833
+      }
+    ]
+  },
+  "s:3788": {
+    "botIdentity": "3dad5047df0c335b3939f041787e97fe",
+    "title": "מוטי K בסינגל חדש ''המבדיל''",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733124000,
+    "published": "2023-01-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-01-08",
+        "provider": "catalog-publication n:1engk0v",
+        "url": "https://nigun.pages.dev/d/1JcsiysiuwfRmiei1VMfcMAI7NUlTmBg7/%D7%9E%D7%95%D7%98%D7%99%20K%20-%20%D7%94%D7%9E%D7%91%D7%93%D7%99%D7%9C.mp3",
+        "title": "מוטי K - המבדיל",
+        "comparisonDuration": 189864
+      }
+    ]
+  },
+  "s:3886": {
+    "botIdentity": "7b460f324539da170a10c04b4dc688c1",
+    "title": "מקהלת מלכות ואהרלה סאמט מגישים כל שירי בנצי שטיין ב 5 ד.134",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733036000,
+    "published": "2020-10-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-10-26",
+        "provider": "catalog-publication n:fyrlb",
+        "url": "https://nigun.pages.dev/dl/fyrlb/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20%26%20%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%9B%D7%9C%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%9F.mp3",
+        "title": "מקהלת מלכות & אהר'לע סאמעט - מחרוזת כל שירי בנצי שטיין",
+        "comparisonDuration": 337418
+      }
+    ]
+  },
+  "s:7168": {
+    "botIdentity": "4edb8e4d627ff575ebb9710b85a1e4e5",
+    "title": "א בית נאמן או טו טו",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729618000,
+    "published": "2020-11-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-11-10",
+        "provider": "catalog-publication n:336gvk",
+        "url": "https://nigun.pages.dev/dl/336gvk/0/%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20%D7%99%D7%95%D7%A1%D7%99%20%D7%A0%D7%99%D7%99%D7%9C%D7%A0%D7%93%D7%A8%20%26%20%D7%A1%D7%A0%D7%93%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%A0%D7%A8%20-%20%D7%90%20%D7%91%D7%99%D7%AA%20%D7%A0%D7%90%D7%9E%D7%9F%20%D7%90%D7%95%20%D7%98%D7%95%20%D7%98%D7%95.mp3",
+        "title": "אהר'לע סאמעט יוסי ניילנדר & סנדי שטיינר - א בית נאמן או טו טו",
+        "comparisonDuration": 168957
+      }
+    ]
+  },
+  "s:7172": {
+    "botIdentity": "d955cefbb43f9854611c44bbf1eede73",
+    "title": "אלו הם הצדיקים",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729614000,
+    "published": "2020-01-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-01-16",
+        "provider": "catalog-publication n:1pyz7iv",
+        "url": "https://nigun.pages.dev/dl/1pyz7iv/0/%D7%96%D7%90%D7%A0%D7%95%D7%95%D7%99%D7%9C%20%D7%95%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%2C%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%98%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20-%20%D7%90%D7%9C%D7%95%20%D7%94%D7%9D%20%D7%94%D7%A6%D7%93%D7%99%D7%A7%D7%99%D7%9D.mp3",
+        "title": "זאנוויל ויינברגר,אהר'לע סאמט & מקהלת מלכות - אלו הם הצדיקים",
+        "comparisonDuration": 206707
+      }
+    ]
+  },
+  "s:7191": {
+    "botIdentity": "edf617c94331a36cdd20051635f20c32",
+    "title": "מחרוזת בנצי שטיין",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729594000,
+    "published": "2020-10-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-10-26",
+        "provider": "catalog-publication n:fyrlb",
+        "url": "https://nigun.pages.dev/dl/fyrlb/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20%26%20%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%9B%D7%9C%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%9F.mp3",
+        "title": "מקהלת מלכות & אהר'לע סאמעט - מחרוזת כל שירי בנצי שטיין",
+        "comparisonDuration": 337418
+      }
+    ]
   }
 }
