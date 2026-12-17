@@ -421,7 +421,16 @@ final class CatalogDuplicateMatch {
     private static boolean labelledSeries(String x,String y){
         return x.startsWith(y+" ")&&y.length()>=4&&x.substring(y.length()).trim().matches("[a-z ]+([0-9]+)?");
     }
+    // A short listing may give only the opening word of the refrain.
+    // Source upload dates can be years apart even for the same audio.
+    private static boolean shortRefrain(String title,String extended){
+        return title.matches("[א-ת]{5,}")&&extended.startsWith(title+" ")
+                &&extended.substring(title.length()+1).matches("[א-ת]{4,}");
+    }
     private static boolean detailedCaption(Song a,Song b,String x,String y,int shared,long delta,boolean recent){
+        if(delta<3000&&shared>0&&a.artist.equals(b.artist)&&a.catalogSize()>0&&b.catalogSize()>0
+                &&Math.abs(a.catalogSize()-b.catalogSize())<Math.max(a.catalogSize(),b.catalogSize())/50
+                &&(shortRefrain(x,y)||shortRefrain(y,x)))return true;
         if(delta<3500&&shared==0&&commonWords(a.title,b.title)>0
                 &&(embeddedCredit(a,b)||embeddedCredit(b,a)))return true;
         if(delta>=1500)return false;
