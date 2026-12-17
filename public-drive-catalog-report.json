@@ -77,10 +77,10 @@
   "requests": 0,
   "reviewedFirstPassTotal": 466,
   "skippedMetadataComplete": 618,
-  "startedAt": 1797491920310,
+  "startedAt": 1797492741132,
   "status": "list-evidence-imported",
   "totalIdentities": 1173,
-  "updatedAt": 1797491920355,
+  "updatedAt": 1797492741179,
   "verifiedDatesInPass": 0,
   "verifiedSizesInPass": 249
 }
