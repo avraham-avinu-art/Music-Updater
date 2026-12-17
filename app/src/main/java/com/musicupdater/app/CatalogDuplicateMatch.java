@@ -171,7 +171,6 @@ final class CatalogDuplicateMatch {
             keys.add("a:field:"+clean(artist));
             keys.add("a:field:"+clean(title));
             if(title.matches("[a-zA-Z ]{12,}"))keys.add("a:english:"+clean(title));
-            if(artist.length()<100)for(String word:terms(artist))if(word.length()>=4)keys.add("a:credit-word:"+word);
             String caption=displayCore(title);
             if(caption.length()>=4)keys.add("a:caption-core:"+loose(caption));
         }
@@ -531,7 +530,8 @@ final class CatalogDuplicateMatch {
                 &&clean(a.title).length()>=4)return true;
         if(recent&&delta<=5000&&editionNumbers(a.title).equals(editionNumbers(b.title))&&commonWords(a.artist,b.artist)>=3
                 &&terms(a.title).size()>=2&&terms(a.title).equals(terms(b.title)))return true;
-        if(a.title.contains(" - ")&&b.title.contains(" - ")&&!clean(a.title).equals(clean(b.title)))return false;
+        if((a.title.contains(" - ")||a.title.contains(" | "))&&(b.title.contains(" - ")||b.title.contains(" | "))
+                &&!clean(a.title).equals(clean(b.title)))return false;
         String x=primary(a.title,a.artist),y=primary(b.title,b.artist);
         if(x.length()<3||y.length()<3)return false;
         if(delta<1500&&(reversedCredits(a,b)||reversedCredits(b,a)))return true;
