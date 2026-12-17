@@ -119,7 +119,7 @@ final class BuildDuplicateIndex {
     // Keep exact file identities intact, including when a new mirror appears.
     static void reviewed(List<Membership> entries,java.nio.file.Path file) throws Exception {
         if(!java.nio.file.Files.isRegularFile(file))return;
-        org.json.JSONArray reviews=new org.json.JSONArray(java.nio.file.Files.readString(file));
+        org.json.JSONArray reviews=new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(file),java.nio.charset.StandardCharsets.UTF_8));
         Map<String,Membership> rows=new HashMap<>();
         for(Membership m:entries)rows.put(m.song.source+"/"+m.song.id,m);
         Map<Integer,Integer> decisions=new HashMap<>();
@@ -148,7 +148,7 @@ final class BuildDuplicateIndex {
     // Manually reviewed memberships use IDs above the inventory size.
     static void acousticLinks(List<Membership> entries,java.nio.file.Path file) throws Exception {
         if(!java.nio.file.Files.isRegularFile(file))return;
-        org.json.JSONArray pairs=new org.json.JSONArray(java.nio.file.Files.readString(file));
+        org.json.JSONArray pairs=new org.json.JSONArray(new String(java.nio.file.Files.readAllBytes(file),java.nio.charset.StandardCharsets.UTF_8));
         if(pairs.length()==0)return;
         Map<String,Integer> byId=new HashMap<>();
         Map<Integer,List<Integer>> groups=new HashMap<>();

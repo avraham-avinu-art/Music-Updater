@@ -614,7 +614,7 @@ public final class BuildDuplicateIndexTest {
         try{
             var pairs=new org.json.JSONArray();
             for(int i=0;i<2;i++)pairs.put(new org.json.JSONArray().put(refs.get(i)).put(refs.get(i+1)));
-            java.nio.file.Files.writeString(file,pairs.toString());
+            java.nio.file.Files.write(file,pairs.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
             b.url+="?changed";
             BuildDuplicateIndex.acousticLinks(entries,file);
             assertNotEquals(entries.get(0).smart,entries.get(1).smart);
