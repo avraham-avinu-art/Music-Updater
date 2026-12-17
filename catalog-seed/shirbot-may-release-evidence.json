@@ -20942,5 +20942,90 @@
         "comparisonDuration": 169000
       }
     ]
+  },
+  "s:5687": {
+    "botIdentity": "2e7afbb8be795f2a4412fd9844f7a196",
+    "title": "בטחתי",
+    "artist": "דוד לואי",
+    "originalModified": 1746731173000,
+    "published": "2020-05-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-05-17",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1620",
+        "title": "דוד לעווי בשיר חדש: \"בטחתי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1103": {
+    "botIdentity": "8b5d0dbd2ab7a11997719b48586c9fdd",
+    "title": "ענני",
+    "artist": "שלמה ברונר",
+    "originalModified": 1746737363000,
+    "published": "2017-08-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/08/blog-post_67.html",
+        "title": "שלמה ברונר - עננו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5949": {
+    "botIdentity": "77393863329952451c695b83863562ad",
+    "title": "לכו נרננה",
+    "artist": "בערי וועבר",
+    "originalModified": 1746730902000,
+    "published": "2020-06-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-06-14",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1700",
+        "title": "בערי וועבר ולהקת Strumz - 'לכו נרננה'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1545": {
+    "botIdentity": "36b62aef1a49c301fa6601b36306bbf0",
+    "title": "כשושנה",
+    "artist": "רפאל בן",
+    "originalModified": 1746735979000,
+    "published": "2018-12-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-12-19",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/440",
+        "title": "קליפ: רפאל בן - כשושנה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2201": {
+    "botIdentity": "5bf9065be3128e38e7149d170ce6c963",
+    "title": "כרחם",
+    "artist": "אריה קונסטלר",
+    "originalModified": 1746736869000,
+    "published": "2020-04-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-04-27",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1544",
+        "title": "קליפ: אריה קונסטלר - 'כרחם'",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
