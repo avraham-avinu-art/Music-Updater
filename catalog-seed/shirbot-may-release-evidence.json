@@ -21202,5 +21202,39 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:2106": {
+    "botIdentity": "4828eba87e3ef8395d0dd14fa9641b7c",
+    "title": "מחרוזת חתונה",
+    "artist": "אריה דוד ויוני אליאב",
+    "originalModified": 1746734809000,
+    "published": "2017-12-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-12-25",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/12/2017.html",
+        "title": "אריה דוד ויוני אליאב ותזמורתו - מחרוזת חתונה 2017",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5656": {
+    "botIdentity": "1b1cbd3e228b4825dc2f7df0d1699327",
+    "title": "אלו ואלו",
+    "artist": "דודי קאליש",
+    "originalModified": 1746731212000,
+    "published": "2017-09-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-09-18",
+        "provider": "video-publication",
+        "url": "https://youtu.be/ZMf-L1IJFLs",
+        "title": "יום כיפור - דודי קאליש, ארי היל, מקהלת קולות - אלו ואלו | Dudi Kalish, Ari Hill, Kolot Choir",
+        "comparisonDuration": 463000
+      }
+    ]
   }
 }
