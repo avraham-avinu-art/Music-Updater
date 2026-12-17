@@ -6,14 +6,14 @@
   "by_source": {
     "bot": {
       "after_both": 10318,
-      "after_durationMs": 10319,
+      "after_durationMs": 10320,
       "after_size": 10318,
-      "before_durationMs": 10319,
+      "before_durationMs": 10320,
       "before_size": 10318,
       "duration_not_applicable": 0,
       "exact_size": 10318,
       "missing_at_start": 19,
-      "missing_durationMs": 18,
+      "missing_durationMs": 17,
       "missing_either": 19,
       "missing_size": 19,
       "new_durationMs": 0,
@@ -103,7 +103,7 @@
   "retry_at_ms": {
     "nigun": 1797549511112
   },
-  "started_at_ms": 1797545522464,
+  "started_at_ms": 1797546504902,
   "unattempted": {
     "archive": 0,
     "drive": 0,
