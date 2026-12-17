@@ -25327,5 +25327,341 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:351": {
+    "botIdentity": "526e3c1d0b0056035fdc548d05b2d56e",
+    "title": "ריבון",
+    "artist": "מקהלת נשיר ביחד",
+    "originalModified": 1746738952000,
+    "published": "2019-01-18",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-01-18",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/511621",
+        "title": "קליפ ראשון למקהלת הילדים 'נשיר ביחד' • צפו",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2019-01-21",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/491",
+        "title": "מקהלת \"נשיר ביחד\" בסינגל וקליפ חדש: ריבון",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:693": {
+    "botIdentity": "736adc1a2788b80ae2cb21dcf76663fa",
+    "title": "בכל יום שיבוא- בדואט עם עמירן דביר",
+    "artist": "איציק אורלב",
+    "originalModified": 1746737957000,
+    "published": "2010-03-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2010-03-18",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2010/03/blog-post_18.html",
+        "title": "איציק אורלב ועמירן דביר - בכל יום שיבוא",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2010-03-18",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/363/",
+        "title": "'בכל יום שיבוא' – איציק אורלב מארח את עמירן דביר מתוך האלבום החסידי שבדרך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2755": {
+    "botIdentity": "82d1757d85a2b9feedfc5a4827c4b2f8",
+    "title": "יצחק פוקס ושלוימי טויסיג לד' הארץ ומלואה",
+    "artist": "שלוימי טויסיג",
+    "originalModified": 1746734492000,
+    "published": "2010-07-21",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2010-07-21",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/2352/",
+        "title": "בכורה עולמית • שלמה טויסיג ויצחק פוקס בסינגל חדש",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2010-07-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2010/07/blog-post_9667.html",
+        "title": "שלומי טוסיג ויצחק פוקס - לה' הארץ ומלואה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6505": {
+    "botIdentity": "ae528e6e3eff944f56f0230dde0bb546",
+    "title": "אורן צור - ירדה השבת",
+    "artist": "איתן כץ",
+    "originalModified": 1746730356000,
+    "published": "2015-05-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-05-07",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/05/blog-post_7.html",
+        "title": "אורן צור - ירדה השבת",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-05-07",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/18128/",
+        "title": "ירדה השבת – אורן צור מחדש את השיר הותיק",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1865": {
+    "botIdentity": "8581ce2f5d01501e9e8148d512883105",
+    "title": "ברגר ודביר- מימיני מיכאל",
+    "artist": "ברגר",
+    "originalModified": 1746735181000,
+    "published": "2018-10-04",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-10-04",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/488088",
+        "title": "עמירן דביר ויוסי ברגר חברו לדואט, האזינו לתוצאה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-10-08",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/10/blog-post_85.html",
+        "title": "יוסי ברגר ועמירן דביר - מימיני מיכאל",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1036": {
+    "botIdentity": "bc55e0fc351b1d5a19b2e1a6ecca7411",
+    "title": "שהשלום שלו",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737458000,
+    "published": "2015-11-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-11-15",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%a0%d7%9e%d7%95%d7%90%d7%9c-%d7%94%d7%a8%d7%95%d7%a9-%d7%a0%d7%9e%d7%95%d7%90%d7%9c-%d7%95%d7%93%d7%a0%d7%99-%d7%90%d7%91%d7%99%d7%93%d7%a0%d7%99-%d7%a9%d7%94%d7%a9%d7%9c%d7%95%d7%9d-%d7%a9/",
+        "title": "נמואל הרוש – נמואל ודני אבידני – שהשלום שלו | Nemouel & Danny Avidani – Sh'Hashalom Shelo",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-11-15",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/249587",
+        "title": "שוב ביחד: נמואל ודני אבידני בסינגל חדש \"שהשלום שלו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4873": {
+    "botIdentity": "48a6439d573b797c5fa1541a4befbbc9",
+    "title": "הבן יקיר לי שרגי",
+    "artist": "יוסי גרין",
+    "originalModified": 1746732076000,
+    "published": "2022-05-18",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2022-05-18",
+        "provider": "hm-news",
+        "url": "https://hm-news.co.il/275968/",
+        "title": "יוסי גרין מקדיש לחן מרגש לזכר שרגי: \"הבן יקיר לי שרגא אליהו\"",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2022-05-19",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/28159/",
+        "title": "יוסי גרין בשיר חדש ומרגש לזכרו של שרגי גשטטנר ז\"ל",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3962": {
+    "botIdentity": "0259ca6494adb239f44861cc0427bfb9",
+    "title": "על כל רגע ורגע - ווקאלי",
+    "artist": "מנדי ג'רופי",
+    "originalModified": 1746732952000,
+    "published": "2015-04-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-04-19",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%9e%d7%a0%d7%93%d7%99-%d7%92%d7%a8%d7%95%d7%a4%d7%99-%d7%9e%d7%a7%d7%94%d7%9c%d7%aa-%d7%a0%d7%a8%d7%a0%d7%a0%d7%94-%d7%95%d7%9e%d7%a0%d7%93%d7%99-%d7%92%d7%a8%d7%95%d7%a4%d7%99-%d7%91%d7%a9/",
+        "title": "מנדי ג'רופי – מקהלת \"נרננה\" ומנדי ג'רופי בשיר וואקאלי \"על כל רגע",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-04-19",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/189578",
+        "title": "האזינו • ג'רופי ונרננה שומרים על כל רגע ורגע // ווקאלי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2944": {
+    "botIdentity": "6672ecef6ae61fd05148d98df5ebcf47",
+    "title": "קובי ברומר בני לאופר ותזמורתו דווי",
+    "artist": "קובי ברומר",
+    "originalModified": 1746734204000,
+    "published": "2018-06-03",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-06-03",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%a7%d7%95%d7%91%d7%99-%d7%91%d7%a8%d7%95%d7%9e%d7%a8-%d7%91%d7%a0%d7%99-%d7%9c%d7%90%d7%95%d7%a4%d7%a8-%d7%95%d7%aa%d7%96%d7%9e%d7%95%d7%a8%d7%aa%d7%95-%d7%93%d7%95%d7%95%d7%99-%d7%94%d7%a1/",
+        "title": "קובי ברומר & בני לאופר ותזמורתו – דווי הסר • קליפ | Kobi Brummer & Benny Laufer – Devai Oser • clip",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-06-05",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/06/blog-post_31.html",
+        "title": "קובי ברומר ובני לאופר ותזמורתו - דווי הסר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3176": {
+    "botIdentity": "c4eb818a596887ef01aeee7a301d7011",
+    "title": "פיני איינהורן שמחה אברמצ'יק - מחרוזת שמחה",
+    "artist": "פיני איינהורן",
+    "originalModified": 1746733913000,
+    "published": "2022-01-08",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2022-01-08",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%a9%d7%9e%d7%97%d7%94-%d7%90%d7%91%d7%a8%d7%9e%d7%a6%d7%99%d7%a7-%d7%a4%d7%99%d7%a0%d7%99-%d7%90%d7%99%d7%99%d7%a0%d7%94%d7%95%d7%a8%d7%9f-%d7%95%d7%9e%d7%a7%d7%94%d7%9c%d7%aa-%d7%a0%d7%a9%d7%9e/",
+        "title": "שמחה אברמצ'יק, פיני איינהורן ומקהלת נשמה במחרוזת אנרגטית | שמחה דאנס | צפו",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2022-01-09",
+        "provider": "kol-hai",
+        "url": "https://www.93fm.co.il/radio/757435",
+        "title": "פיני איינהורן ושמחה אברמצ'יק במחרוזת אנרגטית \"שמחה דאנס\" | צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4645": {
+    "botIdentity": "aa7079efe5a354192aed2adf29152cde",
+    "title": "חנוכה נרקוד נשמח כולנו",
+    "artist": "ישי לפידות",
+    "originalModified": 1746732302000,
+    "published": "2015-12-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-12-07",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/19508/",
+        "title": "'חנוכה נרקוד נשמח כולנו' עם גדולי הזמר החסידי",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-12-07",
+        "provider": "hamenagen",
+        "url": "https://hamenagen.net/%d7%9e%d7%a0%d7%93%d7%99-%d7%92%d7%a8%d7%95%d7%a4%d7%99-%d7%97%d7%a0%d7%95%d7%9b%d7%94-%d7%a0%d7%a8%d7%a7%d7%95%d7%93-%d7%a0%d7%a9%d7%9e%d7%97-%d7%9b%d7%95%d7%9c%d7%a0%d7%95-%d7%99%d7%a9%d7%99/",
+        "title": "מנדי ג'רופי – חנוכה נרקוד נשמח כולנו – ישי לפידות, מנדי ג'רופי, נמואל הרוש, אבי פיאמנטה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1994": {
+    "botIdentity": "aa2d851638c93eed56e9a3eaa77976b6",
+    "title": "שרוליק רייזמן והחברים בשירה שכולו ערגה וכיסופין ''שלשידעס''",
+    "artist": "שרוליק רייזמן",
+    "originalModified": 1746734822000,
+    "published": "2024-02-04",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2024-02-04",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/4680",
+        "title": "רעווא דרעווין: שרוליק רייזמן והחברים בקליפ שכולו ערגה וכיסופין \"שלשידעס\"",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2024-02-05",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/video/2135378/",
+        "title": "רעווא דרעווין: שרוליק רייזמן והחברים בקליפ שכולו ערגה וכיסופין \"שלשידעס\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6388": {
+    "botIdentity": "2fa2791a2e64a598fca1cf9389fdd3d1",
+    "title": "אבא תודה - חיים גולד",
+    "artist": "איתן כץ",
+    "originalModified": 1746730482000,
+    "published": "2019-12-10",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-12-10",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/25311/",
+        "title": "בעקבות הסגולה: חיים גולד שר \"אבא, תודה\"!",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2019-12-11",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1154",
+        "title": "חיים גולד בסינגל חדש: \"אבא, תודה!\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:97": {
+    "botIdentity": "ce5774c195e790f7bbbb8ab961ad2211",
+    "title": "אעופה אשכונה",
+    "artist": "אמיר אליהו",
+    "originalModified": 1746738593000,
+    "published": "2019-12-07",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-12-07",
+        "provider": "catalog-publication h:8e506df29b5781cd66c4521f",
+        "url": "https://archive.org/download/hadshotmusic_20191207_2128/%D7%90%D7%9E%D7%99%D7%A8%20%D7%90%D7%9C%D7%99%D7%94%D7%95%20-%20%D7%90%D7%A2%D7%95%D7%A4%D7%94%20%D7%90%D7%A9%D7%9B%D7%95%D7%A0%D7%94%20%28%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%99%D7%92%D7%9C%20%D7%99%D7%A2%D7%A7%D7%91%29.mp3",
+        "title": "אמיר אליהו - אעופה אשכונה (מחרוזת יגל יעקב)",
+        "comparisonDuration": 455050
+      },
+      {
+        "day": "2019-12-08",
+        "provider": "catalog-publication n:1xoxw82",
+        "url": "https://nigun.pages.dev/dl/1xoxw82/0/%D7%90%D7%9E%D7%99%D7%A8%20%D7%90%D7%9C%D7%99%D7%94%D7%95%20-%20%D7%90%D7%A2%D7%95%D7%A4%D7%94%20%D7%90%D7%A9%D7%9B%D7%95%D7%A0%D7%94%20(%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%99%D7%92%D7%9C%20%D7%99%D7%A2%D7%A7%D7%91).mp3",
+        "title": "אמיר אליהו - אעופה אשכונה (מחרוזת יגל יעקב)",
+        "comparisonDuration": 455045
+      }
+    ]
   }
 }
