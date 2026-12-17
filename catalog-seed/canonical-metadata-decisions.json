@@ -1,51 +1,11 @@
 [
   {
     "source": "bot",
-    "id": "s:72828",
-    "url": "https://shir-bot.ze-kal.top/song/72828/",
-    "revision": "",
-    "title": "כי לא אעזבך",
-    "date": "2026-12-17",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:1542",
-    "url": "https://shir-bot.ze-kal.top/song/1542/",
-    "revision": "",
-    "title": "אורות",
-    "durationPending": "needs-independent-audio-source",
-    "date": "2017-01-31",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
     "id": "s:3912",
     "url": "https://shir-bot.ze-kal.top/song/3912/",
     "revision": "",
     "title": "ארץ אל תכסי דמם",
-    "durationPending": "needs-independent-audio-source",
-    "date": "2023-02-16",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:4958",
-    "url": "https://shir-bot.ze-kal.top/song/4958/",
-    "revision": "",
-    "title": "קטנתי",
-    "durationPending": "needs-independent-audio-source",
-    "date": "2022-11-30",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:5974",
-    "url": "https://shir-bot.ze-kal.top/song/5974/",
-    "revision": "",
-    "title": "בן מלך",
-    "durationPending": "needs-independent-audio-source",
-    "date": "2023-03-12",
-    "dateRule": "single-release-day"
+    "durationMs": 269000,
+    "durationRule": "exact-majority"
   }
 ]
