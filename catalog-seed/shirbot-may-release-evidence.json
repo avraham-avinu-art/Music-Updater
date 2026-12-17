@@ -17073,5 +17073,583 @@
         "comparisonDuration": 286000
       }
     ]
+  },
+  "s:702": {
+    "botIdentity": "bab9fb757be300706f52def91850a190",
+    "title": "ברכת מלאכים",
+    "artist": "איציק אורלב",
+    "originalModified": 1746737948000,
+    "published": "2015-08-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-08-28",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%91%D7%A8%D7%9B%D7%AA-%D7%94%D7%9E%D7%9C%D7%90%D7%9B%D7%99%D7%9D/1448921201?i=1448921704",
+        "title": "Itzik Orlev – ברכת המלאכים [Bo Venadlik Et Haesh #8]",
+        "comparisonDuration": 242173
+      }
+    ]
+  },
+  "s:707": {
+    "botIdentity": "dfaa7e81d94664c5d90de3c9ce561aac",
+    "title": "כל מה שעביד",
+    "artist": "איציק אורלב",
+    "originalModified": 1746737943000,
+    "published": "2017-12-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-12-06",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9B%D7%9C-%D7%9E%D7%90%D7%9F-%D7%93%D7%A2%D7%91%D7%99%D7%93/1446044541?i=1446045233",
+        "title": "Itzik Orlev – כל מאן דעביד [El Haor #12]",
+        "comparisonDuration": 253283
+      }
+    ]
+  },
+  "s:1126": {
+    "botIdentity": "8820490974c03158d1df6030865494f9",
+    "title": "לשה״ר לא מדבר אלי",
+    "artist": "שמעון טובול",
+    "originalModified": 1746737328000,
+    "published": "2024-07-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-07-04",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9C%D7%A9%D7%95%D7%9F-%D7%94%D7%A8%D7%A2-%D7%9C%D7%90-%D7%9E%D7%93%D7%91%D7%A8-%D7%90%D7%9C%D7%99%D7%99/1755812198?i=1755812199",
+        "title": "שמעון טובול – לשון הרע לא מדבר אליי [לשון הרע לא מדבר אליי - Single #1]",
+        "comparisonDuration": 214988
+      }
+    ]
+  },
+  "s:2740": {
+    "botIdentity": "e7893bcaac9e9d40a606dbb3b9ab561f",
+    "title": "מאי דהוה",
+    "artist": "שלוימי טויסיג",
+    "originalModified": 1746734508000,
+    "published": "2016-03-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-03-03",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/mai-dehava/1090630917?i=1090630923",
+        "title": "Shloime Taussig – Mai Dehava [M'kaan V'eilach #3]",
+        "comparisonDuration": 303673
+      }
+    ]
+  },
+  "s:3702": {
+    "botIdentity": "24097d161d9e6c73b22397fdf0419c11",
+    "title": "יחד",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733216000,
+    "published": "2012-07-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-07-01",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/yachad-shivtei-israel/1061669266?i=1061669276",
+        "title": "Mordechai Ben David – Yachad Shivtei Israel [The Singles - EP #4]",
+        "comparisonDuration": 287382
+      }
+    ]
+  },
+  "s:3877": {
+    "botIdentity": "704480813c81e8144768e964d9c5832c",
+    "title": "מארש גליצאי עתיק - ווקאלי",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733045000,
+    "published": "2017-04-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-04-19",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9E%D7%90%D7%A8%D7%A9-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99/6767404000?i=6767404004",
+        "title": "מקהלת מלכות – מארש (ווקאלי) [מארש (ווקאלי) - Single #1]",
+        "comparisonDuration": 385907
+      }
+    ]
+  },
+  "s:4016": {
+    "botIdentity": "d59c348bcbe7379b14236172554e25c3",
+    "title": "06 קודשא בריך הוא",
+    "artist": "מיילך קאהן",
+    "originalModified": 1746732898000,
+    "published": "2017-08-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-03",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/kidshu-brich-he/1263419701?i=1263420537",
+        "title": "Meilech Kohn – Kidshu Brich He [Yeder Einer #6]",
+        "comparisonDuration": 413858
+      }
+    ]
+  },
+  "s:4552": {
+    "botIdentity": "367df73d1f3221d5aa14c19aafdd41cf",
+    "title": "ישי ריבו ועמיר חדד Comme les ois",
+    "artist": "ישי ריבו",
+    "originalModified": 1746732398000,
+    "published": "2018-02-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-02-23",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/comme-les-oiseaux/1347773602?i=1347774311",
+        "title": "Ishay Ribo – Comme les oiseaux [שטח אפור #7]",
+        "comparisonDuration": 183950
+      }
+    ]
+  },
+  "s:4697": {
+    "botIdentity": "84bf77375eb870ca656d51f44ca87731",
+    "title": "יזכרם",
+    "artist": "יעקב שוואקי",
+    "originalModified": 1746732254000,
+    "published": "2007-01-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2007-01-02",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/yizkerchem/1888548780?i=1888548789",
+        "title": "Yaakov Shwekey – Yizkerchem [Leshem Shamaim #5]",
+        "comparisonDuration": 433893
+      }
+    ]
+  },
+  "s:4955": {
+    "botIdentity": "3c366d930736098b8a207465e36c5f0f",
+    "title": "חלקת אלוקים - מקורי",
+    "artist": "יונתן רזאל",
+    "originalModified": 1746731992000,
+    "published": "2021-05-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-05-06",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%97%D7%9C%D7%A7%D7%AA-%D7%90%D7%9C%D7%95%D7%94%D7%99%D7%9D-%D7%9E%D7%AA%D7%95%D7%9A-%D7%A4%D7%A8%D7%95%D7%99%D7%A7%D7%98-%D7%99%D7%A2%D7%9C%D7%94-%D7%95%D7%99%D7%91%D7%95%D7%90/1705604222?i=1705604230",
+        "title": "Yonatan Razel – חלקת אלוהים (מתוך פרויקט \"יעלה ויבוא\") [50 #7]",
+        "comparisonDuration": 204814
+      }
+    ]
+  },
+  "s:5399": {
+    "botIdentity": "c1895743f0e432e8f386697e7d73e8c4",
+    "title": "ידעתי - ווקאלי",
+    "artist": "שמחה ליינר",
+    "originalModified": 1746731479000,
+    "published": "2016-05-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-12",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/yodati-acapella/1113726852?i=1113726880",
+        "title": "Simcha Leiner – Yodati (Acapella) [Yodati (Acapella) - Single #1]",
+        "comparisonDuration": 202979
+      }
+    ]
+  },
+  "s:5459": {
+    "botIdentity": "566360365c2b3561b6715352da783e34",
+    "title": "אתה עמדי - מקורי",
+    "artist": "הראל טל",
+    "originalModified": 1746731416000,
+    "published": "2021-08-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-08-10",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%AA%D7%94-%D7%A2%D7%9E%D7%93%D7%99/1579380957?i=1579381329",
+        "title": "הראל טל – אתה עמדי [אתה עמדי - Single #1]",
+        "comparisonDuration": 248398
+      }
+    ]
+  },
+  "s:5711": {
+    "botIdentity": "11388292337de38c4f5090fabd027f6a",
+    "title": "זוכה",
+    "artist": "דדי גראוכר",
+    "originalModified": 1746731150000,
+    "published": "2010-08-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2010-08-04",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/zocheh/392870322?i=392870345",
+        "title": "Dedi – Zocheh [Adon Hashalom #1]",
+        "comparisonDuration": 326960
+      }
+    ]
+  },
+  "s:6190": {
+    "botIdentity": "a0813090963969a454e9d625c74fc89a",
+    "title": "יוסף יוסף",
+    "artist": "ארי גולדוואג",
+    "originalModified": 1746730655000,
+    "published": "2013-08-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-08-30",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/yosef/694969090?i=694969104",
+        "title": "Ari Goldwag – Yosef [עם אחד (Am Echad) #9]",
+        "comparisonDuration": 372521
+      }
+    ]
+  },
+  "s:6750": {
+    "botIdentity": "20b27fe1cf03fda2f6c43c19716ea001",
+    "title": "אל אוקראינה",
+    "artist": "איציק אשל",
+    "originalModified": 1746730086000,
+    "published": "2012-09-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-09-06",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%9C-%D7%90%D7%95%D7%A7%D7%A8%D7%90%D7%99%D7%A0%D7%94/1023414120?i=1023414279",
+        "title": "Itsik Eshel – אל אוקראינה [מי שמאמין לא מפחד #4]",
+        "comparisonDuration": 267707
+      }
+    ]
+  },
+  "s:1387": {
+    "botIdentity": "4fa2207ed8e3d89f99fb12353e539ba1",
+    "title": "האבות הקדושים",
+    "artist": "מאיר גפני",
+    "originalModified": 1746736959000,
+    "published": "2021-10-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-10-24",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%94%D7%90%D7%91%D7%95%D7%AA-%D7%94%D7%A7%D7%93%D7%95%D7%A9%D7%99%D7%9D/1591839609?i=1591839611",
+        "title": "Meir Gafni – האבות הקדושים [האבות הקדושים - Single #1]",
+        "comparisonDuration": 351529
+      }
+    ]
+  },
+  "s:4494": {
+    "botIdentity": "2a1c3f4b9bcf0c50dd898d4df34eb3a6",
+    "title": "02 ישראל אדלר ומקהלת נרננה בסינגל מרגש תפילות",
+    "artist": "ישראל אדלר",
+    "originalModified": 1746732446000,
+    "published": "2020-05-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-05-21",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%AA%D7%A4%D7%99%D7%9C%D7%95%D7%AA/1591485995?i=1591486386",
+        "title": "ישראל אדלר – תפילות [תפילות - Single #1]",
+        "comparisonDuration": 400064
+      }
+    ]
+  },
+  "s:121": {
+    "botIdentity": "2f9b4c1e182321c021e17b549bafef76",
+    "title": "אשא עיניי",
+    "artist": "דוד חפצדי",
+    "originalModified": 1746738548000,
+    "published": "2016-06-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-06-19",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%A9%D7%90-%D7%A2%D7%99%D7%A0%D7%99/1752885434?i=1752885622",
+        "title": "David Haftzadi – אשא עיני [אשא עיני #1]",
+        "comparisonDuration": 248384
+      }
+    ]
+  },
+  "s:166": {
+    "botIdentity": "914328f0f8fe6ae50f1957fe68fd1982",
+    "title": "מתנות קטנות",
+    "artist": "חיים דבש",
+    "originalModified": 1746738425000,
+    "published": "2017-06-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-06-28",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9E%D7%AA%D7%A0%D7%95%D7%AA-%D7%A7%D7%98%D7%A0%D7%95%D7%AA/1253955715?i=1253955723",
+        "title": "Chaim Devash – מתנות קטנות [Magic Moments #4]",
+        "comparisonDuration": 217293
+      }
+    ]
+  },
+  "s:536": {
+    "botIdentity": "1beebafdaa2ca041e21d226adc319e15",
+    "title": "וטהר ליבנו",
+    "artist": "יוני גנוט",
+    "originalModified": 1746738146000,
+    "published": "2022-10-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-10-18",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%95%D7%98%D7%94%D7%A8-%D7%9C%D7%99%D7%91%D7%A0%D7%95/1650351524?i=1650351905",
+        "title": "Yoni Genut – וטהר ליבנו [הגלה נא #8]",
+        "comparisonDuration": 195854
+      }
+    ]
+  },
+  "s:5145": {
+    "botIdentity": "5ed5dfaa6b09926206c289cc978953d0",
+    "title": "05 ניגון ברדיצ'ב",
+    "artist": "יהודה גרין",
+    "originalModified": 1746731789000,
+    "published": "2018-06-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-06-23",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/the-barditchever-nigun/1405030750?i=1405031138",
+        "title": "Yehuda Green – The Barditchever Nigun [Land of Your Soul #5]",
+        "comparisonDuration": 299468
+      }
+    ]
+  },
+  "s:5843": {
+    "botIdentity": "52f016328a644d5b32ddb422a4a2ac1e",
+    "title": "02 הנני",
+    "artist": "ברוך שלום",
+    "originalModified": 1746731012000,
+    "published": "2018-10-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-10-09",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/hineni/1438347654?i=1438347657",
+        "title": "Boruch Sholom – Hineni [Hineni #2]",
+        "comparisonDuration": 257507
+      }
+    ]
+  },
+  "s:6104": {
+    "botIdentity": "b4a6fa0bbac671e2e3b69ee01f8b1fa3",
+    "title": "08 רצועה 8",
+    "artist": "ביני לנדאו",
+    "originalModified": 1746730744000,
+    "published": "2018-11-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-12",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A8%D7%A1%D7%99%D7%A1%D7%99-%D7%9C%D7%99%D7%9C%D7%94/1448297357?i=1448297646",
+        "title": "Bini Landau – רסיסי לילה [Meever Lagvulot #8]",
+        "comparisonDuration": 356827
+      }
+    ]
+  },
+  "s:6105": {
+    "botIdentity": "0d7fb1501feda2fa6c8031c064fe8959",
+    "title": "03 רצועה 3",
+    "artist": "ביני לנדאו",
+    "originalModified": 1746730743000,
+    "published": "2018-11-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-12",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%99%D7%95%D7%A0%D7%AA%D7%99/1448297357?i=1448297407",
+        "title": "Bini Landau – יונתי [Meever Lagvulot #3]",
+        "comparisonDuration": 301520
+      }
+    ]
+  },
+  "s:6106": {
+    "botIdentity": "322b085767bd4ee483134672f948cd94",
+    "title": "02 רצועה 2",
+    "artist": "ביני לנדאו",
+    "originalModified": 1746730742000,
+    "published": "2018-11-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-12",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%95%D7%94%D7%91%D7%99%D7%90%D7%95%D7%AA%D7%99%D7%9D/1448297357?i=1448297402",
+        "title": "Bini Landau – והביאותים [Meever Lagvulot #2]",
+        "comparisonDuration": 247440
+      }
+    ]
+  },
+  "s:1778": {
+    "botIdentity": "890ffaf819166f350798520b578968b1",
+    "title": "עד הנה",
+    "artist": "חיים אלטמן",
+    "originalModified": 1746735397000,
+    "published": "2018-12-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-12-19",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/441",
+        "title": "חיים אלטמן מגיש סינגל ישיבתי: \"עד הנה\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2116": {
+    "botIdentity": "e69e9cef26c2b27c2146e6eeba38b031",
+    "title": "למה נגרע",
+    "artist": "אלחנן מן הבאר וישיבת המקדש",
+    "originalModified": 1746729136000,
+    "published": "2019-04-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-04-23",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/719",
+        "title": "ישיבת המקדש בשיר לפסח: \"למה נגרע\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:62": {
+    "botIdentity": "cd9df6e83341784bf13720f3061ebd9a",
+    "title": "אם ננעלו",
+    "artist": "אליקם בוטה",
+    "originalModified": 1746738637000,
+    "published": "2018-08-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-08-20",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/240",
+        "title": "אליקם בוטה מחדש את הפיוט \"אם ננעלו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2110": {
+    "botIdentity": "6362d900526aa4011fb94fb8bf595258",
+    "title": "טאטע",
+    "artist": "אברומי גענוד ומקהלת שירה",
+    "originalModified": 1746734798000,
+    "published": "2018-12-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-12-19",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/435",
+        "title": "צפו:ילד הפלא אברומי גענוד ומקהלת שירה: \"טאטע\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2595": {
+    "botIdentity": "19ab2669443b05460c7d832be531f3be",
+    "title": "אשרינו",
+    "artist": "שמחה ליינר",
+    "originalModified": 1746734657000,
+    "published": "2018-11-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-21",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/390",
+        "title": "ברוך לוין ושמחה ליינר בשיר חדש: אשרינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7174": {
+    "botIdentity": "3f32f6897259c0b4b475ba906ac58971",
+    "title": "אהרל'ה סמט ומוטי ברייער במחרוזת ריקודים",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729612000,
+    "published": "2021-01-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-11",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/2288",
+        "title": "צפו: אהרל'ה סמט ומוטי ברייער במחרוזת ריקודים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7451": {
+    "botIdentity": "401fd8507969b60ea304604c0f1a8e2a",
+    "title": "פעם מלאך פעם גלח",
+    "artist": "דוד חכם הרסון",
+    "originalModified": 1746736620000,
+    "published": "2019-03-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-03",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/571",
+        "title": "דוד חכם הרסון מגיש: \"פעם מלאך פעם גלח\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2770": {
+    "botIdentity": "bcfe2103fd6e4de990498e3cc7606fd8",
+    "title": "עלה אלי",
+    "artist": "שלוימי גרטנר",
+    "originalModified": 1746734477000,
+    "published": "2022-07-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-07-29",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/alai-elai-feat-dudi-kalish/1637505438?i=1637505439",
+        "title": "shloime gertner – alai elai feat dudi kalish",
+        "comparisonDuration": 295758
+      }
+    ]
+  },
+  "s:5665": {
+    "botIdentity": "a85e3ae445c44819103d791d6d40118a",
+    "title": "עלה אלי",
+    "artist": "דודי קאליש, שלומי גרטנר",
+    "originalModified": 1746731202000,
+    "published": "2022-07-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-07-29",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/alai-elai-feat-dudi-kalish/1637505438?i=1637505439",
+        "title": "shloime gertner – alai elai feat dudi kalish",
+        "comparisonDuration": 295758
+      }
+    ]
   }
 }
