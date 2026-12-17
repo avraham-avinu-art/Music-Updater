@@ -47,6 +47,9 @@ jobs:
           catalog_commit=$(git rev-parse FETCH_HEAD)
           printf '%s\n' "$catalog_commit" > deliver/catalog-inputs/catalog-commit.txt
           if git cat-file -e "$catalog_commit:catalog-seed/catalog-refresh-report.json" 2>/dev/null; then
+            if git cat-file -e "$catalog_commit:catalog-seed/recording-links.json"; then
+              git show "$catalog_commit:catalog-seed/recording-links.json" > catalog-seed/recording-links.json
+            fi
             git show "$catalog_commit:catalog-seed/catalog-refresh-report.json" > deliver/catalog-inputs/catalog-refresh-report.json
             git show "$catalog_commit:catalog-seed/verified-live.json.gz" > "$RUNNER_TEMP/latest-catalog.json.gz"
             python3 - <<'PY'

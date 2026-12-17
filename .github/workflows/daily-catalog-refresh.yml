@@ -37,6 +37,9 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --depth=1 origin refs/heads/catalog-data
+          if git cat-file -e FETCH_HEAD:recording-cache.json.gz; then
+            git show FETCH_HEAD:recording-cache.json.gz > "$RUNNER_TEMP/recording-cache.json.gz"
+          fi
           git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-base.txt"
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior-catalog.json.gz"
           git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-catalog-report.json"
@@ -154,6 +157,7 @@ jobs:
             sudo apt-get install -y --no-install-recommends ffmpeg
           fi
           python3 .github/catalog/test_recent.py
+          python3 .github/catalog/test_acoustic.py
           python3 .github/catalog/recent.py
       - name: Build and verify indexed database
         if: steps.due.outputs.run == 'true'
@@ -182,7 +186,10 @@ jobs:
           cp daily-catalog/verified-live.json.gz "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cp daily-catalog/catalog-refresh-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cp daily-catalog/direct-source-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          cp "$RUNNER_TEMP/recording-cache.json.gz" "$RUNNER_TEMP/catalog-publish/"
+          cp catalog-seed/recording-links.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cd "$RUNNER_TEMP/catalog-publish"
+          git add -f recording-cache.json.gz catalog-seed/recording-links.json
           git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json catalog-seed/direct-source-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain validated recent public catalog and coverage"
