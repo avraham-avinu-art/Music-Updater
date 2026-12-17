@@ -4,11 +4,11 @@
       "rows": 966
     },
     "nigun": {
-      "rows": 9706,
-      "publicPages": 24,
-      "duplicateCandidates": 21,
-      "missingAnySize": 49,
-      "missingDuration": 1
+      "rows": 9707,
+      "publicPages": 22,
+      "duplicateCandidates": 20,
+      "missingAnySize": 45,
+      "missingDuration": 2
     },
     "news": {
       "rows": 5189,
@@ -414,47 +414,12 @@
       ]
     },
     {
-      "id": "n:d0wp65",
-      "title": "ר' אהרן הגדול",
-      "url": "https://nigun.pages.dev/dl/d0wp65/0/%D7%A9%D7%9E%D7%95%D7%9C%D7%99%D7%A7%20%D7%A1%D7%95%D7%9B%D7%95%D7%AA%20-%20%D7%A8'%20%D7%90%D7%94%D7%A8%D7%9F%20%D7%94%D7%92%D7%93%D7%95%D7%9C.mp3",
-      "date": 1797435614000,
+      "id": "n:gl694q",
+      "title": "העלאו",
+      "url": "https://nigun.pages.dev/d/1CkjwNKcQ71W4PoWrwbxb6rA3lZgNwXTI/%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%20-%20%D7%94%D7%A2%D7%9C%D7%90%D7%95.mp3",
+      "date": 1797455981000,
       "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:1j26gyy",
-      "title": "ניגון לשבת ויום טוב | ניגון חב״ד | הגרסה החדשה",
-      "url": "https://nigun.pages.dev/dl/1j26gyy/0/%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%A9%D7%A2%20%D7%9E%D7%99%D7%95%D7%96%D7%99%D7%A7%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%9C%D7%A9%D7%91%D7%AA%20%D7%95%D7%99%D7%95%D7%9D%20%D7%98%D7%95%D7%91%20%7C%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%97%D7%91%D7%B4%D7%93%20%7C%20%D7%94%D7%92%D7%A8%D7%A1%D7%94%20%D7%94%D7%97%D7%93%D7%A9%D7%94.mp3",
-      "date": 1797410958000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:ofqdou",
-      "title": "כל עוד הנר דולק - REMIX",
-      "url": "https://nigun.pages.dev/dl/ofqdou/0/REMIX%20%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%9E%D7%95%D7%A8%20Dj%20-%20%D7%9B%D7%9C%20%D7%A2%D7%95%D7%93%20%D7%94%D7%A0%D7%A8%20%D7%93%D7%95%D7%9C%D7%A7%20-%20REMIX.mp3",
-      "date": 1797406399000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:1c2x6f8",
-      "title": "שבתי בבית השם",
-      "url": "https://nigun.pages.dev/dl/1c2x6f8/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A4%D7%9C%D7%92%20-%20%D7%A9%D7%91%D7%AA%D7%99%20%D7%91%D7%91%D7%99%D7%AA%20%D7%94%D7%A9%D7%9D.mp3",
-      "date": 1797342630000,
-      "missing": [
-        "size"
-      ]
-    },
-    {
-      "id": "n:9lcg08",
-      "title": "מחרוזת הילולה",
-      "url": "https://nigun.pages.dev/dl/9lcg08/0/%D7%94%D7%A8%D7%90%D7%9C%20%D7%91%D7%9F%20%D7%93%D7%95%D7%93%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%94%D7%99%D7%9C%D7%95%D7%9C%D7%94.mp3",
-      "date": 1797340746000,
-      "missing": [
+        "durationMs",
         "size"
       ]
     }
@@ -462,37 +427,10 @@
   "recentUnresolved": {
     "nigun": [
       {
-        "id": "n:d0wp65",
-        "date": 1797435614000,
+        "id": "n:gl694q",
+        "date": 1797455981000,
         "missing": [
-          "size"
-        ]
-      },
-      {
-        "id": "n:1j26gyy",
-        "date": 1797410958000,
-        "missing": [
-          "size"
-        ]
-      },
-      {
-        "id": "n:ofqdou",
-        "date": 1797406399000,
-        "missing": [
-          "size"
-        ]
-      },
-      {
-        "id": "n:1c2x6f8",
-        "date": 1797342630000,
-        "missing": [
-          "size"
-        ]
-      },
-      {
-        "id": "n:9lcg08",
-        "date": 1797340746000,
-        "missing": [
+          "durationMs",
           "size"
         ]
       }
@@ -708,18 +646,8 @@
           "id": "h:7bfd63a6eb06e66c62a1daaa"
         }
       ]
-    },
-    {
-      "source": "nigun",
-      "id": "n:d0wp65",
-      "alternatives": [
-        {
-          "source": "shmil",
-          "id": "shmil:1167"
-        }
-      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797462210747
+  "checkedAt": 1797491649131
 }
