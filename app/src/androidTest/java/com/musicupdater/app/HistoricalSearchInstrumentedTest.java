@@ -1062,6 +1062,44 @@ public final class HistoricalSearchInstrumentedTest {
             "s:5357 h:b5385f97a59937d5a20d62bd",
             "n:1tmcv0m s:5356 s:5366",
             "n:1pyz7iv s:5359",
+            // Chronological screenshot pairs. The second and last are different songs.
+            "s:4654 s:4678",
+            "s:3903 n:uuvykk",
+            "s:3871 s:3873",
+            "s:4342 s:7164",
+            "s:1049 n:1a8wl2w",
+            "s:7295 h:d5b89b771975172af7f38ffd",
+            "h:bdf66ae74806f183c942d60f n:h92w2i",
+            "n:1s4g6oa shmil:729",
+            "shmil:267 n:4alk8f",
+            "n:1s4g6oa shmil:729",
+            "h:14c8b5a15203d2be12b9bdab n:1xt06if",
+            "h:26531e5bc399babd6dbfc480 n:1o4hlkb",
+            "s:71756 shmil:685",
+            "s:72549 h:59cc646b0815514d5c8f3a91",
+            "n:1dv1lwc s:1936",
+            "h:82e61eb27e8814d5b5f1b527 n:t89bae",
+            "s:70018 n:y3dcu2",
+            "n:uuvykk s:5990",
+            "s:294 s:295",
+            "s:3844 h:cbf705b7f216a38d3e497b7d",
+            "n:jjsiqn s:3804",
+            "s:3886 n:fyrlb",
+            "h:f970300a4c5e713cada18a69 s:354",
+            "n:bx2jrn s:3873",
+            "n:24n6ra s:3899",
+            "n:1yxkynl h:9417957f7e02fcd39c4e5ce6",
+            "s:3888 n:4u632l",
+            "n:6z2st shmil:368",
+            "n:1jqrs9s s:71740",
+            "h:ec02b9137f7987e5da5152e5 n:hxojlp",
+            "h:9acabd54247f9eb7db81e1f1 shmil:966",
+            "s:7190 h:5bb1130f0048295afc0a63da",
+            "n:6z2st shmil:368",
+            "h:ca26206f90c35881d3aa74f5 h:19266227e0baee17be6f8a03",
+            "n:19x4nb5 s:70926",
+            "shmil:1050 n:1hnebr1",
+            "n:12hohtb n:di04q4",
         };
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(context);
@@ -1102,7 +1140,10 @@ public final class HistoricalSearchInstrumentedTest {
                     Integer g=groups.get(id);
                     counts.put(g,counts.getOrDefault(g,0)+1);
                 }
-                if(i>=291){
+                if(i>=415){
+                    int screenshot=i-414;
+                    assertEquals(cases[i],screenshot==2||screenshot==37?2:1,counts.size());
+                }else if(i>=291){
                     // Expected partitions are independent of the precomputed group IDs.
                     int screenshot=i-291;
                     boolean separate=screenshot==2||screenshot==21||screenshot==30;
@@ -1130,8 +1171,8 @@ public final class HistoricalSearchInstrumentedTest {
                 assertTrue(counts.isEmpty());
                 if(page.rows.length()<songs.size())grouped++;
                 JSONObject evidence=new JSONObject();
-                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":i<262?"context":i<288?"new174":i<291?"language":"evidence");
-                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i<262?i-258:i<288?i-261:i<291?i-287:i-290);
+                evidence.put("set",i<116?"116":i<197?"81":i<223?"focused":i<259?"complex":i<262?"context":i<288?"new174":i<291?"language":i<415?"evidence":"captions");
+                evidence.put("number",i<116?i+1:i<197?i-115:i<223?i-196:i<259?i-222:i<262?i-258:i<288?i-261:i<291?i-287:i<415?i-290:i-414);
                 org.json.JSONArray entries=new org.json.JSONArray();
                 for(Song item:songs)entries.put(new JSONObject().put("id",item.id)
                         .put("artist",item.artist).put("title",item.title).put("group",groups.get(item.id)));
