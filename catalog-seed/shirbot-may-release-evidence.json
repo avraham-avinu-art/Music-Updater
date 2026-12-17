@@ -21109,5 +21109,98 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:1285": {
+    "botIdentity": "43a9e8127f173f49c732541f51fba6cc",
+    "title": "והנה ה' ניצב עליו",
+    "artist": "יענקי דסקל",
+    "originalModified": 1746737104000,
+    "published": "2016-09-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/09/blog-post_65.html",
+        "title": "מקהלת מלכות, יעקב דסקל ודוד פולק - והנה ה' ניצב עליו",
+        "comparisonDuration": null,
+        "catalogId": "s:3864",
+        "matchedBytes": 5793946
+      }
+    ]
+  },
+  "s:3140": {
+    "botIdentity": "e48de0416f9fe7d8d61dc79844749521",
+    "title": "כי ניחם פרויקט קפיצת הדרך",
+    "artist": "פרויקט קפיצת הדרך",
+    "originalModified": 1746733944000,
+    "published": "2022-08-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-08-10",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/3623",
+        "title": "פרוייקט 'קפיצת הדך' מגיש: 'כי ניחם 2022'",
+        "comparisonDuration": null,
+        "catalogId": "n:93zf2u",
+        "matchedBytes": 6741785
+      }
+    ]
+  },
+  "s:6424": {
+    "botIdentity": "0e69662dded18c99daed0dbaadb3f038",
+    "title": "- זאת התפילה",
+    "artist": "איתן כץ",
+    "originalModified": 1746730443000,
+    "published": "2012-01-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-01-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2012/01/blog-post_7443.html",
+        "title": "מורן קריטי - זאת התפילה",
+        "comparisonDuration": "",
+        "catalogId": "s:1808",
+        "matchedBytes": 9683306
+      }
+    ]
+  },
+  "s:2202": {
+    "botIdentity": "e241da76e660a595058f6737c7cb9129",
+    "title": "ה' שפתי",
+    "artist": "אריה קונסטלר",
+    "originalModified": 1746736868000,
+    "published": "2019-09-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-22",
+        "provider": "lobby",
+        "url": "https://youtu.be/bnFtq2LTHX8",
+        "title": "שדרני קול חי וקול חי מיוזיק - כשהלב נפתח",
+        "comparisonDuration": "3:59",
+        "catalogId": "s:3281",
+        "matchedBytes": 5726595
+      }
+    ]
+  },
+  "s:5383": {
+    "botIdentity": "6c8411c21d2deb93f33a9efc9c0cba7d",
+    "title": "תקע בשופר",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731490000,
+    "published": "2019-10-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-02",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1050",
+        "title": "תקע בשופר גדול! זאנוויל ויינברגר ומקהלת מלכות",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
