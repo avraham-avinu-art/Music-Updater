@@ -1,4 +1,5 @@
 """Recover missing fields on recent public releases before packaging."""
+import gzip, acoustic
 import email.utils, http.client, json, os, pathlib, re, subprocess, tempfile, time
 from urllib import request, parse, error
 
@@ -27,7 +28,7 @@ def archive(row, load):
     return int(file['size']), round(float(file.get('length') or 0)*1000), 0, 'archive-file-metadata'
 
 
-def media(row, load, fetch):
+def media(row, load, fetch, audio=None, force=False):
     url = row['url']
     if row['source']=='bot':
         serial = row['id'][2:]
@@ -38,7 +39,7 @@ def media(row, load, fetch):
         if not identity or identity!=row.get('botIdentity') or not re.fullmatch('[0-9a-f]{32}',token):
             raise ValueError('binding changed')
         url='https://media.shir-bot.ze-kal.top/download/'+token+'.mp3'
-    full = not row.get('durationMs')
+    full = force or not row.get('durationMs')
     with fetch(url, {} if full else {'Range':'bytes=0-1023'}) as response:
         if response.headers.get_content_type()!='audio/mpeg':
             raise ValueError('non-MP3')
@@ -60,6 +61,13 @@ def media(row, load, fetch):
     with tempfile.TemporaryDirectory() as folder:
         src=pathlib.Path(folder)/'track.mp3'
         src.write_bytes(data)
+        if audio and (row.get('size') or 0) in (0,size):
+            try:
+                audio.capture(row,src)
+            except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                print('Fingerprint unavailable',row['id'],type(exc).__name__)
+            if force:
+                return size,0,stamp,'audio-content-length'
         dest=src.with_suffix('.pcm')
         subprocess.run(['ffmpeg','-nostdin','-v','error','-xerror','-protocol_whitelist','file',
                         '-f','mp3','-i',str(src),'-map','0:a:0','-f','s16le','-ac','1','-ar','48000',str(dest)],
@@ -88,8 +96,23 @@ def apply(row, result, now):
 
 
 class Direct(request.HTTPRedirectHandler):
-    def redirect_request(self,*args):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):
+        dest=parse.urlsplit(newurl)
+        if (dest.scheme=='https' and req.host.endswith('archive.org')
+                and re.fullmatch(r'(?:[a-z0-9-]+\.)*archive\.org',dest.netloc)):
+            return super().redirect_request(req,fp,code,msg,headers,newurl)
         return None
+
+
+def retry_after(exc,now):
+    delay=exc.headers.get('Retry-After','')
+    if not delay:
+        return now+3600000
+    try:
+        requested=now+1000*int(delay) if delay.isdigit() else int(email.utils.parsedate_to_datetime(delay).timestamp()*1000)
+        return max(now+3600000,requested)
+    except (ValueError,TypeError,OverflowError):
+        return now+DAY
 
 
 def main():
@@ -107,6 +130,9 @@ def main():
             with fetch(url,{}) as resp:
                 cache[url]=json.loads(resp.read(4*1024*1024))
         return cache[url]
+    temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+    prior=json.loads(gzip.decompress((temp/'prior-catalog.json.gz').read_bytes()))
+    audio=acoustic.Cache(temp/'recording-cache.json.gz',prior['items'],doc['items'])
     attempts={}
     media_pauses=doc.setdefault('recentMediaRetryAt',{})
     deadline=time.monotonic()+240
@@ -122,22 +148,41 @@ def main():
         url=parse.urlsplit(row['url'])
         if url.scheme!='https' or url.netloc!=HOSTS[src] or not url.path.lower().endswith('.mp3') and src!='bot':continue
         try:
-            result=archive(row,load) if src=='news' else media(row,load,fetch)
+            result=archive(row,load) if src=='news' else media(row,load,fetch,audio)
             attempts[row['id']]=apply(row,result,now)
         except (ValueError,TypeError,KeyError,http.client.HTTPException,OSError,subprocess.SubprocessError,OverflowError) as exc:
             attempts[row['id']]=type(exc).__name__
             if isinstance(exc,error.HTTPError) and (exc.code in (429,403,503) or exc.headers.get('Retry-After')):
-                delay=exc.headers.get('Retry-After','')
-                until=now+3600000
-                if delay:
-                    try:
-                        requested=now+1000*int(delay) if delay.isdigit() else int(email.utils.parsedate_to_datetime(delay).timestamp()*1000)
-                        until=max(until,requested)
-                    except (ValueError,TypeError,OverflowError):
-                        until=now+DAY
-                media_pauses[src]=until
+                media_pauses[src]=retry_after(exc,now)
                 attempts[row['id']]='HTTP '+str(exc.code)
         time.sleep(.35)
+    # Metadata has first claim on the run budget. Never rescan the baseline.
+    extra=0
+    for k in sorted(list(audio.pending),key=lambda k:audio.pending[k][1]):
+        if only or extra>=6 or len(attempts)+extra>=48 or time.monotonic()>deadline:
+            break
+        row=audio.rows.get(k)
+        if not row or row['id'] in attempts and row['source']!='news':
+            continue
+        src=row['source']
+        tries,due=audio.pending[k]
+        if src not in HOSTS or max(due,int(pauses.get(src,0)),int(media_pauses.get(src,0)),
+                int(doc.get('weeklyAudit',{}).get(src,{}).get('retryAt',0)))>now:
+            continue
+        url=parse.urlsplit(row['url'])
+        if (url.scheme!='https' or url.netloc!=HOSTS[src] or
+                not url.path.lower().endswith('.mp3') and src!='bot' or (row.get('size') or 0)>MAX_FILE):
+            continue
+        extra+=1
+        audio.pending[k]=[tries+1,now+DAY*min(30,2**min(tries,5))]
+        try:
+            media(row,load,fetch,audio,True)
+        except (ValueError,TypeError,KeyError,http.client.HTTPException,OSError,subprocess.SubprocessError,OverflowError) as exc:
+            print('Audio deferred',row['id'],type(exc).__name__)
+            if isinstance(exc,error.HTTPError) and (exc.code in (429,403,503) or exc.headers.get('Retry-After')):
+                media_pauses[src]=retry_after(exc,now)
+        time.sleep(.35)
+    audio.save(path.with_name('recording-links.json'))
     missing=[r['id'] for r in doc['items'] if eligible(r,now)]
     print('Recent recovery',len(attempts),'attempted,',len(missing),'remaining')
     pathlib.Path('daily-catalog/recent-details.json').write_text(json.dumps(dict(attempts=attempts,remaining=missing)))

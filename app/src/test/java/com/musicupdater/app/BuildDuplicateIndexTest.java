@@ -588,4 +588,41 @@ public final class BuildDuplicateIndexTest {
         b.title="פעמונים רמיקס";
         bothPaths(a,b,false);
     }
+    @Test public void sectionsAreNotSharedTitleEvidence(){
+        bothPaths(song("a","bot","זמר ראשון & להקת הבית","מחרוזת חג 2024 חלק א' - אור",154000),
+                song("b","news","זמר אחר & להקת הבית","מחרוזת חג 2024 חלק ב' - שחר",155000),false);
+        bothPaths(song("a","bot","מקהלה לדוגמה","מעיין נובע Example Music (320 kbps)",154000),
+                song("b","news","מקהלה לדוגמה","יום בהיר Example Music (320 kbps)",154000),false);
+    }
+    @Test public void crossFieldCreditWithSupportingTime(){
+        Song a=song("a","news","דני כוכב & יוסי כוכב","שביל הזהב",181100);
+        Song b=song("b","shmil","שביל הזהב","דני כוכב, יוסף כוכב",181600);
+        a.date=1700000000000L;b.date=a.date+86400000;
+        bothPaths(a,b,true);
+    }
+    @Test public void linksRequireCurrentFilesAndEveryGroupMember() throws Exception {
+        Song a=song("a","news","דני כוכב","שביל הזהב",181100);
+        Song b=song("b","shmil","דני כוכב","שביל הזהב",181600);
+        Song c=song("c","bot","דני כוכב","שביל הזהב",181700);
+        var entries=new java.util.ArrayList<BuildDuplicateIndex.Membership>();
+        var refs=new org.json.JSONArray();
+        for(Song s:Arrays.asList(a,b,c)){
+            entries.add(new BuildDuplicateIndex.Membership(s,entries.size()+1,entries.size()+1));
+            refs.put(new org.json.JSONArray(Arrays.asList(s.source,s.id,s.url,s.revision,s.size,s.artist,s.title,s.botIdentity)));
+        }
+        var file=java.nio.file.Files.createTempFile("links",".json");
+        try{
+            var pairs=new org.json.JSONArray();
+            for(int i=0;i<2;i++)pairs.put(new org.json.JSONArray().put(refs.get(i)).put(refs.get(i+1)));
+            java.nio.file.Files.writeString(file,pairs.toString());
+            b.url+="?changed";
+            BuildDuplicateIndex.acousticLinks(entries,file);
+            assertNotEquals(entries.get(0).smart,entries.get(1).smart);
+            b.url=refs.getJSONArray(1).getString(2);
+            BuildDuplicateIndex.acousticLinks(entries,file);
+            assertEquals(entries.get(0).smart,entries.get(1).smart);
+            assertNotEquals(entries.get(0).smart,entries.get(2).smart);
+            assertNotEquals(entries.get(0).exact,entries.get(1).exact);
+        }finally{java.nio.file.Files.deleteIfExists(file);}
+    }
 }

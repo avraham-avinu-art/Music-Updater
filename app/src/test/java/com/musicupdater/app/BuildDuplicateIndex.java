@@ -144,9 +144,55 @@ final class BuildDuplicateIndex {
             if(group!=null)entries.set(i,new Membership(m.song,group,m.exact));
         }
     }
+    // Only join groups when every cross-pair has independent acoustic evidence.
+    // Manually reviewed memberships use IDs above the inventory size.
+    static void acousticLinks(List<Membership> entries,java.nio.file.Path file) throws Exception {
+        if(!java.nio.file.Files.isRegularFile(file))return;
+        org.json.JSONArray pairs=new org.json.JSONArray(java.nio.file.Files.readString(file));
+        if(pairs.length()==0)return;
+        Map<String,Integer> byId=new HashMap<>();
+        Map<Integer,List<Integer>> groups=new HashMap<>();
+        Map<Integer,Set<Integer>> links=new TreeMap<>();
+        for(int i=0;i<entries.size();i++){
+            Membership m=entries.get(i);
+            if(m.smart>entries.size())continue;
+            byId.put(m.song.source+"/"+m.song.id,i);
+            groups.computeIfAbsent(m.smart,k->new ArrayList<>()).add(i);
+        }
+        for(int i=0;i<pairs.length();i++){
+            org.json.JSONArray pair=pairs.getJSONArray(i);
+            Integer a=boundRow(entries,byId,pair.getJSONArray(0));
+            Integer b=boundRow(entries,byId,pair.getJSONArray(1));
+            if(a==null||b==null||a.equals(b))continue;
+            links.computeIfAbsent(a,k->new TreeSet<>()).add(b);
+            links.computeIfAbsent(b,k->new TreeSet<>()).add(a);
+        }
+        for(int a:links.keySet())for(int b:links.get(a)){
+            int left=entries.get(a).smart,right=entries.get(b).smart;
+            if(a>=b||left==right)continue;
+            List<Integer> members=groups.get(left),other=groups.get(right);
+            if(!members.stream().allMatch(i->links.getOrDefault(i,Collections.emptySet()).containsAll(other)))continue;
+            for(int i:other){
+                Membership m=entries.get(i);
+                entries.set(i,new Membership(m.song,left,m.exact));
+            }
+            members.addAll(other);
+            groups.remove(right);
+        }
+    }
+    private static Integer boundRow(List<Membership> entries,Map<String,Integer> byId,org.json.JSONArray ref) throws Exception {
+        Integer index=byId.get(ref.getString(0)+"/"+ref.getString(1));
+        if(index==null)return null;
+        Song song=entries.get(index).song;
+        if(!song.url.equals(ref.getString(2))||!song.revision.equals(ref.getString(3))
+                ||song.size>0&&song.size!=ref.getLong(4)||!song.artist.equals(ref.getString(5))
+                ||!song.title.equals(ref.getString(6))||!song.botIdentity.equals(ref.getString(7)))return null;
+        return index;
+    }
     static void write(Connection db,List<Song> songs,String generation,java.nio.file.Path file) throws Exception {
         List<Membership> entries=compile(songs);
         reviewed(entries,file);
+        acousticLinks(entries,file.resolveSibling("recording-links.json"));
         try(Statement schema=db.createStatement()){
             // Temporary relational staging is convenient for the host.
             // It is deliberately not retained in the packaged database.
