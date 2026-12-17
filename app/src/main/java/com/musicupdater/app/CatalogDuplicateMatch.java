@@ -730,7 +730,26 @@ final class CatalogDuplicateMatch {
         if(!editionNumbers(x).equals(editionNumbers(y)))return false;
         return expanded(x,y)||expanded(y,x);
     }
+    // A series can contain hundreds of otherwise identical captions. Compare
+    // explicit terminal part numbers before doing fuzzy credit analysis.
+    private static boolean numberedSeries(String a,String b){
+        int i=a.lastIndexOf(' ');
+        if(i<1||i!=b.lastIndexOf(' ')||!a.regionMatches(0,b,0,i)||a.equals(b))return false;
+        int x=partNumber(a,i+1),y=partNumber(b,i+1);
+        return x>=0&&y>=0&&x!=y;
+    }
+    private static int partNumber(String text,int start){
+        if(start==text.length()||text.length()-start>2)return -1;
+        int n=0;
+        for(int i=start;i<text.length();i++){
+            int digit=text.charAt(i)-'0';
+            if(digit<0||digit>9)return -1;
+            n=n*10+digit;
+        }
+        return n;
+    }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
+        if(a.artist.equals(b.artist)&&numberedSeries(a.title,b.title))return false;
         if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited)return false;
         Recording x=recording(a),y=recording(b);
         if(x.conflicts(y)||incompatibleCaptions(a,b))return false;
