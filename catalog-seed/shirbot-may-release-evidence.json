@@ -16183,5 +16183,97 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:4869": {
+    "botIdentity": "dc9f570bf85bc23ea1cfa0e7ce522a5a",
+    "title": "אילן אילן",
+    "artist": "יוסי גרין",
+    "originalModified": 1746732080000,
+    "published": "2021-11-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-11-18",
+        "provider": "hngn",
+        "url": "https://hngn.co.il/songs/4654/%D7%90%D7%99%D7%9C%D7%9F-%D7%90%D7%99%D7%9C%D7%9F",
+        "title": "יוסי גרין, שמעון קרמר - אילן אילן",
+        "comparisonDuration": 362000
+      }
+    ]
+  },
+  "s:5408": {
+    "botIdentity": "beb40b3d3efb7cb606c633916980bd9f",
+    "title": "הנני בידך - (ידעתי) - ווקאלי",
+    "artist": "ארז יחיאל",
+    "originalModified": 1746731469000,
+    "published": "2016-05-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-05",
+        "provider": "hngn",
+        "url": "https://hngn.co.il/songs/6572/%D7%94%D7%A0%D7%A0%D7%99-%D7%91%D7%99%D7%93%D7%9A-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99",
+        "title": "ארז יחיאל - הנני בידך (ווקאלי)",
+        "comparisonDuration": 332000
+      }
+    ]
+  },
+  "s:5407": {
+    "botIdentity": "2f7ecb99af9b066a54899b663ae9a405",
+    "title": "מים רבים - ווקאלי (אידיש נחת 2)",
+    "artist": "יוסי גרין",
+    "originalModified": 1746731470000,
+    "published": "2016-05-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-23",
+        "provider": "hngn",
+        "url": "https://hngn.co.il/songs/2734/%D7%9E%D7%99%D7%9D-%D7%A8%D7%91%D7%99%D7%9D-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99",
+        "title": "אידיש נחת - מים רבים (ווקאלי)",
+        "comparisonDuration": 374000
+      }
+    ]
+  },
+  "s:406": {
+    "botIdentity": "488c37140811ffb81478148ecd8f3b44",
+    "title": "דוידי נחשון, מנחם פרנקל צמאה לך נפשי",
+    "artist": "דוידי נחשון",
+    "originalModified": 1746738761000,
+    "published": "2021-01-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-20",
+        "provider": "hngn",
+        "url": "https://hngn.co.il/songs/7179/%D7%A6%D7%9E%D7%90%D7%94-%D7%9C%D7%9A-%D7%A0%D7%A4%D7%A9%D7%99",
+        "title": "דוידי נחשון, מנחם פרנקל - צמאה לך נפשי",
+        "comparisonDuration": 214000
+      }
+    ]
+  },
+  "s:5476": {
+    "botIdentity": "8889978b80f975ef759fb6159b2d5157",
+    "title": "ימין ושמאל",
+    "artist": "יאיר בודנר, הראל טל",
+    "originalModified": 1746731398000,
+    "published": "2024-02-22",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2024-02-22",
+        "provider": "hngn",
+        "url": "https://hngn.co.il/songs/3263/%D7%99%D7%9E%D7%99%D7%9F-%D7%95%D7%A9%D7%9E%D7%90%D7%9C",
+        "title": "אבי ריימי, יאיר בודנר, הראל טל - ימין ושמאל",
+        "comparisonDuration": 132000
+      },
+      {
+        "day": "2024-02-24",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/13318306/",
+        "title": "אבי ריימי, יאיר בודנר, הראל טל - ימין ושמאל ביצוע במקור: ר' שלמה קרליבך. עיבוד: אליאב & אבי & יאיר. ״ימין ושמאל״ אבי ריימי & יאיר בודנר מארחים את הראל טל מתוך פרוייקט ״ממתק לשבת״ ביצוע במקור: קרליבךעיבוד מוזיקלי: אליאב & אבי & יאיר קולות: הראל טל & יאיר בודנר ",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
