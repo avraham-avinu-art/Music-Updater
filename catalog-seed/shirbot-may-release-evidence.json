@@ -20237,5 +20237,390 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:3440": {
+    "botIdentity": "e026778ce93f05a7d6331215dd5e8989",
+    "title": "לא נפסיק את השמחה",
+    "artist": "נחת",
+    "originalModified": 1746733474000,
+    "published": "2015-08-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-08-13",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/08/blog-post_81.html",
+        "title": "נחת - לא נפסיק את השמחה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7152": {
+    "botIdentity": "8a7c6b4743b1e85d767482954479618d",
+    "title": "הניגון האבוד",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729640000,
+    "published": "2014-08-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-08-26",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/08/2.html",
+        "title": "ארי רייך, אהרל'ה סמט, מנדי וייס, מקהלת המשמחים ופרחי שיר ושבח - הניגון האבוד 2",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2121": {
+    "botIdentity": "bf9b214d0401c4bf7cb479dc991e4de7",
+    "title": "ששון",
+    "artist": "רפאל בניזרי ומקהלת ערבים",
+    "originalModified": 1746729121000,
+    "published": "2014-05-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-05-19",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/16444/",
+        "title": "רפאל בניזרי ומקהלת ערבים מגישים: ששון ושמחה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6973": {
+    "botIdentity": "6efdfe688bc009a064f586a02b1990a1",
+    "title": "פשוט תחיה",
+    "artist": "אודי דמארי",
+    "originalModified": 1746729833000,
+    "published": "2018-03-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-03-02",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/03/blog-post_13.html",
+        "title": "עמי מימון ואודי דמארי - פשוט תחיה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1380": {
+    "botIdentity": "25a398a593f33b2e0e21b337c3f5471a",
+    "title": "אילנגה לפישה",
+    "artist": "אליעזר אוירבך",
+    "originalModified": 1746736970000,
+    "published": "2014-03-17",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2014-03-17",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/16104/",
+        "title": "אליעזר אוירבך ודיקמן מגישים: אילנגה לפישה קוקוזלה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2014-03-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/03/blog-post_9100.html",
+        "title": "אליעזר אוירבך - אילנגה לפישה קוקוזלה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1342": {
+    "botIdentity": "c039c8003fbdf61a65224533fce541a9",
+    "title": "ומחה",
+    "artist": "מוטי ויזל",
+    "originalModified": 1746737025000,
+    "published": "2015-01-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-01-11",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/01/blog-post_11.html",
+        "title": "מוטי ויזל ואברימי לונגר - ומחה ה'",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-01-11",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/17549/",
+        "title": "ומחה השם דמעה: מוטי ויזל ואברמי לונגר בשיר נחמה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4287": {
+    "botIdentity": "deb241b4353c7ba87e9e03504ca6ef71",
+    "title": "הלב שלי באידיש",
+    "artist": "מוטי אילוביץ",
+    "originalModified": 1746732639000,
+    "published": "2020-03-02",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2020-03-02",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7370661/",
+        "title": "מיין הארץ (הלב שלי באידיש) - מוישי שווארץ & מוטי אילוביץ | פורום חרדי | הפרסום החרדי כל סוג של כתבה או מאמר בכל תחוםובכל נושא באנציקלופדיה הגדולה ביותר מבית הפרסום החרדי - האנציקלופדיה מבית הפרסום החרדי haredimnet.co.il",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2020-03-05",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7381716/",
+        "title": "מיין הארץ (הלב שלי באידיש) - מוישי שווארץ & מוטי אילוביץ | פורום חרדי | הפרסום החרדי כל סוג של כתבה או מאמר בכל תחוםובכל נושא באנציקלופדיה הגדולה ביותר מבית הפרסום החרדי - האנציקלופדיה מבית הפרסום החרדי haredimnet.co.il",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:128": {
+    "botIdentity": "5f362c865bda9dd8549161d0ca88d71f",
+    "title": "אשת חיל",
+    "artist": "דוד יצחק",
+    "originalModified": 1746738540000,
+    "published": "2019-03-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-27",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/646",
+        "title": "דוד יצחק אמיר בסינגל חדש: \"אשת חיל\"",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2019-03-27",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6317796/",
+        "title": "החזן דוד יצחק אמיר מגיש סינגל חדש העונה לשם \"אשת חיל\". בעיבוד של שרולי שיפמן. האזינו לא קליפ https://www.youtube.com/watch?v=b_f1mBsqbUI || 44.mp3",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:486": {
+    "botIdentity": "94a4255a9e2cb1c587d1efb74ef10580",
+    "title": "רק שלך",
+    "artist": "נתנאל ישראל",
+    "originalModified": 1746738255000,
+    "published": "2016-07-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-07-03",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/07/blog-post.html",
+        "title": "נתנאל ישראל ושרולי ברוכנר - רק שלך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1037": {
+    "botIdentity": "f9317037cb2a5dc595631a3f079183e9",
+    "title": "אשרינו",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737457000,
+    "published": "2014-11-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-11-17",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/17318/",
+        "title": "זמר החתונות נמואל הרוש מחדש שיר חב\"די: אשרינו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5624": {
+    "botIdentity": "f48f4c9422f733dd82e45df68bee2459",
+    "title": "מים בוכים",
+    "artist": "דודי קאליש",
+    "originalModified": 1746731245000,
+    "published": "2021-03-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-07",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/2474",
+        "title": "דודי קאליש, מוטי ויזל ויוסי פריד שרים: \"מים בוכים\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4600": {
+    "botIdentity": "54e82eccc872e7086ccc65f7bb271dc7",
+    "title": "07 ושים חלקנו",
+    "artist": "ישי ריבו",
+    "originalModified": 1746732349000,
+    "published": "2015-03-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-03-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/03/blog-post_17.html",
+        "title": "המניין וישי ריבו - ושים חלקנו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6076": {
+    "botIdentity": "3b31c7e57ff6d4636b0185ec11228c89",
+    "title": "שנות ה-90",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730776000,
+    "published": "2019-04-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-04-15",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2019/04/90.html",
+        "title": "בני פרידמן ומקהלת ידידים - שנות ה90",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5352": {
+    "botIdentity": "eb539f1c2cbdcd0d0e94d299c7d419d6",
+    "title": "11 אמונה",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731527000,
+    "published": "2015-07-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-07-28",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/07/blog-post_28.html",
+        "title": "מקהלת מלכות וזאנוויל ויינברגר - אמונה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5349": {
+    "botIdentity": "c617a19cb80d98c126b751561b597c10",
+    "title": "08 רחמנא",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731531000,
+    "published": "2015-05-31",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-05-31",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/05/blog-post_61.html",
+        "title": "זאנוויל ויינברגר ומקהלת מלכות - רחמנא",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1440": {
+    "botIdentity": "55ba0b5f5e80bd0b2847fb0eee9a3b6b",
+    "title": "אתה אחד",
+    "artist": "מיקי מוקטון",
+    "originalModified": 1746736225000,
+    "published": "2019-03-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-04",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/578",
+        "title": "סינגל שני למייקי מוקטון: \"אתה אחד\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4481": {
+    "botIdentity": "9b7136d42c945f67bb58584ffb319665",
+    "title": "09 הרחמן",
+    "artist": "ישראל ורדיגר",
+    "originalModified": 1746732461000,
+    "published": "2018-03-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-03-28",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/72",
+        "title": "מקהלת נרננה וישראל ורדיגר מגישים: הרחמן",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:131": {
+    "botIdentity": "e1a4ff5c1b9bcd719d83b30599eabd96",
+    "title": "פוסע בדרכים",
+    "artist": "דודו דרעי",
+    "originalModified": 1746738533000,
+    "published": "2020-06-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-06-09",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1684",
+        "title": "דודו דרעי חוזר בסינגל קליפ חדש: \"פוסע בדרכים\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6992": {
+    "botIdentity": "dd651deb063aa187fb0f84be47ebf9fd",
+    "title": "פיוט התפילה התימני",
+    "artist": "אודי דמארי",
+    "originalModified": 1746729814000,
+    "published": "2020-03-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-19",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1411",
+        "title": "בעקבות המצב: אודי דמארי בפיוט התפילה התימני",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3744": {
+    "botIdentity": "002e3cb6ec83caad963a94c79f585cfe",
+    "title": "בשיר",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733169000,
+    "published": "2015-11-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-11-23",
+        "provider": "hngn",
+        "url": "https://hngn.co.il/songs/5151/%D7%91%D7%A9%D7%99%D7%A8-%D7%95%D7%A7%D7%95%D7%9C-%D7%AA%D7%95%D7%93%D7%94",
+        "title": "מרדכי בן דוד - בשיר וקול תודה",
+        "comparisonDuration": 226000
+      }
+    ]
+  },
+  "s:2206": {
+    "botIdentity": "38aa6961bdf0906a420ada6c63cfb487",
+    "title": "טראמפ'לה",
+    "artist": "בנצי טאבאק",
+    "originalModified": 1746736862000,
+    "published": "2020-02-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-02-03",
+        "provider": "music-table",
+        "url": "https://www.music-table.com/post/bentzy-tabak-trumpele",
+        "title": "Bentzy Tabak – Trumpele",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
