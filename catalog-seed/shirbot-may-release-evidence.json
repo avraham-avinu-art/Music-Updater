@@ -24456,5 +24456,97 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:1052": {
+    "botIdentity": "de1ff6895bfd87dd3012bb5d6650e00d",
+    "title": "נמואל הרוש ודני אבידני אשרינו",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737443000,
+    "published": "2014-11-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-11-16",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/11/blog-post_52.html",
+        "title": "נמואל ודני אבידני - אשרינו",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2014-11-16",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/nemuel-dani-avidani-ashreinu/",
+        "title": "Here It Is: Nemuel & Dani Avidani “Ashreinu”",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1650": {
+    "botIdentity": "8adfbb5223af4d4f80ba45c00cc20c88",
+    "title": "ברגע אחד",
+    "artist": "הערשי אייזינבך",
+    "originalModified": 1746735719000,
+    "published": "2017-08-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-21",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/hershy-eisenbach-brega-echod-official-music-video/",
+        "title": "Hershy Eisenbach – B’Rega Echod [Official Music Video]",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3473": {
+    "botIdentity": "96e4cd5f477e0abc92cefe5f1110a224",
+    "title": "אזמרה לך",
+    "artist": "משפחת מנת",
+    "originalModified": 1746733432000,
+    "published": "2017-12-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-12-02",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/father-wrote-sang-netanel-manet-azamro-loch/",
+        "title": "His Father Wrote & He Sang: Netanel Manet – Azamro Loch",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7360": {
+    "botIdentity": "05a03c21da86b6155ab6140452285494",
+    "title": "שנה טובה",
+    "artist": "רדיו קול חי",
+    "originalModified": 1746728982000,
+    "published": "2018-09-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-07",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/shana-tova-song-announcers-kol-chai-music/",
+        "title": "‘Shana Tova’ – The New Song By The Announcers of ‘Kol Chai Music’",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6559": {
+    "botIdentity": "912827e4f0a7f78972aa864bef6302e1",
+    "title": "ואחרי הכל",
+    "artist": "איתן כץ",
+    "originalModified": 1746730297000,
+    "published": "2018-05-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-05-06",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/05/blog-post_62.html",
+        "title": "חיים ישראל - ואחרי הכל",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
