@@ -625,4 +625,10 @@ public final class BuildDuplicateIndexTest {
             assertNotEquals(entries.get(0).exact,entries.get(1).exact);
         }finally{java.nio.file.Files.deleteIfExists(file);}
     }
+    @Test public void programmeTypeAloneDoesNotIdentifyLongRecordings(){
+        Song a=song("a","news","יוסי כהן","סט שרים לאבא",6500100);
+        Song b=song("b","bot","יוסי כהן","סט אלול",6500000);
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,false);
+    }
 }

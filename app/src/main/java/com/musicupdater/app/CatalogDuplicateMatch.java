@@ -474,7 +474,7 @@ final class CatalogDuplicateMatch {
                 &&(a.title.contains(" - ")&&x.startsWith(y+" ")||b.title.contains(" - ")&&y.startsWith(x+" "))
                 &&editionNumbers(a.title).equals(editionNumbers(b.title)))return true;
         if(recent&&delta<250&&Math.min(a.matchingDuration(),b.matchingDuration())>600000
-                &&shared>=1&&commonWords(x,y)>=1&&terms(x).size()>=2&&terms(y).size()>=2
+                &&shared>=1&&commonWords(x.replaceFirst("^סט +",""),y.replaceFirst("^סט +",""))>=1&&terms(x).size()>=2&&terms(y).size()>=2
                 &&!weakName(clean(a.artist)).isEmpty()&&weakName(clean(a.artist)).equals(weakName(clean(b.artist)))
                 &&editionNumbers(a.title).equals(editionNumbers(b.title)))return true;
         if(delta<1500&&recent&&a.artist.equals(b.artist)&&terms(a.artist).size()>=2
