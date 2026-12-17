@@ -22702,5 +22702,80 @@
         "comparisonDuration": 268430
       }
     ]
+  },
+  "s:3773": {
+    "botIdentity": "5fc20573511ed1c2b7dd0a4af033803d",
+    "title": "boiee besholom",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733140000,
+    "published": "2017-03-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-03-26",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/03/blog-post_28.html",
+        "title": "מרדכי בן דוד - בואי בשלום",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2017-03-26",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/21957/",
+        "title": "מרדכי בן דוד בסינגל חדש לרגל שמחת נישואי נכדתו",
+        "comparisonDuration": 221720
+      }
+    ]
+  },
+  "s:5190": {
+    "botIdentity": "9fe536a82857ca726d167b8734c389e3",
+    "title": "ברוך השם",
+    "artist": "חיים שלמה מאייעס",
+    "originalModified": 1746731699000,
+    "published": "2012-11-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-11-20",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/13034/",
+        "title": "לכבוד הבר מצווה: שלמה מאייעס שר ברוך השם",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3480": {
+    "botIdentity": "ef8a99ef672215bec1cdbfe8a211c97f",
+    "title": "קול דודי",
+    "artist": "משולם גרינברגר",
+    "originalModified": 1746733422000,
+    "published": "2011-10-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2011-10-04",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/8260/",
+        "title": "יוסי גיל ור' משולם גרינברגר מגישים: קול דודי דופק",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1712": {
+    "botIdentity": "212e9c1e87c432d9b81f852ea6836565",
+    "title": "את דוד מלכם",
+    "artist": "יוסף ברגר",
+    "originalModified": 1746735563000,
+    "published": "2015-05-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-05-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/05/blog-post_49.html",
+        "title": "ברוך ויזל ומקהלת מלכות - ואת דוד מלכם",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
