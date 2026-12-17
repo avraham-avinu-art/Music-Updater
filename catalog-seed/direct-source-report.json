@@ -1,18 +1,23 @@
 {
   "sources": {
     "shmil": {
-      "rows": 966
+      "rows": 967,
+      "publicPages": 1,
+      "missingDuration": 1,
+      "publishedSizeKnown": 1
     },
     "nigun": {
       "rows": 9707,
-      "publicPages": 22,
+      "liveCooldown": 1,
       "duplicateCandidates": 20,
-      "missingAnySize": 45,
-      "missingDuration": 2
+      "missingAnySize": 44,
+      "missingDuration": 1
     },
     "news": {
-      "rows": 5189,
-      "liveCooldown": 1
+      "rows": 5192,
+      "liveCooldown": 1,
+      "missingDuration": 3,
+      "missingAnySize": 3
     }
   },
   "nigunUnresolved": [
@@ -412,31 +417,45 @@
       "missing": [
         "size"
       ]
-    },
-    {
-      "id": "n:gl694q",
-      "title": "העלאו",
-      "url": "https://nigun.pages.dev/d/1CkjwNKcQ71W4PoWrwbxb6rA3lZgNwXTI/%D7%97%D7%99%D7%99%D7%9D%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%20-%20%D7%94%D7%A2%D7%9C%D7%90%D7%95.mp3",
-      "date": 1797455981000,
-      "missing": [
-        "durationMs",
-        "size"
-      ]
     }
   ],
   "recentUnresolved": {
-    "nigun": [
+    "nigun": [],
+    "shmil": [
       {
-        "id": "n:gl694q",
-        "date": 1797455981000,
+        "id": "shmil:1168",
+        "date": 1797458400000,
+        "missing": [
+          "durationMs"
+        ]
+      }
+    ],
+    "news": [
+      {
+        "id": "h:cbd3a00f262b38aaa0e9d8fa",
+        "date": 1797539100000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:d40233eec1a55b189128f8e1",
+        "date": 1797517020000,
+        "missing": [
+          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "h:c1f79ba42088534744b0cbf1",
+        "date": 1797497160000,
         "missing": [
           "durationMs",
           "size"
         ]
       }
-    ],
-    "news": [],
-    "shmil": []
+    ]
   },
   "duplicateCandidates": [
     {
@@ -649,5 +668,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797491649131
+  "checkedAt": 1797539613984
 }
