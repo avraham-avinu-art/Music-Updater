@@ -21236,5 +21236,39 @@
         "comparisonDuration": 463000
       }
     ]
+  },
+  "s:2966": {
+    "botIdentity": "1c01096f96d14642181760431347582e",
+    "title": "ירושלים",
+    "artist": "קובי ברומר",
+    "originalModified": 1746734181000,
+    "published": "2020-05-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-05-21",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1625",
+        "title": "קובי ברומר בסינגל חדש: \"עולים לירושלים\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2599": {
+    "botIdentity": "0882b857bddc8dac88848f8cd6b36cdb",
+    "title": "אבא",
+    "artist": "שמחה ליינר",
+    "originalModified": 1746734653000,
+    "published": "2019-08-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-08-25",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/932",
+        "title": "האזינו: שמחה ליינר בביצוע ללהיט \"אבא\"",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
