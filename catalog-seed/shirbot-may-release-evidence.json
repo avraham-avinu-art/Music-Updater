@@ -24227,5 +24227,115 @@
         "comparisonDuration": 149377
       }
     ]
+  },
+  "s:4865": {
+    "botIdentity": "412fec1bbafce0e3fa1af86e4fd078b8",
+    "title": "ברכת הבנים",
+    "artist": "יוסי גרין",
+    "originalModified": 1746732084000,
+    "published": "2022-01-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-01-10",
+        "provider": "catalog-publication n:1xcoji8",
+        "url": "https://nigun.pages.dev/dl/1xcoji8/0/%D7%99%D7%95%D7%A1%D7%99%20%D7%92%D7%A8%D7%99%D7%9F%20%D7%A9%D7%9E%D7%99%D7%9C%D7%99%20%D7%90%D7%95%D7%A0%D7%92%D7%A8%20%26%20%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%93%D7%A8%D7%9B%D7%99%20%D7%AA%D7%95%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%9C%D7%94%D7%99%D7%98%D7%99%D7%9D.mp3",
+        "title": "יוסי גרין שמילי אונגר & ישיבת דרכי תורה - מחרוזת להיטים",
+        "comparisonDuration": 331032,
+        "catalogId": "s:4880",
+        "matchedBytes": 13380787
+      }
+    ]
+  },
+  "s:6567": {
+    "botIdentity": "05b22cb98d95633dab11146748d7e023",
+    "title": "חיים שלמה מאייס-בת קול",
+    "artist": "איתן כץ",
+    "originalModified": 1746730289000,
+    "published": "2015-09-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-09-03",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/09/blog-post_31.html",
+        "title": "חיים שלמה מאיעס - בת קול",
+        "comparisonDuration": 217000,
+        "catalogId": "s:5192",
+        "matchedBytes": 8690400
+      }
+    ]
+  },
+  "s:6580": {
+    "botIdentity": "bebaf7acc3f59bf715d9aea5509495ff",
+    "title": "ילד הפלא מרטיט עם ביצוע לשיר מלאכי רחמים",
+    "artist": "איתן כץ",
+    "originalModified": 1746730275000,
+    "published": "2019-04-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-04-03",
+        "provider": "catalog-publication n:v338nw",
+        "url": "https://nigun.pages.dev/dl/v338nw/0/%D7%A9%D7%9C%D7%95%D7%9D%20%D7%A1%D7%90%D7%90%D7%9C%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%9E%D7%9C%D7%90%D7%9B%D7%99%20%D7%A8%D7%97%D7%9E%D7%99%D7%9D.mp3",
+        "title": "שלום סאאל & מקהלת שירה - מלאכי רחמים",
+        "comparisonDuration": 406282,
+        "catalogId": "n:v338nw",
+        "matchedBytes": 16287633
+      }
+    ]
+  },
+  "s:1711": {
+    "botIdentity": "7e2936768e7ce155780001cb7b83db48",
+    "title": "אוי רבינו",
+    "artist": "יוסלה ורשבסקי",
+    "originalModified": 1746735566000,
+    "published": "2018-11-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-12",
+        "provider": "catalog-publication n:13x40ly",
+        "url": "https://nigun.pages.dev/dl/13x40ly/0/%D7%99%D7%95%D7%A1%D7%9C%D7%94%20%D7%A7%D7%A8%D7%99%D7%A9%D7%91%D7%A1%D7%A7%D7%99%20-%20%D7%90%D7%95%D7%99%20%D7%A8%D7%91%D7%99%D7%A0%D7%95.mp3",
+        "title": "יוסלה קרישבסקי - אוי רבינו",
+        "comparisonDuration": 212088,
+        "catalogId": "n:13x40ly",
+        "matchedBytes": 5094965
+      }
+    ]
+  },
+  "s:1944": {
+    "botIdentity": "06005f8d20fbd014cd37d0b1e159dded",
+    "title": "לא אירע UPMIX - פרויקט TYH משה סטרוך ומנדי ווארך ודי ג י פארברנג",
+    "artist": "משה סטרוך",
+    "originalModified": 1746734960000,
+    "published": "2022-12-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-22",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/tyh-nation-presents-lo-ira-feat-moshe-storch-mendy-worch/",
+        "title": "TYH Nation Presents Lo Ira | Feat. Moshe Storch & Mendy Worch – DJ Farbreng Up-Mix",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6057": {
+    "botIdentity": "793f6e73f531282c4c58da09e237c79d",
+    "title": "חראשו רמיקס",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730796000,
+    "published": "2020-08-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-02",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/nadav-biton-benny-friedman-charasho-remix/",
+        "title": "Nadav Biton & Benny Friedman – Charasho Remix",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
