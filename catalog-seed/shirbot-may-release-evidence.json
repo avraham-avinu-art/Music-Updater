@@ -21430,5 +21430,532 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:424": {
+    "botIdentity": "cf9492d4b7944beb5ec12b13065efe29",
+    "title": "בבהילו יצאנו ממצרים",
+    "artist": "אבי דבלנטי",
+    "originalModified": 1746736490000,
+    "published": "2020-04-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-04-02",
+        "provider": "catalog-publication h:0c4fb5e2a14e5712abb1b489",
+        "url": "https://archive.org/download/hadshotmusic_20200402_1347/%D7%90%D7%91%D7%99%20%D7%93%D7%9C%D7%91%D7%A0%D7%98%D7%99%20-%20%D7%91%D7%91%D7%94%D7%99%D7%9C%D7%95%20%D7%99%D7%A6%D7%90%D7%A0%D7%95%20%D7%9E%D7%9E%D7%A6%D7%A8%D7%99%D7%9D%20%28%D7%92%D7%A8%D7%A1%D7%94%20%D7%9E%D7%9C%D7%90%D7%94%29.mp3",
+        "title": "אבי דלבנטי - בבהילו יצאנו ממצרים (גרסה מלאה)",
+        "comparisonDuration": 397660
+      }
+    ]
+  },
+  "s:831": {
+    "botIdentity": "f49843e72c7fa7c4546db00026398086",
+    "title": "מחרוזת חנוכה מוישי ריינר ונותי ליברמן",
+    "artist": "נותי ליברמן",
+    "originalModified": 1746737776000,
+    "published": "2022-12-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-17",
+        "provider": "catalog-publication n:geav3y",
+        "url": "https://nigun.pages.dev/dl/geav3y/0/%D7%A0%D7%95%D7%AA%D7%99%20%D7%9C%D7%99%D7%91%D7%A8%D7%9E%D7%9F%20%26%20%D7%9E%D7%95%D7%99%D7%A9%D7%99%20%D7%A8%D7%99%D7%99%D7%A0%D7%A8%20-%20%D7%90%20%D7%94%D7%95%D7%99%D7%9B%D7%A2%D7%A8%20%D7%97%D7%A0%D7%95%D7%9B%D7%94.mp3",
+        "title": "נותי ליברמן & מוישי ריינר - א הויכער חנוכה",
+        "comparisonDuration": 153989
+      }
+    ]
+  },
+  "s:849": {
+    "botIdentity": "db54f2745e300b717d11c75a565deaf4",
+    "title": "יענקי היל סוחף במחרוזת שנייה בסדרה מחרוזת משירי אברהם פריד",
+    "artist": "יענקי היל",
+    "originalModified": 1746737754000,
+    "published": "2022-12-31",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-31",
+        "provider": "catalog-publication n:1wtpv8z",
+        "url": "https://nigun.pages.dev/dl/1wtpv8z/0/%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%94%D7%99%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A4%D7%A8%D7%99%D7%93.mp3",
+        "title": "יענקי היל - מחרוזת פריד",
+        "comparisonDuration": 389401
+      }
+    ]
+  },
+  "s:1034": {
+    "botIdentity": "fe284abe94f85aa6da6d4b64d25ff766",
+    "title": "נחמן כהן ויואלי גולדמן בקאבר חדש 'קדש ורחץ'",
+    "artist": "נחמן כהן",
+    "originalModified": 1746737462000,
+    "published": "2023-04-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-04-04",
+        "provider": "catalog-publication n:ew99iz",
+        "url": "https://nigun.pages.dev/dl/ew99iz/0/%D7%A0%D7%97%D7%9E%D7%9F%20%D7%9B%D7%94%D7%9F%20%26%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%92%D7%95%D7%9C%D7%93%D7%9E%D7%90%D7%9F%20-%20%D7%A7%D7%93%D7%A9.mp3",
+        "title": "נחמן כהן & יואלי גולדמאן - קדש",
+        "comparisonDuration": 60865
+      }
+    ]
+  },
+  "s:1292": {
+    "botIdentity": "dba1f596190c58f4e3fbb6700ead6517",
+    "title": "יעקב יאנג בקאבר ללהיט ''והיא שעמדה'' של שוואקי",
+    "artist": "יעקב יאנג",
+    "originalModified": 1746737093000,
+    "published": "2023-04-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-04-07",
+        "provider": "catalog-publication n:12rpwci",
+        "url": "https://nigun.pages.dev/dl/12rpwci/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%99%D7%90%D7%A0%D7%92%20-%20%D7%95%D7%94%D7%99%D7%90%20%D7%A9%D7%A2%D7%9E%D7%93%D7%94.mp3",
+        "title": "יעקב יאנג - והיא שעמדה",
+        "comparisonDuration": 326734
+      }
+    ]
+  },
+  "s:1317": {
+    "botIdentity": "019d77a9a8932ab5fff5ce90f2512756",
+    "title": "06 מאיר דוד פרקש ובנו בסינגל חדש יא אדער ניין ביי אתה חונן",
+    "artist": "מאיר דוד פרקש",
+    "originalModified": 1746737054000,
+    "published": "2020-06-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-06-14",
+        "provider": "catalog-publication h:cacb260308f1cd1d4cb3eb63",
+        "url": "https://archive.org/download/hadshotmusic_20200614_0817/%D7%94%D7%A8%D7%91%20%D7%9E%D7%90%D7%99%D7%A8%20%D7%93%D7%95%D7%93%20%D7%A4%D7%A8%D7%A7%D7%A9%20-%20%D7%9B%D7%9F%20%D7%90%D7%95%20%D7%9C%D7%90%20%D7%91%D7%90%D7%AA%D7%94%20%D7%97%D7%95%D7%A0%D7%9F%20%28%D7%99%D7%90%20%D7%90%D7%93%D7%A2%D7%A8%20%D7%A0%D7%99%D7%99%D7%9F%20%D7%91%D7%99%D7%99%20%D7%90%D7%AA%D7%94%20%D7%97%D7%95%D7%A0%D7%9F%29.mp3",
+        "title": "הרב מאיר דוד פרקש - כן או לא באתה חונן (יא אדער ניין ביי אתה חונן)",
+        "comparisonDuration": 322750
+      }
+    ]
+  },
+  "s:1770": {
+    "botIdentity": "91a22544138cd77be1c33f8c93aa282a",
+    "title": "זאנוויל ויינברגר במחרוזת משירי ר' משה יחזקי’ ווייס",
+    "artist": "זאנוויל ויינברגר",
+    "originalModified": 1746735417000,
+    "published": "2022-09-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-09-13",
+        "provider": "catalog-publication n:p4m4rd",
+        "url": "https://nigun.pages.dev/dl/p4m4rd/0/%D7%96%D7%90%D7%A0%D7%95%D7%95%D7%99%D7%9C%20%D7%95%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%96%D7%A7%D7%99%20%D7%95%D7%99%D7%99%D7%A1.mp3",
+        "title": "זאנוויל ויינברגר & מקהלת שירה - מחרוזת חזקי וייס",
+        "comparisonDuration": 623073
+      }
+    ]
+  },
+  "s:1853": {
+    "botIdentity": "55c43eeec42ab29b5ada249a4fdf2bda",
+    "title": "איציק בלעדי ואברימי אייזנבך מגישים קאבר ''משיח''",
+    "artist": "איציק בלעדי",
+    "originalModified": 1746735215000,
+    "published": "2024-02-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-02-05",
+        "provider": "catalog-publication n:14okwoo",
+        "url": "https://nigun.pages.dev/dl/14okwoo/0/%D7%90%D7%99%D7%A6%D7%99%D7%A7%20%D7%91%D7%9C%D7%A2%D7%93%D7%99%20%26%20%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%91%D7%90%D7%9A%20-%20%D7%9E%D7%A9%D7%99%D7%97.mp3",
+        "title": "איציק בלעדי & אברימי אייזנבאך - משיח",
+        "comparisonDuration": 196885
+      }
+    ]
+  },
+  "s:1860": {
+    "botIdentity": "fd0ec896106fca13160a5cfeefb41d58",
+    "title": "ארי רוזנפלד במחרוזת משובחת בשם ''השפעות מוצאי שבת''",
+    "artist": "ארי רוזנפלד",
+    "originalModified": 1746735195000,
+    "published": "2024-02-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-02-03",
+        "provider": "catalog-publication n:odndu8",
+        "url": "https://nigun.pages.dev/dl/odndu8/0/%D7%90%D7%A8%D7%99%20%D7%A8%D7%95%D7%96%D7%A0%D7%A4%D7%9C%D7%93%20-%20%D7%94%D7%A9%D7%A4%D7%A2%D7%95%D7%AA%20%D7%9E%D7%95%D7%A6%D7%90%D7%99%20%D7%A9%D7%91%D7%AA.mp3",
+        "title": "ארי רוזנפלד - השפעות מוצאי שבת",
+        "comparisonDuration": 515971
+      }
+    ]
+  },
+  "s:1872": {
+    "botIdentity": "d0f17e3ed2ff849804cf048287813aeb",
+    "title": "שרולי וינברגר במחרוזת להיטי הערשי וינברגר",
+    "artist": "הערשי וינברגר",
+    "originalModified": 1746735162000,
+    "published": "2024-02-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-02-17",
+        "provider": "catalog-publication n:w2kw2e",
+        "url": "https://nigun.pages.dev/dl/w2kw2e/0/%D7%A9%D7%A8%D7%95%D7%9C%D7%99%20%D7%95%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20-%20%D7%A9%D7%A8%20%D7%94%D7%A2%D7%A8%D7%A9%D7%99%20%D7%95%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8.mp3",
+        "title": "שרולי וינברגר - שר הערשי וינברגר",
+        "comparisonDuration": 731912
+      }
+    ]
+  },
+  "s:1899": {
+    "botIdentity": "d35151c1c196284a4b8b38ee18e2d1c9",
+    "title": "א חתונה טאנץ",
+    "artist": "יוסל לייפר",
+    "originalModified": 1746735092000,
+    "published": "2021-03-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-14",
+        "provider": "catalog-publication n:11m4rfj",
+        "url": "https://nigun.pages.dev/dl/11m4rfj/0/%D7%99%D7%95%D7%A1%D7%9C%20%D7%9C%D7%99%D7%99%D7%A4%D7%A2%D7%A8%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A0%D7%A9%D7%9E%D7%94%20%D7%95%D7%AA%D7%96%D7%9E%D7%95%D7%A8%D7%AA%20%D7%A4%D7%95%D7%9C%20%D7%A9%D7%9E%D7%97%D7%94%20-%20%D7%90%20%D7%97%D7%AA%D7%95%D7%A0%D7%94%20%D7%98%D7%90%D7%A0%D7%A5.mp3",
+        "title": "יוסל לייפער מקהלת נשמה ותזמורת פול שמחה - א חתונה טאנץ",
+        "comparisonDuration": 612676
+      }
+    ]
+  },
+  "s:1931": {
+    "botIdentity": "88ad8bde8087bc64ec74cb49e2e782c7",
+    "title": "Torah Medley Yeedle Shira Choir Mendy Hershkowitz Band- -מחרוזת תורה יידל שירה מנדי הרשקוביץ",
+    "artist": "מנדי הרשקוביץ",
+    "originalModified": 1746734994000,
+    "published": "2024-10-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-10-22",
+        "provider": "catalog-publication n:1nfqinu",
+        "url": "https://nigun.pages.dev/dl/1nfqinu/0/%D7%99%D7%99%D7%93%D7%9C%20%D7%95%D7%A8%D7%93%D7%99%D7%92%D7%A8%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%AA%D7%95%D7%A8%D7%94.mp3",
+        "title": "יידל ורדיגר & מקהלת שירה - מחרוזת תורה",
+        "comparisonDuration": 661891
+      }
+    ]
+  },
+  "s:1934": {
+    "botIdentity": "1f16ad3c95e7a1b268fdd0b3ab47a3b2",
+    "title": "מקהלת הילדים שיר הלל מרגשים שוב והפעם הלהיט ''אל תיפול''",
+    "artist": "מקהלת הילדים שיר הלל",
+    "originalModified": 1746734985000,
+    "published": "2023-08-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-08-16",
+        "provider": "catalog-publication h:28298e5d86774906aa1f3985",
+        "url": "https://archive.org/download/hadshotmusic_20230815_2107/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%20%D7%94%D7%9C%D7%9C%20%D7%95%D7%99%D7%9C%D7%93%D7%99%20%D7%AA%D7%AA%20%D7%AA%D7%A4%D7%90%D7%A8%D7%AA%20%D7%94%D7%A8%D7%90%D7%9D%20-%20%D7%90%D7%9C%20%D7%AA%D7%99%D7%A4%D7%95%D7%9C%20%28%D7%A7%D7%90%D7%91%D7%A8%20-%20%D7%A2%D7%91%D7%A8%D7%99%D7%AA%29.mp3",
+        "title": "מקהלת שיר הלל וילדי תת תפארת הראם - אל תיפול (קאבר - עברית)",
+        "comparisonDuration": 278780
+      }
+    ]
+  },
+  "s:1939": {
+    "botIdentity": "6d2cf50274cdf43bc36446c8673ec5b6",
+    "title": "משה גרונר ותזמורתו של מנדי הרשקוביץ במחרוזת ''שירי שלמה''",
+    "artist": "משה גרונר",
+    "originalModified": 1746734975000,
+    "published": "2024-02-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-02-02",
+        "provider": "catalog-publication n:17yjq4y",
+        "url": "https://nigun.pages.dev/dl/17yjq4y/0/%D7%9E%D7%A9%D7%94%20%D7%92%D7%A8%D7%95%D7%A0%D7%A8%20-%20%D7%A9%D7%99%D7%A8%D7%99%20%D7%A9%D7%9C%D7%9E%D7%94.mp3",
+        "title": "משה גרונר - שירי שלמה",
+        "comparisonDuration": 776516
+      }
+    ]
+  },
+  "s:1940": {
+    "botIdentity": "934d8dcc4a1a5f9a7b30215ab5727147",
+    "title": "משה דוד ווייסמנדל ומקהלת 'נשמה' מרגשים במחרוזת ''ימים נוראים''",
+    "artist": "משה דוד ווייסמנדל",
+    "originalModified": 1746734972000,
+    "published": "2022-09-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-09-19",
+        "provider": "catalog-publication n:ubnoih",
+        "url": "https://nigun.pages.dev/dl/ubnoih/0/%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%95%D7%99%D7%99%D7%A1%D7%9E%D7%A0%D7%93%D7%9C%20-%20%D7%99%D7%9E%D7%99%D7%9D%20%D7%A0%D7%95%D7%A8%D7%90%D7%99%D7%9D.mp3",
+        "title": "משה דוד וייסמנדל - ימים נוראים",
+        "comparisonDuration": 530991
+      }
+    ]
+  },
+  "s:2226": {
+    "botIdentity": "ecd7f6813e8f8bfb85dd70509d475fa8",
+    "title": "בני המלך",
+    "artist": "יוסף ניוקומב",
+    "originalModified": 1746736822000,
+    "published": "2018-08-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-08-12",
+        "provider": "catalog-publication h:1b3f994f0916a9e91446ff5d",
+        "url": "https://archive.org/download/hadshotmusic_20180812_1517/%D7%99%D7%95%D7%A1%D7%A3%20%D7%A0%D7%99%D7%95%D7%A7%D7%9D%20-%20%D7%91%D7%A0%D7%99%20%D7%94%D7%9E%D7%9C%D7%9A.mp3",
+        "title": "יוסף ניוקם - בני המלך",
+        "comparisonDuration": 344450
+      }
+    ]
+  },
+  "s:2681": {
+    "botIdentity": "feccac916765ab0226b9a6d014bcb8cb",
+    "title": "ושמחת - קול פליי",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734575000,
+    "published": "2021-09-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-09-19",
+        "provider": "catalog-publication n:1419t0x",
+        "url": "https://nigun.pages.dev/dl/1419t0x/0/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9B%D7%94%D7%9F%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9E%D7%9C%D7%A2%D7%9A%20-%20%D7%A7%D7%95%D7%9C%20%D7%A4%D7%9C%D7%99%D7%99%20%D7%95%D7%A9%D7%9E%D7%97%D7%AA.mp3",
+        "title": "שלמה כהן & מקהלת חסידימלעך - קול פליי ושמחת",
+        "comparisonDuration": 206259
+      }
+    ]
+  },
+  "s:2758": {
+    "botIdentity": "b5e6e6364b1a445caeb85049043fc343",
+    "title": "- שלוימי ורצברגר ויעקב דסקל - והיה ה למלך - חסידי",
+    "artist": "שלוימי דאסקל",
+    "originalModified": 1746734488000,
+    "published": "2021-06-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-06-06",
+        "provider": "catalog-publication n:1cpq1jk",
+        "url": "https://nigun.pages.dev/dl/1cpq1jk/0/%D7%A9%D7%9C%D7%95%D7%9E%D7%99%20%D7%95%D7%A8%D7%A6%D7%91%D7%A8%D7%92%D7%A8%2C%20%D7%99%D7%A2%D7%A7%D7%91%20%D7%93%D7%A1%D7%A7%D7%9C%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%95%D7%99%D7%96%D7%A0%D7%99%D7%A5%20-%20%D7%95%D7%94%D7%99%D7%94%20%D7%94'%20%D7%9C%D7%9E%D7%9C%D7%9A.mp3",
+        "title": "שלומי ורצברגר, יעקב דסקל, מקהלת ויזניץ - והיה ה' למלך",
+        "comparisonDuration": 432476
+      }
+    ]
+  },
+  "s:2837": {
+    "botIdentity": "b19135f2f01681a1b59625559b6e25ce",
+    "title": "ישיבת גרודנא - שערי שמים - קולולם",
+    "artist": "שירת המונים",
+    "originalModified": 1746734404000,
+    "published": "2021-10-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-10-04",
+        "provider": "catalog-publication n:1kew3fn",
+        "url": "https://nigun.pages.dev/dl/1kew3fn/0/%D7%92%D7%A8%D7%95%D7%93%D7%A0%D7%90%20%D7%A9%D7%99%D7%A8%20-%20%D7%A7%D7%95%D7%9C%D7%95%D7%9C%D7%9D%20%D7%A9%D7%A2%D7%A8%D7%99%20%D7%A9%D7%9E%D7%99%D7%99%D7%9D.mp3",
+        "title": "גרודנא שיר - קולולם שערי שמיים",
+        "comparisonDuration": 360124
+      }
+    ]
+  },
+  "s:2839": {
+    "botIdentity": "e9f5bd051c96f0914946fa50114c1973",
+    "title": "-קה-ריבון-ישיבת-אור-אלחנן",
+    "artist": "שירת המונים",
+    "originalModified": 1746734402000,
+    "published": "2021-12-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-12-26",
+        "provider": "catalog-publication n:1wam2gu",
+        "url": "https://nigun.pages.dev/dl/1wam2gu/0/%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%90%D7%95%D7%A8%20%D7%90%D7%9C%D7%97%D7%A0%D7%9F%20%26%20%D7%9E%D7%95%D7%99%D7%A9%D7%99%20%D7%A8%D7%95%D7%98%20%D7%95%D7%AA%D7%96%D7%9E%D7%95%D7%A8%D7%AA%20%D7%94%D7%9E%D7%A0%D7%92%D7%A0%D7%99%D7%9D%20-%20%D7%A7%D7%95%D7%9C%D7%95%D7%9C%D7%9D%20%D7%A7%D7%94%20%D7%A8%D7%99%D7%91%D7%95%D7%9F.mp3",
+        "title": "ישיבת אור אלחנן & מוישי רוט ותזמורת המנגנים - קולולם קה ריבון",
+        "comparisonDuration": 357172
+      }
+    ]
+  },
+  "s:4290": {
+    "botIdentity": "47b8a11bdce2ac07c1f6e76ee45275d7",
+    "title": "מוטי אילאוויטש ויודי ביאלוסטוצקי במחרוזת ''ליל שימורים''",
+    "artist": "מוטי אילוביץ",
+    "originalModified": 1746732636000,
+    "published": "2023-04-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-04-02",
+        "provider": "catalog-publication n:1yinty1",
+        "url": "https://nigun.pages.dev/dl/1yinty1/0/%D7%99%D7%95%D7%93%D7%99%20%D7%91%D7%99%D7%90%D7%9C%D7%95%D7%A1%D7%98%D7%95%D7%A6%D7%A7%D7%99%20%26%20%D7%9E%D7%90%D7%98%D7%99%20%D7%90%D7%99%D7%9C%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%20-%20%D7%9C%D7%99%D7%9C%20%D7%A9%D7%99%D7%9E%D7%95%D7%A8%D7%99%D7%9D.mp3",
+        "title": "יודי ביאלוסטוצקי & מאטי אילאוויטש - ליל שימורים",
+        "comparisonDuration": 561868
+      }
+    ]
+  },
+  "s:4607": {
+    "botIdentity": "cc748377e5900e6f24874d05d69dd7a4",
+    "title": "לשוב הביתה  אנגלית ישי ריבו והאחים סלומון",
+    "artist": "ישי ריבו",
+    "originalModified": 1746732338000,
+    "published": "2022-12-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-13",
+        "provider": "catalog-publication n:192mqxm",
+        "url": "https://nigun.pages.dev/dl/192mqxm/0/%D7%99%D7%A9%D7%99%20%D7%A8%D7%99%D7%91%D7%95%20%26%20%D7%94%D7%90%D7%97%D7%99%D7%9D%20%D7%A1%D7%95%D7%9C%D7%95%D7%9E%D7%95%D7%9F%20-%20MY%20WAY%20BACK%20HOME%20-%20%D7%9C%D7%A9%D7%95%D7%91%20%D7%94%D7%91%D7%99%D7%AA%D7%94.mp3",
+        "title": "ישי ריבו & האחים סולומון - MY WAY BACK HOME - לשוב הביתה",
+        "comparisonDuration": 260000
+      }
+    ]
+  },
+  "s:4764": {
+    "botIdentity": "d935a1c4c6cd896b858cc72823ac9107",
+    "title": "יהודה ביר בקאבר ליידל ורדיגר ''לכו למים''",
+    "artist": "יידל ורדיגר",
+    "originalModified": 1746732183000,
+    "published": "2022-10-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-10-29",
+        "provider": "catalog-publication n:jhvrwd",
+        "url": "https://nigun.pages.dev/dl/jhvrwd/0/%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%91%D7%99%D7%A8%20-%20%D7%9C%D7%9B%D7%95%20%D7%9C%D7%9E%D7%99%D7%9D.mp3",
+        "title": "יהודה ביר - לכו למים",
+        "comparisonDuration": 219425
+      }
+    ]
+  },
+  "s:6245": {
+    "botIdentity": "a2fac141371866fd48704396d7d3e80f",
+    "title": "פרץ חן מארח את אלי מרכוס לדואט מרגש – בידך (1)",
+    "artist": "אלי מרכוס",
+    "originalModified": 1746730588000,
+    "published": "2019-06-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-06-16",
+        "provider": "catalog-publication n:1stzgdm",
+        "url": "https://nigun.pages.dev/dl/1stzgdm/0/%D7%A4%D7%A8%D7%A5%20%D7%97%D7%9F%20%26%20%D7%90%D7%9C%D7%99%20%D7%9E%D7%A8%D7%A7%D7%95%D7%A1%20-%20%D7%91%D7%99%D7%93%D7%9A.mp3",
+        "title": "פרץ חן & אלי מרקוס - בידך",
+        "comparisonDuration": 240431
+      }
+    ]
+  },
+  "s:6383": {
+    "botIdentity": "261397654b9e432a9545056c83ad9285",
+    "title": "יוני אליאב ו-30 זמרים בשיר שבט אחים",
+    "artist": "איתן כץ",
+    "originalModified": 1746730488000,
+    "published": "2019-08-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-08-28",
+        "provider": "catalog-publication n:1mhlagz",
+        "url": "https://nigun.pages.dev/dl/1mhlagz/0/%D7%99%D7%95%D7%A0%D7%99%20%D7%90%D7%9C%D7%99%D7%90%D7%91%20-%20%D7%A9%D7%91%D7%98%20%D7%90%D7%97%D7%99%D7%9D%20%D7%95%D7%90%D7%97%D7%99%D7%95%D7%AA.mp3",
+        "title": "יוני אליאב - שבט אחים ואחיות",
+        "comparisonDuration": 376973
+      }
+    ]
+  },
+  "s:6736": {
+    "botIdentity": "7b45c864e479f2f4e8c10b3467f28934",
+    "title": "מחרוזת שירי חנוכה   Itzik Eshel - Hanukkah Medley[720P]",
+    "artist": "איציק אשל",
+    "originalModified": 1746730104000,
+    "published": "2020-12-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-12-07",
+        "provider": "catalog-publication n:sti6ft",
+        "url": "https://nigun.pages.dev/dl/sti6ft/0/%D7%90%D7%99%D7%A6%D7%99%D7%A7%20%D7%90%D7%A9%D7%9C%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%97%D7%A0%D7%95%D7%9B%D7%94.mp3",
+        "title": "איציק אשל - מחרוזת חנוכה",
+        "comparisonDuration": 439503
+      }
+    ]
+  },
+  "s:6842": {
+    "botIdentity": "ddb3bb4fd7a8f1234e3bf9dbbfe95ab1",
+    "title": "אידיש נחת, מקהלת שירה ותזמורת סבבה סקולען נחת מעדלי",
+    "artist": "אידיש נחת",
+    "originalModified": 1746729982000,
+    "published": "2020-08-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-20",
+        "provider": "catalog-publication n:sse2ul",
+        "url": "https://nigun.pages.dev/dl/sse2ul/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%90%D7%99%D7%93%D7%99%D7%A9%20%D7%A0%D7%97%D7%AA%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A0%D7%99%D7%92%D7%95%D7%A0%D7%99%20%D7%A1%D7%A7%D7%95%D7%9C%D7%A2%D7%9F.mp3",
+        "title": "מקהלת אידיש נחת & מקהלת שירה - מחרוזת ניגוני סקולען",
+        "comparisonDuration": 794880
+      }
+    ]
+  },
+  "s:7176": {
+    "botIdentity": "77e32bf83fd11a6bdecb1af1a6ec004b",
+    "title": "ניגון באבוב אהרלה סאמעט וזנויל וינברגר",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729610000,
+    "published": "2016-11-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-11-29",
+        "provider": "catalog-publication h:2d81fb09aadec459eb54695c",
+        "url": "https://archive.org/download/hadshotmusic_gmail_20161129/%D7%90%D7%A8%D7%9C%D7%94%20%D7%A1%D7%90%D7%9E%D7%98%20-%20%D7%96%D7%90%D7%A0%D7%95%D7%95%D7%99%D7%9C%20%D7%95%D7%99%D7%99%D7%A0%D7%91%D7%A8%D7%92%D7%A8%20%D7%95%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%91%D7%90%D7%91%D7%95%D7%91.mp3",
+        "title": "ארלה סאמט - זאנוויל ויינברגר ומקהלת מלכות - ניגון באבוב",
+        "comparisonDuration": 294200
+      }
+    ]
+  },
+  "s:377": {
+    "botIdentity": "822ddd170e7269f7dde83b3a47b98487",
+    "title": "-להודות-קולולם-ישראל-סוסנה- -ת ת-חפץ-חיים",
+    "artist": "ישראל סוסנה",
+    "originalModified": 1746738997000,
+    "published": "2022-12-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-03",
+        "provider": "catalog-publication n:1x6hc36",
+        "url": "https://nigun.pages.dev/dl/1x6hc36/0/%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20%D7%A1%D7%95%D7%A1%D7%A0%D7%94%20%26%20%D7%AA''%D7%AA%20%D7%97%D7%A4%D7%A5%20%D7%97%D7%99%D7%99%D7%9D%20%D7%97%D7%93%D7%A8%D7%94%20-%20%D7%98%D7%95%D7%91%20%D7%9C%D7%94%D7%95%D7%93%D7%95%D7%AA%20-%20%D7%A7%D7%95%D7%9C%D7%95%D7%9C%D7%9D.mp3",
+        "title": "ישראל סוסנה & ת''ת חפץ חיים חדרה - טוב להודות - קולולם",
+        "comparisonDuration": 292727
+      }
+    ]
+  },
+  "s:383": {
+    "botIdentity": "53f9d290864c42f04ef1e8de2299186b",
+    "title": "- האחים דאסקאל ואברומי ברקו ומקהלת נרננה - איך שמעק - חסידי",
+    "artist": "אברומי ברקו",
+    "originalModified": 1746738801000,
+    "published": "2021-03-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-20",
+        "provider": "catalog-publication n:fogop4",
+        "url": "https://nigun.pages.dev/dl/fogop4/0/%D7%99%D7%A2%D7%A0%D7%A7%D7%99%20%D7%95%D7%A9%D7%9C%D7%95%D7%9E%D7%99%20%D7%93%D7%A1%D7%A7%D7%9C%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A0%D7%A8%D7%A0%D7%A0%D7%94%20-%20%D7%90%D7%99%D7%9A%20%D7%A9%D7%9E%D7%A2%D7%A7.mp3",
+        "title": "יענקי ושלומי דסקל & מקהלת נרננה - איך שמעק",
+        "comparisonDuration": 335145
+      }
+    ]
+  },
+  "s:413": {
+    "botIdentity": "471a89854dfef33a309981916a194e3d",
+    "title": "יוני אליאב ו-30 זמרים בשיר שבט אחים",
+    "artist": "יוני אליאב",
+    "originalModified": 1746738743000,
+    "published": "2019-08-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-08-28",
+        "provider": "catalog-publication n:1mhlagz",
+        "url": "https://nigun.pages.dev/dl/1mhlagz/0/%D7%99%D7%95%D7%A0%D7%99%20%D7%90%D7%9C%D7%99%D7%90%D7%91%20-%20%D7%A9%D7%91%D7%98%20%D7%90%D7%97%D7%99%D7%9D%20%D7%95%D7%90%D7%97%D7%99%D7%95%D7%AA.mp3",
+        "title": "יוני אליאב - שבט אחים ואחיות",
+        "comparisonDuration": 376973
+      }
+    ]
   }
 }
