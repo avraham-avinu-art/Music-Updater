@@ -423,6 +423,14 @@ final class CatalogDuplicateMatch {
     }
     // A short listing may give only the opening word of the refrain.
     // Source upload dates can be years apart even for the same audio.
+    private static boolean liveRefrain(Song live,Song plain){
+        String label=live.title.replaceFirst("(?i) +[-–—|] +(?:לייב|live)$","");
+        if(label.equals(live.title)||!live.artist.equals(plain.artist)||names(live.artist).isEmpty())return false;
+        String word=clean(label).replaceFirst("^ה(?=[א-ת]{4,}$)","");
+        String other=clean(plain.title);
+        return word.matches("[א-ת]{4,}")&&(other.equals(word)||other.equals("ה"+word)
+                ||other.startsWith(clean(plain.artist)+" ")&&other.endsWith(" "+word));
+    }
     private static boolean shortRefrain(String title,String extended){
         return title.matches("[א-ת]{5,}")&&extended.startsWith(title+" ")
                 &&extended.substring(title.length()+1).matches("[א-ת]{4,}");
@@ -514,6 +522,8 @@ final class CatalogDuplicateMatch {
                     &&!terms(a.artist+" "+b.artist).contains(word)&&!word.matches("ריקודימ|הגדולימ|אלבומימ")
                     &&captionNumbers(a.title).equals(captionNumbers(b.title)))return true;
         }
+        if(delta<5000&&ap.versions.size()+bp.versions.size()==1
+                &&(ap.versions.contains("live")&&liveRefrain(a,b)||bp.versions.contains("live")&&liveRefrain(b,a)))return true;
         if(shared>0&&delta<3000&&(ap.versions.contains("live")!=bp.versions.contains("live"))
                 &&(a.title.contains("(לייב)")||b.title.contains("(לייב)"))
                 &&(a.title.startsWith(b.title+" (לייב)")||b.title.startsWith(a.title+" (לייב)"))
