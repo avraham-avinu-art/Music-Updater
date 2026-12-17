@@ -23176,5 +23176,41 @@
       }
     ],
     "secondaryIdentityCheck": "https://www.prog.co.il/posts/9682879/"
+  },
+  "s:1910": {
+    "botIdentity": "063b847478b6df2cb5344597d2f5bba8",
+    "title": "מזמור שיר יצחק רוזנבלום ויצחק ויסבלום ומקהלת רננו חסידים",
+    "artist": "יצחק רוזנבלום",
+    "originalModified": 1746735062000,
+    "published": "2022-12-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-17",
+        "provider": "catalog-publication n:1g3jy2x",
+        "url": "https://nigun.pages.dev/dl/1g3jy2x/0/%D7%97%D7%99%D7%99%D7%9D%20%D7%91%D7%A0%D7%98%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A8%D7%A0%D7%A0%D7%95%20%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%9D%20-%20%D7%9E%D7%96%D7%9E%D7%95%D7%A8%20%D7%A9%D7%99%D7%A8%20%D7%97%D7%A0%D7%95%D7%9B%D7%AA.mp3",
+        "title": "חיים בנט & מקהלת רננו חסידים - מזמור שיר חנוכת",
+        "comparisonDuration": 594145
+      }
+    ],
+    "secondaryIdentityCheck": "https://www.prog.co.il/posts/11528348/"
+  },
+  "s:5428": {
+    "botIdentity": "30aff379d94b93c9a04a2dd61e05d44c",
+    "title": "רבי מאיר עננו - ווקאלי",
+    "artist": "אייל אביב",
+    "originalModified": 1746731448000,
+    "published": "2019-04-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-04-28",
+        "provider": "catalog-publication h:0927e319024ddbf18b795583",
+        "url": "https://archive.org/download/hadshotmusic_20190516/%D7%90%D7%99%D7%99%D7%9C%20%D7%90%D7%91%D7%99%D7%91%20-%20%D7%93%D7%A8%D7%91%D7%99%20%D7%9E%D7%90%D7%99%D7%A8%20%D7%A2%D7%A0%D7%A0%D7%99%20-%20%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99.mp3",
+        "title": "אייל אביב - דרבי מאיר ענני - ווקאלי",
+        "comparisonDuration": 141850
+      }
+    ],
+    "secondaryIdentityCheck": "https://www.prog.co.il/posts/6442395/"
   }
 }
