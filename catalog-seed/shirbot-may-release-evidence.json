@@ -22168,5 +22168,539 @@
         "comparisonDuration": 216085
       }
     ]
+  },
+  "s:555": {
+    "botIdentity": "6056c7726131073501fb19d64cbb6e44",
+    "title": "יוסף נטיב בגרסה הווקאלית של פרויקט 'מעומקא דליבא' לסינגל ''רבות מחשבות''",
+    "artist": "יוסף נטיב",
+    "originalModified": 1746738128000,
+    "published": "2023-07-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-07-12",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/30087/",
+        "title": "הגרסה הווקאלית לסינגל 'רבות מחשבות' עם יוסף נטיב",
+        "comparisonDuration": 218013
+      }
+    ]
+  },
+  "s:891": {
+    "botIdentity": "3e5c7b4326873a271285deb3cf1380a1",
+    "title": "א נסיעה אווירת 'הימים הנוראים' בחסידות גור",
+    "artist": "אברימי גולדשטיין",
+    "originalModified": 1746737705000,
+    "published": "2017-09-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-09-13",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/22530/",
+        "title": "כך נשמעת אווירת 'הימים הנוראים' בחסידות גור",
+        "comparisonDuration": 778527
+      }
+    ]
+  },
+  "s:2748": {
+    "botIdentity": "1bf849b4d0558bf9fc2d19e5a292e2ac",
+    "title": "01 הרב שלמה טויסיג בסינגל חדש וקיצבי – נאך אביסל",
+    "artist": "שלוימי טויסיג",
+    "originalModified": 1746734500000,
+    "published": "2019-08-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-08-18",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/24787/",
+        "title": "הרב שלמה טויסיג בסינגל חדש – \"נאך אביסל\"",
+        "comparisonDuration": 272618
+      }
+    ]
+  },
+  "s:5448": {
+    "botIdentity": "c1abee1e0255b23079a5c98d17d5aec1",
+    "title": "אתה כאן (ווקאלי)",
+    "artist": "מתי שריקי",
+    "originalModified": 1746731428000,
+    "published": "2023-07-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-07-23",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/30118/",
+        "title": "מתי שריקי – \"אתה כאן\" גרסת האקפלה",
+        "comparisonDuration": 203737
+      }
+    ]
+  },
+  "s:1484": {
+    "botIdentity": "66a2e195b16a2358fdec347f750c2878",
+    "title": "נתי לוין - תקרא לו (ווקאלי)",
+    "artist": "נתי לוי",
+    "originalModified": 1746736126000,
+    "published": "2023-07-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-07-18",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/30110/",
+        "title": "נתי לוין בביצוע ווקאלי לשיר \"תקרא לו\"",
+        "comparisonDuration": 221801
+      }
+    ]
+  },
+  "s:5022": {
+    "botIdentity": "507f86c7a30c10b4152cc3425045a637",
+    "title": "יואלי קליין & שייע גרוס ונותי פוקס - די פשיסחא ניגון",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731921000,
+    "published": "2017-02-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-02-26",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/21835/",
+        "title": "שעיה גרוס, יואלי קליין ונתן פוקס שרים: ניגון פשיסחא",
+        "comparisonDuration": 249441
+      }
+    ]
+  },
+  "s:5032": {
+    "botIdentity": "6499cdd51e7b8ebcd63a3fc0799a72e9",
+    "title": "ניגון פשיסחא",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731910000,
+    "published": "2017-02-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-02-26",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/21835/",
+        "title": "שעיה גרוס, יואלי קליין ונתן פוקס שרים: ניגון פשיסחא",
+        "comparisonDuration": 249441
+      }
+    ]
+  },
+  "s:5047": {
+    "botIdentity": "8af543c6cba5643667b3d28b495f9db1",
+    "title": "09 יואלי קליין, שייע גרוס ונותי פוקס בלהיט חדש – פשיסחא ניגון",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731894000,
+    "published": "2017-02-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-02-26",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/21835/",
+        "title": "שעיה גרוס, יואלי קליין ונתן פוקס שרים: ניגון פשיסחא",
+        "comparisonDuration": 249441
+      }
+    ]
+  },
+  "s:5033": {
+    "botIdentity": "ab83f758a913cb8f9664c1239d75ad45",
+    "title": "ממלא כל עלמין",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731909000,
+    "published": "2016-03-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-03-20",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/20114/",
+        "title": "יואלי קליין משחרר טראק דאנס: \"ממלא כל עלמין\"",
+        "comparisonDuration": 255896
+      }
+    ]
+  },
+  "s:5056": {
+    "botIdentity": "bb980d5d11c955336c7b92cb7b08f70a",
+    "title": "שם אלופו של עולם -  ממלא כל עלמין    יואלי קליין & שייעי",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731885000,
+    "published": "2016-03-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-03-20",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/20114/",
+        "title": "יואלי קליין משחרר טראק דאנס: \"ממלא כל עלמין\"",
+        "comparisonDuration": 255896
+      }
+    ]
+  },
+  "s:6009": {
+    "botIdentity": "ed831e2763b505c7e1e6899fdcc9a905",
+    "title": "03 בני פרידמן בסינגל ראשון מתוך אלבום באידיש",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730848000,
+    "published": "2018-08-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-08-19",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/23769/",
+        "title": "בני פרידמן באידיש: ליכטיג און ווארעם",
+        "comparisonDuration": 264370
+      }
+    ]
+  },
+  "s:6981": {
+    "botIdentity": "51537fdb72e6dffb89ee33be1fd774ca",
+    "title": "- אבי ואודי דמארי - עתיד טוב יותר - מזרחי",
+    "artist": "אודי דמארי",
+    "originalModified": 1746729825000,
+    "published": "2018-01-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-01-14",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/22912/",
+        "title": "אפי ואודי דמארי מבקשים: עתיד טוב יותר",
+        "comparisonDuration": 231941
+      }
+    ]
+  },
+  "s:6620": {
+    "botIdentity": "8565873440a8ff64b63e8590aff1d38e",
+    "title": "הסיפור האחרון-אהרלה וינטרויב ומיכאל צי",
+    "artist": "איתן כץ",
+    "originalModified": 1746730232000,
+    "published": "2016-11-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-11-20",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/21456/",
+        "title": "אהרלה ויינטרויב ומיכאל צי מגישים: הסיפור האחרון",
+        "comparisonDuration": 592689
+      }
+    ]
+  },
+  "s:2989": {
+    "botIdentity": "8de32d41d969a29f80988ea28de5d3f2",
+    "title": "עמיר בניון שהשלום שלו מתוך פרויקט צמאה 5",
+    "artist": "צמאה",
+    "originalModified": 1746734140000,
+    "published": "2019-11-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-11-06",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/25194/",
+        "title": "עמיר בניון בסינגל שישי לקראת אלבום חמישי של 'צמאה'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7190": {
+    "botIdentity": "37cebe0140afe6756bf79bd09780a1b4",
+    "title": "מנדי וייס, אהר'לע סאמעט & מקהלת קולות - ניגון גראסווארדיין",
+    "artist": "אהרל'ה סמט",
+    "originalModified": 1746729595000,
+    "published": "2018-06-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-06-18",
+        "provider": "catalog-publication h:5bb1130f0048295afc0a63da",
+        "url": "https://archive.org/download/hadshotmusic_201806/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%27%D7%A7%D7%95%D7%9C%D7%95%D7%AA%27%2C%20%D7%9E%D7%A0%D7%93%D7%99%20%D7%95%D7%99%D7%99%D7%A1%20%D7%95%D7%90%D7%94%D7%A8%27%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%98%20-%20%D7%A0%D7%99%D7%92%D7%95%D7%9F%20%D7%92%D7%A8%D7%90%D7%A1%D7%95%D7%95%D7%90%D7%A8%D7%93%D7%99%D7%99%D7%9F.mp3",
+        "title": "מקהלת 'קולות', מנדי וייס ואהר'לע סאמט - ניגון גראסווארדיין",
+        "comparisonDuration": 236000
+      },
+      {
+        "day": "2018-06-18",
+        "provider": "chasidinews",
+        "url": "https://www.chasidinews.com/23586/",
+        "title": "מקהלת 'קולות' בביצוע של \"ניגון גראסווארדיין\" העתיק",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1933": {
+    "botIdentity": "329c1b90dd29fddd2baf1b356cddae24",
+    "title": "מקהלת הילדים 'שיר הלל' מגישה אם השם לא יבנה בית",
+    "artist": "מקהלת הילדים 'שיר הלל'",
+    "originalModified": 1746734988000,
+    "published": "2018-10-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-10-16",
+        "provider": "catalog-external-release s:353",
+        "url": "https://kcm.fm/News/348",
+        "title": "מקהלת \"שיר הלל\" בסינגל - קליפ חדש: \"אם השם\"",
+        "comparisonDuration": 315038
+      }
+    ]
+  },
+  "s:2747": {
+    "botIdentity": "cc8b1fb0cee1c3c08cd482d133d4e13b",
+    "title": "- ר שלמה טויסיג ומוטי איילוביץ - די ניגון - חסידי",
+    "artist": "שלוימי טויסיג",
+    "originalModified": 1746734501000,
+    "published": "2021-01-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-10",
+        "provider": "catalog-external-release s:4281",
+        "url": "https://nigun.pages.dev/dl/11duez4/0/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%98%D7%95%D7%99%D7%A1%D7%99%D7%92%2C%20%D7%9E%D7%90%D7%98%D7%99%20%D7%90%D7%99%D7%9C%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%2C%20%D7%A9%D7%99%D7%A8%20%D7%95%D7%A9%D7%91%D7%97%2C%20%D7%99%D7%93%D7%99%D7%93%D7%99%D7%9D%2C%20%D7%90%D7%91%D7%A8%D7%95%D7%9E%D7%99%20%D7%91%D7%A8%D7%A7%D7%95%20-%20%D7%93%D7%99%20%D7%A0%D7%99%D7%92%D7%95%D7%9F.mp3",
+        "title": "שלמה טויסיג, מאטי אילאוויטש, שיר ושבח, ידידים, אברומי ברקו - די ניגון",
+        "comparisonDuration": 335019
+      }
+    ]
+  },
+  "s:3857": {
+    "botIdentity": "4186f02a646e208a647b647b87aec882",
+    "title": "החופה הגדולה בארץ מקהלת מלכות מונה רוזנבלום Malchus Choir Mona.135",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733066000,
+    "published": "2019-11-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-11-26",
+        "provider": "catalog-external-release s:4144",
+        "url": "https://nigun.pages.dev/dl/b65uiv/0/%D7%9E%D7%95%D7%A0%D7%94%20%D7%A8%D7%95%D7%96%D7%A0%D7%91%D7%9C%D7%95%D7%9D%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20%26%20%D7%9E%D7%A9%D7%94%20%D7%95%D7%99%D7%A0%D7%98%D7%A8%D7%95%D7%91%20%26%20%D7%99%D7%A2%D7%A7%D7%91%20%D7%93%D7%A1%D7%A7%D7%9C%20%26%20%D7%A9%D7%9C%D7%95%D7%99%D7%9E%D7%99%20%D7%92%D7%A8%D7%98%D7%A0%D7%A8%20%26%20%D7%A9%D7%9C%D7%95%D7%9D%20%D7%A1%D7%90%D7%9C%20-%20%D7%94%D7%97%D7%95%D7%A4%D7%94.mp3",
+        "title": "מונה רוזנבלום & מקהלת מלכות & משה וינטרוב & יעקב דסקל & שלוימי גרטנר & שלום סאל - החופה",
+        "comparisonDuration": 588737
+      }
+    ]
+  },
+  "s:4630": {
+    "botIdentity": "938f4358f749da478b40fc8adc51b6e1",
+    "title": "להיות בשמחה- שוקי סלמון וישי לפידות",
+    "artist": "ישי לפידות",
+    "originalModified": 1746732317000,
+    "published": "2020-08-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-08-09",
+        "provider": "catalog-external-release s:4633",
+        "url": "https://www.thejewishinsights.com/wp/air-shir-hasimcha-shuki-salomon-yishai-lapidot-official-music-video/",
+        "title": "Now On The Air! Shir HaSimcha By Shuki Salomon & Yishai Lapidot [Official Music Video] [kp9VGPpAh8Y] שוקי סלומון, ישי לפידות - שיר השמחה",
+        "comparisonDuration": 183000
+      }
+    ]
+  },
+  "s:5011": {
+    "botIdentity": "b788bd8cde36ff6bb2bcd50ee0cebeaa",
+    "title": "יואלי קליין - שיע גרוס קל  מסתתר",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731932000,
+    "published": "2018-02-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-02-28",
+        "provider": "catalog-external-release s:5042",
+        "url": "https://archive.org/download/hadshotmusic_gmail_20180227_2215/%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%2C%20%D7%A9%D7%99%D7%99%D7%A2%20%D7%92%D7%A8%D7%95%D7%A1%20%D7%95%D7%99%D7%95%D7%A1%D7%A3%20%D7%A9%D7%90%D7%95%D7%9C%20%D7%A9%D7%98%D7%A8%D7%90%D7%A1%D7%A1%D7%A2%D7%A8%20-%20%D7%A7%D7%9C%20%D7%9E%D7%A1%D7%AA%D7%AA%D7%A8.mp3",
+        "title": "יואלי קליין, שייע גרוס ויוסף שאול שטראססער - קל מסתתר",
+        "comparisonDuration": 252835
+      }
+    ]
+  },
+  "s:5177": {
+    "botIdentity": "7e29c246f728f87fd913f303127a2757",
+    "title": "חיים שלמה מאיעס  בס קול  Bass kol",
+    "artist": "חיים שלמה מאייעס",
+    "originalModified": 1746731713000,
+    "published": "2015-09-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-09-03",
+        "provider": "catalog-external-release s:5192",
+        "url": "https://samech1.blogspot.com/2015/09/blog-post_31.html",
+        "title": "חיים שלמה מאיעס - בת קול",
+        "comparisonDuration": 217000
+      }
+    ]
+  },
+  "s:5178": {
+    "botIdentity": "4f671c063db89b04eb1b9f17299af76b",
+    "title": "חיים שלמה מאיעס - דריק די קנעפל",
+    "artist": "חיים שלמה מאייעס",
+    "originalModified": 1746731712000,
+    "published": "2015-12-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-12-16",
+        "provider": "catalog-external-release s:5172",
+        "url": "https://youtu.be/rJUNvjKL7OM",
+        "title": "SmuliX & Mayez דריק דה קנעפל",
+        "comparisonDuration": 259000
+      }
+    ]
+  },
+  "s:6512": {
+    "botIdentity": "1410bfe1f851b3af6e66f7038926ace9",
+    "title": "אלחנן הלפגוט ומענדי וייס בביצוע - חננו ועננו",
+    "artist": "איתן כץ",
+    "originalModified": 1746730349000,
+    "published": "2019-12-31",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-12-31",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1217",
+        "title": "מנדי וייס עם ילד הפלא: \"חננו ועננו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6829": {
+    "botIdentity": "90d485df970fa5d8d3b4a63118fc0b1e",
+    "title": "אייזיק האניג, אהרלה סאמט, ובנצי קלצקין ומקהלת מלכות במחרוזת ''אבות ובנים''",
+    "artist": "אייזיק האניג",
+    "originalModified": 1746729997000,
+    "published": "2022-12-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-17",
+        "provider": "catalog-external-release s:6830",
+        "url": "https://nigun.pages.dev/dl/hzteg6/0/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%90%D7%99%D7%99%D7%96%D7%99%D7%A7%20%D7%94%D7%90%D7%A0%D7%99%D7%92%2C%20%D7%90%D7%94%D7%A8'%D7%9C%D7%A2%20%D7%A1%D7%90%D7%9E%D7%A2%D7%98%2C%20%D7%91%D7%A0%D7%A6%D7%99%20%D7%A7%D7%9C%D7%A6%D7%A7%D7%99%D7%9F%20-%20%D7%90%D7%91%D7%95%D7%AA%20%D7%95%D7%91%D7%A0%D7%99%D7%9D.mp3",
+        "title": "מקהלת מלכות, אייזיק האניג, אהר'לע סאמעט, בנצי קלצקין - אבות ובנים",
+        "comparisonDuration": 941640
+      }
+    ]
+  },
+  "s:6840": {
+    "botIdentity": "5298f6f432e8d02ba486c69788cfb5a1",
+    "title": "08 יוסי גרין ומקהלת הילדים אידיש נחת מים רבים בביצוע וואקלי",
+    "artist": "אידיש נחת",
+    "originalModified": 1746729984000,
+    "published": "2016-05-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-23",
+        "provider": "catalog-external-release s:5407",
+        "url": "https://hngn.co.il/songs/2734/%D7%9E%D7%99%D7%9D-%D7%A8%D7%91%D7%99%D7%9D-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99",
+        "title": "אידיש נחת - מים רבים (ווקאלי)",
+        "comparisonDuration": 374047
+      }
+    ]
+  },
+  "s:6852": {
+    "botIdentity": "699563b5817ccfa9e128c9c5fac2089d",
+    "title": "02 יוסי גרין ולהקת הילדים אידיש נחת בביצוע ווקאלי 'אתה קדוש'",
+    "artist": "אידיש נחת",
+    "originalModified": 1746729972000,
+    "published": "2016-05-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-20",
+        "provider": "catalog-external-release s:5414",
+        "url": "https://samech1.blogspot.com/2016/05/blog-post_67.html",
+        "title": "יוסי גרין ואידיש נחת - אתה קדוש (ווקאלי)",
+        "comparisonDuration": 337895
+      }
+    ]
+  },
+  "s:7330": {
+    "botIdentity": "86dd9d854cc86685c806dc4ef938a86a",
+    "title": "אבי אילסון & דביר כהן והלהקה בביצוע רפואה של ברוך לוין",
+    "artist": "אבי אילסון",
+    "originalModified": 1746729241000,
+    "published": "2020-03-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-30",
+        "provider": "catalog-external-release s:7337",
+        "url": "https://kcm.fm/News/1440",
+        "title": "אבי אילסון & דביר כהן והלהקה: \"רפואה\"",
+        "comparisonDuration": 151185
+      }
+    ]
+  },
+  "s:7359": {
+    "botIdentity": "433984cfec3254da8468a58bea83b81b",
+    "title": "כשהלב נפתח",
+    "artist": "רדיו קול חי",
+    "originalModified": 1746728983000,
+    "published": "2019-09-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-22",
+        "provider": "catalog-external-release s:3281",
+        "url": "https://youtu.be/bnFtq2LTHX8",
+        "title": "שדרני קול חי וקול חי מיוזיק - כשהלב נפתח",
+        "comparisonDuration": 238576
+      }
+    ]
+  },
+  "s:911": {
+    "botIdentity": "d79f2db50307fada3e88f5ce17f9bfca",
+    "title": "גדולי הזמר מחדשים את הלהיט החסידי ''אין עוד מלבדו''",
+    "artist": "אלי קליין",
+    "originalModified": 1746737679000,
+    "published": "2022-10-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-10-08",
+        "provider": "catalog-publication h:9d9daf5b57460f05146e7b07",
+        "url": "https://archive.org/download/hadshotmusic_20221008/%D7%92%D7%93%D7%95%D7%9C%D7%99%20%D7%94%D7%96%D7%9E%D7%A8%20%D7%94%D7%97%D7%A1%D7%99%D7%93%D7%99%20-%20%D7%90%D7%99%D7%9F%20%D7%A2%D7%95%D7%93%20%D7%9E%D7%9C%D7%91%D7%93%D7%95.mp3",
+        "title": "גדולי הזמר החסידי - אין עוד מלבדו",
+        "comparisonDuration": 270080
+      }
+    ]
+  },
+  "s:4682": {
+    "botIdentity": "f25e8171da1345c048ee3175820a143f",
+    "title": "אהבת חינם",
+    "artist": "יעקב שוואקי, דניאל לוי, איציק אורלב, נתנאל ישראל",
+    "originalModified": 1746732270000,
+    "published": "2021-09-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-09-09",
+        "provider": "catalog-publication n:z2hoj8",
+        "url": "https://nigun.pages.dev/dl/z2hoj8/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%2C%20%D7%A0%D7%AA%D7%A0%D7%90%D7%9C%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%2C%20%D7%90%D7%99%D7%A6%D7%99%D7%A7%20%D7%90%D7%95%D7%A8%D7%9C%D7%91%2C%20%D7%93%D7%A0%D7%99%D7%90%D7%9C%20%D7%9C%D7%95%D7%99%2C%20%D7%A1%D7%98%D7%99%D7%91%20%D7%90%D7%A1%D7%98%D7%95%D7%9F%2C%20%D7%92%D7%91%D7%A8%D7%99%D7%90%D7%9C%20%D7%A1%D7%91%D7%92%2C%20%D7%93%D7%A0%D7%99%20%D7%A4%D7%9C%D7%92%D7%95%D7%9F%20-%20%D7%90%D7%94%D7%91%D7%AA%20%D7%97%D7%99%D7%A0%D7%9D.mp3",
+        "title": "יעקב שוואקי, נתנאל ישראל, איציק אורלב, דניאל לוי, סטיב אסטון, גבריאל סבג, דני פלגון - אהבת חינם",
+        "comparisonDuration": 296594
+      }
+    ]
+  },
+  "s:6270": {
+    "botIdentity": "51b77a53d83b8d3b8dd4af2e8a1d625d",
+    "title": "חתן ישמח בכלה",
+    "artist": "אלי הרצליך",
+    "originalModified": 1746730561000,
+    "published": "2016-04-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-04-15",
+        "provider": "catalog-publication h:1cfebfc8fdc1bc7e1aec3d97",
+        "url": "https://archive.org/download/hadshotmusic_gmail_20160415/%D7%97%D7%91%D7%A8%D7%99%D7%9D%20%D7%A9%D7%A8%D7%99%D7%9D%20%D7%9C%D7%9E%D7%95%D7%99%D7%A9%D7%99%20%D7%A8%D7%95%D7%98%20-%20%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9B%D7%94%D7%9F,%20%D7%90%D7%9C%D7%99%20%D7%94%D7%A8%D7%A6%D7%9C%D7%99%D7%9A%20%D7%95%D7%9C%D7%95%D7%99%20%D7%A4%D7%90%D7%9C%D7%A7%D7%95%D7%91%D7%99%D7%A5%20-%20%D7%99%D7%A9%D7%9E%D7%97%20%D7%97%D7%AA%D7%9F%20%D7%91%D7%9B%D7%9C%D7%94.mp3",
+        "title": "חברים שרים למוישי רוט - שלמה כהן, אלי הרצליך ולוי פאלקוביץ - ישמח חתן בכלה",
+        "comparisonDuration": 268430
+      }
+    ]
   }
 }
