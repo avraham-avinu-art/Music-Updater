@@ -16583,5 +16583,495 @@
     "dateKind": "archive-arrival",
     "matchedBytes": 23343027,
     "archiveDay": "2024-03-11"
+  },
+  "s:432": {
+    "botIdentity": "d015a023a7c2c2e517c51e18bbec0848",
+    "title": "שולם במלואו",
+    "artist": "איתן פרייליך",
+    "originalModified": 1746736477000,
+    "published": "2018-09-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-04",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/289",
+        "title": "איתן פרייליך בלהיט חדש: \"שולם במלואו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1162": {
+    "botIdentity": "506293a0e0ae0d71c0a4ed742fb57db9",
+    "title": "ונפשי",
+    "artist": "דוד היל",
+    "originalModified": 1746737274000,
+    "published": "2020-04-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-04-13",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1504",
+        "title": "מרגש: השיר של דוד היל ז\"ל - \"ונפשי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1685": {
+    "botIdentity": "08050177b02120238bd08b1841da8521",
+    "title": "אליך שר",
+    "artist": "יואל פרידמן",
+    "originalModified": 1746735630000,
+    "published": "2019-03-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-18",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/625",
+        "title": "יואל פרידמן בסינגל בכורה: אליך שר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3364": {
+    "botIdentity": "5812b314975bd57099f943d2bcb16802",
+    "title": "חזור בך",
+    "artist": "יוסף חיים שוואקי",
+    "originalModified": 1746733610000,
+    "published": "2019-07-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-07-11",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/859",
+        "title": "יוסף חיים שוואקי בסינגל חדש \"חזור בך\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7199": {
+    "botIdentity": "0128857169e3b3ccc8ef6207a63f4d9e",
+    "title": "אין סגולה כתורה",
+    "artist": "אהרל'ה סמט, מוטי ויזל",
+    "originalModified": 1746729585000,
+    "published": "2021-09-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-09-19",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/2974",
+        "title": "אהרל'ה סמט ומוטי ויזל בשיר חדש: \"אין סגולה כתורה\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:105": {
+    "botIdentity": "7587c64d986b6ac5a036294c5ed2c08b",
+    "title": "תבקש תבקש",
+    "artist": "אריאל כהן",
+    "originalModified": 1746738578000,
+    "published": "2020-06-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-06-16",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1704",
+        "title": "אריאל כהן בסינגל בכורה: \"תבקש תבקש\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4770": {
+    "botIdentity": "6db44a4868275b9d17e7b538aa9e6204",
+    "title": "לב טהור",
+    "artist": "יוסף קרדונר & מיכאל שטרית",
+    "originalModified": 1746732176000,
+    "published": "2019-09-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-26",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1038",
+        "title": "יוסף קרדונר בסינגל חדש: \"לב טהור\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:934": {
+    "botIdentity": "ef3b1f77422d05331013c5d68d109ee3",
+    "title": "והכהנים",
+    "artist": "אלי כהן",
+    "originalModified": 1746737636000,
+    "published": "2018-09-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-17",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/308",
+        "title": "אלי כהן בסינגל בכורה: \"והכהנים\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1448": {
+    "botIdentity": "73d352acd78cf3ec972049d1f67c8849",
+    "title": "ראש השנה אומן",
+    "artist": "מנדי ווארש",
+    "originalModified": 1746736208000,
+    "published": "2018-08-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-08-24",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/263",
+        "title": "מנדי ווארש בסינגל קצבי: \"ראש השנה אומן\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1721": {
+    "botIdentity": "22aa697a04ff0ffefce7cb65f134d7f3",
+    "title": "ורוח קדשיך",
+    "artist": "יענקי ברוין",
+    "originalModified": 1746735541000,
+    "published": "2019-10-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-07",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1067",
+        "title": "רגע לפני יום כיפור: יענקי ברוין - \"ורוח קדשך\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4615": {
+    "botIdentity": "9d0089e392663e05bd40c5abd96209ef",
+    "title": "ישאלוני רעיוני",
+    "artist": "ישי ריבו",
+    "originalModified": 1746732330000,
+    "published": "2020-03-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-01",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1355",
+        "title": "ישי ריבו ו'ידידים' מחדשים: \"ישאלוני רעיוני\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1713": {
+    "botIdentity": "c5719674bd1a0bcde3fbfcf7b9021a60",
+    "title": "קה קלי",
+    "artist": "יוסף וורטלסקי",
+    "originalModified": 1746735560000,
+    "published": "2018-12-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-12-22",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/444",
+        "title": "יוסף וורטלסקי בסינגל בכורה: קה קלי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5610": {
+    "botIdentity": "08235f08bdc28080a853b1fc431cc3bd",
+    "title": "ביים רבי׳ן אויף ראש השנה",
+    "artist": "דודי קנופלר",
+    "originalModified": 1746731259000,
+    "published": "2018-08-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-08-24",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/268",
+        "title": "דודי קנופלר מציג: \"ביים רבי'ן אויף ראש השנה\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6038": {
+    "botIdentity": "13357265f39c8827e400744dc712ec4b",
+    "title": "בני פרידמן בביצוע לבידוד 'חארשו'",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730817000,
+    "published": "2020-04-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-04-06",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1471",
+        "title": "בני פרידמן בביצוע לבידוד: \"חארשו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6257": {
+    "botIdentity": "de63e5d68b519f7387091814da4e5816",
+    "title": "מחרוזת דאנס חבד",
+    "artist": "בני פרידמן, אלי מרכוס",
+    "originalModified": 1746730575000,
+    "published": "2021-11-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-11-13",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/3055",
+        "title": "בני פרידמן ואלי מרקוס במחרוזת דאנס חב''ד",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1760": {
+    "botIdentity": "0ced88d0fb1b2e9a2f3fd0254bd22b87",
+    "title": "פניא",
+    "artist": "ישראל חיים רייזמאן",
+    "originalModified": 1746735439000,
+    "published": "2018-10-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-10-09",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/333",
+        "title": "ישראל חיים רייזמאן בסינגל בכורה: \"פניא\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:347": {
+    "botIdentity": "bbc7f6ad78f0ec1ccacdebc7823b0a10",
+    "title": "אבא שבשמים",
+    "artist": "ילדי סוריה",
+    "originalModified": 1746738963000,
+    "published": "2019-06-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-06-17",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/817",
+        "title": "קליפ: מקהלת ילדי סוריה - \"אבא שבשמיים\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:526": {
+    "botIdentity": "472b34bcdfddd66fe53c757cf47ac9e1",
+    "title": "This Is My Home",
+    "artist": "דוד שפירא",
+    "originalModified": 1746738161000,
+    "published": "2019-12-31",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-12-31",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1219",
+        "title": "דוד שפירא בסינגל שני: \"This is my home\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4236": {
+    "botIdentity": "802bfc83049e032165de3807fa397f4c",
+    "title": "תעיתי",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732695000,
+    "published": "2018-06-04",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-06-04",
+        "provider": "video-publication",
+        "url": "https://youtu.be/B6TDFzQvIN8",
+        "title": "מוטי שטיינמץ תעיתי /Tuisee-Motty Steinmetz",
+        "comparisonDuration": 419000
+      },
+      {
+        "day": "2018-06-05",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/149",
+        "title": "מוטי שטיינמץ מחדש את הלחן העתיק: \"תעיתי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1262": {
+    "botIdentity": "29364406cf30b9c7b8e6d50c8c52cfc9",
+    "title": "מחרוזת שירי איזיק האניג",
+    "artist": "יוסי ליבוביץ",
+    "originalModified": 1746737135000,
+    "published": "2019-02-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-02-06",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/530",
+        "title": "צפו: יוסי ליבוביץ' במחרוזת שירי אייזיק האניג",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2138": {
+    "botIdentity": "8a606f785104a7b57f1bb01d1840e5f8",
+    "title": "קנא לשימך",
+    "artist": "יצחק מאיר הלפגוט ואידיש נחת",
+    "originalModified": 1746729074000,
+    "published": "2020-07-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-07-03",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1742",
+        "title": "צפו: הלפגוט ואידיש נחת ֹ 'קנא לשמך'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4793": {
+    "botIdentity": "4b82e4a7b51a9f57e5f8a0bff30827fb",
+    "title": "צמאה לך נפשי",
+    "artist": "יוסף משה כהנא",
+    "originalModified": 1746732151000,
+    "published": "2008-03-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2008-03-01",
+        "provider": "distributor-release",
+        "url": "https://youtu.be/ySeXswluXm0",
+        "title": "צמאה לך נפשי, בעלזא · Provided to YouTube by DistroKid  צמאה לך נפשי, בעלזא · יוסף משה כהנא  לחיים שירה  ℗ Lchaim  Released on: 2008-03-01",
+        "comparisonDuration": 326000
+      }
+    ]
+  },
+  "s:3709": {
+    "botIdentity": "b06886f615633ea4c8c9e2583f62a6ca",
+    "title": "חסידי- - (משיח) אני מאמין",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733209000,
+    "published": "1992-09-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "1992-09-05",
+        "provider": "distributor-release",
+        "url": "https://youtu.be/4Pyhc5BZdzI",
+        "title": "משיח · Provided to YouTube by IIP-DDS  משיח · Mordechai Ben David  משיח  ℗ Mordechai Ben David   Released on: 1992-09-05",
+        "comparisonDuration": 272000
+      }
+    ]
+  },
+  "s:4204": {
+    "botIdentity": "c09cf1073e6ef6ff9d7187b8ae5aefa8",
+    "title": "תעיתי מוטי שטיינמץ",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732727000,
+    "published": "2018-06-04",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-06-04",
+        "provider": "video-publication",
+        "url": "https://youtu.be/B6TDFzQvIN8",
+        "title": "מוטי שטיינמץ תעיתי /Tuisee-Motty Steinmetz",
+        "comparisonDuration": 419000
+      },
+      {
+        "day": "2018-06-05",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/149",
+        "title": "מוטי שטיינמץ מחדש את הלחן העתיק: \"תעיתי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4195": {
+    "botIdentity": "7816d4e63fcb04fbf8f70479f08ac9b4",
+    "title": "מוטי שטיינמץ-אל תשליכנו",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732736000,
+    "published": "2018-09-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-06",
+        "provider": "video-publication",
+        "url": "https://youtu.be/AxcNHU5dt68",
+        "title": "מוטי שטיינמץ אל תשליכנו /Motty Steinmetz-Al tashlicheini",
+        "comparisonDuration": 397000
+      }
+    ]
+  },
+  "s:4212": {
+    "botIdentity": "757c5ace38bc7171e4a6b5d60f865d2b",
+    "title": "אל תשליכנו",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732719000,
+    "published": "2018-09-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-06",
+        "provider": "video-publication",
+        "url": "https://youtu.be/AxcNHU5dt68",
+        "title": "מוטי שטיינמץ אל תשליכנו /Motty Steinmetz-Al tashlicheini",
+        "comparisonDuration": 397000
+      }
+    ]
+  },
+  "s:141": {
+    "botIdentity": "bd98a3da1b6273e6988f02c42fb632e4",
+    "title": "הרבי מילובביץ אמר",
+    "artist": "יובל טייב",
+    "originalModified": 1746738518000,
+    "published": "2015-03-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-03-02",
+        "provider": "video-publication",
+        "url": "https://youtu.be/-hrqOo0t8Aw",
+        "title": "יובל טייב - הרבי | Youval Taieb - HaRabbi",
+        "comparisonDuration": 209000
+      }
+    ]
+  },
+  "s:6152": {
+    "botIdentity": "0a540cfdbd9c6f2129e44851061346df",
+    "title": "קינדערליך יונגערליך דעבדין רעותך",
+    "artist": "ארי היל",
+    "originalModified": 1746730697000,
+    "published": "2021-01-31",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-01-31",
+        "provider": "video-publication",
+        "url": "https://youtu.be/xS8cPCV98CY",
+        "title": "ארי היל - קינדרלעך דעבדין רעותך | Ari Hill - Kinderlach",
+        "comparisonDuration": 286000
+      }
+    ]
   }
 }
