@@ -14528,5 +14528,1660 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:7126": {
+    "botIdentity": "f611619b9fdfafff58ac8bf4d2bfd210",
+    "title": "שמחת בית השואבה",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729668000,
+    "published": "2010-09-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2010-09-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2010/09/blog-post_22.html",
+        "title": "אהרון רזאל - שמחת בית השואבה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4056": {
+    "botIdentity": "89affbc6c5004f4a7443c9f87d72675d",
+    "title": "יניב בן משיח ומידד טסה לחזור לחיים",
+    "artist": "מידד טסה",
+    "originalModified": 1746732868000,
+    "published": "2015-01-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-01-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/01/blog-post_76.html",
+        "title": "יניב בן משיח ומידד טסה - לחזור לחיים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:974": {
+    "botIdentity": "a00124c30cc53a8fd499ae50fd6fd3d3",
+    "title": "הקשיבה",
+    "artist": "בערל צוקר",
+    "originalModified": 1746737559000,
+    "published": "2015-01-19",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2015-01-19",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/17576/",
+        "title": "הקשיבה – אפרים מנדלסון ובערל צוקר בדואט מרגש",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-01-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/01/blog-post_3.html",
+        "title": "אפרים מנדלסון ובערל צוקר - הקשיבה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5380": {
+    "botIdentity": "517c6c420ec1cf0dda9c6fa30de7cc19",
+    "title": "יוסי אונזער-ברודער",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731495000,
+    "published": "2017-01-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-01-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/01/blog-post_42.html",
+        "title": "זאנוויל ויינברגר ומקהלת מלכות - יוסי אונזער ברודער",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5371": {
+    "botIdentity": "a35e8f304842daa741fb117c46c12924",
+    "title": "ניגון באבוב",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731504000,
+    "published": "2016-11-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-11-29",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/11/blog-post_29.html",
+        "title": "מקהלת מלכות, ארלה סאמט וזאנוויל ויינברגר - ניגון באבוב",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2016-11-29",
+        "provider": "catalog-external-release s:5361",
+        "url": "https://shir-bot.ze-kal.top/song/5361/",
+        "title": "זאנוויל וינברגר - ניגון באבוב מקהלת מלכות ארלה סאמט",
+        "comparisonDuration": 294000
+      },
+      {
+        "day": "2016-11-29",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/21469/",
+        "title": "מלכות, אהרלה סאמט וזאנוויל ויינברגר שרים 'ניגון באבוב'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:635": {
+    "botIdentity": "3067aff4bde774235b9349585e1be8c8",
+    "title": "פלאץ פאר די נשמה’עס-1",
+    "artist": "חיים גולד",
+    "originalModified": 1746738046000,
+    "published": "2016-05-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-29",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/05/blog-post_29.html",
+        "title": "חיים גולד - פלאץ פאר די נשמה’עס",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1961": {
+    "botIdentity": "a1de4326a5f51feff63fafa0795cb6be",
+    "title": "להתפלל",
+    "artist": "פרחי הראם",
+    "originalModified": 1746734911000,
+    "published": "2019-02-17",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-02-17",
+        "provider": "catalog-external-release s:354",
+        "url": "https://shir-bot.ze-kal.top/song/354/",
+        "title": "מקהלת שיר הלל - להתפלל",
+        "comparisonDuration": 324905,
+        "catalogId": "s:354",
+        "matchedBytes": 13178226
+      },
+      {
+        "day": "2019-02-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2019/02/blog-post_20.html",
+        "title": "שיר הלל ופרחי הרא\"ם - להתפלל",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5376": {
+    "botIdentity": "04d32f5fd7ee5403eda0d36fefb181c8",
+    "title": "אמונה",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731499000,
+    "published": "2015-07-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-07-28",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/07/blog-post_28.html",
+        "title": "מקהלת מלכות וזאנוויל ויינברגר - אמונה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-07-28",
+        "provider": "catalog-external-release s:5342",
+        "url": "https://shir-bot.ze-kal.top/song/5342/",
+        "title": "זאנוויל וינברגר - ומקהלת מלכות אמונה",
+        "comparisonDuration": 441000
+      }
+    ]
+  },
+  "s:1661": {
+    "botIdentity": "fffedc362df8f97d29e2b3ce0db3e83b",
+    "title": "אמונה שלימה",
+    "artist": "יאיר שריון",
+    "originalModified": 1746735689000,
+    "published": "2015-07-27",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2015-07-27",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/07/blog-post_94.html",
+        "title": "יאיר שריון - אמונה שלמה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-07-29",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/18627/",
+        "title": "אמונה שלמה – סינגל ראשון לאומן רב תחומי יאיר שריון",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2688": {
+    "botIdentity": "259064666907419165c9fe0e737e3cc9",
+    "title": "עד מתי",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734567000,
+    "published": "2015-05-10",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2015-05-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/05/blog-post_10.html",
+        "title": "אלעד כהן ושלמה כהן - עד מתי",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-05-12",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/18156/",
+        "title": "אלעד כהן ושלמה כהן בדואט מרגש: עד מתי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2710": {
+    "botIdentity": "4e0984a930b534885da8977ff519827e",
+    "title": "אלעד כהן ושלמה כהן עד מתי",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734542000,
+    "published": "2015-05-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-05-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/05/blog-post_10.html",
+        "title": "אלעד כהן ושלמה כהן - עד מתי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6972": {
+    "botIdentity": "376ff618f3595d7033654efa4434ff36",
+    "title": "עתיד טוב יותר",
+    "artist": "אודי דמארי",
+    "originalModified": 1746729834000,
+    "published": "2018-01-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-01-14",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/01/blog-post_32.html",
+        "title": "אפי ואודי דמארי - עתיד טוב יותר",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-01-14",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/22912/",
+        "title": "אפי ואודי דמארי מבקשים: עתיד טוב יותר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5821": {
+    "botIdentity": "97688ce3228871aee8291dd58d1acb3e",
+    "title": "אור הנר",
+    "artist": "גד אלבז",
+    "originalModified": 1746731034000,
+    "published": "2015-11-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-11-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/11/blog-post_24.html",
+        "title": "עובדיה חממה וגד אלבז - אור הנר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2177": {
+    "botIdentity": "398f2997c639fdca44fa95b5f5940793",
+    "title": "תניא",
+    "artist": "שרוליק הרשטיק",
+    "originalModified": 1746736244000,
+    "published": "2015-11-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-11-16",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/11/blog-post_16.html",
+        "title": "נתנאל ושרוליק הרשטיק - תניא",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1140": {
+    "botIdentity": "996d5ccbbee0cdf7f65ae18f89c992f5",
+    "title": "שאי סביב",
+    "artist": "גרשון פריישטט",
+    "originalModified": 1746737308000,
+    "published": "2015-10-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-10-02",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/10/blog-post_7.html",
+        "title": "שלמה יהודה רכניץ וגרשון פריישטט – שאי סביב",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5414": {
+    "botIdentity": "db5097aeeb8f2b939ac428d1baeb8402",
+    "title": "אתה קדוש-וקאלי",
+    "artist": "יוסי גרין",
+    "originalModified": 1746731463000,
+    "published": "2016-05-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/05/blog-post_67.html",
+        "title": "יוסי גרין ואידיש נחת - אתה קדוש (ווקאלי)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5416": {
+    "botIdentity": "8546df7064c5029cdeaeeac2a62473a1",
+    "title": "מים רבים-וקאלי",
+    "artist": "יוסי גרין",
+    "originalModified": 1746731461000,
+    "published": "2016-05-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-05-08",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/05/blog-post_8.html",
+        "title": "יוסי גרין ואידיש נחת - מים רבים (ווקאלי)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5816": {
+    "botIdentity": "c6e20d8de6a1bffadc6113001328eeea",
+    "title": "אמונה",
+    "artist": "גד אלבז",
+    "originalModified": 1746731039000,
+    "published": "2016-04-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-04-17",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/04/blog-post_75.html",
+        "title": "טל ועקנין וגד אלבז - אמונה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2016-04-17",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/20353/",
+        "title": "טל ועקנין וגד אלבז בשיתוף פעולה חדש: אמונה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2696": {
+    "botIdentity": "cd5bda92e5f0e591dc8f46dec6581f59",
+    "title": "ישמח חתני",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734559000,
+    "published": "2016-04-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-04-17",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/04/blog-post_17.html",
+        "title": "שלמה כהן, אלי הרצליך ולוי פלקוביץ - ישמח חתן בכלה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5290": {
+    "botIdentity": "0f97865935bf0206958c9c9b1797bd5d",
+    "title": "אתה המלך",
+    "artist": "חיים ישראל",
+    "originalModified": 1746731579000,
+    "published": "2016-04-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-04-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/04/blog-post_10.html",
+        "title": "אייל גולן וחיים ישראל - אתה המלך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1610": {
+    "botIdentity": "aa5a5ce35836095e35088423ec3f1836",
+    "title": "שבע יפול צדיק",
+    "artist": "דוד סקייסט",
+    "originalModified": 1746735823000,
+    "published": "2016-03-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-03-30",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/03/blog-post_30.html",
+        "title": "אקי שטיין ודוד סקייסט - שבע יפול צדיק וקם",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2970": {
+    "botIdentity": "14f797378d400a05bad6f52deccd917c",
+    "title": "קובי ברומר ודניאל לוי שפוך חמתך",
+    "artist": "קובי ברומר",
+    "originalModified": 1746734177000,
+    "published": "2014-07-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-07-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/07/blog-post_10.html",
+        "title": "קובי ברומר ודניאל לוי - שפוך חמתך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5418": {
+    "botIdentity": "360945a90134d46fdd9df4e2e1d50612",
+    "title": "במקום זה ווקאלי",
+    "artist": "רולי דיקמן & נתנאל מנת",
+    "originalModified": 1746731459000,
+    "published": "2018-07-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-07-08",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/07/blog-post_5.html",
+        "title": "רולי דיקמן ונתנאל מנת - במקום זה (ווקאלי)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7041": {
+    "botIdentity": "dca1f7b8c3be7e8646e21ebe7da7f08c",
+    "title": "אחותנו",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729764000,
+    "published": "2018-05-29",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-05-29",
+        "provider": "catalog-external-release s:7076",
+        "url": "https://drive.usercontent.google.com/download?id=1-AzYvbvQkp524_6ncpOmteDoaVnSC_LD&export=download&confirm=t",
+        "title": "אהרן רזאל - דודי קאליש & אהרון רזאל - אחותנו",
+        "comparisonDuration": 256340
+      },
+      {
+        "day": "2018-05-29",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/23520/",
+        "title": "'אחותנו' – דודי קאליש ואהרן רזאל במתנה לחתונה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2018-05-30",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/05/blog-post_24.html",
+        "title": "דודי קאליש ואהרון רזאל - אחותנו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:83": {
+    "botIdentity": "9c22c9372c43305aa7e4ec9e0ad16543",
+    "title": "אלעד שער ואיתי עמרן-יהי רצון 2011",
+    "artist": "אלעד שער",
+    "originalModified": 1746738610000,
+    "published": "2011-09-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2011-09-08",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2011/09/blog-post_08.html",
+        "title": "אלעד שער ואיתי עמרן - יהי רצון",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3230": {
+    "botIdentity": "97855030c2f7c023e00290525b5c2cee",
+    "title": "'לזמר ניגון' – עמירן דביר שר ר' נחמן מברסלב",
+    "artist": "עמירן דביר",
+    "originalModified": 1746733807000,
+    "published": "2014-05-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-05-18",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/05/blog-post_5550.html",
+        "title": "עמירן דביר - לזמר ניגון",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3843": {
+    "botIdentity": "e29c577788308ed48f24689ef059a8fa",
+    "title": "הכל טוב",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733080000,
+    "published": "2018-12-16",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2018-12-16",
+        "provider": "catalog-external-release s:3892",
+        "url": "https://drive.usercontent.google.com/download?id=1Btv-bjzdZZY8OUPSn4p5wosxEvy4lETH&export=download&confirm=t",
+        "title": "מקהלת מלכות - עקיבא גרומן ומקהלת מלכות - הכל טוב (1)",
+        "comparisonDuration": 397394
+      },
+      {
+        "day": "2018-12-21",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/12/blog-post_33.html",
+        "title": "עקיבא גרומן ומקהלת מלכות - הכל טוב",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3229": {
+    "botIdentity": "6c582f7c9c67b88cfa8710a44e755f12",
+    "title": "עמירן דביר דספזלטוב",
+    "artist": "עמירן דביר",
+    "originalModified": 1746733808000,
+    "published": "2017-08-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-08",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/08/blog-post_20.html",
+        "title": "עמירן דביר - דספזלטוב",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:677": {
+    "botIdentity": "6d7c9320a7f2cc432550ab2bd4e5dda2",
+    "title": "בלב יודע",
+    "artist": "אייל עובד",
+    "originalModified": 1746737976000,
+    "published": "2017-07-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-07-19",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/07/blog-post_19.html",
+        "title": "יהודה שוקרון ואייל עובד - בלב יודע",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7028": {
+    "botIdentity": "6c2b5b7a293e09ce4d194e86bd4e344a",
+    "title": "כיצד מרקדין",
+    "artist": "אודי אולמן",
+    "originalModified": 1746729771000,
+    "published": "2012-11-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-11-01",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2012/11/blog-post.html",
+        "title": "אלי רשבש ואודי אולמן - כיצד מרקדין",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6910": {
+    "botIdentity": "72e64d698f13c1759abcbcfff492d123",
+    "title": "גילה רינה",
+    "artist": "אוהד מושקוביץ",
+    "originalModified": 1746729909000,
+    "published": "2012-08-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-08-12",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2012/08/blog-post_12.html",
+        "title": "מיכה גמרמן ואוהד מושקוביץ - גילה רינה",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2012-08-12",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/12119/",
+        "title": "מיכה גמרמן ואוהד מושקוביץ בדואט: גילה רינה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:255": {
+    "botIdentity": "95f5bdf0a6da9efe2f259699f2ef8a38",
+    "title": "יש לךכנפי רוח",
+    "artist": "מועצת השירה היהודית",
+    "originalModified": 1746738827000,
+    "published": "2016-09-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-05",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/09/blog-post_23.html",
+        "title": "מועצת השירה היהודית וסינגולדה - יש לך כנפי רוח",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1155": {
+    "botIdentity": "ea7bcebfc61be13cb7084156ae119564",
+    "title": "דוד גבאי בורא עולם",
+    "artist": "דוד גבאי",
+    "originalModified": 1746737283000,
+    "published": "2014-03-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-03-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/03/blog-post_3042.html",
+        "title": "דוד גבאי - בורא עולם",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:213": {
+    "botIdentity": "fbdd23d81b0bea56db6c6294c72c3a8d",
+    "title": "חיילים בצבאות השם",
+    "artist": "אבי בן ישראל",
+    "originalModified": 1746738371000,
+    "published": "2014-03-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-03-04",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/03/blog-post_1276.html",
+        "title": "אבי בן ישראל - חיילים בצבאות ה'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2204": {
+    "botIdentity": "2b72a10f03b808a4ff7c398c94648952",
+    "title": "צמאה לך נפשי",
+    "artist": "אריה קונסטלר",
+    "originalModified": 1746736866000,
+    "published": "2014-11-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-11-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/11/blog-post_58.html",
+        "title": "דני ואריה קונסטלר - צמאה לך נפשי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3842": {
+    "botIdentity": "d781505111664a8ab5396b6f57aad4fb",
+    "title": "גילה דעתו",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733081000,
+    "published": "2014-09-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-09-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/09/blog-post_34.html",
+        "title": "שמעון דוידוביץ', שלום שטיינברג ומקהלת מלכות - גילה דעתו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1681": {
+    "botIdentity": "ed8364f6addf320da8eca27571b82358",
+    "title": "נפשי חולת אהבתך",
+    "artist": "יואל בריזל",
+    "originalModified": 1746735641000,
+    "published": "2017-08-31",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2017-08-31",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/22455/",
+        "title": "נפשי חולת אהבתך: יואלי בריזל בשיר קצבי וסוחף",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2017-09-02",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/09/blog-post.html",
+        "title": "יואלי בריזל - נפשי חולת אהבתך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1630": {
+    "botIdentity": "6507b3e92bd623363e1a1a16dcc9090a",
+    "title": "התקווה - ألأمل - Daniel saadon",
+    "artist": "דניאל סעדון",
+    "originalModified": 1746735772000,
+    "published": "2018-04-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-04-19",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/04/blog-post_88.html",
+        "title": "דניאל סעדון - התקווה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3961": {
+    "botIdentity": "2e1a8a93b6273aafe734ca3eeb9e3739",
+    "title": "קהל גדול ישובו הנה",
+    "artist": "מנדי ג'רופי",
+    "originalModified": 1746732953000,
+    "published": "2016-01-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-01-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/01/blog-post_20.html",
+        "title": "מנדי ג'רופי - קהל גדול",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2081": {
+    "botIdentity": "a16076678ea821ff80906bcf4eac032e",
+    "title": "יצחק לונגר ואברהם חיים גרין - לע נ מנחם משולם ב ר ישראל",
+    "artist": "אברהם חיים גרין",
+    "originalModified": 1746736351000,
+    "published": "2015-12-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-12-27",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/12/blog-post_27.html",
+        "title": "יצחק לונגר ואברהם חיים גרין - לע\"נ מנחם משולם ב\"ר ישראל",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3231": {
+    "botIdentity": "9ab5e3a3cbac1bfd3d2c9d5c316ac556",
+    "title": "עמירן דביר-הנר הפנימי",
+    "artist": "עמירן דביר",
+    "originalModified": 1746733806000,
+    "published": "2015-12-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-12-15",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/12/blog-post_79.html",
+        "title": "עמירן דביר - הנר הפנימי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1828": {
+    "botIdentity": "08ca1fc771e31e52876378df89b1777d",
+    "title": "נחפשה דרכינו",
+    "artist": "משה הומינר",
+    "originalModified": 1746735277000,
+    "published": "2015-09-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-09-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/09/blog-post_10.html",
+        "title": "משה הומינר - נחפשה דרכנו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4119": {
+    "botIdentity": "b811f527c2ac7f315290966054e62fac",
+    "title": "תחזור",
+    "artist": "מידד טסה",
+    "originalModified": 1746732804000,
+    "published": "2015-08-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-08-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/08/blog-post_62.html",
+        "title": "רז חדד ומידד טסה - תחזור",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:670": {
+    "botIdentity": "147f59b8287732fd36b8820c23798346",
+    "title": "יעלה",
+    "artist": "אייל כהן",
+    "originalModified": 1746737984000,
+    "published": "2015-08-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-08-23",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/08/blog-post_71.html",
+        "title": "הראל חדד ואייל כהן - יעלה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2752": {
+    "botIdentity": "98418abb86fb2320becce0bbd6ec07ab",
+    "title": "בשורות טובות",
+    "artist": "שלוימי טויסיג",
+    "originalModified": 1746734496000,
+    "published": "2013-01-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-01-02",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2013/01/blog-post.html",
+        "title": "שלומי טויסיג - בשורות טובות",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2175": {
+    "botIdentity": "f9f7746e56220261084a718b4197bc7f",
+    "title": "צודיק גרינוולד ובנו אב הרחמים לחן יוסי גרין",
+    "artist": "צודיק גרינוולד",
+    "originalModified": 1746736250000,
+    "published": "2012-12-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-12-06",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2012/12/blog-post_6.html",
+        "title": "צודיק גרינוולד ובנו - אב הרחמים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1855": {
+    "botIdentity": "072c57b0f8f36d9943609004d58115e2",
+    "title": "אלי סלמון- הטוב ישאר",
+    "artist": "אלי סלמון",
+    "originalModified": 1746735209000,
+    "published": "2019-06-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-06-28",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2019/06/blog-post_42.html",
+        "title": "אלי סלומון - הטוב יישאר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7045": {
+    "botIdentity": "d616497a6cad6cfbf52d1fa18d706772",
+    "title": "אבי הס מארח את אהרן רזאל  - יונתי",
+    "artist": "אהרן רזאל",
+    "originalModified": 1746729757000,
+    "published": "2020-01-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-01-19",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/25418/",
+        "title": "אבי הס מארח את אהרן רזאל: יונתי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3576": {
+    "botIdentity": "8266c93e95d9e58f9ea32b28fb94dc10",
+    "title": "שכר מצוה",
+    "artist": "מרדכי שפירא",
+    "originalModified": 1746733337000,
+    "published": "2016-08-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-08-21",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/21028/",
+        "title": "קליפ חדש למרדכי שפירא: שכר מצווה, מצווה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4012": {
+    "botIdentity": "322596e3fea59231d23c4fbd3b185fc9",
+    "title": "מיכאל פרוזנסקי בחידוש ווקאלי מרהיב ''להתפלל''",
+    "artist": "מיכאל פרוזנסקי",
+    "originalModified": 1746732901000,
+    "published": "2023-07-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-07-12",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/30092/",
+        "title": "מיכאל פרוזנסקי בחידוש ווקאלי מרהיב: \"להתפלל\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1169": {
+    "botIdentity": "ea8a140382d6e9bc5f48ebed8baa3e9a",
+    "title": "מיין נשמה יתירה",
+    "artist": "דייויד טויב",
+    "originalModified": 1746737263000,
+    "published": "2017-09-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-09-24",
+        "provider": "chas",
+        "url": "https://www.chasidinews.com/22574/",
+        "title": "'מיין נשמה יתירה': דויד טויב שר – חמול",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3174": {
+    "botIdentity": "044875519f02ddf12eedeba63d36303d",
+    "title": "פיני איינהורן וארי היל בדואט אווירה מיוחד לחג ''7''",
+    "artist": "פיני איינהורן",
+    "originalModified": 1746733916000,
+    "published": "2022-10-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-10-09",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/music/1836264/",
+        "title": "פיני איינהורן וארי היל בדואט אווירה מיוחד לחג: \"7\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6854": {
+    "botIdentity": "821eeebc45546f9dd18cbdb1e5df8df9",
+    "title": "דובי מייזעלס, משה קרויס ואידיש נחת במחרוזת ''קידושא רבא''",
+    "artist": "אידיש נחת",
+    "originalModified": 1746729969000,
+    "published": "2024-01-12",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-01-12",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/video/2119668/",
+        "title": "דובי מייזעלס, משה קרויס ואידיש נחת במחרוזת \"קידושא רבא\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3807": {
+    "botIdentity": "4aa0abfc78a5358f63b83a344a5ce359",
+    "title": "יוני Z מבצע מחרוזת עם מיטב הקלאסיקות של מרדכי בן דוד",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733105000,
+    "published": "2023-12-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-12-21",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/video/2104571/",
+        "title": "יוני Z מבצע מחרוזת עם מיטב הקלאסיקות של מרדכי בן דוד",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3804": {
+    "botIdentity": "92f34563a46ac625cb9239e87e4a5f03",
+    "title": "תזמורת אנרג'י עם נתנאל כהן ומקהלת שירה מחדשים את להיט העבר של מרדכי בן דוד",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733108000,
+    "published": "2023-02-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-02-27",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/music/1918234/",
+        "title": "תזמורת אנרג'י עם נתנאל כהן ומקהלת שירה מחדשים את להיט העבר של מרדכי בן דוד",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2179": {
+    "botIdentity": "fb77cd19c263de83b1f68e12896185ef",
+    "title": "לייזר ברוק מתכונן לפורים ''מי שעשה ניסים והכרזת חודש אדר''",
+    "artist": "לייזר ברוק",
+    "originalModified": 1746736241000,
+    "published": "2023-02-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-02-16",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/music/1911589/",
+        "title": "לייזר ברוק מתכונן לפורים: מי שעשה ניסים והכרזת חודש אדר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3645": {
+    "botIdentity": "aef102a744abb9251d69c6df0da8a495",
+    "title": "שמחה יעקובי בקאבר לשיר הנוסטלגי של מרדכי בן דוד ''גלות מצרים''",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733277000,
+    "published": "2022-04-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-04-05",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/music/1728734/",
+        "title": "שמחה יעקובי בקאבר לשיר הנוסטלגי של מרדכי בן דוד: \"גלות מצרים\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2178": {
+    "botIdentity": "7622a79e765b9830fed4848431d04ccf",
+    "title": "החזן לייזר ברוק מבצע את היצירה הנודעת רזא דשבת",
+    "artist": "לייזר ברוק",
+    "originalModified": 1746736242000,
+    "published": "2022-12-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-14",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/music/1872541/",
+        "title": "החזן לייזר ברוק מבצע את היצירה הנודעת: \"רזא דשבת\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2579": {
+    "botIdentity": "15cc838f07fe202cfc4070662802bf3d",
+    "title": "שמחה פרידמן ולייבלה ליפסקר בקאבר ''אין עוד מלבדו''",
+    "artist": "שמחה פרידמן",
+    "originalModified": 1746734675000,
+    "published": "2022-06-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-06-09",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/music/1767089/",
+        "title": "שמחה פרידמן ולייבלה ליפסקר בקאבר: \"אין עוד מלבדו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4469": {
+    "botIdentity": "23eaf8aaef57f139a93272dea82cbd69",
+    "title": "לוי פלקוביץ' מחדש את השיר המרגש של ר' יום טוב עהרליך ''כל נדרי''",
+    "artist": "לוי פלקוביץ",
+    "originalModified": 1746732479000,
+    "published": "2023-09-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-09-13",
+        "provider": "jdn",
+        "url": "https://www.jdn.co.il/video/2034340/",
+        "title": "לוי פלקוביץ' מחדש את השיר המרגש של ר' יום טוב עהרליך: \"כל נדרי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:7441": {
+    "botIdentity": "8cc3cd2aa9714f7cd65a5c085257e69b",
+    "title": "אבא",
+    "artist": "גיל עקביוב",
+    "originalModified": 1746736638000,
+    "published": "2020-02-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-02-05",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7286534/",
+        "title": "גיל עקיביוב מרגש בסינגל חדש: \"אבא\" גיל עקיביוב אבא.mp3 drive.google.com",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1799": {
+    "botIdentity": "3bf15dd18c4881394895ea39bcf7e616",
+    "title": "טוב להודות",
+    "artist": "מאיר מרטין וידרקר",
+    "originalModified": 1746735350000,
+    "published": "2019-05-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-05-29",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6508536/",
+        "title": "שיר חדש ממש טרי: 'טוב להודות' – שיר חדש של המלחין מאיר מרטין וידרקר 'טוב להודות' – שיר חדש מתנגן מלחני השבת של המלחין הנודע מאיר מרטין וידרקר שילוב מרהיב של רגש ועומק, מושר בדואט מפי מיטיבי השיר, אלי הרצליך יעקב מוצן, בה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1139": {
+    "botIdentity": "7d2f5995150e105913f9e46bd1c05b0c",
+    "title": "רפאנו ה'",
+    "artist": "גלעד פוטולסקי",
+    "originalModified": 1746737312000,
+    "published": "2020-03-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-23",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7449701/",
+        "title": "גלעד פוטולסקי הוציא סינגל קליפ חדש בשם \"רפאנו השם\" מישהו יכול להעלות את זה לכאן?",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1173": {
+    "botIdentity": "0933e4be9e6b32ed2f2fe5e6a6645352",
+    "title": "אחד אל אחד הלל מאיר ואיצלה איזנשטרק בעבור אבותינו Hillel Meir Itzaleh Eisenstark Cover .136",
+    "artist": "הלל מאיר",
+    "originalModified": 1746737253000,
+    "published": "2019-09-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-07",
+        "provider": "catalog-publication n:1jzrc0z",
+        "url": "https://nigun.pages.dev/dl/1jzrc0z/0/%D7%94%D7%9C%D7%9C%20%D7%9E%D7%90%D7%99%D7%A8%20%26%20%D7%90%D7%99%D7%A6%D7%9C%D7%94%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%A9%D7%98%D7%A8%D7%A7%20-%20%D7%91%D7%A2%D7%91%D7%95%D7%A8%20%D7%90%D7%91%D7%95%D7%AA%D7%99%D7%A0%D7%95.mp3",
+        "title": "הלל מאיר & איצלה אייזנשטרק - בעבור אבותינו",
+        "comparisonDuration": 204304,
+        "catalogId": "n:1jzrc0z",
+        "matchedBytes": 4904062
+      }
+    ]
+  },
+  "s:1408": {
+    "botIdentity": "f3de856f76b72ee8ad1dc4ca5396883a",
+    "title": "גם כי אלך (קאבר עטלף עיוור)",
+    "artist": "יואלי בריזל",
+    "originalModified": 1746736917000,
+    "published": "2024-06-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-06-15",
+        "provider": "catalog-publication n:19bqnoe",
+        "url": "https://nigun.pages.dev/dl/19bqnoe/0/%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%91%D7%A8%D7%99%D7%96%D7%9C%20-%20%D7%92%D7%9D%20%D7%9B%D7%99%20%D7%90%D7%9C%D7%9A.mp3",
+        "title": "יואלי בריזל - גם כי אלך",
+        "comparisonDuration": 223582,
+        "catalogId": "n:19bqnoe",
+        "matchedBytes": 9036120
+      }
+    ]
+  },
+  "s:6516": {
+    "botIdentity": "21e0b35a1805e9594c35a19fc51fd610",
+    "title": "אני ישנה וליבי ער - שיעה ברים",
+    "artist": "איתן כץ",
+    "originalModified": 1746730344000,
+    "published": "2016-10-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-10-06",
+        "provider": "catalog-external-release s:1598",
+        "url": "https://shir-bot.ze-kal.top/song/1598/",
+        "title": "שעיה ברים - אני ישנה וליבי ער",
+        "comparisonDuration": 267000,
+        "catalogId": "s:1598",
+        "matchedBytes": 10690384
+      }
+    ]
+  },
+  "s:750": {
+    "botIdentity": "cac0ee32b9803a4c60cc3c6af257e117",
+    "title": "בסוף יהיה טוב (רמיקס)",
+    "artist": "אסף הרוש, די ג'יי דני לוי",
+    "originalModified": 1746737871000,
+    "published": "2021-02-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-02-18",
+        "provider": "catalog-external-release s:756",
+        "url": "https://shir-bot.ze-kal.top/song/756/",
+        "title": "אסף הרוש - בסוף יהיה טוב (רמיקס)",
+        "comparisonDuration": 241608,
+        "catalogId": "s:756",
+        "matchedBytes": 9790711
+      }
+    ]
+  },
+  "s:932": {
+    "botIdentity": "b008e8f80c2cc65e4cab780eb721bdd5",
+    "title": "המאיר לארץ",
+    "artist": "אלי וייס, מקהלת קאפלה",
+    "originalModified": 1746737640000,
+    "published": "2022-08-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-08-09",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/10986101/",
+        "title": "אלי ווייס - המאיר לארץ לחן: אלי ווייס. עיבוד והפקה מוזיקלית: יענקי לנדאו. אלי ווייס & יענקי לנדאו & 'קאפלה' - המאיר לארץ | Eli Weiss, Yanky Landau, Cappella - Hameir Laarets בס\"דלכבוד בין הזמנים: אלי ווייס בסינגל-קליפ מרהיב בטבע • \"מה רבו\"!הזמר אלי ווייס חוזר ",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:933": {
+    "botIdentity": "55f80fb3e31a086105d0ca354ffb690d",
+    "title": "הנרות הללו יואלי ווייס",
+    "artist": "אלי וייס",
+    "originalModified": 1746737639000,
+    "published": "2022-12-14",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-14",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11517130/",
+        "title": "יואלי ווייס - הנרות הללו לחן: יואלי ווייס. עיבוד: ליפא בראך. קליפ רשמי | יואלי ווייס - הנרות הללו | Yoely Weiss - Haneiros Haluli | Official Music Video This new beautiful song was composed by Yoely Weiss, in honor of the Shabbos family of Harav Berl and Rivky",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1905": {
+    "botIdentity": "2ee55404276762c2eebb29784a664da0",
+    "title": "מחרוזת חג הגאולה יענקי דאסקל ולייזר ברנדמרק",
+    "artist": "יענקי דאסקל",
+    "originalModified": 1746735076000,
+    "published": "2022-12-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-13",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11514581/",
+        "title": "יענקי דסקל - מחרוזת חג הגאולה קלידים וניצוח: לייזר ברנדמרק ותזמורתו. לייזר ברנדמרק מגיש: יענקי דסקל – מחרוזת חג הגאולה לרגל חג הגאולה י\"ט כסליו, משחרר הקלידן לייזר ברנדמרק, מחרוזת משירי חב\"ד מתוך אירוע, בה הוא מארח את יענקי דסקל, בליווי תזמורת מורחבת.במחרוזת מ",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2838": {
+    "botIdentity": "6373b838fd9b4df9568d7ce9f6765d61",
+    "title": "ירא שמים  קולעוילם",
+    "artist": "שירת המונים",
+    "originalModified": 1746734403000,
+    "published": "2021-12-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-12-21",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/10015684/",
+        "title": "ילדי ביתר & מקהלת מלכות - קוֹלַעוֹילֶם - ירא שמים אלפי ילדי תלמודי התורה של קהילות בני התורה בביתר עילית התקבצו בימי החנוכה תשפ\"ב ל'קולעוילם' (קולולם בלע\"ז) יחד עם מקהלת מלכות בניצוחו של פנחס ביכלר, ושרו את הלהיט 'ירא שמים' של שמילי אונגר בלחנו של הערשי ויינבר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3898": {
+    "botIdentity": "1f392f968235b24f47ce8d67be3a24a2",
+    "title": "מחרוזת דאנקען יעקב יודא דסקל ובנצי קלצקין ומקהלת מלכות",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733023000,
+    "published": "2022-12-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-24",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11553391/",
+        "title": "יענקי דסקל, בנצי קלצקין, מקהלת מלכות - דאנקען לחנים: יענקי דסקל. עיבוד: יענקי לנדאו. דאנקען – מקהלת מלכות, יעקב דסקל, בנצי קלצקין, יענקי לנדאו ותזמורתו | Malchus Choir 'דאנקען'! כשיעקב יודא דסקל הפתיע את מחותנו במחרוזת הודאה עם מקהלת 'מלכות', בנצי קלצקין ותזמו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3901": {
+    "botIdentity": "bbb36ae74d76097dc5b217af21d22148",
+    "title": "גם ציפור מוטי ויזל ושרולי קלצקין ומקהלת מלכות",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733020000,
+    "published": "2022-11-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-11-26",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11430589/",
+        "title": "מוטי ויזל, שרוליק קלצקין, מקהלת מלכות - גם ציפור לחן: מאיר אדלר. ביצוע במקור בערי וועבער. הפקה מוזיקלית: מוטי רוזנפלד. גם ציפור - מקהלת מלכות, מוטי ויזל, שרוליק קלצקין, מוטי רוזנפלד | Malchus Choir מוטי רוזנפלד מגיש: 'גם ציפור' – הלהיט העונתי עם מוטי ויזל, שרו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4977": {
+    "botIdentity": "e30a53b3aaabe8c5d2f37d43ec1055cc",
+    "title": "חנוכה שמח יוני זי",
+    "artist": "יוני זי",
+    "originalModified": 1746731967000,
+    "published": "2022-12-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-11",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11498980/",
+        "title": "יוני Z - חנוכה שמח לחן עיבוד והפקה מוזיקלית: יוני Z. YONI Z - Happy Chanukah [Official Audio] - חנוכה שמח - Z יוני Yoni Z releases a new and upbeat Chanukah song, titled 'Happy Chanukah' in a time where the world can use a little light to dispell a lot of dark",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5046": {
+    "botIdentity": "804024fc2851043c0059a8ebd2629163",
+    "title": "די תפארת שלמה ניגון אהר לה סאמעט ויואלי קליין ושייע גרוס ומקהלת קאפלה ואברימי בלטי",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731895000,
+    "published": "2022-12-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-06",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11479370/",
+        "title": "אהר'לע סאמעט, יואלי קליין, שייע גרוס, מקהלת קאפלה - די תפארת שלמה ניגון לחן: הרה\"ק רבי שלמה הכהן ראבינאוויטש מראדאמסק בעל 'תפארת שלמה' זי\"ע. עיבוד: יונתן בלוי. Tiferes Shlomoh Nigun | תפארת שלמה ניגון: אהרלה סמט יואלי קליין שייע גרוס - מקהלת קאפלה תפארת שלמה נ",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6292": {
+    "botIdentity": "5ee825ea5984591e2194fc1068b76cb1",
+    "title": "מחרוזת שירי חנוכה פיני איינהורן ואבישי אשל ואלי הרצליך ומשה דוויק ונמואל הרוש ומקהלת שפתותינו נרננה",
+    "artist": "אלי הרצליך",
+    "originalModified": 1746730536000,
+    "published": "2022-12-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-17",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11527704/",
+        "title": "פיני איינהורן, אבישי אשל, אלי הרצליך, משה דוויק, נמואל הרוש, מקהלת שפתותינו נרננה - חנוכה מירושלים - מחרוזת שירי חנוכה עיבוד: עמי כהן. הפקה מוסיקלית והפקת קליפ: מיכאל צי. בימוי ועריכה: אלחנן נוסבוים. - YouTube Auf YouTube findest du die angesagtesten Videos un",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:376": {
+    "botIdentity": "b285a9b5ffe0a356d9174b78daddcd2b",
+    "title": "לבקר בהיכלו  קולעוילם ישראל סוסנה",
+    "artist": "ישראל סוסנה",
+    "originalModified": 1746738998000,
+    "published": "2022-11-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-11-26",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11430542/",
+        "title": "ישראל סוסנה - לבקר בהיכלו - שירת המונים עיבוד וניצוח: ישראל סוסנה. לחנים: 'אחת שאלתי' - פינקי וועבער. ביצוע במקור: יונגערליך. 'טאטאל'ע' - הרב דן סגל. \"לבקר בהיכלו\" שירת המונים - ישראל סוסנה & 3000 בחורים בסיומו של בין הזמנים תשרייצאו 3,000 בני ישיבות גדולות חב",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6715": {
+    "botIdentity": "952eb62b8e5ab2e381ea6ff47f739775",
+    "title": "מחרוזת שירי חנן בן ארי בני פרידמן ושלום למר ואיציק דדיה ומקהלת ידידים ותזמורת פריילך",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730129000,
+    "published": "2022-12-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-04",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11466108/",
+        "title": "בני פרידמן, שלום לעממער, איציק דדיה, מקהלת ידידים - מחרוזת חנן בן ארי עיבוד: צבי בלומנפלד. Hanan Ben Ari Medley | Freilach ft. Benny Friedman Shulem Lemmer Itzik Dadya & Yedidim Hanan Ben Ari Medley | Freilach ft. Benny Friedman Shulem Lemmer Itzik Dadya & Yed",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1059": {
+    "botIdentity": "395461f7861fc08c13474ba76d9e475b",
+    "title": "-הרוש-רק-אתה",
+    "artist": "נמואל הרוש",
+    "originalModified": 1746737436000,
+    "published": "2022-08-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-08-08",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/10978447/",
+        "title": "נמואל הרוש - רק אתה מילים ולחן: אלחנן אלחדד. עיבוד והפקה מוסיקלית, תכנותים וסימפולים: שמואל כהן. נמואל - רק אתה | Nemouel - Rak Ata [Official Lyric Video] נמואל - רק אתה | Nemouel - Rak Ata [Official Lyric Video].נמואל באינסטגרם | Nemouel I",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:844": {
+    "botIdentity": "01967322a58b602050f59877e7b43e2c",
+    "title": "אני מאמין",
+    "artist": "אלי לוין, שלמה קרליבך",
+    "originalModified": 1746737760000,
+    "published": "2023-09-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-09-13",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/12713224/",
+        "title": "שלמה קרליבך & אלי לוין - אני מאמין לחן: ססיליה מרגוליס. עיבוד והפקה מוזיקלית: דני גרוס. || שלמה קרליבך & אלי לוין - אני מאמין.mp3",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1328": {
+    "botIdentity": "8892c0cd354d92ae3f660fcc9f0ebf0f",
+    "title": "ה-מלוך-בביצוע-מוטי-ויזל-דודי-לינקר-ומקהלת-נשמה",
+    "artist": "מוטי ויזל",
+    "originalModified": 1746737039000,
+    "published": "2019-09-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-23",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6895222/",
+        "title": "מוטי ויזל מקהלת נשמה ודודי לינקר - מלוך https://www.youtube.com/watch?v=QzC9_W38Vvs || מוטי ויזל מקהלת נשמה ודודי לינקר - מלוך.mp3",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3895": {
+    "botIdentity": "2b62c38c81854d660002be062c3fa8bc",
+    "title": "מיין לעכטעלע",
+    "artist": "שוכי גולדשטין, הרשי רוטנברג, אהר'לה סאמעט, פנחס ביכלר, הרשי סגל & מקהלת מלכות",
+    "originalModified": 1746733026000,
+    "published": "2021-11-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-11-16",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/9895789/",
+        "title": "הערשי רוטנברג, אהר'לע סאמעט, שוכי גולדשטיין, פנחס ביכלר, הערשי סגל, מקהלת מלכות - מיין לעכטעלע - YouTube Auf YouTube findest du die angesagtesten Videos und Tracks. Außerdem kannst du eigene Inhalte hochladen und mit Freunden oder gleich de",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5173": {
+    "botIdentity": "c55cd08392b6297a69750500bf39d2f7",
+    "title": "וחסד השם חיים שלמה מאייעס עמירן",
+    "artist": "חיים שלמה מאייעס",
+    "originalModified": 1746731717000,
+    "published": "2020-02-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-02-18",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7325604/",
+        "title": "עמירן דביר וחיים שלמה מאיעס - וחסד ה' לחן: האדמור מבעלזא שליט''א. עיבוד: שרולי ברונכר https://www.youtube.com/watch?v=0th2zcr06W0 ‫סינגלים חדשים‬‎ – Google Drive drive.google.com",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3899": {
+    "botIdentity": "3e18fe6c8435b39bb3e6fe4739f7ef80",
+    "title": "שאאאא שטיל בנצי קלצקין ומקהלת מלכות ומקהלת שבח",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733022000,
+    "published": "2022-12-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-21",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11546707/",
+        "title": "מקהלת מלכות, בנצי קלצקין, מקהלת שבח - שא שטיל לחן: מאיר אדלר. עיבוד: יענקי כהן. שא שטיל - מקהלת מלכות, מאיר אדלר, ילד הפלא בנצי קלצקין, מקהלת הילדים 'שבח' |Malchus, Bentzi Klatzkin שאאא שטיל! מאיר אדלר, מקהלת מלכות ובנצי קלצקיןמיזם חדש ומרג",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1293": {
+    "botIdentity": "31f94d288f95a16f732a2d729e462e8c",
+    "title": "יצחק רייס בסינגל חדש מודים אנחנו לך",
+    "artist": "יצחק רייס",
+    "originalModified": 1746737090000,
+    "published": "2018-10-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-10-21",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/5883137/",
+        "title": "הזמר יצחק רייס בסינגל חדש: מודים אנחנו לך || Modim Anachnu Loch.mp3",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5969": {
+    "botIdentity": "a4be1e62970b0cb3c38e91349a8b4692",
+    "title": "תורה חיים היא",
+    "artist": "שוכי גולדשטיין, בנצי שטיין & קולות",
+    "originalModified": 1746730882000,
+    "published": "2019-12-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-12-26",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/7165946/",
+        "title": "בנצי שטיין, שוכי גולדשטיין, מקהלת קולות - תורה חיים היא https://www.youtube.com/watch?v=wQatiRXPuek || בנצי שטיין, שוכי גולדשטיין, מקהלת קולות - תורה חיים היא.mp3",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5971": {
+    "botIdentity": "87dfe758c6b9a75cd5c2199fc7b16491",
+    "title": "-שטיין-מוטי-שיין-ארשת-שפתינו-1",
+    "artist": "בנצי שטיין",
+    "originalModified": 1746730880000,
+    "published": "2022-09-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-09-01",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11082176/",
+        "title": "מוטי שיין & בנצי שטיין - ארשת שפתינו באבוב לחן: האדמו\"ר ר' שלמה מבאבוב זצוק\"ל. עיבוד: שמוליק לוטרמן. ילד הפלא מוטי שיין & בנצי שטיין –\"ארשת שפתינו\" באבוב | Motty Shain & Bentzi Stein משה כהן מגיש:ארשת שפתינו לקראת הימים הנוראים תשפ\"ג הבעל\"ט",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1273": {
+    "botIdentity": "4aff39570eff41da9f9c414dd4bc146b",
+    "title": "יענקי אויש, יעקב דסקל - מיין הארץ",
+    "artist": "יענקי דסקל",
+    "originalModified": 1746737116000,
+    "published": "2022-09-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-09-03",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11086199/",
+        "title": "יענקי אויש & יענקי דסקל - מיין הארץ לחן: יענקי דסקל. קולות: מקהלת נשמה. עיבוד: יענקי לנדאו. - YouTube Auf YouTube findest du die angesagtesten Videos und Tracks. Außerdem kannst du eigene Inhalte hochladen und mit Freunden oder gleich der g",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6949": {
+    "botIdentity": "74eb517ba10a1914daba7490181c4840",
+    "title": "אוהד-מושקוביץ-מקהלת-קאפלה-אלוקי-נשמה-MP3",
+    "artist": "אוהד מושקוביץ",
+    "originalModified": 1746729868000,
+    "published": "2024-05-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-05-13",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/13611704/",
+        "title": "אוהד מושקוביץ & מקהלת קאפלה - אלוקי נשמה - ווקאלי לחן: אליאב אובל-נאמן. עיבוד ווקאלי: נותי רוטמן. אלוקי נשמה I אוהד מושקוביץ & מקהלת קאפלה Elokay Neshama I OHAD & Capela Choir לפרטים והזמנות: FDD פרודקשיין בע\"מ Contact Us: FDD Production LT",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2835": {
+    "botIdentity": "9c5ee2de8ebd660bc040f355c0220857",
+    "title": "ישי לפידות, משה לוק, ישראל סוסנה - אדון הסליחות (שירת המונים)",
+    "artist": "שירת המונים",
+    "originalModified": 1746734407000,
+    "published": "2021-08-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-08-23",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/9608519/",
+        "title": "ישי לפידות, משה לוק, ישראל סוסנה, קהל - אדון הסליחות - שירת המונים הזמרים משה לוק וישי לפידות יחד עם הקהל בביצוע \"שירת המונים\" לפיוט הסליחות האהוב \"אדון הסליחות\" בניצוחו ועיבודו של המוזיקאי ישראל סוסנה. - YouTube Auf YouTube findest du die ",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3003": {
+    "botIdentity": "86fcf783370378942c30258098cbd51c",
+    "title": "אברהם פריד על הסלע הך מתוך מופע צמאה.136",
+    "artist": "צמאה",
+    "originalModified": 1746734126000,
+    "published": "2019-08-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-08-25",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6803055/",
+        "title": "אברהם פריד - על הסלע הך | מתוך מופע 'צמאה'. https://www.youtube.com/watch?v=0HgRDkdUQhE || אברהם פריד - על הסלע הך.mp3",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
