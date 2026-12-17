@@ -115,8 +115,38 @@ final class BuildDuplicateIndex {
         }
         return true;
     }
-    static void write(Connection db,List<Song> songs,String generation) throws Exception {
+    // Apply reviewed recording boundaries before signing the catalog rows.
+    // Keep exact file identities intact, including when a new mirror appears.
+    static void reviewed(List<Membership> entries,java.nio.file.Path file) throws Exception {
+        if(!java.nio.file.Files.isRegularFile(file))return;
+        org.json.JSONArray reviews=new org.json.JSONArray(java.nio.file.Files.readString(file));
+        Map<String,Membership> rows=new HashMap<>();
+        for(Membership m:entries)rows.put(m.song.source+"/"+m.song.id,m);
+        Map<Integer,Integer> decisions=new HashMap<>();
+        int next=entries.size();
+        for(int i=0;i<reviews.length();i++){
+            org.json.JSONArray recordings=reviews.getJSONObject(i).getJSONArray("recordings");
+            for(int j=0;j<recordings.length();j++){
+                org.json.JSONArray files=recordings.getJSONObject(j).getJSONArray("files");
+                int group=++next;
+                for(int k=0;k<files.length();k++){
+                    org.json.JSONArray ref=files.getJSONArray(k);
+                    Membership m=rows.get(ref.getString(0)+"/"+ref.getString(1));
+                    if(m==null||m.song.size!=ref.getLong(2))continue;
+                    Integer previous=decisions.put(m.exact,group);
+                    if(previous!=null&&previous!=group)throw new IllegalStateException("Conflicting recording review: "+m.song.id);
+                }
+            }
+        }
+        for(int i=0;i<entries.size();i++){
+            Membership m=entries.get(i);
+            Integer group=decisions.get(m.exact);
+            if(group!=null)entries.set(i,new Membership(m.song,group,m.exact));
+        }
+    }
+    static void write(Connection db,List<Song> songs,String generation,java.nio.file.Path file) throws Exception {
         List<Membership> entries=compile(songs);
+        reviewed(entries,file);
         try(Statement schema=db.createStatement()){
             // Temporary relational staging is convenient for the host.
             // It is deliberately not retained in the packaged database.
