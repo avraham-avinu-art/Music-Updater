@@ -578,4 +578,14 @@ public final class BuildDuplicateIndexTest {
         bothPaths(a,b,false);
         bothPaths(b,a,false);
     }
+    @Test public void olderUploadCanUseLongerRefrain() {
+        Song a=song("a","bot","זמר לדוגמה","פעמונים",211954);
+        Song b=song("b","bot",a.artist,"פעמונים מצלצלים",214644);
+        a.date=1746694800000L;b.date=1387101600000L;
+        a.size=3477168;b.size=3434370;
+        bothPaths(a,b,true);
+        bothPaths(b,a,true);
+        b.title="פעמונים רמיקס";
+        bothPaths(a,b,false);
+    }
 }
