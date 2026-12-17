@@ -21413,5 +21413,22 @@
         "comparisonDuration": 254253
       }
     ]
+  },
+  "s:163": {
+    "botIdentity": "77fb7c5214557c732846d8967c696c4c",
+    "title": "מגשים חלום",
+    "artist": "חיים דבש",
+    "originalModified": 1746738428000,
+    "published": "2017-08-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-08-20",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2017/08/blog-post_26.html",
+        "title": "חיים דבש - מגשימים חלום",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
