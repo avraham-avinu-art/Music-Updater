@@ -13987,5 +13987,546 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:1265": {
+    "botIdentity": "4cf0d549a91e50597e8f69b4f4fabfa5",
+    "title": "כי לא ידח",
+    "artist": "יוסף זאב בראווער",
+    "originalModified": 1746737130000,
+    "published": "2016-10-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-10-07",
+        "provider": "lobby",
+        "url": "https://youtu.be/OFr342-tI-o",
+        "title": "כי לא ידח - יוסף זאב בראווער, יענקי כהן | Ki Lo Yidach - Yosef Zev Braver & Yanki Cohen",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1386": {
+    "botIdentity": "a7b796935856477aa0f78eb0859d902e",
+    "title": "נשמת כל חי - קרעטשניף'ער פייער   Avrum Mordche Schwartz - Kretshnif",
+    "artist": "אברהם מרדכי שווארץ",
+    "originalModified": 1746736962000,
+    "published": "2019-06-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-06-23",
+        "provider": "lobby",
+        "url": "https://youtu.be/WqmUoLkbmbY",
+        "title": "אברהם מרדכי שווארץ - נשמת כל חי - קרעטשניף'ער פייער | Avrum Mordche Schwartz - Kretshnif",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1616": {
+    "botIdentity": "e197d74505554a7ae78d16ff09023604",
+    "title": "שמחה טאנץ",
+    "artist": "דוד שוורץ",
+    "originalModified": 1746735807000,
+    "published": "2020-03-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-07",
+        "provider": "lobby",
+        "url": "https://youtu.be/MUMxp5r58FE",
+        "title": "דוד שוורץ - שמחה טאנץ | Duvid Schwarcz - Simcha Tanz",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2682": {
+    "botIdentity": "b44e19dd02ed22bc6146e1433f3784b0",
+    "title": "דרשו מחרוזת חבד",
+    "artist": "שלמה כהן",
+    "originalModified": 1746734574000,
+    "published": "2020-09-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-09-27",
+        "provider": "lobby",
+        "url": "https://youtu.be/loz4eaK1pwc",
+        "title": "שלמה כהן - דרשו \"מחרוזת חב\"ד\" | Shlomo Cohen - Tzamah - Avinu Malkeinu - Dirshu Siyum Hashas",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4188": {
+    "botIdentity": "5275b2c0ce8ff7a21c415bae249acd72",
+    "title": "ומקהלת ידידים השם מלך",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732743000,
+    "published": "2013-12-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-12-15",
+        "provider": "lobby",
+        "url": "https://youtu.be/GupMW2J3dxM",
+        "title": "Motty Steinmetz & Yedidim Choir - Hashem Melech מוטי שטיינמץ ומקהלת ידידים - השם מלך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4213": {
+    "botIdentity": "ec6cfe0e1cb373ca71c48c4f566d028b",
+    "title": "אלוקים  אל דמי לך",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732718000,
+    "published": "2014-02-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-02-06",
+        "provider": "lobby",
+        "url": "https://youtu.be/466EY67HseU",
+        "title": "Motty Steinmetz - Al Domi Luch | מוטי שטיינמץ - אלוקים אל דמי לך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4216": {
+    "botIdentity": "3ee92f9adc7b66ca933eab9ca1c1266b",
+    "title": "אלוקים אל דמי",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732715000,
+    "published": "2014-02-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-02-06",
+        "provider": "lobby",
+        "url": "https://youtu.be/466EY67HseU",
+        "title": "Motty Steinmetz - Al Domi Luch | מוטי שטיינמץ - אלוקים אל דמי לך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5655": {
+    "botIdentity": "60391a31553122bcd623242507b5c391",
+    "title": "אמר רבי אלעזר",
+    "artist": "דודי קאליש",
+    "originalModified": 1746731213000,
+    "published": "2014-05-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-05-26",
+        "provider": "lobby",
+        "url": "https://youtu.be/Qo88FpTWb_Q",
+        "title": "Dudi Kalish & Yedidim Choir - Amar Rabbi Elazar | דודי קאליש ומקהלת ידידים - אמר רבי אלעזר",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:231": {
+    "botIdentity": "abb5d54580e3d90b71e0b50f3846c8bf",
+    "title": "גיבור של אמא",
+    "artist": "אביתר צדוק",
+    "originalModified": 1746738348000,
+    "published": "2015-05-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-05-10",
+        "provider": "lobby",
+        "url": "https://youtu.be/JBMt5Aw5oc8",
+        "title": "אביתר צדוק - גיבור של אמא - קליפ",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1131": {
+    "botIdentity": "f6d955c3c241b4d1ab1359f93a962899",
+    "title": "Sruly Green & Yossi Shtendig Production - Second Dance Energy   שרולי גרין",
+    "artist": "שרולי גרין",
+    "originalModified": 1746737321000,
+    "published": "2019-11-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-11-30",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/sruly-green-yossi-shtendig-production-dance-energy/",
+        "title": "Sruly Green & Yossi Shtendig Production – Second Dance Energy",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1175": {
+    "botIdentity": "46170f04f1dbe5d6210760aa34cf1202",
+    "title": "אחד אל אחד הלל מאיר ונאור אלחדד תפילת השל ה Hillel Meir Naor Elchadad Cover .136",
+    "artist": "הלל מאיר",
+    "originalModified": 1746737251000,
+    "published": "2019-09-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-22",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/hillel-meir-naor-elchadad-tefillas-hashlah-cover/",
+        "title": "Hillel Meir & Naor Elchadad – Tefillas Ha’Shlah (Cover)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1450": {
+    "botIdentity": "1b8faa7b0ca6685ec292f5975a7529c0",
+    "title": "REBBE TELL ME  פרויקט TYH מנדי וורך",
+    "artist": "מנדי וורך",
+    "originalModified": 1746736204000,
+    "published": "2022-12-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-10",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/tyh-nation-presents-rebbe-mendy-worch/",
+        "title": "TYH Nation Presents: Rebbe Tell Me – Mendy Worch",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1823": {
+    "botIdentity": "cef6e1f6e1577afdb6d35bbfc14c4d83",
+    "title": "Habeit Reimagined Mendy J (Ft Chananya Begun)",
+    "artist": "חנניה ביגון",
+    "originalModified": 1746735288000,
+    "published": "2015-03-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-03-26",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mendy-habeit-reimagined-ft-chananya-begun/",
+        "title": "Mendy J – Habeit Reimagined (Ft. Chananya Begun)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1842": {
+    "botIdentity": "2082f541c6ebe1c5a0f59a4460cf626e",
+    "title": "ניצחתי ואנצח  Dudi Feldman - Nitzachti Vaanatzeach",
+    "artist": "דודי פלדמן",
+    "originalModified": 1746735245000,
+    "published": "2023-08-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-08-07",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/dudi-feldman-with-a-new-single-video-nitzachti-vanatzeach/",
+        "title": "Dudi Feldman With A New Single & Video “Nitzachti V’Anatzeach”",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2137": {
+    "botIdentity": "c4698ff51a47200ab97a36a1556a2e31",
+    "title": "Yanky Briskman and the All-Stars",
+    "artist": "יענקי בריסקמן ומקהלת שירה",
+    "originalModified": 1746729077000,
+    "published": "2019-01-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-01-06",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/yanky-briskman-allstars/",
+        "title": "Yanky Briskman and the All-Stars",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2186": {
+    "botIdentity": "b2f7f031bfec31e42a25df142bb40d3f",
+    "title": "You Are A Star",
+    "artist": "אהרן ויין",
+    "originalModified": 1746736896000,
+    "published": "2019-11-20",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-11-20",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/aharon-wyne-star-official-lyric-video/",
+        "title": "Aharon Wyne – You Are a Star (Official Lyric Video)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2198": {
+    "botIdentity": "c68fe24cd680672e69692ee17b422ca7",
+    "title": "אליהו חייט You Have a Choice",
+    "artist": "אליהו חייט",
+    "originalModified": 1746736873000,
+    "published": "2019-04-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-04-10",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/eliyahu-chait-choice-official-lyric-video/",
+        "title": "Eliyahu Chait – You Have A Choice (Official Lyric Video)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2621": {
+    "botIdentity": "a3e2e5a36af3737818e9772c203597e5",
+    "title": "simpleText-SIMCHA-LEINER-Lecha-Official-Video-שמחה-ליינר-.480p",
+    "artist": "שמחה ליינר",
+    "originalModified": 1746734631000,
+    "published": "2019-12-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-12-01",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/simcha-leiner-lecha-official-video/",
+        "title": "SIMCHA LEINER | Lecha [Official Video]",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3972": {
+    "botIdentity": "5743d0ab451bbfd4a1009e524b01a384",
+    "title": "Micha Gamerman - Essa Einai - מיכה גמרמן - אשא עיני",
+    "artist": "מיכה גמרמן",
+    "originalModified": 1746732943000,
+    "published": "2016-09-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-05",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/micha-gamerman-cries-heavens-essa-einai/",
+        "title": "Micha Gamerman Cries To The Heavens “Essa Einai”",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4406": {
+    "botIdentity": "126c7ad7ffef36fe37e7a7f70ec9e533",
+    "title": "Bar Mitzvah Time",
+    "artist": "ליפא שמעלצר",
+    "originalModified": 1746732543000,
+    "published": "2016-03-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-03-17",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/lipa-schmeltzer-nissim-bar-mitzvah-time/",
+        "title": "Lipa Schmeltzer and Nissim – Bar Mitzvah Time",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5362": {
+    "botIdentity": "9a1bfeb41fe07c96904c16bbcd73891e",
+    "title": "מקהלת מלכות, &amp; תזמורת פייער  פן פן כן כן   Malchus Choir, Zanvil Weinberger &amp; Fire (64  kbps)",
+    "artist": "זאנוויל וינברגר",
+    "originalModified": 1746731513000,
+    "published": "2018-02-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-02-04",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/malchus-choir-zanvil-weinberger-fire-orchestra-pen-pen-ken-ken/",
+        "title": "Malchus Choir, Zanvil Weinberger & Fire Band “Pen Pen, Ken Ken”",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5569": {
+    "botIdentity": "8a6e9b90db2dcf9fa1222306e596456b",
+    "title": "Moses In Me (Unplugged)",
+    "artist": "היום השמיני",
+    "originalModified": 1746731303000,
+    "published": "2020-06-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-06-02",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/8th-day-moses-unplugged/",
+        "title": "8th Day – Moses In Me (Unplugged)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6013": {
+    "botIdentity": "de1ca81aefc81415a6a0c8df469d573b",
+    "title": "Different",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730844000,
+    "published": "2021-02-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-02-09",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/chofetz-chaim-heritage-foundation-presents-benny-friedman-joey-newcomb/",
+        "title": "Chofetz Chaim Heritage Foundation Presents: Benny Friedman & Joey Newcomb “We May All Be Different”",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2021-02-09",
+        "provider": "music-table",
+        "url": "https://www.music-table.com/post/joey-newcomb-benny-freidman-different",
+        "title": "Joey Newcomb & Benny Friedman - Different",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6017": {
+    "botIdentity": "c2bc047569e98bf787479ffc65e33b65",
+    "title": "Benny - Ivri Anochi - I'm a Jew and I'm Proud - The Music Video - בני פרידמן - עברי אנכי",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730839000,
+    "published": "2017-02-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-02-05",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/benny-ivri-anochi-jew-proud-music-video/",
+        "title": "Benny – Ivri Anochi – I’m a Jew and I’m Proud – The Music Video",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6019": {
+    "botIdentity": "cb70339fdccacd3143a62c308cbcb8c0",
+    "title": "Benny Friedman - Toda! The Music Video - בני פרידמן  תודה",
+    "artist": "בני פרידמן",
+    "originalModified": 1746730837000,
+    "published": "2015-06-21",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-06-21",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/benny-friedman-toda-music-video/",
+        "title": "Benny Friedman – Toda! The Music Video",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6186": {
+    "botIdentity": "9b169006003427487e26be0bd3b024dc",
+    "title": "Todays the Day",
+    "artist": "ארי גולדוואג",
+    "originalModified": 1746730660000,
+    "published": "2018-07-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-07-23",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/ari-goldwag-todays-day-music-video/",
+        "title": "Ari Goldwag – Today’s the Day [Music Video]",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6365": {
+    "botIdentity": "1e471f54302e30a7298270bbfd3efc11",
+    "title": "Mendy J feat. Simi Jacobson Moshiach Yavo",
+    "artist": "איתן כץ",
+    "originalModified": 1746730510000,
+    "published": "2019-03-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-17",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mendy-moshiach-yavo-ft-simi-jacobson-purim-2019/",
+        "title": "Mendy J – MOSHIACH YAVO ft. Simi Jacobson (Purim 2019)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6371": {
+    "botIdentity": "5be30cc4e0b7d094bd0fa5ccebaa2a6b",
+    "title": "Mendy Weinreb Ain Od Milvado",
+    "artist": "איתן כץ",
+    "originalModified": 1746730501000,
+    "published": "2019-03-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-30",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/mendy-weinreb-ain-od-milvado/",
+        "title": "Mendy Weinreb – Ain Od Milvado",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6474": {
+    "botIdentity": "45af51569dc4e481ce52ce78efe16bd5",
+    "title": "Baruch Hashem - Ben Squared",
+    "artist": "איתן כץ",
+    "originalModified": 1746730389000,
+    "published": "2019-10-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-10",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/ben-squared-baruch-hashem/",
+        "title": "Ben Squared – Baruch Hashem",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6664": {
+    "botIdentity": "ead281e62b49cac373b283651d50dc12",
+    "title": "איציק דדיה I ברוך השם itzik dadya I BARUCH HASHEM - YouTube",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730185000,
+    "published": "2012-05-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-05-10",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/baruch-hashem-single-itzik-dadya/",
+        "title": "“Baruch Hashem” The New Single From Itzik Dadya",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3385": {
+    "botIdentity": "e00cebc01ad4fdbfa5f419a69c44aba9",
+    "title": "The Beinoni",
+    "artist": "Yossi Zucker",
+    "originalModified": 1746733586000,
+    "published": "2023-03-28",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2023-03-28",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/ayeka-project-presents-debut-single-beinoni/",
+        "title": "The Ayeka Project Presents Their Debut Single “The Beinoni”",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2023-03-31",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/11989124/",
+        "title": "אייכה - בינוני לחן: יוסי צוקר. עיבוד והפקה מוזיקלית: מנדי פורטנוי. The Ayeka Project: Yossi Zucker - The Beinoni The Ayeka Project is a musical group based in Brooklyn, New York, that aims to blend Jewish spirituality and music. The name, Ayeka, is derived fro",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
