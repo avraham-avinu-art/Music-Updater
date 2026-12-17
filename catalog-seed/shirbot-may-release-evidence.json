@@ -20622,5 +20622,56 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:1654": {
+    "botIdentity": "215039f2a30e38df1382602f62b6dcf2",
+    "title": "ואני תפילתי",
+    "artist": "הקריימרים",
+    "originalModified": 1746735709000,
+    "published": "2020-02-17",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-02-17",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1300",
+        "title": "משפחת קרמר בסינגל - קליפ חדש: \"ואני תפילתי\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1755": {
+    "botIdentity": "91ac3e22dd7ba7df1e2a46c8d8f1960d",
+    "title": "שירו לה'",
+    "artist": "ישראל ברגמן",
+    "originalModified": 1746735451000,
+    "published": "2018-11-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-04",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/364",
+        "title": "מקהלת שיר הלל בקליפ חדש: \"שירו להשם\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:976": {
+    "botIdentity": "ca56aa5b1f30b14e18d7f409900914f8",
+    "title": "מהרה",
+    "artist": "ברוך אקשטיין",
+    "originalModified": 1746737553000,
+    "published": "2018-10-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-10-22",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/351",
+        "title": "משפחת עקשטיין מגישה: לחן חדש לכבוד החתונה",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
