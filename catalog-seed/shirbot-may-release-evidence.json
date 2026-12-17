@@ -24674,5 +24674,46 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:6255": {
+    "botIdentity": "d1428c7ddae6049d2e5f6e37134346e1",
+    "title": "גשם",
+    "artist": "אלי מרכוס",
+    "originalModified": 1746730578000,
+    "published": "2020-03-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-07",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/eli-marcus-geshem-official-lyric-video/",
+        "title": "Eli Marcus – Geshem [Official Lyric Video]",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6484": {
+    "botIdentity": "7b566f816c0064e83f59945f1c4ab398",
+    "title": "Shloime Cohen Da lecha Beni",
+    "artist": "איתן כץ",
+    "originalModified": 1746730378000,
+    "published": "2015-05-09",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2015-05-09",
+        "provider": "insights",
+        "url": "https://www.thejewishinsights.com/wp/shloime-cohen-da-lecho-bni/",
+        "title": "Shloime Cohen – Da Lecho Bni",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-05-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/05/blog-post_66.html",
+        "title": "שלמה כהן - דע לך בני",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
