@@ -19108,5 +19108,923 @@
         "comparisonDuration": null
       }
     ]
+  },
+  "s:688": {
+    "botIdentity": "f3e9fa87c335b80e8eb35465766fd147",
+    "title": "3 אל עולם",
+    "artist": "איציק אורלב",
+    "originalModified": 1746737961000,
+    "published": "2012-08-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-08-01",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2012/08/3.html",
+        "title": "איציק אורלב - אל עולם 3",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2148": {
+    "botIdentity": "5a81fc7bc60812c31e60cdca3a9fcf6e",
+    "title": "שערי דמעות",
+    "artist": "פיני קליין ומקהלת שירה",
+    "originalModified": 1746729042000,
+    "published": "2015-09-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-09-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/09/blog-post_67.html",
+        "title": "מקהלת זמרה ופיני קליין - שערי דמעות",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1338": {
+    "botIdentity": "c6bd6b2a54fbb9ebf045b7826888ee91",
+    "title": "מוטי ויזל תהום",
+    "artist": "מוטי ויזל",
+    "originalModified": 1746737029000,
+    "published": "2016-04-11",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-04-11",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/04/blog-post_11.html",
+        "title": "מענדל ראטה ומוטי ויזל - תהום",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1968": {
+    "botIdentity": "cf8e8348aff4b884bd3e927f75706ae7",
+    "title": "רגה -על אמת",
+    "artist": "רגה",
+    "originalModified": 1746734891000,
+    "published": "2018-08-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-08-05",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/08/blog-post_19.html",
+        "title": "רג'ה - על אמת",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4512": {
+    "botIdentity": "24c0af29c8af673e56905ecdb5ec831c",
+    "title": "יהללו ישיבה  בויס",
+    "artist": "ישיבה בויס",
+    "originalModified": 1746732430000,
+    "published": "2014-04-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-04-09",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/04/blog-post_7180.html",
+        "title": "ישיבה בויס - יהללו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2738": {
+    "botIdentity": "828ab0a20244e07fd1726db4ff89e0dc",
+    "title": "שלוימי טויסיג ויצחק פוקס - מי יעלה",
+    "artist": "שלוימי טויסיג",
+    "originalModified": 1746734510000,
+    "published": "2010-07-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2010-07-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2010/07/blog-post_9667.html",
+        "title": "שלומי טוסיג ויצחק פוקס - לה' הארץ ומלואה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6167": {
+    "botIdentity": "e8f01fd05238407674f4d52b7918c9c1",
+    "title": "02 דודי קאליש וארי היל -לב טהור",
+    "artist": "ארי היל",
+    "originalModified": 1746730680000,
+    "published": "2016-10-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-10-09",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/10/blog-post_45.html",
+        "title": "דודי קאליש וארי היל - לב טהור",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5622": {
+    "botIdentity": "0f9f4e8c6a7ed8f97ced70b073285003",
+    "title": "מתי ווען",
+    "artist": "דודי קאליש",
+    "originalModified": 1746731247000,
+    "published": "2016-09-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-09-04",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/09/blog-post_93.html",
+        "title": "מקהלת ידידים ודודי קאליש - מתי ווען",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4225": {
+    "botIdentity": "997430063415c00e6d0ec54219c429ae",
+    "title": "ותערב דואט מרדכי בן דוד",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732706000,
+    "published": "2014-09-28",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-09-28",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/09/blog-post_78.html",
+        "title": "מרדכי בן דוד ומוטי שטיינמץ - ותערב",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5268": {
+    "botIdentity": "5d56766b625420eeb7462d3fa94a607a",
+    "title": "חיים ישראל בתורתו",
+    "artist": "חיים ישראל",
+    "originalModified": 1746731613000,
+    "published": "2018-09-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-07",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/09/blog-post_12.html",
+        "title": "חיים ישראל - בתורתו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5192": {
+    "botIdentity": "d0e3d6dbc3723949f52328c349805550",
+    "title": "בס קול",
+    "artist": "חיים שלמה מאייעס",
+    "originalModified": 1746731697000,
+    "published": "2015-09-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-09-03",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/09/blog-post_31.html",
+        "title": "חיים שלמה מאיעס - בת קול",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4054": {
+    "botIdentity": "5651d022743d5fd57aa00dea34cb53b0",
+    "title": "תחזור_1",
+    "artist": "מידד טסה",
+    "originalModified": 1746732870000,
+    "published": "2015-08-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-08-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/08/blog-post_62.html",
+        "title": "רז חדד ומידד טסה - תחזור",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6775": {
+    "botIdentity": "f85a3e055da1a54d400c81698472f599",
+    "title": "שר התורה",
+    "artist": "איציק אשל",
+    "originalModified": 1746730058000,
+    "published": "2013-01-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-01-10",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2013/01/blog-post_10.html",
+        "title": "איציק ואבישי אשל - שר ישראל שר התורה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4690": {
+    "botIdentity": "542fb4e634570c5c4ffd6d2065deb24b",
+    "title": "יעקב שוואקי וליפא השיבנו",
+    "artist": "יעקב שוואקי",
+    "originalModified": 1746732261000,
+    "published": "2021-08-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-08-25",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/27504/",
+        "title": "יעקב שוואקי וליפא שמלצער זועקים: \"השיבנו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6669": {
+    "botIdentity": "44d5dac03b859ff087b632dba2eea3e6",
+    "title": "איציק דדיה כול הנשמה",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730180000,
+    "published": "2011-05-23",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2011-05-23",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/6397/",
+        "title": "איציק דדיה לקראת אלבום שני: כל הנשמה, הללויה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4514": {
+    "botIdentity": "0db0150317a8c2f1e8c4526c269dbc94",
+    "title": "ישיבה בויס -חנוכה",
+    "artist": "ישיבה בויס",
+    "originalModified": 1746732428000,
+    "published": "2012-03-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-03-25",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/11050/",
+        "title": "חנוכה (Those Were The Nights) ישיבה בויס",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5050": {
+    "botIdentity": "98cee9df5a9de6c228387a6b6c7b2433",
+    "title": "יואלי קליין וילד הפלא נתן פוקס - ואפילו בהסתרה",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731891000,
+    "published": "2014-08-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-08-06",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/16739/",
+        "title": "יואלי קליין וילד הפלא נתן פוקס: ואפילו בהסתרה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6713": {
+    "botIdentity": "8dacafd4d32fd41b793d44a3929aa196",
+    "title": "שלום למר, בני פרידמן ואיציק דדיה במחרוזת שירי ''חנן בן ארי''",
+    "artist": "איציק דדיה",
+    "originalModified": 1746730131000,
+    "published": "2022-12-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-05",
+        "provider": "jdnday",
+        "url": "https://www.jdn.co.il/music/1867044/",
+        "title": "שלום למר, בני פרידמן ואיציק דדיה במחרוזת שירי חנן בר ארי • צפו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3137": {
+    "botIdentity": "8c67bca1e46db223086612654e18eb6a",
+    "title": "- קפיצת הדרך שוואקי-אתה-שומר-2022",
+    "artist": "פרויקט קפיצת הדרך",
+    "originalModified": 1746733947000,
+    "published": "2022-06-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-06-30",
+        "provider": "jdnday",
+        "url": "https://www.jdn.co.il/music/1779508/",
+        "title": "מיזם קפיצת הדרך: \"אתה שומר 2022\" – בקולו של יעקב שוואקי",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4087": {
+    "botIdentity": "58461df107e3a7072ebb962a27509768",
+    "title": "בן של המלך - הגירסה השקטה",
+    "artist": "מידד טסה",
+    "originalModified": 1746732836000,
+    "published": "2010-10-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2010-10-05",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2010/10/blog-post_05.html",
+        "title": "מידד טסה - בן של מלך (הגירסה השקטה)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:212": {
+    "botIdentity": "10427e70091b1862d7ae568060f4a2f4",
+    "title": "האמונה בלב",
+    "artist": "אבי בן ישראל",
+    "originalModified": 1746738372000,
+    "published": "2010-08-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2010-08-06",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2010/08/blog-post_06.html",
+        "title": "אבי בן ישראל ויניב בן משיח - האמונה בלב",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:4544": {
+    "botIdentity": "6283289ab570e896c9106ca3d78fbfd8",
+    "title": "ושים חלקנו",
+    "artist": "ישי ריבו",
+    "originalModified": 1746732407000,
+    "published": "2015-03-24",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-03-24",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/03/blog-post_17.html",
+        "title": "המניין וישי ריבו - ושים חלקנו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1086": {
+    "botIdentity": "db2bef8638e5fd14a6b04ac6baa03cc5",
+    "title": "המלך",
+    "artist": "רובי בנט",
+    "originalModified": 1746737388000,
+    "published": "2015-02-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2015-02-18",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2015/02/blog-post_69.html",
+        "title": "רובי בנט ודיויד טויב - המלך",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2015-02-18",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/17721/",
+        "title": "רובי בנט מגיש: אם על המלך, טויב",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5779": {
+    "botIdentity": "e269baaf72f98782e39c1667a18570de",
+    "title": "WeR1",
+    "artist": "גד אלבז",
+    "originalModified": 1746731078000,
+    "published": "2016-07-03",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-07-03",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2016/07/wer1.html",
+        "title": "גד אלבז, נסים, אליאל, דיסקרייב ורפאל מירילה - WeR1",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3939": {
+    "botIdentity": "9ccd7c87d8992ceb1b3ef63134de6e94",
+    "title": "הניגון האבוד",
+    "artist": "מנדי וייס",
+    "originalModified": 1746732976000,
+    "published": "2014-08-26",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-08-26",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/08/2.html",
+        "title": "ארי רייך, אהרל'ה סמט, מנדי וייס, מקהלת המשמחים ופרחי שיר ושבח - הניגון האבוד 2",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1516": {
+    "botIdentity": "dbcfcb4b6a5c618248924b9d632ec11c",
+    "title": "פורים דאנס",
+    "artist": "עמיר כהן",
+    "originalModified": 1746736054000,
+    "published": "2014-03-04",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-03-04",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/03/dj.html",
+        "title": "פורים דאנס (Dj עמיר כהן)",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:422": {
+    "botIdentity": "fd4586de9c921300a8178efa12cb57b6",
+    "title": "שלוחי הרבי אשרינו",
+    "artist": "יוני אליאב",
+    "originalModified": 1746738735000,
+    "published": "2014-11-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2014-11-22",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2014/11/blog-post_95.html",
+        "title": "יוני אליאב ושמחה פרידמן - שלוחי הרבי אשרינו!",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6966": {
+    "botIdentity": "a8d11800c23f820f371db0e6972d53c7",
+    "title": "מאושרים",
+    "artist": "אודי דמארי",
+    "originalModified": 1746729840000,
+    "published": "2018-03-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-03-02",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/03/blog-post_92.html",
+        "title": "עמי מימון ואודי דמארי - מאושרים",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3218": {
+    "botIdentity": "c6b2838fab06317ae0d94c6724f40eee",
+    "title": "גדליה",
+    "artist": "עמירן דביר",
+    "originalModified": 1746733819000,
+    "published": "2018-02-27",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-02-27",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/02/blog-post_66.html",
+        "title": "עמירן דביר, שרולי ברונכר ואורי לייזרוביץ' - אין כמו גדליה",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:5296": {
+    "botIdentity": "eb07d5251cd1e8ed7fc170c3d431297d",
+    "title": "בתורתו",
+    "artist": "חיים ישראל",
+    "originalModified": 1746731573000,
+    "published": "2018-09-07",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-09-07",
+        "provider": "blog",
+        "url": "https://samech1.blogspot.com/2018/09/blog-post_12.html",
+        "title": "חיים ישראל - בתורתו",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:717": {
+    "botIdentity": "209566914e97b47931fb429874141254",
+    "title": "פם פם",
+    "artist": "איציק אורלב",
+    "originalModified": 1746737933000,
+    "published": "2011-01-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2011-01-13",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/4643/",
+        "title": "איציק אורלב מתגעגע לפם פם? בואו לרקוד!",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:2232": {
+    "botIdentity": "59e52e2702bb4cc0a277fd1327c9c6a1",
+    "title": "כי טוב השם",
+    "artist": "זאבי קאופמן",
+    "originalModified": 1746736814000,
+    "published": "2018-11-25",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-11-25",
+        "provider": "chdaydata",
+        "url": "https://www.chasidinews.com/24037/",
+        "title": "לקראת חנוכה: זאבי קאופמן שר 'כי טוב השם'",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6188": {
+    "botIdentity": "aef91128875a3c64562d408fef323a87",
+    "title": "הפכת",
+    "artist": "ארי גולדוואג",
+    "originalModified": 1746730658000,
+    "published": "2019-02-28",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-02-28",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6243519/",
+        "title": "ארי גולדוואג - הפכת להורדת הקליפ מג'מבו מייל - לחצו כאן מישהו יכול להעלות כקובץ מצורף???????",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2019-03-04",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/576",
+        "title": "ארי גולדוואג בקליפ חדש: \"הפכת\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:395": {
+    "botIdentity": "64b23fe26dddb6e286022f3da873b3d6",
+    "title": "מיד הם נגאלים",
+    "artist": "אייל טויטו",
+    "originalModified": 1746738785000,
+    "published": "2020-04-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-04-06",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1478",
+        "title": "אייל טויטו ומנדי ג'רופי: \"מיד הם נגאלים\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:80": {
+    "botIdentity": "84f88c16ae27367a938c691773399dee",
+    "title": "תודה לאבא",
+    "artist": "אלנתן אברג'ל",
+    "originalModified": 1746738615000,
+    "published": "2020-03-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2020-03-08",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1386",
+        "title": "אלנתן אברג'ל בשיר חדש: \"תודה לאבא\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:353": {
+    "botIdentity": "7d8b387ad6230ef6cac3494c00f66f08",
+    "title": "אם השם",
+    "artist": "מקהלת שיר הלל",
+    "originalModified": 1746738948000,
+    "published": "2018-10-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2018-10-16",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/348",
+        "title": "מקהלת \"שיר הלל\" בסינגל - קליפ חדש: \"אם השם\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:1862": {
+    "botIdentity": "823d4939a35120a68227e8febec5fb33",
+    "title": "בני ברק סיטי (מתוך שנות התשעים)",
+    "artist": "בני ברק סיטי",
+    "originalModified": 1746735189000,
+    "published": "2024-01-30",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2024-01-30",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%91%D7%A0%D7%99-%D7%91%D7%A8%D7%A7-%D7%A1%D7%99%D7%98%D7%99/1728312854?i=1728313318",
+        "title": "pirchey yerushalaim - בני ברק סיטי",
+        "comparisonDuration": 196075
+      }
+    ]
+  },
+  "s:2114": {
+    "botIdentity": "d27a6b193472978faf255f40febaf8c6",
+    "title": "כי הם חיינו",
+    "artist": "איצי קפולוביץ וצבי דניאל",
+    "originalModified": 1746729142000,
+    "published": "2019-02-10",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2019-02-10",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6189575/",
+        "title": "איצי קפלוביץ’ – כי הם חיינו || Yitzy Kaplowitz   - Ki Heim Chayeinu.mp3",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2019-02-12",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/537",
+        "title": "הרופא מכיר טובה בסינגל בכורה: \"כי הם חיינו\"",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:3400": {
+    "botIdentity": "eeca45d42b8c1158b1edbcdf0c70f9e8",
+    "title": "מיליון שנה",
+    "artist": "ניסים בלאק",
+    "originalModified": 1746733514000,
+    "published": "2016-11-22",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2016-11-22",
+        "provider": "net",
+        "url": "https://netube.co.il/video/7b2B6o",
+        "title": "ניסים בלאק בהשתתפות ישראל לאוב - מיליון שנים",
+        "comparisonDuration": 240000
+      }
+    ]
+  },
+  "s:3865": {
+    "botIdentity": "67da7e18d497bc240a1cdf355e6178fa",
+    "title": "ויהי נועם מלכות ויענקי דסקל",
+    "artist": "מקהלת מלכות",
+    "originalModified": 1746733058000,
+    "published": "2017-11-08",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-11-08",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/malchus-choir-yanky-daskal-veyehi-noam-video/",
+        "title": "Malchus Choir, Yanky Daskal – Veyehi Noam [Video]",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2017-11-08",
+        "provider": "lobby",
+        "url": "https://youtu.be/OSBYiXFjci0",
+        "title": "יענקי דסקל, מקהלת מלכות, יענקי רובין, פולק - ויהי נועם | Malchus Choir, Yanky Daskal - Veyehi Noam",
+        "comparisonDuration": 411000
+      }
+    ]
+  },
+  "s:4220": {
+    "botIdentity": "3301bf223a35a332f7f55e2649f46a09",
+    "title": "השם מלך",
+    "artist": "מוטי שטיינמץ",
+    "originalModified": 1746732711000,
+    "published": "2013-12-15",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-12-15",
+        "provider": "lobby",
+        "url": "https://youtu.be/GupMW2J3dxM",
+        "title": "Motty Steinmetz & Yedidim Choir - Hashem Melech מוטי שטיינמץ ומקהלת ידידים - השם מלך",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6507": {
+    "botIdentity": "f2c6f3bfd9ccaae87a464ba1c0da8b00",
+    "title": "איצי קפלוביץ & זאבי דניאל - כי הם חיינו",
+    "artist": "איתן כץ",
+    "originalModified": 1746730354000,
+    "published": "2019-02-10",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-02-10",
+        "provider": "prog",
+        "url": "https://www.prog.co.il/posts/6189575/",
+        "title": "איצי קפלוביץ’ – כי הם חיינו || Yitzy Kaplowitz   - Ki Heim Chayeinu.mp3",
+        "comparisonDuration": null
+      }
+    ]
+  },
+  "s:6510": {
+    "botIdentity": "cfba8a93f0cef8e8adf3733f31cb6ac7",
+    "title": "אל הנער הזה מקהלת שירה",
+    "artist": "איתן כץ",
+    "originalModified": 1746730351000,
+    "published": "2013-12-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2013-12-18",
+        "provider": "jewish-insights",
+        "url": "https://www.thejewishinsights.com/wp/el-hanaar-hazeh-shira-choir-touching-tribute-performed-meyers-bar-mitzvah/",
+        "title": "“El Hanaar Hazeh” by Shira Choir — Touching Tribute Performed at Meyer’s Bar Mitzvah [BjrCMS6wKmU] מקהלת שירה - אל הנער הזה",
+        "comparisonDuration": 414000
+      }
+    ]
+  },
+  "s:6728": {
+    "botIdentity": "29ef052bb234d09a214fbf342164ce32",
+    "title": "איציק אשל אל אוקראינה",
+    "artist": "איציק אשל",
+    "originalModified": 1746730113000,
+    "published": "2012-09-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2012-09-06",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%9C-%D7%90%D7%95%D7%A7%D7%A8%D7%90%D7%99%D7%A0%D7%94/1023414120?i=1023414279",
+        "title": "Itsik Eshel – אל אוקראינה [מי שמאמין לא מפחד #4]",
+        "comparisonDuration": 267707
+      }
+    ]
+  },
+  "s:1404": {
+    "botIdentity": "a8448e50ae0fcaeef76b4931d7c70b80",
+    "title": "יודי ביאלוסטוצקי וילד הפלא זאבי ורצברגר מבצעים בלייב סינגל חדש ''אחותנו''",
+    "artist": "יודי ביאלוסטוצקי",
+    "originalModified": 1746736931000,
+    "published": "2022-12-05",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-12-05",
+        "provider": "catalog-publication",
+        "url": "https://nigun.pages.dev/dl/1gl6vio/0/%D7%99%D7%95%D7%93%D7%99%20%D7%91%D7%99%D7%90%D7%9C%D7%95%D7%A1%D7%98%D7%95%D7%A6%D7%A7%D7%99%2C%20%D7%96%D7%90%D7%91%D7%99%20%D7%95%D7%A8%D7%A6%D7%91%D7%A8%D7%92%D7%A8%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9C%D7%91%20-%20%D7%90%D7%97%D7%95%D7%AA%D7%99%D7%A0%D7%95.mp3",
+        "title": "יודי ביאלוסטוצקי, זאבי ורצברגר, מקהלת לב – אחותינו",
+        "comparisonDuration": 443369
+      }
+    ]
+  },
+  "s:1653": {
+    "botIdentity": "34e8833e13b1020465e9497c2f03d8f6",
+    "title": "מחרוזת מקפיצה",
+    "artist": "הערשי רוזנבאום",
+    "originalModified": 1746735712000,
+    "published": "2019-09-16",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-09-16",
+        "provider": "catalog-publication",
+        "url": "https://nigun.pages.dev/dl/11f6vcl/0/%D7%94%D7%A2%D7%A8%D7%A9%D7%99%20%D7%A8%D7%95%D7%96%D7%A0%D7%91%D7%90%D7%95%D7%9D%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%A8%D7%99%D7%A7%D7%95%D7%93%D7%99%D7%9D.mp3",
+        "title": "הערשי רוזנבאום – מחרוזת ריקודים",
+        "comparisonDuration": 327027,
+        "catalogId": "n:11f6vcl",
+        "matchedBytes": 7849420
+      }
+    ]
+  },
+  "s:1966": {
+    "botIdentity": "e08e0c49aee9d718dae7ed33f53a1ec7",
+    "title": "קוידינוב",
+    "artist": "קוידינוב",
+    "originalModified": 1746734897000,
+    "published": "2019-03-18",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-03-18",
+        "provider": "catalog-publication",
+        "url": "https://archive.org/download/hadshotmusic_20190318_1937/%D7%A2%D7%96%D7%A8%20%D7%A0%D7%99%D7%A9%D7%95%D7%90%D7%99%D7%9F%20%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%A7%D7%95%D7%99%D7%93%D7%99%D7%A0%D7%95%D7%91%20-%20%D7%9E%D7%99%D7%9B%D7%9C%20%D7%93%D7%99%D7%9D%2C%20%D7%A9%D7%9E%D7%A2%D7%95%D7%9F%20%D7%A1%D7%90%D7%9E%D7%98%20%D7%95%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%90%D7%96%D7%9E%D7%A8%D7%94.mp3",
+        "title": "עזר נישואין ישיבת קוידינוב – מיכל דים, שמעון סאמט ומקהלת אזמרה",
+        "comparisonDuration": 289370,
+        "catalogId": "h:e176afefd467aa8f2cfa2974",
+        "matchedBytes": 11902844
+      }
+    ]
+  },
+  "s:3716": {
+    "botIdentity": "fce76aa2f70f07582279ef7fc24ba463",
+    "title": "ושירה - אל תשליכנו",
+    "artist": "מרדכי בן דוד",
+    "originalModified": 1746733201000,
+    "published": "2019-10-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-10-09",
+        "provider": "catalog-publication",
+        "url": "https://nigun.pages.dev/dl/vpx4uj/0/%D7%9E%D7%A8%D7%93%D7%9B%D7%99%20%D7%91%D7%9F%20%D7%93%D7%95%D7%93%20%26%20%D7%94%D7%9E%D7%A0%D7%92%D7%A0%D7%99%D7%9D%20%26%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%90%D7%9C%20%D7%AA%D7%A9%D7%9C%D7%99%D7%9B%D7%A0%D7%99.mp3",
+        "title": "מרדכי בן דוד & המנגנים & שירה – אל תשליכני",
+        "comparisonDuration": 422975
+      }
+    ]
+  },
+  "s:4877": {
+    "botIdentity": "953637024d2c2ee9c5635c3d7e1d0366",
+    "title": "יוסי גרין וילדי הפלא בלחן חדש ל''חד גדיא''",
+    "artist": "יוסי גרין",
+    "originalModified": 1746732072000,
+    "published": "2023-04-02",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2023-04-02",
+        "provider": "catalog-publication",
+        "url": "https://nigun.pages.dev/dl/1n5hneq/0/%D7%99%D7%95%D7%A1%D7%99%20%D7%92%D7%A8%D7%99%D7%9F%20%26%20%D7%9E%D7%95%D7%98%D7%99%20%D7%91%D7%A2%D7%A8%D7%92%D7%A2%D7%A8%20-%20%D7%97%D7%93%20%D7%92%D7%93%D7%99%D7%90.mp3",
+        "title": "יוסי גרין & מוטי בערגער – חד גדיא",
+        "comparisonDuration": 268696
+      }
+    ]
+  },
+  "s:5057": {
+    "botIdentity": "860211b6ec8b01c35b8bdc9b287b3b61",
+    "title": "ראטעווע",
+    "artist": "יואלי קליין ושייע גראס",
+    "originalModified": 1746731884000,
+    "published": "2017-03-06",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2017-03-06",
+        "provider": "catalog-publication",
+        "url": "https://archive.org/download/hadshotmusic_gmail_20170306_1222/%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%20%D7%95%D7%90%D7%91%D7%A8%D7%99%D7%9E%D7%99%20%D7%9E%D7%95%D7%A9%D7%A7%D7%95%D7%91%D7%99%D7%A5%20-%20%D7%A8%D7%90%D7%98%D7%A2%D7%95%D7%95%D7%A2!.mp3",
+        "title": "יואלי קליין ואברימי מושקוביץ – ראטעווע! (הצילני)",
+        "comparisonDuration": 281200,
+        "catalogId": "h:eaa59f04a6499a8fc3093245",
+        "matchedBytes": 11252326
+      }
+    ]
+  },
+  "s:5615": {
+    "botIdentity": "85eea9ebc2b5ec2bf36c81268763a04f",
+    "title": "ענקי הזמר - סוכות מירושלים",
+    "artist": "דודי קאליש",
+    "originalModified": 1746731254000,
+    "published": "2021-09-19",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-09-19",
+        "provider": "catalog-publication",
+        "url": "https://nigun.pages.dev/dl/1dd3eag/0/%D7%9E%D7%A9%D7%94%20%D7%9C%D7%95%D7%A7%2C%20%D7%93%D7%95%D7%93%D7%99%20%D7%A7%D7%90%D7%9C%D7%99%D7%A9%2C%20%D7%9E%D7%A9%D7%94%20%D7%A7%D7%9C%D7%99%D7%99%D7%9F%2C%20%D7%A9%D7%9E%D7%97%D7%94%20%D7%A4%D7%A8%D7%99%D7%93%D7%9E%D7%9F%2C%20%D7%9E%D7%99%D7%93%D7%93%20%D7%98%D7%A1%D7%94%2C%20%D7%9E%D7%A9%D7%94%20%D7%93%D7%95%D7%93%20%D7%95%D7%99%D7%99%D7%A1%D7%9E%D7%A0%D7%93%D7%9C%2C%20%D7%A0%D7%AA%D7%A0%D7%90%D7%9C%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20-%20%D7%A1%D7%95%D7%9B%D7%95%D7%AA%20%D7%9E...mp3",
+        "title": "משה לוק, דודי קאליש, משה קליין, שמחה פרידמן, מידד טסה, משה דוד וייסמנדל, נתנאל ישראל – סוכות מ..",
+        "comparisonDuration": 681497
+      }
+    ]
+  },
+  "s:1321": {
+    "botIdentity": "7ccfa7e069601e5bd316af614f6c4cc1",
+    "title": "ניגון באיאן",
+    "artist": "אהרל'ה סאמעט & מוטי גולדמן",
+    "originalModified": 1746737048000,
+    "published": "2019-12-01",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-12-01",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/1158",
+        "title": "מוטי גולדמן, ארהלה סמט ונרננה: 'ניגון באיאן'",
+        "comparisonDuration": null
+      }
+    ]
   }
 }
