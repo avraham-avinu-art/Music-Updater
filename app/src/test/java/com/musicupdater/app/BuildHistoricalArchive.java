@@ -39,7 +39,7 @@ public final class BuildHistoricalArchive {
         // Matching rules are part of the prepared catalog, even when source data is identical.
         hash.update("recording-match-20261216-v10".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
-        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","shirbot-identities.json.gz","shirbot-measurements.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","artist-aliases.json"}) {
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","shirbot-identities.json.gz","shirbot-measurements.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","reviewed-recordings.json","artist-aliases.json"}) {
             Path input=seed.resolve(name);
             if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);
@@ -531,7 +531,7 @@ public final class BuildHistoricalArchive {
                 }
             insert.executeBatch();
         }
-        BuildDuplicateIndex.write(db,duplicateInventory,snapshotVersion);
+        BuildDuplicateIndex.write(db,duplicateInventory,snapshotVersion,detailsPath.resolveSibling("reviewed-recordings.json"));
     }
 
     private void finish() throws Exception {

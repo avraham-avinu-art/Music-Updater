@@ -1,0 +1,14 @@
+[
+  {
+    "artist": "אלי הרצליך",
+    "title": "המלאך",
+    "recordings": [
+      {"year":2018,"edition":"Original audio and clip audio","files":[
+        ["bot","s:6286",12223287],["nigun","n:qaev14",4889423],
+        ["nigun","n:iwc1d6",10815767],["news","h:03304812533c202fa31e1c54",10815767]
+      ]},
+      {"year":2020,"edition":"מקהלת מלכות","files":[["bot","s:6285",11010908]]},
+      {"year":2021,"edition":"Live","files":[["bot","s:6294",12521144]]}
+    ]
+  }
+]

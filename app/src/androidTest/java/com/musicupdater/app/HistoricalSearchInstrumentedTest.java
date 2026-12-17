@@ -1031,7 +1031,7 @@ public final class HistoricalSearchInstrumentedTest {
             "n:1qpwsok shmil:778",
             "s:6289 h:e89ddf7dbdfc47a6c334bca7",
             "s:6296 n:zum3p6",
-            "s:6294 n:qaev14",
+            "s:6294 s:6285 n:qaev14 s:6286 n:iwc1d6 h:03304812533c202fa31e1c54",
             "n:18nls14 s:6282",
             "n:vpx4uj s:5490",
             "s:2675 s:2692",
@@ -1140,7 +1140,12 @@ public final class HistoricalSearchInstrumentedTest {
                     Integer g=groups.get(id);
                     counts.put(g,counts.getOrDefault(g,0)+1);
                 }
-                if(i>=415){
+                if(cases[i].startsWith("s:6294 ")){
+                    assertEquals(3,counts.size());
+                    assertEquals(Integer.valueOf(1),counts.get(groups.get("s:6294")));
+                    assertEquals(Integer.valueOf(1),counts.get(groups.get("s:6285")));
+                    assertEquals(Integer.valueOf(4),counts.get(groups.get("n:qaev14")));
+                }else if(i>=415){
                     int screenshot=i-414;
                     assertEquals(cases[i],screenshot==2||screenshot==37?2:1,counts.size());
                 }else if(i>=291){
