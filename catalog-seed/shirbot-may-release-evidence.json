@@ -21338,5 +21338,80 @@
         "comparisonDuration": 270000
       }
     ]
+  },
+  "s:1094": {
+    "botIdentity": "2bf304e9a7e1c9a2738c0d32854b58b4",
+    "title": "- ווקאלי - שלום ברנהולץ - שמעה תפילתי - חסידי (1)",
+    "artist": "שלום ברנהולץ",
+    "originalModified": 1746737376000,
+    "published": "2021-03-09",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2021-03-09",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A9%D7%9E%D7%A2%D7%94-%D7%AA%D7%A4%D7%99%D7%9C%D7%AA%D7%99-%D7%95%D7%95%D7%A7%D7%90%D7%9C%D7%99/1753140337?i=1753140518&uo=4",
+        "title": "Shalom Bernholtz – שמעה תפילתי (ווקאלי)",
+        "comparisonDuration": 261695
+      }
+    ]
+  },
+  "s:7409": {
+    "botIdentity": "5d16546bad1eabc7c1067e1ff44d19a8",
+    "title": "להתענג בתענוגים",
+    "artist": "מרדכי יצהר",
+    "originalModified": 1746736697000,
+    "published": "2019-12-13",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2019-12-13",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%9C%D7%94%D7%AA%D7%A2%D7%A0%D7%92-%D7%91%D7%AA%D7%A2%D7%A0%D7%95%D7%92%D7%99%D7%9D-feat-%D7%94%D7%91%D7%95%D7%99%D7%9E%D7%9C%D7%98%D7%99%D7%A9/1600224990?i=1600225225&uo=4",
+        "title": "Mordechi Yitzhar – להתענג בתענוגים (feat. הבוימלטיש)",
+        "comparisonDuration": 393248
+      }
+    ]
+  },
+  "s:2836": {
+    "botIdentity": "c31a0e48d19262ba46e786aca1e8556c",
+    "title": "Adon Haslichot Kululam - אדון הסליחות קולולם",
+    "artist": "שירת המונים",
+    "originalModified": 1746734406000,
+    "published": "2021-08-23",
+    "rule": "earliest-within-five-days",
+    "sources": [
+      {
+        "day": "2021-08-23",
+        "provider": "kcm",
+        "url": "https://kcm.fm/News/2895",
+        "title": "ישראל סוסנה, משה לוק, ישי לפידות והקהל: \"אדון הסליחות\"",
+        "comparisonDuration": null
+      },
+      {
+        "day": "2021-08-24",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%90%D7%93%D7%95%D7%9F-%D7%94%D7%A1%D7%9C%D7%99%D7%97%D7%95%D7%AA/1582672797?i=1582673232&uo=4",
+        "title": "Ishay Lapidot, Moshe Louk & Israel Sosna And His Orchestra – אדון הסליחות",
+        "comparisonDuration": 303229
+      }
+    ]
+  },
+  "s:2971": {
+    "botIdentity": "08f4e582a41d4b4be12291d4da31ffb7",
+    "title": "-גרינבוים-מארח-את-קובי-ברומר-קול-דודי-ליי",
+    "artist": "קובי ברומר",
+    "originalModified": 1746734176000,
+    "published": "2022-09-29",
+    "rule": "single-release-day",
+    "sources": [
+      {
+        "day": "2022-09-29",
+        "provider": "apple",
+        "url": "https://music.apple.com/il/album/%D7%A7%D7%95%D7%9C-%D7%93%D7%95%D7%93%D7%99-live/1647617777?i=1647617780&uo=4",
+        "title": "Kobi Grinboim & Kobi Brumer – קול דודי (Live)",
+        "comparisonDuration": 254253
+      }
+    ]
   }
 }
