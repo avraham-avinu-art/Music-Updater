@@ -1,18 +1,20 @@
 {
-  "checkedAt": 1797558317439,
+  "checkedAt": 1797575832304,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 0,
+  "recoveredObservations": 1,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 75,
-      "rows": 10337
+      "rows": 10339
     },
     "news": {
       "archiveRows": 24,
       "conflictingIdentityFields": 3,
       "displaySizeOnly": 4,
-      "rows": 5192
+      "recovered_durationMs": 1,
+      "recovered_size": 1,
+      "rows": 5193
     },
     "nigun": {
       "conflictingIdentityFields": 409,
