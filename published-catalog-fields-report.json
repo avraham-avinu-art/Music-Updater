@@ -1,8 +1,8 @@
 {
-  "checkedAt": 1797575832304,
+  "checkedAt": 1797582252744,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 1,
+  "recoveredObservations": 0,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 75,
@@ -12,8 +12,6 @@
       "archiveRows": 24,
       "conflictingIdentityFields": 3,
       "displaySizeOnly": 4,
-      "recovered_durationMs": 1,
-      "recovered_size": 1,
       "rows": 5193
     },
     "nigun": {
