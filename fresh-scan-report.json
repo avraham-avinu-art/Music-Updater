@@ -58,11 +58,11 @@
       "rows": 9707
     },
     "shmil": {
-      "after_both": 967,
-      "after_durationMs": 967,
-      "after_size": 967,
-      "before_durationMs": 967,
-      "before_size": 967,
+      "after_both": 973,
+      "after_durationMs": 973,
+      "after_size": 973,
+      "before_durationMs": 973,
+      "before_size": 973,
       "duration_not_applicable": 0,
       "exact_size": 754,
       "missing_durationMs": 0,
@@ -70,8 +70,8 @@
       "missing_size": 0,
       "new_durationMs": 0,
       "new_size": 0,
-      "published_size_only": 213,
-      "rows": 967
+      "published_size_only": 219,
+      "rows": 973
     }
   },
   "drive_policy": "public-temporary-download",
@@ -103,7 +103,7 @@
   "retry_at_ms": {
     "nigun": 1797638298930
   },
-  "started_at_ms": 1797611690064,
+  "started_at_ms": 1797626245724,
   "unattempted": {
     "archive": 0,
     "drive": 0,
