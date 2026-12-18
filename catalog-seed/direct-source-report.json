@@ -1,7 +1,11 @@
 {
   "sources": {
     "shmil": {
-      "rows": 967
+      "rows": 973,
+      "publicPages": 1,
+      "duplicateCandidates": 2,
+      "missingDuration": 6,
+      "publishedSizeKnown": 6
     },
     "nigun": {
       "rows": 9707,
@@ -12,9 +16,7 @@
     },
     "news": {
       "rows": 5193,
-      "liveCooldown": 1,
-      "missingDuration": 1,
-      "missingAnySize": 1
+      "liveCooldown": 1
     }
   },
   "nigunUnresolved": [
@@ -418,17 +420,51 @@
   ],
   "recentUnresolved": {
     "nigun": [],
-    "news": [
+    "shmil": [
       {
-        "id": "h:101af479a6256bc354cad786",
-        "date": 1797542520000,
+        "id": "shmil:1174",
+        "date": 1797544800000,
         "missing": [
-          "durationMs",
-          "size"
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1173",
+        "date": 1797544800000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1172",
+        "date": 1797544800000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1171",
+        "date": 1797544800000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1170",
+        "date": 1797544800000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1169",
+        "date": 1797544800000,
+        "missing": [
+          "durationMs"
         ]
       }
     ],
-    "shmil": []
+    "news": []
   },
   "duplicateCandidates": [
     {
@@ -638,8 +674,36 @@
           "id": "h:7bfd63a6eb06e66c62a1daaa"
         }
       ]
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1171",
+      "alternatives": [
+        {
+          "source": "nigun",
+          "id": "n:c3wrp1"
+        },
+        {
+          "source": "bot",
+          "id": "s:72825"
+        }
+      ]
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1169",
+      "alternatives": [
+        {
+          "source": "nigun",
+          "id": "n:18if0wr"
+        },
+        {
+          "source": "bot",
+          "id": "s:72815"
+        }
+      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797575535776
+  "checkedAt": 1797625822590
 }

@@ -1,19 +1,19 @@
 {
-  "added": 3,
+  "added": 6,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1797575510634,
-      "newRows": 2,
+      "lastVerifiedAt": 1797625798999,
+      "newRows": 0,
       "refresh": "verified",
       "retryAt": 0,
       "rows": 10339
     },
     "news": {
       "lastVerifiedAt": 1797211185483,
-      "newRows": 1,
-      "refresh": "partial",
-      "retryAt": 1797579128932,
+      "newRows": 0,
+      "refresh": "retained",
+      "retryAt": 1797629414108,
       "rows": 5193
     },
     "nigun": {
@@ -24,24 +24,24 @@
       "rows": 9707
     },
     "shmil": {
-      "lastVerifiedAt": 1797575510634,
-      "newRows": 0,
+      "lastVerifiedAt": 1797625798999,
+      "newRows": 6,
       "refresh": "verified",
       "retryAt": 0,
-      "rows": 967
+      "rows": 973
     }
   },
-  "checkedAt": 1797575510634,
-  "previousRows": 26203,
+  "checkedAt": 1797625798999,
+  "previousRows": 26206,
   "reviewedCleanupAudit": {
-    "after": 26206,
-    "before": 26206,
+    "after": 26212,
+    "before": 26212,
     "changedNamingRows": 0,
     "filledArtists": 0,
     "removed": []
   },
   "reviewedRemoved": 0,
-  "rows": 26206,
-  "snapshotSha256": "09b835623adc066465e3e1afdad5de1ea27f2c4612298aef2b0c5fa8b74264f6",
-  "sqliteRows": 26206
+  "rows": 26212,
+  "snapshotSha256": "73e690460a2091fa0eb618a81f82c5a9b48e88fc8855e26ac306917f8370be94",
+  "sqliteRows": 26212
 }
