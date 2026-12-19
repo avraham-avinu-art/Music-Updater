@@ -1,13 +1,13 @@
 {
-  "attempted": 80,
-  "batches": 2,
+  "attempted": 40,
+  "batches": 1,
   "downloadActions": 0,
   "lastBatchStatus": "batch-finished",
   "lastLoadingWithoutPlayer": 40,
   "lastStatusCounts": {
     "no-new-fields": 40
   },
-  "localYieldRetryAt": 1797712208935,
+  "localYieldRetryAt": 0,
   "methodRevision": "bounded-visible-details-v3",
   "newDates": 0,
   "newDurations": 0,
@@ -40,8 +40,8 @@
     }
   },
   "savedMediaFiles": 0,
-  "startedAt": 1797689782824,
-  "status": "low-yield-paused",
-  "updatedAt": 1797690608935,
-  "zeroYieldBatches": 2
+  "startedAt": 1797721637979,
+  "status": "batch-finished",
+  "updatedAt": 1797722059958,
+  "zeroYieldBatches": 1
 }
