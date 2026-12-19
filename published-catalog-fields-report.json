@@ -1,13 +1,11 @@
 {
-  "checkedAt": 1797660951103,
+  "checkedAt": 1797667173860,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 2,
+  "recoveredObservations": 0,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 75,
-      "recovered_durationMs": 2,
-      "recovered_size": 2,
       "rows": 10342
     },
     "news": {
