@@ -65,8 +65,8 @@ final class NativeUi {
     private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?libraryPageForViewport(layoutWidth(),effectiveViewportHeight()):PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
-    private static final String[] SORTS={"relevance","newest","oldest","title","artist","album","source","shortest","longest","smallest","largest"};
-    private static final String[] SORT_LABELS={"לפי התאמה לחיפוש",AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_album,AppText.search_sort_source,AppText.search_sort_shortest,AppText.search_sort_longest,AppText.search_sort_smallest,AppText.search_sort_largest};
+    private static final String[] SORTS={"relevance","newest","oldest","title","artist","source","longest","shortest","largest","smallest"};
+    private static final String[] SORT_LABELS={"לפי סדר קבלת התוצאות",AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_source,AppText.search_sort_longest,AppText.search_sort_shortest,AppText.search_sort_largest,AppText.search_sort_smallest};
     static {for(int i=0;i<SORT_LABELS.length;i++)SORT_LABELS[i]=SORT_LABELS[i].replace('—','-').replace('–','-');}
     private static final String[] SOURCES={"nigun","news","shmil","bot","drive"};
     private static final String[] SOURCE_LABELS={"שיר חדש","חדשות המוזיקה","מיוזיק שמיל","שיר בוט","Google Drive"};
@@ -187,11 +187,13 @@ final class NativeUi {
 
     NativeUi(MainActivity host,AppSettings settings,Bundle saved){
         this.host=host; this.settings=settings;
+        sort=host.getSharedPreferences("native_search",0).getString("sort","relevance");
+        if(!Arrays.asList(SORTS).contains(sort))sort="relevance";
         LocalDate now=LocalDate.now();
         dateFrom=NativeCalendar.monthStart(now,ZoneId.systemDefault()).toString();dateTo=now.toString();
         if(saved!=null){
             screen=saved.getString("nativeScreen","home"); if(!Arrays.asList(TABS).contains(screen))screen="home";
-            journal=saved.getString("nativeJournal","duplicates"); sort=saved.getString("nativeSort","relevance");settingsPage=saved.getString("nativeSettingsPage","");
+            journal=saved.getString("nativeJournal","duplicates"); settingsPage=saved.getString("nativeSettingsPage","");
             filter=saved.getString("nativeFilter","");searchText=saved.getString("nativeSearchText","");
             dateFrom=saved.getString("nativeFrom",dateFrom);dateTo=saved.getString("nativeTo",dateTo);
             dateMode=saved.getBoolean("nativeDateMode");hebrew=saved.getBoolean("nativeHebrew",true);resultHebrew=saved.getBoolean("nativeResultHebrew",hebrew);
@@ -1356,6 +1358,7 @@ final class NativeUi {
     private void selectSearchSort(int index){
         if(index<0||index>=SORTS.length||SORTS[index].equals(sort))return;
         sort=SORTS[index];offset=0;epoch++;
+        host.getSharedPreferences("native_search",0).edit().putString("sort",sort).apply();
         if(searchSortButton!=null)searchSortButton.setText(SORT_LABELS[index]);refresh();
     }
     private void showSearchOptions(View anchor){

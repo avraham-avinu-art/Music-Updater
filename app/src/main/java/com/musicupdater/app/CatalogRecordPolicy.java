@@ -30,14 +30,14 @@ final class CatalogRecordPolicy {
     private CatalogRecordPolicy(){}
     private static String key(String source,String id){return source+"\u0000"+id;}
     static boolean excluded(Song s){
-        if(s!=null&&"bot".equals(s.source)&&s.botIdentity.isEmpty()&&s.driveId.startsWith("shirbot_row_")){
+        if(s!=null&&"bot".equals(s.source)&&s.botIdentity.isEmpty()&&s.botKey().startsWith("shirbot_row_")){
             String title=excludedPlaceholders.get(s.id);
-            if(title!=null&&s.driveId.equals("shirbot_row_"+s.id.substring(2))
+            if(title!=null&&s.botKey().equals("shirbot_row_"+s.id.substring(2))
                     &&(title.equals(s.title)||title.equals(s.sourceTitle)))return true;
         }
-        return s!=null&&("bot".equals(s.source)?excludedBotDrives.contains(s.driveId)
+        return s!=null&&("bot".equals(s.source)?excludedBotDrives.contains(s.botKey())
                 ||excludedBotDrives.contains(s.botIdentity)
-                ||!s.botRevision.isEmpty()&&s.driveId.startsWith("shirbot_row_")&&excludedBotRevisions.contains(key(s.id,s.botRevision))
+                ||!s.botRevision.isEmpty()&&s.botKey().startsWith("shirbot_row_")&&excludedBotRevisions.contains(key(s.id,s.botRevision))
                 :excludedIds.contains(key(s.source,s.id)));
     }
     static boolean explicitNonAudioBot(String title,String filename,String mime){

@@ -115,7 +115,7 @@ public final class NetClient {
         throw new DownloadFailurePolicy.TechnicalException("redirect", "Too many redirects");
     }
 
-    private static boolean driveMediaHost(URL url) {
+    static boolean driveMediaHost(URL url) {
         String host=url.getHost().toLowerCase(Locale.ROOT);
         return host.equals("drive.google.com")||host.equals("drive.usercontent.google.com")
                 ||host.equals("docs.google.com")||host.equals("drive.googleapis.com")

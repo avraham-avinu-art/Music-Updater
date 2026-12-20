@@ -131,6 +131,15 @@ public final class NativeOnlinePipelineInstrumentedTest {
         await("Actual session must finish: "+action,ManualUpdateProbe::idle);
         assertEquals(terminal().toString(),"done",terminal().getString("phase"));
     }
+    @Test public void cancelledSearchCountsOnlyPersistedMembers() throws Exception {
+        String query="test search";
+        store.beginSearch(query);
+        Song a=new Song();a.source="news";a.id="h:qa";a.url="https://example.org/a.mp3";a.title=query;
+        store.appendSearchResults(query,java.util.Collections.singletonList(a),
+                new JSONArray().put(new JSONObject().put("id","news").put("count",30).put("status","running")),"");
+        store.finishSearch(query,"cancelled","stopped");
+        assertEquals(1,store.searchSourceStates().getJSONObject(0).getInt("count"));
+    }
     @Test public void completeManualUpdateAndAvoidDuplicate() throws Exception {
         try(ManualUpdateProbe p=probe(false)){p.successfulUpdateThenNoDuplicate();}
     }

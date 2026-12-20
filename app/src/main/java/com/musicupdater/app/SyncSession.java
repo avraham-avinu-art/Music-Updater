@@ -454,6 +454,8 @@ public final class SyncSession {
             if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
             engine = new DownloadEngine(ctx, store, settings, this::cancelled, scheduled);
             String singleFailure = "";
+            java.util.ArrayDeque<Song> later=new java.util.ArrayDeque<>();
+            java.util.Set<String> retried=new java.util.HashSet<>();
             while (true) {
                 UpdatePause.await(this::cancelled);
                 check();
@@ -486,11 +488,17 @@ public final class SyncSession {
                         if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                     }
                     nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
-                    total = done + updates.size();
+                    total = done + updates.size()+later.size();
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                 }
                 Song song;
-                if (!selectedIds.isEmpty()) {
+                boolean primaryRemaining=!selectedIds.isEmpty()?selectedIterator.hasNext():
+                        updates!=null?updates.peek()!=null:selection.hasNext();
+                if(!primaryRemaining&&!later.isEmpty()){
+                    song=later.removeFirst();
+                    if(store.remainingBytes(settings)<=0){quota=true;break;}
+                    state("retrying","ניסיון חוזר בסוף התור · "+song.title,0,true);
+                }else if (!selectedIds.isEmpty()) {
                     if(!selectedIterator.hasNext())break;
                     List<Song> current = selectionCandidates(Collections.singletonList(selectedIterator.next()));
                     if (current.isEmpty()) { discardPrefetched(NetworkUsage.INTERRUPTED); if(total==1){singleFailure=AppText.main_activity_illegal_argument_exception_4;errors++;} done++; continue; }
@@ -584,14 +592,18 @@ public final class SyncSession {
                                 unfinished(song, previousStatus, deferred ? "new" : "error", reason);
                                 errors++; done++; break;
                             }
-                            int attempts = store.recordTechnicalFailure(song, friendly(e), DownloadFailurePolicy.kind(e), origin);
-                            if (attempts < 3) {
-                                state("retrying", AppText.format(AppText.sync_retry_progress, song.title, attempts + 1), 0, true);
-                                try { retryPause(attempts); }
-                                catch (InterruptedException interrupted) { unfinished(song, previousStatus, "new", ""); throw interrupted; }
+                            boolean retry=DownloadFailurePolicy.retryableResponse(e)&&retried.add(requested.id)
+                                    &&store.technicalFailures(song.id)<FailureLog.MAX_ATTEMPTS-1;
+                            String kind=e instanceof NetClient.HttpFailure?"http_"+((NetClient.HttpFailure)e).status:DownloadFailurePolicy.kind(e);
+                            store.recordTechnicalFailure(song,friendly(e),kind,origin,!retry);
+                            if(retry){
+                                unfinished(song,previousStatus,"new","");
+                                if(total>1){later.addLast(requested);break;}
+                                state("retrying",AppText.format(AppText.sync_retry_progress,song.title,2),0,true);
+                                retryPause(1);
                                 continue;
                             }
-                            unfinished(song, previousStatus, "error", AppText.sync_session_unfinished_2);
+                            unfinished(song,previousStatus,"error",friendly(e));
                         } else unfinished(song, previousStatus, "error", friendly(e));
                         if(total==1){singleFailure=friendly(e);driveViewer=SourceRepository.driveViewer(song.url);if("bot".equals(song.source))botId=song.id;}
                         errors++; done++; break;
@@ -980,9 +992,10 @@ public final class SyncSession {
                 file=engine.download(song,progress,filteredRetryId<=0,trafficId,destination,
                         size->{if(!approved[0])startPrefetch(song,next,size,destination,storage,detector,scheduled);},0);
             }
-            check(); state("checking", AppText.sync_session_check_5, 100, true);
+            check();
             boolean archive=CompressedFile.is(song);
             if(!archive)AudioContent.validate(file);
+            state("checking",AppText.sync_session_check_5,100,true);
             AudioHasher.Hashes hashes = archive ? CompressedFile.hash(file,song,this::cancelled) : AudioHasher.hash(file, this::cancelled);
             song.mime = hashes.mime; song.size = hashes.size;
             if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5))

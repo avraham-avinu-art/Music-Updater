@@ -297,15 +297,15 @@ public final class BuildHistoricalArchive {
             fresh.preferMeasuredDuration(hints.get(fresh.id));
             if("bot".equals(fresh.source)){
                 JSONArray binding=bindings.optJSONArray(fresh.id);
-                if(binding!=null&&(fresh.driveId.equals(binding.getString(0))
-                        ||fresh.botRevision.equals(binding.getString(2))&&fresh.driveId.equals("shirbot_row_"+fresh.id.substring(2))))
+                if(binding!=null&&(fresh.botKey().equals(binding.getString(0))
+                        ||fresh.botRevision.equals(binding.getString(2))&&fresh.botKey().equals("shirbot_row_"+fresh.id.substring(2))))
                     fresh.botIdentity=binding.getString(1);
-                if(fresh.driveId.matches("[0-9a-f]{32}")){
-                    fresh.botIdentity=fresh.driveId;
+                if(fresh.botKey().matches("[0-9a-f]{32}")){
+                    fresh.botIdentity=fresh.botKey();
                     fresh.url=SourceRepository.botPage(fresh.id);
                 }
                 Song previous=hints.get(fresh.id);
-                if(previous!=null&&binding!=null&&previous.driveId.equals(binding.getString(0)))
+                if(previous!=null&&binding!=null&&previous.botKey().equals(binding.getString(0)))
                     previous.botIdentity=binding.getString(1);
                 fresh.restoreBotDetails(previous);
             }

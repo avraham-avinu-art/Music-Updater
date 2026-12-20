@@ -152,7 +152,8 @@ final class UpdateQueue {
     }
     static List<String> exactKeys(Song song){
         List<String> keys=new ArrayList<>(3);
-        if(!song.driveId.isEmpty())keys.add("drive:"+song.driveId);
+        if("bot".equals(song.source)&&!song.botIdentity.isEmpty())keys.add("bot:"+song.botIdentity);
+        else if(!song.driveId.isEmpty())keys.add("drive:"+song.driveId);
         if(!song.md5.isEmpty())keys.add("md5:"+song.md5.toLowerCase(Locale.ROOT));
         if(!song.observedMd5.isEmpty()){
             String key="md5:"+song.observedMd5.toLowerCase(Locale.ROOT);
@@ -185,7 +186,7 @@ final class UpdateQueue {
     }
 
     private static String identity(Song song) {
-        return "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:drive:" + song.driveId : song.id;
+        return "bot".equals(song.source) && !song.botKey().isEmpty() ? "bot:" + song.botKey() : song.id;
     }
 
     int size() { return pending.size(); }

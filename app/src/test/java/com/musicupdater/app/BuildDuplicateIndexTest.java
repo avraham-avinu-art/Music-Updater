@@ -33,17 +33,22 @@ public final class BuildDuplicateIndexTest {
         assertEquals(rows.get(1).exact,rows.get(2).exact);
         assertEquals(rows.get(0).smart,rows.get(2).smart);
     }
-    @Test public void fiveSecondsInclusiveWithDifferentSizesAndNoBridge(){
+    @Test public void normalizedCreditsOutrankUnrelatedCloserSet(){
+        Song live=song("live","bot","נחמן פילמר","03. סט ווקאלי חסידי",5844000);
+        Song archive=song("archive","bot",live.artist,"סט ווקאלי חסידי תשפ״ו",5839000);
+        Song other=song("other","bot",live.artist,"סט להיטים קיץ 2021",5844755);
+        assertTrue(CatalogDuplicateMatch.priority(live,archive)>CatalogDuplicateMatch.priority(live,other));
+        bothPaths(archive,live,true);
+    }
+    @Test public void durationIsPositiveEvidenceNotAVeto(){
         Song a=song("a","news","אברהם כהן","שירת המלך",120000);
         Song b=song("b","nigun",a.artist,a.title,125000);
-        Song c=song("c","bot",a.artist,a.title,130000);
         b.size=7*1024*1024;
-        assertTrue(CatalogDuplicateMatch.compatible(a,CatalogAnalysis.profile(a),b,CatalogAnalysis.profile(b)));
-        assertTrue(CatalogDuplicateMatch.durationConflict(120000,125001));
-        List<RecordingGroups.Membership> groups=RecordingGroups.compile(Arrays.asList(a,b,c));
-        assertNotEquals(groups.get(0).smart,groups.get(2).smart);
+        bothPaths(a,b,true);
+        b.durationMs=132000;
+        bothPaths(a,b,true);
     }
-    @Test public void completeMembershipRespectsDurationAndRetainsExactAliases(){
+    @Test public void completeMembershipIgnoresDurationAndRetainsExactAliases(){
         Song first=song("a","nigun","אברהם כהן","שירת המלך",120000);
         Song same=song("b","news","אברהם כהן","שירת המלך",120100);
         Song longer=song("c","bot","אברהם כהן","שירת המלך",850000);
@@ -58,7 +63,7 @@ public final class BuildDuplicateIndexTest {
         assertEquals(songs.size(),byId.size());
         assertEquals(byId.get("a").smart,byId.get("b").smart);
         assertNotEquals(byId.get("a").exact,byId.get("b").exact);
-        assertNotEquals(byId.get("a").smart,byId.get("c").smart);
+        assertEquals(byId.get("a").smart,byId.get("c").smart);
         assertEquals(byId.get("e").exact,byId.get("f").exact);
         assertEquals(byId.get("e").smart,byId.get("f").smart);
         assertTrue(byId.get("d").smart>0);
@@ -110,15 +115,14 @@ public final class BuildDuplicateIndexTest {
         assertEquals(byId.get("e").smart,byId.get("f").smart);
         for(String id:Arrays.asList("c","i"))assertNotEquals(id,byId.get("a").smart,byId.get(id).smart);
         for(String id:Arrays.asList("g","h"))assertNotEquals(id,byId.get("e").smart,byId.get(id).smart);
-        assertNotEquals(byId.get("a").smart,byId.get("d").smart);
-        assertEquals(3,UpdateQueue.alternativeIds(input,new AppSettings()).size());
+        assertEquals(4,UpdateQueue.alternativeIds(input,new AppSettings()).size());
         Map<String,List<Song>> groups=UpdateQueue.representativeGroups(input,new AppSettings());
         assertTrue(groups.entrySet().stream().anyMatch(entry->
                 (entry.getKey().equals("a")&&entry.getValue().stream().anyMatch(s->s.id.equals("b")))
                 ||(entry.getKey().equals("b")&&entry.getValue().stream().anyMatch(s->s.id.equals("a")))));
         AppSettings reversed=new AppSettings();java.util.Collections.reverse(reversed.sourceOrder);
-        assertEquals(3,UpdateQueue.alternativeIds(input,reversed).size());
-        assertFalse(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),longTake,CatalogAnalysis.profile(longTake)));
+        assertEquals(4,UpdateQueue.alternativeIds(input,reversed).size());
+        assertTrue(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),longTake,CatalogAnalysis.profile(longTake)));
         assertTrue(CatalogDuplicateMatch.compatible(alternate,CatalogAnalysis.profile(alternate),missing,CatalogAnalysis.profile(missing)));
         AppSettings exact=new AppSettings();exact.duplicateMode="content";
         assertTrue(UpdateQueue.alternativeIds(input,exact).isEmpty());
@@ -188,9 +192,8 @@ public final class BuildDuplicateIndexTest {
         Song b=song("b","bot",a.artist,a.title,5840000);
         bothPaths(a,b,true);
         b.title="03. הזמר נחמן פילמר | מגיש סינגל חדש [סט ווקאלי חסידי] ה׳תשפ''ו";
-        b.size=9000000;b.durationMs+=4000;
+        b.size=9000000;b.durationMs+=7000;
         bothPaths(a,b,true);
-        b.durationMs++; bothPaths(a,b,false); b.durationMs--;
         b.title="סט ווקאלי חסידי תשפה";
         bothPaths(a,b,false);
         a.artist=b.artist="שמעון טובול";
@@ -210,7 +213,7 @@ public final class BuildDuplicateIndexTest {
         b.size=0;b.sizeEstimate=a.size+100000;
         bothPaths(a,b,true);
         b.sizeEstimate=0;a.durationMs=201000;b.durationMs=209000;
-        bothPaths(a,b,false);
+        bothPaths(a,b,true);
         b.durationMs=0;a.date=1700000000000L;b.date=a.date+172800000;
         bothPaths(a,b,true);
         b.artist="משה לוי";
@@ -219,8 +222,7 @@ public final class BuildDuplicateIndexTest {
     @Test public void spellingAndConjunctionWithinBot(){
         Song a=song("a","bot","ליפא שמעלצר","שניידער אין אדר",228000);
         Song b=song("b","bot",a.artist,"שניידער אין אדר!",234000);
-        bothPaths(a,b,false);
-        b.durationMs=233000; bothPaths(a,b,true);
+        bothPaths(a,b,true);
         b.title="שנידער אין אדר";
         bothPaths(a,b,true);
         a.title="שירת הלילה";b.title="ושירת הלילה";
@@ -241,8 +243,7 @@ public final class BuildDuplicateIndexTest {
         List<MusicIdentity.Profile> right=MusicIdentity.evidenceProfiles("","","",b.title,b.artist,"","");
         assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceTitleKeys(left),MusicIdentity.evidenceTitleKeys(right)));
         assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceArtistKeys(left),MusicIdentity.evidenceArtistKeys(right)));
-        assertFalse(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,b.durationMs,a,null,b.size));
-        assertTrue(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,174000,a,null,b.size));
+        assertTrue(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,b.durationMs,a,null,b.size));
     }
     @Test public void exactAliasWithBadCreditDoesNotBlockLiteralCopy(){
         Song a=song("a","bot","פיאמנטה","יש כאן",0);
@@ -271,17 +272,10 @@ public final class BuildDuplicateIndexTest {
         a.title=b.title="רק ביחד";
         bothPaths(a,b,true);
     }
-    @Test public void normalizedCreditsOutrankUnrelatedCloserSet(){
-        Song live=song("live","bot","נחמן פילמר","03. סט ווקאלי חסידי",5844000);
-        Song archive=song("archive","bot",live.artist,"סט ווקאלי חסידי תשפ״ו",5839000);
-        Song other=song("other","bot",live.artist,"סט להיטים קיץ 2021",5844755);
-        assertTrue(CatalogDuplicateMatch.priority(live,archive)>CatalogDuplicateMatch.priority(live,other));
-        bothPaths(archive,live,true);
-    }
     @Test public void yearlessSetUsesClosestRecordingAcrossCompetingYears(){
         Song a=song("a","bot","נחמן פילמר","סט ווקאלי חסידי תשפה",5400000);
         Song b=song("b","bot",a.artist,"סט ווקאלי חסידי תשפו",5839000);
-        Song c=song("c","bot",a.artist,"03. סט ווקאלי חסידי",5844000);
+        Song c=song("c","bot",a.artist,"03. סט ווקאלי חסידי",5846000);
         c.size=9500000;
         List<Song> input=Arrays.asList(a,b,c);
         List<BuildDuplicateIndex.Membership> rows=BuildDuplicateIndex.compile(input);
@@ -486,12 +480,11 @@ public final class BuildDuplicateIndexTest {
         b.artist="אורי כהן & דני לוי";
         b.title="מחר בהיר - ווקאלי";b.durationMs=257000;
         b.date+=10L*86400000;b.size=60000000;
-        bothPaths(a,b,false);
-        bothPaths(b,a,false);
+        bothPaths(a,b,true);
+        bothPaths(b,a,true);
         b.date+=86400000;
         bothPaths(a,b,false);
-        b.durationMs=199999; bothPaths(a,b,false);
-        b.durationMs=195000;
+        b.durationMs=199999;
         bothPaths(a,b,true);
         b.durationMs=200000;
         bothPaths(a,b,false);
@@ -506,8 +499,7 @@ public final class BuildDuplicateIndexTest {
         List<MusicIdentity.Profile> right=MusicIdentity.evidenceProfiles("","","","03 אורי כהן מחר בהיר","אורי כהן","","");
         assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceTitleKeys(left),MusicIdentity.evidenceTitleKeys(right)));
         assertFalse(java.util.Collections.disjoint(MusicIdentity.evidenceArtistKeys(left),MusicIdentity.evidenceArtistKeys(right)));
-        assertFalse(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,195900,a,null,50000000));
-        assertTrue(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,192000,a,null,50000000));
+        assertTrue(MusicIdentity.recordingEvidenceMatch(left,right,a.durationMs,195900,a,null,50000000));
     }
     @Test public void unrelatedCreditsNeedAudioEvenOnTheSameDate(){
         Song a=song("x","bot","First Performer","Saved Local Recording 2e40",16500);

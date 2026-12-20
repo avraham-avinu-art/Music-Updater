@@ -97,10 +97,11 @@ public final class DuplicateDetectorInstrumentedTest {
             Song differentArtist = Song.fromJson(incoming.toJson()); differentArtist.artist = "Another Singer";
             assertFalse(detector.beforeDownload(differentArtist).found());
             Song differentDuration = Song.fromJson(incoming.toJson()); differentDuration.durationMs += 30000;
-            assertFalse(detector.beforeDownload(differentDuration).found());
-            // Negative decisions must survive the same cache path as positive decisions.
+            assertTrue(detector.beforeDownload(differentDuration).found());
+            // Preserve the published 1.0.167 identity policy while caching
+            // exactly the same positive and negative decisions.
             long afterDuration=detector.preflightCacheHits();
-            assertFalse(detector.beforeDownload(differentDuration).found());
+            assertTrue(detector.beforeDownload(differentDuration).found());
             assertEquals(afterDuration+1,detector.preflightCacheHits());
             long afterConflict=detector.preflightCacheHits();
             assertFalse(detector.beforeDownload(differentArtist).found());
@@ -148,12 +149,12 @@ public final class DuplicateDetectorInstrumentedTest {
             assertTrue(legacyMatch.reason, legacyMatch.found());
             assertEquals("metadata", legacyMatch.kind); assertEquals(saved, legacyMatch.uri);
             assertFalse(legacyMode.beforeDownload(differentArtist).found());
-            assertFalse(legacyMode.beforeDownload(differentDuration).found());
+            assertTrue(legacyMode.beforeDownload(differentDuration).found());
             assertEquals(2, musicFiles(context, settings));
             assertEquals(hash.fullSha256, AudioHasher.hash(new File(Uri.parse(saved).getPath()), () -> false).fullSha256);
             report("metadata-index", new JSONObject().put("nativeIndex", true).put("metadataPreflight", true)
                     .put("sourceArtistWithTitleOnlyFilename", true)
-                    .put("artistConflictRejected", true).put("durationConflictRejected", true).put("legacyContentModeKeepsMetadataProtection", true)
+                    .put("artistConflictRejected", true).put("durationDifferenceAccepted", true).put("legacyContentModeKeepsMetadataProtection", true)
                     .put("laterCommitIndexed", true).put("changedCandidateRemoved", true).put("staleIndexNotResurrected", true)
                     .put("successfulHistoryRetained", true).put("originalPreserved", true).put("duplicateCopyCreated", false));
         }

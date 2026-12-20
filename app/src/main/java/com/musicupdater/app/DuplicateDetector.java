@@ -129,8 +129,6 @@ public final class DuplicateDetector {
             if (!examined.add(ref)) continue;
             check(); Evidence c = store.duplicateEvidence(ref);
             if (c == null || CompressedFile.is(c.file.name,"")
-                    || CatalogDuplicateMatch.durationConflict(duration,c.file.metadata.durationMs>0
-                        ?c.file.metadata.durationMs:c.origin==null?0:c.origin.matchingDuration())
                     || !(MusicIdentity.strongEvidenceMatch(profiles,c.profiles)
                         || MusicIdentity.recordingEvidenceMatch(profiles,c.profiles,duration,c.file.metadata.durationMs,incoming,c.origin,c.file.size))
                     || !valid(c)) continue;

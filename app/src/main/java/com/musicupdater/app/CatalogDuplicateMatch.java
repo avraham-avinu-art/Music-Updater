@@ -76,9 +76,6 @@ final class CatalogDuplicateMatch {
     private static boolean closeAudio(Song a,Song b){
         return a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=5000;
     }
-    static boolean durationConflict(long a,long b){
-        return a>0 && b>0 && Math.abs(a-b)>5000L;
-    }
     static int evidence(Song a,Song b){
         long x=a.catalogSize(),y=b.catalogSize();
         int score=0;
@@ -314,7 +311,6 @@ final class CatalogDuplicateMatch {
     // Preserve all-pairs checks. Accept disjoint partial credits only if
     // a full credit independently verifies both with sub-second agreement.
     static boolean literalAlias(Song incoming,MusicIdentity.Profile profile,Song conflict,List<Song> group){
-        if(durationConflict(incoming.matchingDuration(),conflict.matchingDuration()))return false;
         if(group.size()<2||CompressedFile.is(conflict)||incompatibleCaptions(incoming,conflict))return false;
         MusicIdentity.Profile otherProfile=CatalogAnalysis.profile(conflict);
         if(corroborated(incoming,profile,conflict,otherProfile)){
@@ -876,7 +872,6 @@ final class CatalogDuplicateMatch {
         if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited)return false;
         Recording x=recording(a),y=recording(b);
         if(x.conflicts(y)||incompatibleCaptions(a,b))return false;
-        if(durationConflict(a.matchingDuration(),b.matchingDuration()))return false;
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
         if(close && ap.meaningfulArtist && bp.meaningfulArtist && ap.meaningfulTitle && bp.meaningfulTitle
                 && ap.versions.equals(bp.versions) && performance(a.title)==performance(b.title)

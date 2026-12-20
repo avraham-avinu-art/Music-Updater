@@ -234,11 +234,11 @@ public final class RefreshHistoricalCatalog {
             JSONArray after=scan.recentBotMonths.getJSONArray(scan.activeBotMonth);
             Set<String> known=new HashSet<>();
             for(Song old:retained) {
-                if("bot".equals(old.source)&&(!old.archiveMonthId.isEmpty()||old.canonicalDateRank()>0))known.add(old.driveId);
+                if("bot".equals(old.source)&&(!old.archiveMonthId.isEmpty()||old.canonicalDateRank()>0))known.add(old.botKey());
             }
             Set<String> arrivals=newBotDriveIds(before,after,known,scan.activeBotMonthStartsToday);
             for(Song song:scan.songs.values()) {
-                if(scan.activeBotMonth.equals(song.archiveMonthId)&&arrivals.contains(song.driveId)&&song.canonicalDateRank()==0) {
+                if(scan.activeBotMonth.equals(song.archiveMonthId)&&arrivals.contains(song.botKey())&&song.canonicalDateRank()==0) {
                     song.date=today.atStartOfDay(ZONE).toInstant().toEpochMilli();
                     song.dateEnd=0;
                     song.dateKind=Song.ARCHIVE_ARRIVAL;
@@ -461,10 +461,10 @@ public final class RefreshHistoricalCatalog {
         for(BotArchive.Month month:months) {
             try {
                 List<Song> entries=BotArchive.parseSongs(get(month.url),month);
-                for(Song song:entries){add(song);dated.putIfAbsent(song.driveId,song);}
+                for(Song song:entries){add(song);dated.putIfAbsent(song.botKey(),song);}
                 if(recentMonths.contains(month.id)) {
                     Set<String> members=new java.util.TreeSet<>();
-                    for(Song song:entries)members.add(song.driveId);
+                    for(Song song:entries)members.add(song.botKey());
                     recentBotMonths.put(month.id,new JSONArray(members));
                     long target=scanDay(checked).atStartOfDay(ZONE).toInstant().toEpochMilli();
                     if(month.start<=target&&target<=month.end) {
@@ -500,11 +500,11 @@ public final class RefreshHistoricalCatalog {
                 Song song=SourceRepository.botSong(item);
                 if(song==null)continue;
                 if(!song.botRevision.isEmpty()&&songs.containsKey(song.id)){
-                    ids.add(songs.get(song.id).driveId);
+                    ids.add(songs.get(song.id).botKey());
                     continue;
                 }
-                ids.add(song.driveId);
-                Song date=dated.get(song.driveId);
+                ids.add(song.botKey());
+                Song date=dated.get(song.botKey());
                 if(date!=null) {
                     // Stable file identity, not fuzzy title matching, establishes a month.
                     if(song.date<=0){song.date=date.date;song.dateEnd=date.dateEnd;song.dateKind=date.dateKind;}
@@ -513,7 +513,7 @@ public final class RefreshHistoricalCatalog {
                     if(!BotArchive.attachFeedMonth(song,item,RefreshHistoricalCatalog::bounds))
                         throw new java.io.IOException("Invalid month in recent ShirBot feed");
                 }
-                if(song.date==0)undated.add(song.driveId);
+                if(song.date==0)undated.add(song.botKey());
                 add(song);
             }
         }
