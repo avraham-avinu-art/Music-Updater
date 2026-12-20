@@ -72,7 +72,8 @@ public final class MusicShmilTest {
         Song fallback = MusicShmil.song(item.put("created_at", ""));
         assertEquals(LocalDate.of(2026, 11, 29), java.time.Instant.ofEpochMilli(fallback.date).atZone(ZoneId.systemDefault()).toLocalDate());
         for (String invalid : Arrays.asList("2026-02-30 12:00:00", "2026-11-29 25:00:00", "not-a-date")) {
-            Song unknown = MusicShmil.song(item.put("created_at", invalid));
+            assertEquals(fallback.date, MusicShmil.song(item.put("created_at",invalid).put("update_date","2026-11-29 23:00:00")).date);
+            Song unknown = MusicShmil.song(item.put("update_date", invalid));
             assertEquals(0, unknown.date); assertEquals(0, unknown.dateEnd); assertEquals("unknown", unknown.dateKind);
         }
         Song hebrewOnly = MusicShmil.song(item.put("created_at", "").put("update_date", "תאריך עדכון: י״ז בְּאָב תשפ״ה"));

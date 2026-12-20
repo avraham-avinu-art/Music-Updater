@@ -347,12 +347,12 @@ public final class AppSettingsTest {
         assertThrows(IllegalArgumentException.class, settings::validate);
     }
 
-    @Test public void albumsDefaultOnAndEachDriveRoutingChangeInvalidatesConfiguration() throws Exception {
+    @Test public void albumsChangeStorageOnlyWhileDriveRoutingInvalidatesConfiguration() throws Exception {
         AppSettings before = settings(new DriveSource("folderNumber001", "One", true), new DriveSource("folderNumber002", "Two", true));
         assertTrue(before.driveAlbums); assertFalse(before.driveRecursive);
         assertTrue(copy(before).sameDriveConfiguration(before));
         AppSettings albums = copy(before); albums.driveAlbums = false;
-        assertFalse(albums.sameDriveConfiguration(before));
+        assertTrue(albums.sameDriveConfiguration(before));
         AppSettings recursion = copy(before); recursion.driveRecursive = true;
         assertFalse(recursion.sameDriveConfiguration(before));
         AppSettings renamed = settings(new DriveSource("folderNumber001", "Renamed", true), new DriveSource("folderNumber002", "Two", true));

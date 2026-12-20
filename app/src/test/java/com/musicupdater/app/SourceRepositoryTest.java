@@ -296,11 +296,12 @@ public class SourceRepositoryTest {
         AtomicInteger requests = new AtomicInteger();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
             requests.incrementAndGet();
+            if (url.startsWith("https://drive.google.com/")) throw new NetClient.HttpFailure(403);
             if (requestedFolder(url).equals("rootFolder0001")) throw new NetClient.HttpFailure(403);
             return page();
         }).load();
         JSONObject state = driveStatus(result);
-        assertEquals(2, requests.get());
+        assertEquals(3, requests.get());
         assertEquals("partial", state.getString("status"));
         assertEquals(0, state.getInt("count"));
         assertEquals("error", state.getJSONArray("folders").getJSONObject(0).getString("status"));
@@ -573,15 +574,15 @@ public class SourceRepositoryTest {
         assertFalse(status.contains("https://"));
     }
 
-    @Test public void apiFailureDoesNotSilentlyUseAnonymousHtmlInstead() throws Exception {
+    @Test public void apiFailureTriesPublicFolderOnceAndHonoursDenial() throws Exception {
         AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "", true));
         AtomicInteger requests = new AtomicInteger();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
             requests.incrementAndGet();
-            assertEquals("www.googleapis.com", new URL(url).getHost());
+            assertEquals(requests.get()==1?"www.googleapis.com":"drive.google.com", new URL(url).getHost());
             throw new NetClient.HttpFailure(403);
         }).load();
-        assertEquals(1, requests.get());
+        assertEquals(2, requests.get());
         assertEquals("error", driveStatus(result).getString("status"));
     }
 
