@@ -169,10 +169,13 @@ public final class RefreshHistoricalCatalog {
                         }
                         staged.nigunRecent(result,cursor);
                         break;
-                    case "news":staged.newsWeekly(result,fresh.optLong(source));break;
+                    case "news":
+                        JSONObject cache=prior.optJSONObject("newsArticleChecks");
+                        if(cache==null){cache=new JSONObject();prior.put("newsArticleChecks",cache);}
+                        staged.newsWeekly(result,fresh.optLong(source),cache);break;
                     default:throw new IllegalStateException(source);
                 }
-                if(staged.songs.isEmpty())throw new java.io.IOException("Empty weekly observation");
+                if(staged.songs.isEmpty()&&!("news".equals(source)&&result.optInt("reusedArticles")>0&&recentComplete(result)))throw new java.io.IOException("Empty weekly observation");
                 for(Song song:staged.songs.values())
                     if(!source.equals(song.source))throw new java.io.IOException("Unexpected source identity");
                 if("bot".equals(source)&&recentComplete(result)&&!staged.activeBotMonth.isEmpty()){
@@ -315,7 +318,61 @@ public final class RefreshHistoricalCatalog {
         fresh.catalogAnalysis=null;return fresh;
     }
     static boolean recentComplete(JSONObject result){return result.optBoolean("recentComplete",true);}
-    private void newsWeekly(JSONObject result,long previous) throws Exception {
+    static String newsArticle(JSONObject entry) throws Exception {
+        JSONArray links=entry.getJSONArray("link");
+        for(int i=0;i<links.length();i++){
+            JSONObject link=links.getJSONObject(i);
+            if(!"alternate".equals(link.optString("rel")))continue;
+            URI url=publicUri(link.getString("href"));
+            if("newsmusic.blogspot.com".equals(url.getHost())&&url.getPath().endsWith(".html"))return url.toString();
+        }
+        throw new java.io.IOException("No verified NewsMusic article URL");
+    }
+    static List<Song> articleSongs(String html,String url,JSONObject entry) throws Exception {
+        Document page=Jsoup.parse(html,url);
+        Element body=page.selectFirst(".post-body, [itemprop=articleBody], article");
+        if(body==null)throw new java.io.IOException("Missing article body");
+        String title=entry.getJSONObject("title").getString("$t");
+        String stamp=entry.getJSONObject("published").getString("$t");
+        if(title.isEmpty()||SourceRepository.parseDate(stamp)<=0)throw new java.io.IOException("Invalid article metadata");
+        Element post=new Element("div").addClass("post-outer");
+        post.appendElement("h3").addClass("post-title").text(title);
+        post.appendElement("time").attr("datetime",stamp);
+        post.appendChild(body.clone());
+        return SourceRepository.parseNews(post.outerHtml(),url);
+    }
+    private void newsDelta(JSONObject result,long previous,JSONObject cache) throws Exception {
+        JSONObject feed=new JSONObject(get(NEWS+"feeds/posts/default?alt=json&max-results=100")).getJSONObject("feed");
+        JSONArray entries=feed.getJSONArray("entry");
+        long cutoff=previous>0?previous-86400000L:checked-7L*86400000;
+        boolean covered=false;
+        int requested=0,reused=0;
+        result.put("recentComplete",false).put("mode","feed");
+        for(int i=0;i<entries.length();i++){
+            JSONObject entry=entries.getJSONObject(i);
+            long stamp=SourceRepository.parseDate(entry.getJSONObject("published").getString("$t"));
+            if(stamp<=0)throw new java.io.IOException("Undated news entry");
+            if(stamp<cutoff){covered=true;break;}
+            String url=newsArticle(entry),revision=entry.getJSONObject("updated").getString("$t");
+            if(!revision.isEmpty()&&revision.equals(cache.optString(url))){reused++;continue;}
+            if(requested>=12)break;
+            requested++;
+            List<Song> parsed=articleSongs(get(url),url,entry);
+            if(parsed.isEmpty())throw new java.io.IOException("No verified media in current article");
+            for(Song item:parsed)add(item);
+            cache.put(url,revision);
+        }
+        result.put("articleRequests",requested).put("reusedArticles",reused)
+              .put("recentComplete",covered&&(reused>0||!songs.isEmpty()));
+    }
+    private void newsWeekly(JSONObject result,long previous,JSONObject cache) throws Exception {
+        try{
+            newsDelta(result,previous,cache);
+            return;
+        }catch(Exception unavailable){
+            result.put("feedFailure",String.valueOf(unavailable.getMessage()));
+            if(!songs.isEmpty()||blockedUntil>System.currentTimeMillis())return;
+        }
         YearMonth latest=YearMonth.now(ZONE);
         Set<String> seen=new HashSet<>();
         JSONArray verified=new JSONArray(),failures=new JSONArray();
@@ -386,6 +443,13 @@ public final class RefreshHistoricalCatalog {
             throw new IllegalArgumentException("Invalid metadata origin: "+uri.getScheme()+"://"+uri.getHost());
         return uri;
     }
+    static List<Song> latestNewsArticle() throws Exception {
+        RefreshHistoricalCatalog client=new RefreshHistoricalCatalog();
+        JSONObject entry=new JSONObject(client.get(NEWS+"feeds/posts/default?alt=json&max-results=10"))
+                .getJSONObject("feed").getJSONArray("entry").getJSONObject(0);
+        String url=newsArticle(entry);
+        return articleSongs(client.get(url),url,entry);
+    }
     private String get(String address) throws Exception {
         if(blockedUntil>System.currentTimeMillis())throw new java.io.IOException("Provider cooldown active");
         URI uri=publicUri(address);
@@ -397,7 +461,7 @@ public final class RefreshHistoricalCatalog {
             HttpURLConnection conn=(HttpURLConnection)uri.toURL().openConnection();
             conn.setConnectTimeout(12000);conn.setReadTimeout(25000);
             conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent",uri.getHost().equals("music.newsupdates.click")?
+            conn.setRequestProperty("User-Agent",(uri.getHost().equals("music.newsupdates.click")||uri.getHost().equals("newsmusic.blogspot.com"))?
                     "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0":"MusicUpdater-Catalog/1.0 (public metadata verification)");
             conn.setRequestProperty("Accept","application/json,text/html;q=0.9");
             try {
