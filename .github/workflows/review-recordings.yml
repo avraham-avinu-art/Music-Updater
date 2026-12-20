@@ -38,6 +38,9 @@ jobs:
               r,g,d=db.execute("select i.item,a.smart_group,f.duration_ms from items i join catalog_duplicate_index a using(source,id) left join catalog_file_info f using(source,id) where i.id=?",(id,)).fetchone()
               r=json.loads(r)
               return [id,g,d or r.get("durationMs",0),r.get("recordingDurationHint",0),r.get("title"),r.get("artist")]
+          for group in (16127,1771,5389,1610,1607,24262,22683,1684):
+              ids=[r[0] for r in db.execute("select id from catalog_duplicate_index where smart_group=?",(group,))]
+              print("MEMBERS",group,json.dumps([row(x) for x in ids],ensure_ascii=False))
           for i,case in enumerate(cases):
               if i<262:continue
               rows=[row(x) for x in case.split()]
