@@ -14,6 +14,7 @@ final class CatalogData {
     static final List<String[]> SPELLINGS = read("spellings", 2);
     static final List<String[]> FORMS = read("aliases", 2);
     static final List<String[]> INITIALS = read("initials", 2);
+    static final List<String[]> EXCLUDED_PLACEHOLDERS = read("excluded-placeholders", 2);
     static final List<String[]> EXCLUSIONS = read("excluded", 3);
     static final List<String[]> NAMES = read("names", 6);
 

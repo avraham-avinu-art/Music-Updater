@@ -9,7 +9,13 @@ EXCLUDED={(r["source"],r["id"]) for r in RULES["excluded"]}
 BOT_DRIVES={r["driveId"] for r in RULES["excluded"] if r["source"]=="bot"}
 with gzip.open(ROOT/"catalog-seed/shirbot-identities.json.gz") as stream:
     BINDINGS=json.load(stream)
+PLACEHOLDER_TITLES={r["id"]:r["title"] for r in RULES["excluded"] if r["source"]=="bot" and r.get("title")}
 def excluded(row):
+    # Unresolved archive rows can return with a new page revision and no Drive binding.
+    title=PLACEHOLDER_TITLES.get(row.get("id"))
+    if (title and row.get("source")=="bot" and not row.get("botIdentity")
+            and row.get("driveId")=="shirbot_row_"+row["id"][2:]
+            and title in (row.get("title"),row.get("sourceTitle"))):return True
     binding=BINDINGS.get(row.get("id"))
     if row.get("source")=="bot" and binding and binding[0] in BOT_DRIVES:
         if row.get("botIdentity")==binding[1] or row.get("driveId")==binding[1]:return True
@@ -84,6 +90,7 @@ def generate(output):
         if any(len(row)<2 or not all(v.strip() for v in row) for row in data[key]):
             raise ValueError("Invalid artist alias")
         write(key,data[key])
+    write("excluded-placeholders",PLACEHOLDER_TITLES.items())
     for key,fields in (("excluded",("source","id","driveId")),("names",("source","id","before","artist","title","album"))):
         def records():
             for r in RULES[key]:
