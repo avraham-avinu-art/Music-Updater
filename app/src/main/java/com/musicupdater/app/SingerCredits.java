@@ -505,6 +505,7 @@ final class SingerCredits {
         if(!sameNumbers&&(!(bytes&&delta<=1000||recent&&delta<=500)
                 ||seriesLabel(a.title)==seriesLabel(b.title)))return false;
         if(!recent&&delta>=10000||a.title.contains("תקציר")!=b.title.contains("תקציר"))return false;
+        if(delta>=10000&&!a.artist.equals(b.artist)&&!norm(a.title).equals(norm(b.title)))return false;
         if(a.title.equals(b.title)&&!a.artist.equals(b.artist)&&!recent&&!bytes)return false;
         List<String> ac=CatalogDuplicateMatch.names(a.artist),bc=CatalogDuplicateMatch.names(b.artist);
         if(Collections.disjoint(ac,bc)&&(!recent&&!bytes||delta>=10000))return false;
@@ -519,6 +520,8 @@ final class SingerCredits {
             else if(skeleton(l).length()>=5&&skeleton(l).equals(skeleton(r)))spelling=true;
         }
         if(!person&&!spelling)return false;
+        if(delta>=10000&&(!person||x.people.size()>1&&y.people.size()>1
+                &&!x.people.containsAll(y.people)&&!y.people.containsAll(x.people)))return false;
         for(String l:x.songs)for(String r:y.songs){
             String u=l.replace(" ",""),v=r.replace(" ","");
             if(u.length()<4||v.length()<4)continue;

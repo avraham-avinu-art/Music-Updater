@@ -158,6 +158,7 @@ jobs:
           fi
           python3 .github/catalog/test_recent.py
           python3 .github/catalog/test_acoustic.py
+          python3 scripts/test-recording-learning.py
           python3 .github/catalog/recent.py
       - name: Build and verify indexed database
         if: steps.due.outputs.run == 'true'

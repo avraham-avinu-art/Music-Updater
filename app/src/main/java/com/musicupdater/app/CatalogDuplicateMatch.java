@@ -149,6 +149,21 @@ final class CatalogDuplicateMatch {
         }
         return count;
     }
+    // A common content word near the release date can retrieve aliases
+    // even if both artist fields were parsed differently. Require a separate
+    // title/duration hit and full validation before grouping.
+    static void addReleaseHints(Set<String> keys,Song song){
+        if(song.date<=0||Song.ARCHIVE_ARRIVAL.equals(song.dateKind)||"archive-month".equals(song.dateKind))return;
+        long bucket=song.date/(10L*86400000);
+        String term="";
+        for(String word:terms(song.title+" "+song.artist)){
+            if(word.length()>=4&&(word.length()>term.length()
+                    ||word.length()==term.length()&&word.compareTo(term)<0))term=word;
+        }
+        if(term.isEmpty())return;
+        keys.add("a:release:"+term+":"+bucket);
+        keys.add("a:release:"+term+":"+(bucket+1));
+    }
     static void addDurationHints(Set<String> keys,long duration){
         if(duration<=0)return;
         long bucket=duration/10000;
@@ -162,6 +177,7 @@ final class CatalogDuplicateMatch {
 
         Set<String> keys=new LinkedHashSet<>(original);
         addArtistHints(keys,song.title,song.artist,names);
+        addReleaseHints(keys,song);
         if(song.size>0&&song.matchingDuration()>0)keys.add("a:bytes:"+song.size);
         if(song.matchingDuration()>60000&&song.title.matches("[א-ת ]{5,}")&&song.catalogSize()>0)keys.add("a:caption:"+clean(song.title));
         for(String name:names){
@@ -764,8 +780,9 @@ final class CatalogDuplicateMatch {
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
         boolean similarTime=a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000;
         boolean recent=recentRelease(a,b,similarTime);
-        if(sameVersion(ap,bp)&&a.matchingDuration()>0&&b.matchingDuration()>0&&(recent||similarTime)
-                &&SingerCredits.supported(a,b,recent,Math.abs(a.matchingDuration()-b.matchingDuration()),
+        if(sameVersion(ap,bp)&&(recent||similarTime)
+                &&SingerCredits.supported(a,b,recent,Math.min(a.matchingDuration(),b.matchingDuration())<=0
+                        ?Long.MAX_VALUE:Math.abs(a.matchingDuration()-b.matchingDuration()),
                         captionNumbers(a.title).equals(captionNumbers(b.title))))return true;
         if(similarTime&&a.title.matches("חלק [א-ת]")!=b.title.matches("חלק [א-ת]")&&recent&&close
                 &&(creditsOnly(a)||creditsOnly(b))&&overlap(names(a.artist),names(b.artist))>=3&&sameVersion(ap,bp))return true;

@@ -114,6 +114,7 @@ public final class DuplicateDetector {
         Set<String> titleKeys = MusicIdentity.evidenceTitleKeys(profiles);
         Set<String> artistKeys = MusicIdentity.evidenceArtistKeys(profiles);
         CatalogDuplicateMatch.addDurationHints(titleKeys,duration);
+        CatalogDuplicateMatch.addReleaseHints(artistKeys,song);
         if(song.size>0)artistKeys.add("a:bytes:"+song.size);
         Set<String> exact = new LinkedHashSet<>();
         for (String key : titleKeys) if (key.startsWith("t:c:")) exact.add(key);

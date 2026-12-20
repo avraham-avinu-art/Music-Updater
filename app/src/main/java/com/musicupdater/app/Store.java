@@ -490,6 +490,7 @@ public final class Store extends SQLiteOpenHelper {
                         Set<String> keys = new LinkedHashSet<>(MusicIdentity.evidenceArtistKeys(candidate.profiles));
                         keys.addAll(MusicIdentity.evidenceTitleKeys(candidate.profiles));
                         CatalogDuplicateMatch.addDurationHints(keys,candidate.file.metadata.durationMs);
+                        if(candidate.origin!=null)CatalogDuplicateMatch.addReleaseHints(keys,candidate.origin);
                         if(candidate.file.size>0)keys.add("a:bytes:"+candidate.file.size);
                         for (String key : keys) db.execSQL("INSERT OR IGNORE INTO duplicate_lookup(lookup_key,ref) VALUES(?,?)", new Object[]{key, ref});
                     }
