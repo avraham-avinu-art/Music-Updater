@@ -1,5 +1,5 @@
 {
-  "added": 0,
+  "added": 1,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
@@ -24,24 +24,24 @@
       "rows": 9707
     },
     "shmil": {
-      "lastVerifiedAt": 1797747295487,
-      "newRows": 0,
-      "refresh": "retained",
-      "retryAt": 1797778869263,
-      "rows": 973
+      "lastVerifiedAt": 1797792569745,
+      "newRows": 1,
+      "refresh": "verified",
+      "retryAt": 0,
+      "rows": 974
     }
   },
-  "checkedAt": 1797775257646,
-  "previousRows": 26215,
+  "checkedAt": 1797792569745,
+  "previousRows": 26197,
   "reviewedCleanupAudit": {
-    "after": 26197,
-    "before": 26197,
+    "after": 26198,
+    "before": 26198,
     "changedNamingRows": 0,
     "filledArtists": 0,
     "removed": []
   },
-  "reviewedRemoved": 18,
-  "rows": 26197,
-  "snapshotSha256": "1f209337aeaaee3eb4467b3e8e5871e97f57db68dbe99043e6337ca41b84cfa0",
-  "sqliteRows": 26197
+  "reviewedRemoved": 0,
+  "rows": 26198,
+  "snapshotSha256": "645ac25426013ef360059d73f0abe777f7c5c0f4f7989993cad004ea4ab6cdad",
+  "sqliteRows": 26198
 }
