@@ -5,6 +5,18 @@ import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public final class WeeklyCatalogRefreshTest {
+    @Test public void unassignedBotDatesStayEmptyAcrossUpgrades() throws Exception {
+        JSONObject legacy=new JSONObject().put("id","s:555").put("source","bot")
+            .put("date",1746662400000L).put("dateKind","external-release")
+            .put("driveUploadDate",1746662400000L).put("durationMs",123000);
+        Song song=Song.fromJson(legacy);
+        assertEquals(0,song.date);
+        song.applyDriveDate(1746662400000L);
+        assertEquals(0,song.toJson().getLong("date"));
+        assertEquals("unknown",song.dateKind);
+        assertEquals(123000,song.durationMs);
+        assertEquals(1746662400000L,Song.fromJson(legacy.put("archiveMonthId","month")).date);
+    }
     @Test public void retainedDateAndMetadataSurviveSparseLiveFeed() {
         Song old=new Song();old.source="bot";old.id="stable";old.title="Known";old.artist="Artist";
         old.date=123;old.dateEnd=456;old.dateKind="publication";old.url="https://example.invalid/a";old.revision="1";

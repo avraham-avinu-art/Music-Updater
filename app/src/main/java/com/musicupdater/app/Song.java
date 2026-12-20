@@ -64,7 +64,7 @@ public final class Song {
         if(sampleRateHz<=0)sampleRateHz=old.sampleRateHz;
         if(channels<=0)channels=old.channels;
         if(codec.isEmpty())codec=old.codec;
-        if(old.date>0&&(date<=0||"archive-month".equals(dateKind)&&dateFitsMonth(old.date)
+        if(!clearUnassignedBotDate()&&old.date>0&&(date<=0||"archive-month".equals(dateKind)&&dateFitsMonth(old.date)
                 &&!"archive-month".equals(old.dateKind))){
             date=old.date;dateEnd=old.dateEnd;dateKind=old.dateKind;priorBotDetails=true;
         }
@@ -167,6 +167,16 @@ public final class Song {
         return !"archive-month".equals(dateKind)||date<=0||dateEnd<date
                 ||(!day(value).isBefore(day(date))&&!day(value).isAfter(day(dateEnd)));
     }
+    // Unassigned ShirBot entries have no reliable timeline. Apply this at
+    // legacy import, enrichment and export, including local upgrade deltas.
+    boolean clearUnassignedBotDate(){
+        if(!"bot".equals(source)||!id.startsWith("s:")||!archiveMonthId.isEmpty()
+                ||!archiveMonthLabel.isEmpty())return false;
+        date=dateEnd=driveModifiedDate=0;
+        dateKind="unknown";
+        clearAlternativeDate();
+        return true;
+    }
     private void clearAlternativeDate(){
         if(fileEvidence!=null){
             org.json.JSONArray ev=fileEvidence.optJSONArray("date");
@@ -178,6 +188,7 @@ public final class Song {
     }
     void applyDriveDate(long created){applyDriveDate(created,"timestamp");}
     void applyDriveDate(long created,String precision){
+        if(clearUnassignedBotDate())return;
         if(created<=0||created>System.currentTimeMillis()+300000L)return;
         if(canonicalDateRank()>=3||ARCHIVE_ARRIVAL.equals(dateKind)){clearAlternativeDate();return;}
         if(!dateFitsMonth(created)){
@@ -195,6 +206,7 @@ public final class Song {
         clearAlternativeDate();
     }
     void reconcileBotUploadDate(){
+        if(clearUnassignedBotDate())return;
         long candidate=driveUploadDate;String precision=driveUploadDatePrecision;
         if(candidate>0)applyDriveDate(candidate,precision);
         clearAlternativeDate();
@@ -203,6 +215,7 @@ public final class Song {
      * claim. Preserve it across serial changes, without replacing an already
      * verified exact date. */
     void retainArchiveArrival(Song previous){
+        if(clearUnassignedBotDate())return;
         if(previous==null||!ARCHIVE_ARRIVAL.equals(previous.dateKind)||previous.date<=0
                 ||!"bot".equals(source)||!source.equals(previous.source)||driveId.isEmpty()
                 ||!driveId.equals(previous.driveId))return;
@@ -213,6 +226,7 @@ public final class Song {
         clearAlternativeDate();
     }
     void retainDriveDate(Song previous){
+        if(clearUnassignedBotDate())return;
         retainArchiveArrival(previous);
         if(!sameFile(previous))return;
         boolean preserveExactBeforeArrival=ARCHIVE_ARRIVAL.equals(dateKind)&&!ARCHIVE_ARRIVAL.equals(previous.dateKind)&&previous.canonicalDateRank()>0;
@@ -257,6 +271,7 @@ public final class Song {
     }
 
     public JSONObject toJson() {
+        clearUnassignedBotDate();
         JSONObject value = new JSONObject();
         try {
             value.put("id", id).put("source", source).put("title", title).put("artist", artist)
