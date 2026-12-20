@@ -61,19 +61,33 @@ jobs:
           import json,os,time,pathlib
           t=pathlib.Path(os.environ["RUNNER_TEMP"])
           report=json.loads((t/"prior-catalog-report.json").read_text())
-          import datetime,zoneinfo
+          import datetime,zoneinfo,gzip
           zone=zoneinfo.ZoneInfo("Asia/Jerusalem")
           now=int(time.time()*1000)
-          today=datetime.datetime.fromtimestamp(now/1000,zone).date()
+          local=datetime.datetime.fromtimestamp(now/1000,zone)
+          today=local.date()
+          scheduled=os.environ.get("NIGHTLY_CATALOG")=="true"
+          day=str(today-datetime.timedelta(days=1))
+          archive={}
+          if scheduled:
+              with gzip.open(t/"prior-catalog.json.gz") as data:
+                  archive=json.load(data).get("botDailyArchive",{}).get(day,{})
           pauses=json.loads(os.environ["CATALOG_PROVIDER_PAUSES"])
           def missing(name):
               row=report["bySource"].get(name,{})
               stamp=datetime.datetime.fromtimestamp(row.get("lastVerifiedAt",0)/1000,zone).date()
+              if name=="bot" and scheduled and (not archive.get("months") or archive.get("checkedAt")!=row.get("lastVerifiedAt")):
+                  return True
               return stamp!=today or row.get("refresh")!="verified"
           recovery=os.environ.get("NIGHT_RECOVERY")=="true"
           targets=[n for n in ("bot","shmil","nigun","news") if missing(n)
                    and max(report["bySource"].get(n,{}).get("retryAt",0),pauses.get(n,0))<=now]
           due=not recovery or bool(targets)
+          if scheduled and local.hour>=7:
+              due=False
+              print("::warning::Delayed nightly job outside Israel night window. No source contacted.")
+          if recovery and any(missing(n) and n not in targets for n in report["bySource"]):
+              print("::warning::Some missing observations are still under provider cooldown.")
           if recovery:
               with open(os.environ["GITHUB_ENV"],"a") as env:
                   print("CATALOG_RECOVER_SOURCES="+",".join(targets),file=env)
@@ -190,7 +204,29 @@ jobs:
           cp daily-catalog/direct-source-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cp "$RUNNER_TEMP/recording-cache.json.gz" "$RUNNER_TEMP/catalog-publish/"
           cp catalog-seed/recording-links.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          if [ "$NIGHTLY_CATALOG" = true ]; then
+            python3 - <<'PY'
+          import datetime as dt, gzip, json, os, pathlib, zoneinfo
+          doc=json.load(gzip.open("daily-catalog/verified-live.json.gz"))
+          zone=zoneinfo.ZoneInfo("Asia/Jerusalem")
+          today=dt.datetime.fromtimestamp(doc["weeklyCheckedAt"]/1000,zone).date()
+          target=str(today-dt.timedelta(days=1))
+          entry=doc.get("botDailyArchive",{}).get(target,{})
+          folder=pathlib.Path(os.environ["RUNNER_TEMP"])/"catalog-publish"/"bot-observations"
+          folder.mkdir(exist_ok=True)
+          if entry.get("months") and entry.get("checkedAt")==doc["weeklySourceCheckedAt"].get("bot"):
+              path=folder/(target+".json.gz")
+              if not path.exists():
+                  path.write_bytes(gzip.compress(json.dumps(entry,sort_keys=True).encode(),mtime=0))
+          else:
+              print(f"::warning::No complete ShirBot archive for {target}")
+          for source,row in doc["weeklyAudit"].items():
+              if row.get("status")!="verified":
+                  print(f"::warning::Incomplete catalog refresh for {source}")
+          PY
+          fi
           cd "$RUNNER_TEMP/catalog-publish"
+          if [ -d bot-observations ]; then git add -f bot-observations; fi
           git add -f recording-cache.json.gz catalog-seed/recording-links.json
           git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json catalog-seed/direct-source-report.json
           if ! git diff --cached --quiet; then

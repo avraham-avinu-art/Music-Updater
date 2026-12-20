@@ -1,5 +1,7 @@
 """Run the actual nightly decision script with synthetic reports and no provider requests."""
 import datetime
+import gzip
+import zoneinfo
 import json
 import os
 import pathlib
@@ -21,6 +23,35 @@ class NightlyTests(unittest.TestCase):
         for path in WORKFLOWS.glob("*.yml"):
             with self.subTest(workflow=path.name):
                 yaml.load(path.read_text(),Loader=UniqueLoader)
+    def test_night_window_and_archive(self):
+        steps=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)["jobs"]["refresh"]["steps"]
+        for step in steps:
+            if "run" in step:subprocess.run(["bash","-n"],input=step["run"],text=True,check=True)
+        decision=next(s["run"] for s in steps if s.get("id")=="due")
+        persist=steps[-1]["run"].split('if [ "$NIGHTLY_CATALOG" = true ]; then')[1].split("fi\n")[0]
+        for month,hour,complete in [(1,4,True),(7,5,True),(7,5,False),(1,12,False)]:
+            with self.subTest(month=month,hour=hour,complete=complete),tempfile.TemporaryDirectory() as d:
+                local=datetime.datetime(2026,month,1,hour,tzinfo=zoneinfo.ZoneInfo("Asia/Jerusalem"))
+                now=int(local.timestamp()*1000)
+                day=str(local.date()-datetime.timedelta(days=1))
+                tmp=pathlib.Path(d)
+                report={s:dict(refresh="verified",lastVerifiedAt=now) for s in ("bot","news","nigun","shmil")}
+                (tmp/"prior-catalog-report.json").write_text(json.dumps(dict(bySource=report)))
+                entry=dict(checkedAt=now,months={"month":["track"]})
+                doc=dict(weeklyCheckedAt=now,weeklySourceCheckedAt={"bot":now},weeklyAudit={"bot":{"status":"verified"}},botDailyArchive={day:entry} if complete else {})
+                raw=gzip.compress(json.dumps(doc).encode())
+                (tmp/"prior-catalog.json.gz").write_bytes(raw)
+                (tmp/"daily-catalog").mkdir()
+                (tmp/"catalog-publish").mkdir()
+                (tmp/"daily-catalog/verified-live.json.gz").write_bytes(raw)
+                env=dict(os.environ,RUNNER_TEMP=d,GITHUB_OUTPUT=d+"/out",GITHUB_ENV=d+"/env",NIGHTLY_CATALOG="true",
+                         NIGHT_RECOVERY="true",CATALOG_PROVIDER_PAUSES="{}")
+                subprocess.run(["bash","-e","-c",decision.replace("int(time.time()*1000)",str(now))],cwd=d,env=env,check=True)
+                self.assertEqual((tmp/"out").read_text().strip(),"run="+str(not complete and hour<7).lower())
+                subprocess.run(["bash","-e","-c",persist],cwd=d,env=env,check=True)
+                path=tmp/"catalog-publish"/"bot-observations"/(day+".json.gz")
+                self.assertEqual(path.exists(),complete)
+                if complete:self.assertEqual(json.loads(gzip.decompress(path.read_bytes())),entry)
     def test_schedule(self):
         job=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)
         step=next(s for s in job["jobs"]["refresh"]["steps"] if s.get("id")=="due")
