@@ -3,12 +3,6 @@ on:
   schedule:
     - cron: '7 23 * * *'
   workflow_dispatch:
-  schedule:
-    - cron: '7 23 * * *'
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/public-drive-date-check.yml', 'scripts/read-public-drive-metadata.py']
 permissions:
   contents: write
 concurrency:

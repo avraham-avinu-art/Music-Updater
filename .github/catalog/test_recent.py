@@ -19,6 +19,14 @@ class RecentTests(unittest.TestCase):
         self.assertNotIn('size',r)
         self.assertEqual(r['durationMs'],250000)
 
+    def test_calculated_is_not_published(self):
+        row=dict(source="news",durationMs=240000,date=100000,sizeEstimate=120000,calculatedSize=True)
+        self.assertTrue(recent.eligible(row,100100))
+        self.assertEqual(["size"],recent.apply(row,(90000,0,0,"measured"),100100))
+        self.assertEqual(90000,row["size"])
+        self.assertFalse(recent.eligible(row,100101))
+        self.assertNotIn("calculatedSize",row)
+
     def test_month_only(self):
         r=dict(source='bot',size=10101,durationMs=12345,date=100,dateEnd=300,dateKind='archive-month')
         for timestamp in (99,201,301):

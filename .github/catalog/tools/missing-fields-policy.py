@@ -7,7 +7,7 @@ ARCHIVE_MIMES={"application/zip","application/x-zip-compressed","application/vnd
 def archive(row):
     return row.get("mime","").split(";")[0].lower() in ARCHIVE_MIMES or any(str(v).lower().endswith(ARCHIVES) for v in (row.get("fileName",""),urllib.parse.unquote(urllib.parse.urlsplit(row.get("url","")).path)))
 def known_size(row,obs):
-    return bool(obs.get("size") or row.get("size") or row.get("sizeEstimate"))
+    return bool(obs.get("size") or row.get("size") or (row.get("sizeEstimate") and not row.get("calculatedSize")))
 def actual_duration(row,obs):
     return bool(obs.get("durationMs") or row.get("durationMs"))
 def known_duration(row,obs):

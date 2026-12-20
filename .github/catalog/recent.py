@@ -14,7 +14,7 @@ def eligible(row, now):
     month = row.get('dateKind') == 'archive-month' and row['source'] == 'bot'
     recent = max(stamp, row.get('firstSeenAt', 0), row.get('dateEnd', 0) if month else 0)
     return (recent >= now - 10*DAY and stamp <= now and
-            (month or not row.get('durationMs') or not (row.get('size') or row.get('sizeEstimate'))))
+            (month or not row.get('durationMs') or not (row.get('size') or (row.get('sizeEstimate') and not row.get('calculatedSize')))))
 
 
 def archive(row, load):
@@ -80,8 +80,9 @@ def apply(row, result, now):
     if size<10000 or row.get('size') and row['size']!=size:
         raise ValueError('length conflict')
     changed=[]
-    if not (row.get('size') or row.get('sizeEstimate')):
+    if not (row.get('size') or (row.get('sizeEstimate') and not row.get('calculatedSize'))):
         row.update(size=size,sizeCheckedAt=now)
+        row.pop("calculatedSize",None)
         row.setdefault('fileEvidence',{})['size']=[size,'full-file-bytes' if method=='full-decoded-audio' else method,now]
         changed.append('size')
     if 0<duration<DAY and not row.get('durationMs'):
