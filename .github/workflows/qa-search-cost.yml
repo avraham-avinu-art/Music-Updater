@@ -1,0 +1,82 @@
+name: Compare query matching on the same catalog
+on:
+  push:
+    branches: [qa/music-schmil-70-review]
+    paths: ['.github/workflows/qa-search-cost.yml']
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1a0eb98ae0846d172f6701c084df18f29db9f665
+          path: before
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: |
+          set -euo pipefail
+          export PROBE_DIR="$RUNNER_TEMP"
+          cat > "$PROBE_DIR/QueryCost.java" <<'JAVA'
+          package com.musicupdater.app;
+          import java.util.*;
+          import java.nio.file.*;
+          import org.json.*;
+          class QueryCost {
+            public static void main(String[] args) throws Exception {
+              Path dir=Path.of(System.getenv("PROBE_DIR"));
+              Path docs=dir.resolve("docs.json");
+              if(!Files.exists(docs)){
+                JSONArray rows=new JSONObject(Files.readString(dir.resolve("catalog.json"))).getJSONArray("items");
+                JSONArray out=new JSONArray();
+                for(int i=0;i<rows.length();i++)out.put(SongSearch.document(Song.fromJson(rows.getJSONObject(i))));
+                Files.writeString(docs,out.toString());
+              }
+              JSONArray data=new JSONArray(Files.readString(docs));
+              String[] texts=new String[data.length()];
+              for(int i=0;i<texts.length;i++)texts[i]=data.getString(i);
+              System.out.println("COST documents "+texts.length);
+              for(String q:new String[]{"מרדכי","מרדכי בן","מרדכי בן דוד","מרדכי בן דוד שמחה"}){
+                long[] times=new long[3];
+                for(int n=-1;n<times.length;n++){
+                  BitSet ids=new BitSet();
+                  long start=System.nanoTime();
+                  SongSearch.Query query=new SongSearch.Query(q);
+                  for(int i=0;i<texts.length;i++)if(query.matchesDocument(texts[i]))ids.set(i);
+                  if(n>=0)times[n]=(System.nanoTime()-start)/1000000;
+                  Path expected=dir.resolve("matches-"+q.length());
+                  if(Files.exists(expected)&&!Arrays.equals(ids.toByteArray(),Files.readAllBytes(expected)))throw new AssertionError("different match set "+q);
+                  Files.write(expected,ids.toByteArray());
+                }
+                Arrays.sort(times);
+                System.out.println("COST median_ms "+q+" "+times[1]);
+              }
+            }
+          }
+          JAVA
+          gzip -dc catalog-seed/verified-live.json.gz > "$PROBE_DIR/catalog.json"
+          for directory in before .; do
+            (
+              cd "$directory"
+              cp "$PROBE_DIR/QueryCost.java" app/src/test/java/com/musicupdater/app/
+              cat >> app/build.gradle <<'GRADLE'
+
+          tasks.register('measureQueryCost', JavaExec) {
+              dependsOn 'compileDebugUnitTestJavaWithJavac','bundleDebugClassesToRuntimeJar','processDebugJavaRes','processDebugUnitTestJavaRes'
+              classpath = files(provider { tasks.named('testDebugUnitTest', Test).get().classpath })
+              mainClass = 'com.musicupdater.app.QueryCost'
+              maxHeapSize = '3g'
+          }
+          GRADLE
+              echo "COST $directory"
+              ./gradlew --no-daemon :app:measureQueryCost
+            )
+          done
