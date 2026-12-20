@@ -11,8 +11,7 @@
       "missingDuration": 1
     },
     "news": {
-      "rows": 5193,
-      "liveCooldown": 1
+      "rows": 5193
     }
   },
   "nigunUnresolved": [
@@ -630,5 +629,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797709711944
+  "checkedAt": 1797747327296
 }
