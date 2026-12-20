@@ -137,6 +137,10 @@ def candidates(cross_rows,official_rows):
             for field in ("audioFirstReleaseDay","audioEditionReleaseDay"):
                 if x.get(field):dates[k].append(x[field])
     return d,dates
+def unassigned_bot(row):
+    return (row.get("source")=="bot" and str(row.get("id","")).startswith("s:")
+            and not row.get("archiveMonthId") and not row.get("archiveMonthLabel"))
+
 def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=None):
     overrides=overrides or {}
     ds,dates=candidates(cross_rows,official_rows)
@@ -197,7 +201,9 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
         fallback=r.get("dateKind") in ("drive-modified","drive-modified-day")
         if own and fallback:
             c["modificationFallback"]+=1
-        if not own or (fallback and upload and upload<=dt.date.today()):
+        if unassigned_bot(r):
+            c["dateExcludedNoArchiveMonth"]+=1
+        elif not own or (fallback and upload and upload<=dt.date.today()):
             modified=epoch_day(o.get("verifiedDriveModified")) if r.get("source")=="bot" and not upload else None
             if modified and (modified in blocked or dates[k] or overrides.get(k)):
                 if modified in blocked:c["bulkModificationRejected"]+=1
@@ -310,6 +316,13 @@ class Tests(unittest.TestCase):
             obs=dict(row,size=size,durationMs=60500,fieldEvidence={"durationMs":[proof,"public-drive-viewer",100]})
             resolve({"items":[row]},{"observations":[obs]},[],[],lambda x:False)
             self.assertEqual(row.get("durationMs",0),expected)
+    def test_unassigned_bot_stays_undated(self):
+        row=dict(source="bot",id="s:500",url="https://example.invalid/a",date=0,dateKind="unknown")
+        obs=dict(row,verifiedDriveModified=1600000000000)
+        stats,_changes,_pending=resolve({"items":[row]},{"observations":[obs]},[],[],lambda x:False)
+        self.assertEqual(stats["bot"]["dateExcludedNoArchiveMonth"],1)
+        self.assertEqual(row["date"],0)
+
     def test_first_publication_needs_catalog_confirmation(self):
         for first,ok in [("2020-09-29",True),("2020-09-28",False)]:
             row=dict(source="bot",id="x",url="https://example.invalid/a",dateKind="unknown")
@@ -412,7 +425,7 @@ def main():
             overrides[k]=d
     stats,changes,pending=resolve(original,inv,cross_rows,official,cross["archive"],date_only=a.dates_only,overrides=overrides)
     for k,approved in overrides.items():
-        if k in before and not exact(before[k]):
+        if k in before and not unassigned_bot(before[k]) and not exact(before[k]):
             current=next(r for r in original["items"] if key(r)==k)
             if current.get("dateKind")!="drive-created" and exact(current)!=approved:
                 raise ValueError("Explicit user date did not apply: "+str(k[:2]))
