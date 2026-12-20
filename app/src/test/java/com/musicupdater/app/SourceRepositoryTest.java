@@ -34,6 +34,29 @@ public class SourceRepositoryTest {
         assertEquals(120000,songs.get(0).durationMs);
         assertEquals("Second",songs.get(1).title);assertEquals(176000,songs.get(1).durationMs);
     }
+    @Test public void concurrentMetadataUsesOneTransferAndDoesNotCacheOldResults() throws Exception {
+        String url="https://example.org/audio.mp3";
+        AtomicInteger calls=new AtomicInteger();
+        java.util.concurrent.CountDownLatch started=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch waiting=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool=java.util.concurrent.Executors.newSingleThreadExecutor();
+        try{
+            java.util.concurrent.Future<NetClient.HeaderDetails> first=pool.submit(()->NetClient.sharedProbe(url,()->false,new NetClient.SizeProbeScope(),5000,()->{
+                calls.incrementAndGet();started.countDown();
+                try{assertTrue(waiting.await(5,java.util.concurrent.TimeUnit.SECONDS));}
+                catch(InterruptedException e){throw new java.io.InterruptedIOException();}
+                return new NetClient.HeaderDetails(123,456);
+            }));
+            assertTrue(started.await(5,java.util.concurrent.TimeUnit.SECONDS));
+            AtomicInteger checks=new AtomicInteger();
+            NetClient.HeaderDetails second=NetClient.sharedProbe(url,()->{
+                if(checks.incrementAndGet()>1)waiting.countDown();
+                return false;
+            },new NetClient.SizeProbeScope(),5000,()->{calls.incrementAndGet();return null;});
+            assertSame(first.get(),second);assertEquals(1,calls.get());
+            assertEquals(789,NetClient.sharedProbe(url,()->false,new NetClient.SizeProbeScope(),5000,()->new NetClient.HeaderDetails(789,0)).size);
+        }finally{waiting.countDown();pool.shutdownNow();}
+    }
     @Test public void nigunUsesCardScopeAndDecodedAttributes() {
         String html = "<article class='song' data-artist='Artist &amp; Band'>"
                 + "<span class='d-greg'>28/11/2026</span>"

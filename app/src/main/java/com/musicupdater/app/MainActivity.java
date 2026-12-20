@@ -321,7 +321,7 @@ public final class MainActivity extends Activity {
                 payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");
                 payload.remove("autoEnabled"); payload.remove("autoEverEnabled");
                 AppSettings settings;
-                boolean updateChanged, interrupted, themeChanged;
+                boolean updateChanged, interrupted, themeChanged, scheduleChanged;
                 synchronized (App.SETTINGS_LOCK) {
                     AppSettings previous = AppSettings.load(this);
                     settings = AppSettings.load(this); settings.apply(payload);
@@ -342,6 +342,8 @@ public final class MainActivity extends Activity {
                     // No archive-wide confirmation: use verified dates and include whole archive months only when fully covered.
                     BotRangePolicy.enforceVerifiedDates(store,settings);
                     updateChanged = !settings.sameUpdateConfiguration(previous);
+                    scheduleChanged = !settings.sameSchedule(previous);
+                    boolean catalogChanged = updateChanged && !settings.catalogPreparationKey().equals(previous.catalogPreparationKey());
                     interrupted = updateChanged && (ManualUpdateService.isHomeUpdateRequested() || UpdatePause.homeUpdateActive());
                     // Cancel the previous generation before invalidating its catalog.
                     // A new session takes its settings under the same lock.
@@ -349,7 +351,7 @@ public final class MainActivity extends Activity {
                     synchronized (store) {
                         settings.save(this);
                         if (!settings.sameDriveConfiguration(previous)) store.invalidateDriveCatalog();
-                        if (updateChanged) {
+                        if (catalogChanged) {
                             store.state("preparedCatalogAt", "0");
                             store.settingsCatalogChanged();
                         }
@@ -360,7 +362,7 @@ public final class MainActivity extends Activity {
                 }
                 if(payload.has("lookupSearchSizes")&&!settings.lookupSearchSizes)SearchSizeResolver.cancelCurrent();
                 if(themeChanged) runOnUiThread(() -> applyNativeTheme(settings.theme));
-                if (updateChanged) Scheduler.configure(this);
+                if (scheduleChanged || interrupted) Scheduler.configure(this);
                 // Automatic persistence is silent. Only an interrupted
                 // running update warrants a user-visible operational notice.
                 if (interrupted) message(AppText.main_activity_publish, false);

@@ -393,7 +393,50 @@ public final class NetClient {
     static HeaderDetails probeSearchMissingDuration(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs) throws IOException {
         return probeMissingDuration(address,cancelled,scope,remainingMs,false);
     }
+    private static final class ProbeFlight {
+        final java.util.concurrent.CompletableFuture<HeaderDetails> result=new java.util.concurrent.CompletableFuture<>();
+        long modified;
+    }
+    private static final java.util.concurrent.ConcurrentHashMap<String,ProbeFlight> flights=new java.util.concurrent.ConcurrentHashMap<>();
+    interface ProbeOperation { HeaderDetails read() throws IOException; }
+    static HeaderDetails sharedProbe(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,ProbeOperation operation) throws IOException {
+        BooleanSupplier stopped=()->scope.closed||cancelled.getAsBoolean();
+        checkCancelled(stopped);
+        ProbeFlight own=new ProbeFlight(), active=flights.putIfAbsent(address,own);
+        if(active==null){
+            try{
+                HeaderDetails value=operation.read();
+                own.modified=scope.modified.getOrDefault(address,0L);
+                own.result.complete(value);
+                return value;
+            }finally{
+                flights.remove(address,own);
+                if(!own.result.isDone())own.result.cancel(false);
+            }
+        }
+        long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(12000,Math.max(0,remainingMs)));
+        while(true){
+            checkCancelled(stopped);
+            long left=deadline-System.nanoTime();
+            if(left<=0)throw new java.net.SocketTimeoutException("Metadata deadline");
+            try{
+                HeaderDetails value=active.result.get(Math.min(left,50000000L),java.util.concurrent.TimeUnit.NANOSECONDS);
+                checkCancelled(stopped);
+                if(active.modified>0)scope.modified.put(address,active.modified);
+                return value;
+            }catch(java.util.concurrent.TimeoutException retry){ /* poll this caller's cancellation only */ }
+            catch(InterruptedException stoppedThread){Thread.currentThread().interrupt();throw new InterruptedIOException();}
+            catch(java.util.concurrent.ExecutionException|java.util.concurrent.CancellationException unavailable){
+                checkCancelled(stopped);
+                throw new IOException("Shared metadata request interrupted",unavailable);
+            }
+        }
+    }
     private static HeaderDetails probeMissingDuration(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked) throws IOException {
+        if(BUDGET.get()==null)throw new IllegalStateException("Audio metadata requires a quota budget");
+        return sharedProbe(address,cancelled,scope,remainingMs,()->readMissingDuration(address,cancelled,scope,remainingMs,tracked));
+    }
+    private static HeaderDetails readMissingDuration(String address,BooleanSupplier cancelled,SizeProbeScope scope,long remainingMs,boolean tracked) throws IOException {
         if(BUDGET.get()==null)throw new IllegalStateException("Audio metadata requires a quota budget");
         long deadline=System.nanoTime()+java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(Math.min(12000,Math.max(0,remainingMs)));
         HeaderDetails published=new HeaderDetails(0,0);

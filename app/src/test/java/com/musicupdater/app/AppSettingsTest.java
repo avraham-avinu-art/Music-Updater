@@ -159,6 +159,17 @@ public final class AppSettingsTest {
         b.driveAlbums=!a.driveAlbums;
         assertTrue(a.sameDriveConfiguration(b));
     }
+    @Test public void scheduleAndDestinationDoNotDiscardSourceData(){
+        AppSettings a=new AppSettings(), b=new AppSettings();
+        b.driveAlbums=!a.driveAlbums;
+        assertTrue(a.sameSchedule(b));
+        assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+        b.chargingOnly=!a.chargingOnly;
+        assertFalse(a.sameSchedule(b));
+        assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+        b.sourceNews=!a.sourceNews;
+        assertNotEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+    }
     @Test public void everyOperationalChangeRequiresANewConfiguration() throws Exception {
         AppSettings before = new AppSettings();
         JSONObject changes = new JSONObject().put("autoEnabled", true).put("wifiOnly", true)

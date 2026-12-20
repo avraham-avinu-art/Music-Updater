@@ -5,7 +5,7 @@ import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
+
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -65,59 +65,34 @@ final class UpdateQueue {
             String key=PreparedDuplicates.group(item,exactOnly);
             if(key.isEmpty()){unresolved.add(item);continue;}
             Group group=prepared.get(key);
-            if(group==null){group=new Group(item,null);prepared.put(key,group);groups.add(group);}
+            if(group==null){group=new Group();prepared.put(key,group);groups.add(group);}
             group.members.add(item);
         }
-        if(!exactOnly&&!unresolved.isEmpty()&&ordered.size()>1){
+        if(!exactOnly&&!unresolved.isEmpty()){
             Map<String,String> stamps=new HashMap<>();
             for(Map.Entry<String,Group> entry:prepared.entrySet())
                 for(Song song:entry.getValue().members)stamps.put(song.id,entry.getKey());
             groups.clear();
             Map<Integer,Group> compiled=new LinkedHashMap<>();
             for(RecordingGroups.Membership row:RecordingGroups.compile(ordered,stamps))
-                compiled.computeIfAbsent(row.smart,k->new Group(row.song,null)).members.add(row.song);
+                compiled.computeIfAbsent(row.smart,k->new Group()).members.add(row.song);
             groups.addAll(compiled.values());
             unresolved.clear();
         }
-        // Do not construct matching profiles unless a genuinely unresolved
-        // observation (private source, old schema or changed bytes) exists.
-        Map<String, Set<Group>> byArtist = new HashMap<>();
-        Map<String, Set<Group>> byTitle = new HashMap<>();
-        Map<String, Group> exact = new HashMap<>();
+        // The legacy exact-only mode never needs text profiles.
         if(!unresolved.isEmpty()){
-            for(Group group:groups){
-                for(Song member:group.members)for(String key:exactKeys(member))exact.putIfAbsent(key,group);
-                if(!exactOnly)for(Song member:group.members)indexProfile(group,member,byArtist,byTitle);
+            Map<String,Group> exact=new HashMap<>();
+            for(Group group:groups)for(Song member:group.members)
+                for(String key:exactKeys(member))exact.putIfAbsent(key,group);
+            for(Song item:unresolved){
+                PageRead.checkpoint();
+                Group group=null;
+                List<String> keys=exactKeys(item);
+                for(String key:keys){group=exact.get(key);if(group!=null)break;}
+                if(group==null){group=new Group();groups.add(group);}
+                group.members.add(item);
+                for(String key:keys)exact.putIfAbsent(key,group);
             }
-        }
-        for (Song item : unresolved) {
-            PageRead.checkpoint();
-            Group group = null;
-            List<String> exactKeys=exactKeys(item);
-            for(String key:exactKeys){group=exact.get(key);if(group!=null)break;}
-            if (group == null) {
-                MusicIdentity.Profile profile = CatalogAnalysis.profile(item);
-                Set<Group> possible = new LinkedHashSet<>(),titleHits=new HashSet<>();
-                if (!exactOnly) {
-                    for(String key:CatalogDuplicateMatch.artistKeys(item,profile))possible.addAll(byArtist.getOrDefault(key,Collections.emptySet()));
-                    for(String key:CatalogDuplicateMatch.titleKeys(item,profile))titleHits.addAll(byTitle.getOrDefault(key,Collections.emptySet()));
-                }
-                int best=-1;
-                for (Group candidate : possible) {
-                    PageRead.checkpoint();
-                    if (titleHits.contains(candidate)&&compatible(item,profile,candidate)) {
-                        int value=CatalogDuplicateMatch.bestEvidence(item,candidate.members);
-                        if(value>best){best=value;group=candidate;}
-                    }
-                }
-                if (group == null) {
-                    group = new Group(item, profile);
-                    groups.add(group);
-                }
-            }
-            group.members.add(item);
-            if(!exactOnly)indexProfile(group,item,byArtist,byTitle);
-            for(String key:exactKeys)exact.putIfAbsent(key,group);
         }
         List<Song> deferred = new ArrayList<>();
         long threshold = settings.deferFileBytes();
@@ -154,21 +129,6 @@ final class UpdateQueue {
         pending.addAll(deferred);
     }
 
-    private static void indexProfile(Group group,Song member,Map<String,Set<Group>> artists,Map<String,Set<Group>> titles){
-        if(CompressedFile.is(member))return;
-        if(group.profile==null)group.profile=CatalogAnalysis.profile(group.anchor);
-        MusicIdentity.Profile profile=member==group.anchor?group.profile:CatalogAnalysis.profile(member);
-        for(String key:CatalogDuplicateMatch.artistKeys(member,profile))artists.computeIfAbsent(key,k->new LinkedHashSet<>()).add(group);
-        for(String key:CatalogDuplicateMatch.titleKeys(member,profile))titles.computeIfAbsent(key,k->new LinkedHashSet<>()).add(group);
-    }
-    private static boolean compatible(Song item,MusicIdentity.Profile profile,Group group){
-        for(Song member:group.members){
-            if(!CatalogDuplicateMatch.compatible(item,profile,member,member==group.anchor?group.profile:CatalogAnalysis.profile(member))
-                    &&!CatalogDuplicateMatch.literalAlias(item,profile,member,group.members))return false;
-        }
-        return true;
-    }
-
     /** Same source/language/size preference for download queue and search. */
     static Song preferredRepresentative(List<Song> group,AppSettings settings){
         Comparator<Song> language=Comparator.comparingInt(item->HEBREW.matcher(item.title).find()?0:1);
@@ -202,10 +162,7 @@ final class UpdateQueue {
     }
 
     private static final class Group {
-        final Song anchor;
-        MusicIdentity.Profile profile;
-        final List<Song> members = new ArrayList<>();
-        Group(Song anchor, MusicIdentity.Profile profile) { this.anchor = anchor; this.profile = profile; }
+        final List<Song> members=new ArrayList<>();
     }
 
     static Set<String> alternativeIds(List<Song> songs, AppSettings settings) {

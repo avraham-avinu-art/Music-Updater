@@ -12,6 +12,17 @@ public final class BuildDuplicateIndexTest {
         Song s=new Song();s.id=id;s.source=source;s.artist=artist;s.title=title;s.durationMs=duration;
         s.url="https://example.com/"+id+".mp3";s.size=2097152;return s;
     }
+    @Test public void sameRecordingAcrossSearchSizes(){
+        List<Song> songs=new java.util.ArrayList<>();
+        Song a=song("a","news","אברהם כהן","שירת המלך",120000);
+        Song b=song("b","bot",a.artist,a.title,125000);
+        songs.add(a);songs.add(b);
+        for(int n=2;n<513;n++){
+            Song other=song("file"+n,"drive","","archive"+n+".zip",0);
+            other.mime="application/zip";songs.add(other);
+            if(songs.size()>=511)assertEquals(1,UpdateQueue.alternativeIds(songs,new AppSettings()).size());
+        }
+    }
     @Test public void checksumAndDriveJoinAcrossExactGroups(){
         Song a=song("a","bot","a","one",120000), b=song("b","news","b","two",150000);
         Song c=song("c","nigun","c","three",180000);

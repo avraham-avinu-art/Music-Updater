@@ -1,13 +1,6 @@
 name: Refresh recent public catalog
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/catalog/**'
-      - 'scripts/recover-visible-source-fields.py'
-      - 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java'
-      - '.github/workflows/daily-catalog-refresh.yml'
   schedule:
     # UTC: 00:10/01:10 in Israel. Late-night recovery reads retained state first.
     - cron: '10 22 * * *'
@@ -23,6 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
+      NIGHTLY_CATALOG: ${{ github.event_name == 'schedule' }}
       NIGHT_RECOVERY: ${{ github.event.schedule == '10 2 * * *' }}
     steps:
       - uses: actions/checkout@v4
@@ -120,7 +114,9 @@ jobs:
               stamp=audit["checkedAt"]
               if stamp!=data["weeklySourceCheckedAt"]["bot"]:
                   return None
-              date=local(stamp).date()
+              date=next((dt.date.fromisoformat(day) for day,entry in data.get("botDailyArchive",{}).items()
+                         if entry.get("checkedAt")==stamp),None)
+              if date is None:return None
               # A complete feed also proves absence when a new month's link is late.
               ids={r["driveId"] for r in data["items"] if r["source"]=="bot" and r.get("driveId")}
               if not audit.get("feedAudioDriveIds") or len(ids)<audit["feedAudioDriveIds"]:
@@ -134,7 +130,7 @@ jobs:
                       if row["source"]!="bot" or row.get("dateKind")!="archive-month":
                           continue
                       members=current["months"].get(row["archiveMonthId"],[])
-                      if row["driveId"] in members and row["driveId"] not in before[2]:
+                      if row["driveId"] in members and row["driveId"] not in before[2] and row.get("date",0)<=int(dt.datetime.combine(after[0],dt.time(),zone).timestamp()*1000):
                           row.update(date=int(dt.datetime.combine(after[0],dt.time(),zone).timestamp()*1000),
                                      dateEnd=0,dateKind="archive-arrival",observedNew=True,firstSeenAt=after[1])
           # Verified complete Dec 11 feed (2c525db) lacked all three IDs present

@@ -423,7 +423,11 @@ public final class AppSettings {
      * The digest avoids putting a Drive API key in the database.
      */
     String catalogPreparationKey() {
-        JSONObject value = toJson(); value.remove("parallelDownloads");
+        JSONObject value = toJson();
+        for(String key:new String[]{"parallelDownloads","autoEnabled","autoEverEnabled","wifiOnly","chargingOnly",
+                "updateDays","windowStart","windowEnd","scanIntervalMinutes","driveAlbums","folderMode",
+                "quotaMode","monthlyLimitMb","quotaResetDay","dailyLimitMb","generalQuotaMode",
+                "generalMonthlyLimitMb","generalQuotaResetDay","fallbackDownload"})value.remove(key);
         for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) value.remove(displayOnly);
         String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
         try {
@@ -432,6 +436,16 @@ public final class AppSettings {
             for (byte b : hash) key.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
             return key.toString();
         } catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+    }
+    boolean sameSchedule(AppSettings other){
+        return other!=null && autoEnabled==other.autoEnabled && wifiOnly==other.wifiOnly
+                && chargingOnly==other.chargingOnly && updateDays==other.updateDays
+                && windowStart.equals(other.windowStart) && windowEnd.equals(other.windowEnd)
+                && scanIntervalMinutes==other.scanIntervalMinutes && treeUri.equals(other.treeUri)
+                && quotaMode.equals(other.quotaMode) && dailyLimitMb==other.dailyLimitMb
+                && monthlyLimitMb==other.monthlyLimitMb && quotaResetDay==other.quotaResetDay
+                && generalQuotaMode.equals(other.generalQuotaMode)
+                && generalMonthlyLimitMb==other.generalMonthlyLimitMb && generalQuotaResetDay==other.generalQuotaResetDay;
     }
     /** Appearance and a destination's display name do not change an active update. */
     public boolean sameUpdateConfiguration(AppSettings other) {

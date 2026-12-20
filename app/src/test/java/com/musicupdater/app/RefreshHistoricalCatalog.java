@@ -215,9 +215,16 @@ public final class RefreshHistoricalCatalog {
         } finally {Files.deleteIfExists(temp);}
         System.out.println("WEEKLY_CATALOG successfulSources="+successes+" rows="+items.length()+" requests="+totalRequests);
     }
+    static LocalDate scanDay(long checkedAt,boolean nightly){
+        java.time.ZonedDateTime local=Instant.ofEpochMilli(checkedAt).atZone(ZONE);
+        return nightly && local.getHour()<7 ? local.toLocalDate().minusDays(1) : local.toLocalDate();
+    }
+    private static LocalDate scanDay(long checkedAt){
+        return scanDay(checkedAt,"true".equals(System.getenv("NIGHTLY_CATALOG")));
+    }
     private static int applyBotDailyArrival(JSONObject days,RefreshHistoricalCatalog scan,
                                              java.util.Collection<Song> retained,long checkedAt) throws Exception {
-        LocalDate today=Instant.ofEpochMilli(checkedAt).atZone(ZONE).toLocalDate();
+        LocalDate today=scanDay(checkedAt);
         String yesterday=today.minusDays(1).toString();
         JSONObject previousDay=days.optJSONObject(yesterday);
         int count=0;
@@ -459,10 +466,11 @@ public final class RefreshHistoricalCatalog {
                     Set<String> members=new java.util.TreeSet<>();
                     for(Song song:entries)members.add(song.driveId);
                     recentBotMonths.put(month.id,new JSONArray(members));
-                    if(month.start<=checked&&checked<=month.end) {
+                    long target=scanDay(checked).atStartOfDay(ZONE).toInstant().toEpochMilli();
+                    if(month.start<=target&&target<=month.end) {
                         activeBotMonth=month.id;
                         activeBotMonthStartsToday=Instant.ofEpochMilli(month.start).atZone(ZONE).toLocalDate()
-                                .equals(Instant.ofEpochMilli(checked).atZone(ZONE).toLocalDate());
+                                .equals(scanDay(checked));
                     }
                 }
                 if(month.end<checked)cover("bot",month.start,month.end);

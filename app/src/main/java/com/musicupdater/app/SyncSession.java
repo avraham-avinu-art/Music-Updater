@@ -846,11 +846,11 @@ public final class SyncSession {
                 && settings.deferFileMb == 0 ? UpdateQueue.alternativeIds(songs, settings) : Collections.emptySet();
         int total = 0, checked = 0,requests=0;
         long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
-        for (Song song : songs) if (song.catalogSize() <= 0 && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
+        for (Song song : songs) if (song.needsSizeProbe() && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
         if (total == 0) return;
         for (Song song : songs) {
             if(requests>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
-            if (song.catalogSize() > 0 || song.url.isEmpty() || hidden.contains(song.id)) continue;
+            if (!song.needsSizeProbe() || song.url.isEmpty() || hidden.contains(song.id)) continue;
             check();
             if(!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
             Song cached = store.song(song.id);

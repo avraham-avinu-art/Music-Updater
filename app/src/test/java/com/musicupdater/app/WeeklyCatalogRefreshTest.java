@@ -5,6 +5,14 @@ import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public final class WeeklyCatalogRefreshTest {
+    @Test public void overnightArchiveBelongsToCompletedDay(){
+        for(String time:new String[]{"2026-01-01T00:10","2026-07-01T05:10","2026-10-25T04:10"}){
+            java.time.LocalDateTime local=java.time.LocalDateTime.parse(time);
+            long stamp=local.atZone(java.time.ZoneId.of("Asia/Jerusalem")).toInstant().toEpochMilli();
+            assertEquals(local.toLocalDate().minusDays(1),RefreshHistoricalCatalog.scanDay(stamp,true));
+            assertEquals(local.toLocalDate(),RefreshHistoricalCatalog.scanDay(stamp,false));
+        }
+    }
     @Test public void unassignedBotDatesStayEmptyAcrossUpgrades() throws Exception {
         JSONObject legacy=new JSONObject().put("id","s:555").put("source","bot")
             .put("date",1746662400000L).put("dateKind","external-release")
