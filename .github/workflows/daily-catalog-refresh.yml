@@ -121,6 +121,8 @@ jobs:
           doc=json.loads(path.read_bytes())
           prior=json.loads(gzip.decompress((pathlib.Path(os.environ["RUNNER_TEMP"])/"prior-catalog.json.gz").read_bytes()))
           days=doc.setdefault("botDailyArchive",{})
+          def archive_key(r):
+              return r.get("botArchiveKey") or r.get("driveId") or r.get("botIdentity")
           def capture(data):
               audit=data["weeklyAudit"]["bot"]
               if audit.get("status")!="verified" or audit.get("monthFailures")!=[] or not audit.get("verifiedMonths"):
@@ -132,7 +134,7 @@ jobs:
                          if entry.get("checkedAt")==stamp),None)
               if date is None:return None
               # A complete feed also proves absence when a new month's link is late.
-              ids={r["driveId"] for r in data["items"] if r["source"]=="bot" and r.get("driveId")}
+              ids={archive_key(r) for r in data["items"] if r["source"]=="bot" and archive_key(r)}
               if not audit.get("feedAudioDriveIds") or len(ids)<audit["feedAudioDriveIds"]:
                   return None
               return date,stamp,ids
@@ -144,7 +146,7 @@ jobs:
                       if row["source"]!="bot" or row.get("dateKind")!="archive-month":
                           continue
                       members=current["months"].get(row["archiveMonthId"],[])
-                      if row["driveId"] in members and row["driveId"] not in before[2] and row.get("date",0)<=int(dt.datetime.combine(after[0],dt.time(),zone).timestamp()*1000):
+                      if archive_key(row) in members and archive_key(row) not in before[2] and row.get("date",0)<=int(dt.datetime.combine(after[0],dt.time(),zone).timestamp()*1000):
                           row.update(date=int(dt.datetime.combine(after[0],dt.time(),zone).timestamp()*1000),
                                      dateEnd=0,dateKind="archive-arrival",observedNew=True,firstSeenAt=after[1])
           # Verified complete Dec 11 feed (2c525db) lacked all three IDs present
