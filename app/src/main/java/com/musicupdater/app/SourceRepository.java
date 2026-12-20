@@ -139,10 +139,10 @@ public final class SourceRepository {
                     song.preferMeasuredDuration(earlier);
                     song.retainDriveDate(earlier);
                     if(song.size<=0)song.size=earlier.size;
-                    if(song.sizeEstimate<=0){song.sizeEstimate=earlier.sizeEstimate;song.calculatedSize=earlier.calculatedSize;}
+                    song.inheritSizeEstimate(earlier);
                     if(song.durationMs<=0)song.durationMs=earlier.durationMs;
                     song.retainEvidence(earlier.fileEvidence);PreparedDuplicates.retain(song,earlier);
-                    if((earlier.durationMs<=0&&song.durationMs>0)||(song.durationCheckedAt>earlier.durationCheckedAt&&song.durationMs>0)||(earlier.size<=0&&song.size>0)||(earlier.catalogSize()<=0&&song.catalogSize()>0)||song.canonicalDateRank()>earlier.canonicalDateRank()){
+                    if((earlier.durationMs<=0&&song.durationMs>0)||(song.durationCheckedAt>earlier.durationCheckedAt&&song.durationMs>0)||(earlier.size<=0&&song.size>0)||(earlier.catalogSize()<=0&&song.catalogSize()>0)||(earlier.calculatedSize&&!song.calculatedSize&&song.sizeEstimate>0)||song.canonicalDateRank()>earlier.canonicalDateRank()){
                         songs.put(song.id,song);
                         if(publish&&onDiscovered!=null)onDiscovered.accept(song);
                     }
@@ -222,29 +222,38 @@ public final class SourceRepository {
     }
     Result search(String requestKey, SearchProgress progress) throws Exception {
         String key = SongSearch.validateRequestKey(requestKey);
-        AppSettings searched = copySettings();
-        searched.continuousUpdates = false;
-        if (SongSearch.isDateRequest(key)) {
-            searched.dateMode = "range"; searched.dateFrom = SongSearch.dateFrom(key); searched.dateTo = SongSearch.dateTo(key);
-            searched.includeUndated = false;
-        }
+        AppSettings searched = searchSettings(key);
         return new SourceRepository(this, searched, key).load(progress);
     }
 
     /** UI searches stream into SQLite without retaining a second aggregate list. */
     Result searchStreamed(String requestKey,SearchProgress progress) throws Exception {
         String key=SongSearch.validateRequestKey(requestKey);
-        AppSettings searched=copySettings();searched.continuousUpdates=false;
-        if(SongSearch.isDateRequest(key)) {
-            searched.dateMode="range";searched.dateFrom=SongSearch.dateFrom(key);searched.dateTo=SongSearch.dateTo(key);searched.includeUndated=false;
-        }
+        AppSettings searched=searchSettings(key);
         SourceRepository repository=new SourceRepository(this,searched,key);
         repository.retainSearchSongs=false;
         return repository.load(progress);
     }
 
-    private AppSettings copySettings() {
-        AppSettings copy = new AppSettings(); copy.apply(settings.toJson()); return copy;
+    AppSettings searchSettings(String key) {
+        AppSettings searched=copySettings();
+        searched.manualNetwork=true;
+        searched.continuousUpdates=false;
+        if(SongSearch.isDateRequest(key)){
+            searched.dateMode="range";
+            searched.dateFrom=SongSearch.dateFrom(key);
+            searched.dateTo=SongSearch.dateTo(key);
+            searched.includeUndated=false;
+        }
+        return searched;
+    }
+
+    AppSettings copySettings() {
+        AppSettings copy = new AppSettings();
+        copy.apply(settings.toJson());
+        // Request origin belongs to this session and is never persisted.
+        copy.manualNetwork=settings.manualNetwork;
+        return copy;
     }
 
     private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
@@ -768,7 +777,7 @@ public final class SourceRepository {
                 song.size=observation.size;
                 song.recordEvidence("size",song.size,"provider-catalog-metadata",now);
             }
-            if(song.sizeEstimate<=0)song.sizeEstimate=observation.sizeEstimate;
+            song.inheritSizeEstimate(observation);
         }
         return recovered;
     }
@@ -946,9 +955,9 @@ public final class SourceRepository {
                 for(Song song:songs){
                     NetClient.checkCancelled(cancelled);
                     if(!needsDiscoveryMetadata(song,batch))continue;
-                    if(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(!song.needsSizeProbe()&&(song.durationMs>0||CompressedFile.is(song)))continue;
                     if(saved!=null)saved.restoreKnownFileInfo(song);
-                    if(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(!song.needsSizeProbe()&&(song.durationMs>0||CompressedFile.is(song)))continue;
                     ArchivePublishedMetadata.Address file=ArchivePublishedMetadata.address(song.url);
                     if(file==null)continue;
                     // Album tracks reuse the same exact-file inventory even
@@ -1091,7 +1100,7 @@ public final class SourceRepository {
             // Filter every available record before the result cap. Old or undated matches must not
             // disappear behind thousands of unrelated recent records.
             batch.recordSuccess=false;
-            Set<String> matchedFiles = new HashSet<>();
+            Map<String,Song> matchedFiles = new HashMap<>();
             // The two site feeds are complementary, not duplicate snapshots:
             // new_songs.json is the dated recent archive; all_songs.json
             // contains older tracks. Read the recent feed first.
@@ -1118,8 +1127,9 @@ public final class SourceRepository {
                 batch.successfulPages++;
             }
             if(archive("bot")!=null){
-                archive("bot").markFull("bot",false);
-                archive("bot").markNameObservation("bot","",System.currentTimeMillis());
+                // Only matching observations were indexed; a different query
+                // must still be able to discover new files from either feed.
+                archive("bot").markNameObservation("bot",searchKey,System.currentTimeMillis());
             }
             batch.recordSuccess=true;
             batch.note = AppText.source_repository_note_2;
@@ -1189,22 +1199,56 @@ public final class SourceRepository {
         if (batch.failures > 0) batch.warn(batch.note + AppText.format(AppText.source_bot_failed_months, batch.failures));
     }
 
-    private void publishBotPage(Batch batch,Set<String> matchedFiles,List<Song> page) throws Exception {
-        rememberPage("bot",page);
+    private void publishBotPage(Batch batch,Map<String,Song> matchedFiles,List<Song> page) throws Exception {
+        List<Song> changed=new ArrayList<>();
         for(Song song:page) {
             NetClient.checkCancelled(cancelled);
-            if(matchedFiles.contains(song.driveId)){batch.scanned++;continue;}
+
             song.restoreBotDetails(batch.knownBotDates.get(song.id));
             song.retainDriveDate(batch.knownBotDates.get(song.driveId));
-            if(batch.add(song))matchedFiles.add(song.driveId);
+            Song previous=matchedFiles.get(song.driveId);
+            if(previous!=null){
+                batch.scanned++;
+                if(mergeBotFile(previous,song)){
+                    changed.add(previous);
+                    if(batch.onDiscovered!=null)batch.onDiscovered.accept(previous);
+                }
+            }else if(batch.add(song)){
+                matchedFiles.put(song.driveId,song);
+                changed.add(song);
+            }
         }
+        // Do not classify thousands of unrelated archive entries while the
+        // search UI waits. Daily full snapshots remain the host's responsibility.
+        if(!changed.isEmpty())rememberPage("bot",changed);
+    }
+
+    // Keep the selected alias and URL. Only file evidence can cross serials.
+    private static boolean mergeBotFile(Song selected,Song observation){
+        if(selected.driveId.isEmpty()||!selected.driveId.equals(observation.driveId)
+                ||!selected.revision.equals(observation.revision)
+                ||!selected.botRevision.equals(observation.botRevision)
+                ||selected.size>0&&observation.size>0&&selected.size!=observation.size
+                ||!selected.observedMd5.isEmpty()&&!observation.observedMd5.isEmpty()
+                    &&!selected.observedMd5.equalsIgnoreCase(observation.observedMd5))return false;
+        long duration=selected.durationMs,size=selected.size,date=selected.date;
+        if(selected.size<=0&&observation.size>0)selected.size=observation.size;
+        if(selected.durationMs<=0&&observation.durationMs>0&&!CompressedFile.is(selected))
+            selected.durationMs=observation.durationMs;
+        if(selected.sameFile(observation))selected.retainDriveDate(observation);
+        boolean changed=duration!=selected.durationMs||size!=selected.size||date!=selected.date;
+        if(changed){selected.duplicateStamp="";selected.catalogAnalysis=null;}
+        return changed;
     }
 
     public static List<Song> parseBot(JSONArray array) {
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (int index = 0; index < array.length(); index++) {
             Song song = botSong(array.optJSONObject(index));
-            if (song != null) output.putIfAbsent(song.driveId, song);
+            if(song!=null){
+                Song previous=output.putIfAbsent(song.driveId,song);
+                if(previous!=null)mergeBotFile(previous,song);
+            }
         }
         return new ArrayList<>(output.values());
     }

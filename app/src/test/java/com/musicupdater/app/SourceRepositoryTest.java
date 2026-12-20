@@ -462,6 +462,25 @@ public class SourceRepositoryTest {
         assertFalse(CoreRules.inDateRange(extra, next + 86400000L, next + 86400000L, false));
     }
 
+    @Test public void publicDriveThousandRowsRemainVisibleWithAlbumRoutingOff() throws Exception {
+        AppSettings settings=driveSettings(false,new DriveSource("rootFolder0001","Music",true));
+        settings.driveAlbums=false;
+        JSONArray[] preview=new JSONArray[50];
+        StringBuilder html=new StringBuilder();
+        for(int i=0;i<1001;i++){
+            String id="publicTrack"+i,name="Track"+i+".mp3";
+            if(i<50)preview[i]=publicRow(id,name,"audio/mpeg",1735689600000L,0);
+            html.append(embeddedRow(id,name));
+        }
+        AtomicInteger calls=new AtomicInteger();
+        SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->{
+            calls.incrementAndGet();assertTrue(headers.isEmpty());
+            return url.contains("embeddedfolderview")?html.toString():publicPage(preview);
+        }).load();
+        assertEquals(2,calls.get());assertEquals(1001,result.songs.size());
+        assertEquals("drive-modified-day",findSong(result,"publicTrack1000").dateKind);
+        assertEquals("drive-created",findSong(result,"publicTrack0").dateKind);
+    }
     @Test public void failedExtendedListRetainsPreviewAndReportsPartial() throws Exception {
         AppSettings settings = driveSettings(false, new DriveSource("rootFolder0001", "Music", true));
         JSONArray[] first = new JSONArray[50];

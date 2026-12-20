@@ -59,7 +59,7 @@ public final class Song {
         if(sameBinding)preferMeasuredDuration(old);
         if(durationMs<=0&&old.durationMs>0){durationMs=old.durationMs;priorBotDetails=true;}
         if(size<=0&&old.size>0){size=old.size;priorBotDetails=true;}
-        if(sizeEstimate<=0&&size<=0)sizeEstimate=old.sizeEstimate;
+        inheritSizeEstimate(old);
         if(bitrateKbps<=0)bitrateKbps=old.bitrateKbps;
         if(sampleRateHz<=0)sampleRateHz=old.sampleRateHz;
         if(channels<=0)channels=old.channels;
@@ -99,6 +99,13 @@ public final class Song {
     public long sizeEstimate, sizeCheckedAt, durationCheckedAt;
     // Published labels may be rounded. Reserve this flag for calculated values.
     boolean calculatedSize;
+    void inheritSizeEstimate(Song previous){
+        if(size>0 || previous.sizeEstimate<=0)return;
+        if(sizeEstimate<=0 || calculatedSize && !previous.calculatedSize){
+            sizeEstimate=previous.sizeEstimate;
+            calculatedSize=previous.calculatedSize;
+        }
+    }
     boolean needsSizeProbe(){return size<=0 && (sizeEstimate<=0 || calculatedSize);}
     public long catalogSize() { return size>0 ? size : Math.max(0,sizeEstimate); }
     // Provider-reported encoding bitrate, in kbps. Zero denotes unknown.

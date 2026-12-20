@@ -2,6 +2,16 @@ package com.musicupdater.app;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public final class SizePolicyTest {
+    @Test public void calculatedValuesRemainEligibleUntilReliableEvidenceArrives() throws Exception {
+        Song estimate=new Song();estimate.sizeEstimate=8000000;estimate.calculatedSize=true;
+        Song copy=new Song();copy.inheritSizeEstimate(estimate);
+        assertTrue(copy.needsSizeProbe());
+        Song published=new Song();published.sizeEstimate=7000000;
+        copy.inheritSizeEstimate(published);
+        assertFalse(copy.needsSizeProbe());assertEquals(7000000,copy.catalogSize());
+        copy.inheritSizeEstimate(estimate);
+        assertFalse(copy.needsSizeProbe());assertEquals(7000000,copy.catalogSize());
+    }
     @Test public void publishedSizeIsCompleteCatalogInformation(){
         Song s=new Song();s.sizeEstimate=8388608;
         assertEquals(8388608L,s.catalogSize());

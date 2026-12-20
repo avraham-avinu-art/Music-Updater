@@ -27,6 +27,7 @@ public final class NetClient {
         if (budget == null) { BUDGET.remove(); closeThreadConnection(); }
         else BUDGET.set(budget);
     }
+    static Budget currentBudget(){return BUDGET.get();}
     static boolean metadataBudgetAvailable(){return BUDGET.get()!=null;}
     private static void trackConnection(HttpURLConnection connection) { ACTIVE.put(Thread.currentThread(),connection); }
     static void releaseTracked(HttpURLConnection connection) { if(connection!=null) ACTIVE.remove(Thread.currentThread(),connection); }

@@ -688,7 +688,7 @@ public final class Store extends SQLiteOpenHelper {
                         && (song.size<=0||old.size<=0||song.size==old.size)
                         && (song.observedMd5.isEmpty()||old.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(old.observedMd5))) {
                     if(song.size==0){song.size=old.size;song.sizeLowerBound=old.sizeLowerBound;song.sizeCheckedAt=old.sizeCheckedAt;}
-                    if(song.sizeEstimate==0){song.sizeEstimate=old.sizeEstimate;song.calculatedSize=old.calculatedSize;}
+                    song.inheritSizeEstimate(old);
                     if(song.durationMs==0)song.durationMs=old.durationMs;
                     song.durationCheckedAt=Math.max(song.durationCheckedAt,old.durationCheckedAt);
                     song.retainEvidence(old.fileEvidence);
@@ -722,7 +722,7 @@ public final class Store extends SQLiteOpenHelper {
                     existing.size=archived.size;existing.sizeCheckedAt=archived.sizeCheckedAt;existing.fileInfoMethod=archived.fileInfoMethod;
                 }
                 if(existing.durationMs==0)existing.durationMs=archived.durationMs;
-                if(existing.sizeEstimate==0){existing.sizeEstimate=archived.sizeEstimate;existing.calculatedSize=archived.calculatedSize;}
+                existing.inheritSizeEstimate(archived);
                 if(existing.catalogAnalysis==null)existing.catalogAnalysis=archived.catalogAnalysis;
                 if(existing.observedMd5.isEmpty())existing.observedMd5=archived.observedMd5;
                 if(existing.md5.isEmpty())existing.md5=archived.md5;
@@ -1686,7 +1686,7 @@ public final class Store extends SQLiteOpenHelper {
                             && (song.size<=0||previous.size<=0||song.size==previous.size)
                             && (song.observedMd5.isEmpty()||previous.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(previous.observedMd5))) {
                         if(song.size<=0)song.size=previous.size;
-                        if(song.sizeEstimate<=0){song.sizeEstimate=previous.sizeEstimate;song.calculatedSize=previous.calculatedSize;}
+                        song.inheritSizeEstimate(previous);
                         if(song.durationMs<=0)song.durationMs=previous.durationMs;
                         song.durationCheckedAt=Math.max(song.durationCheckedAt,previous.durationCheckedAt);
                         song.retainEvidence(previous.fileEvidence);

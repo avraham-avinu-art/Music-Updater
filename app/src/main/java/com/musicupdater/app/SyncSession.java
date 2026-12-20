@@ -789,6 +789,19 @@ public final class SyncSession {
         return settings.preferSmaller||settings.deferFileMb>0||settings.maxFileMb>0;
     }
     private void resolveLiveMetadata(java.util.Set<String> liveIds,Storage storage,DuplicateDetector detector) throws Exception {
+        NetClient.Budget original=NetClient.currentBudget();
+        NetClient.setBudget(new NetClient.Budget(){
+            private Store.Reservation reservation;
+            public int reserve(int requested){
+                reservation=store.reserve(requested,settings,NetworkUsage.METADATA,"");
+                return reservation.amount;
+            }
+            public void refund(int unused){store.refund(reservation,unused);}
+        });
+        try{resolveDetails(liveIds,storage,detector);}
+        finally{NetClient.setBudget(original);}
+    }
+    private void resolveDetails(java.util.Set<String> liveIds,Storage storage,DuplicateDetector detector) throws Exception {
         if(liveIds.isEmpty()||store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())return;
         List<Song> candidates=store.candidates(settings,"");
         // Newest live rows first. Older archive gaps belong to the repository's

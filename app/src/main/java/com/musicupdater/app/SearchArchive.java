@@ -848,7 +848,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         old.retainDriveDate(incoming);
                         if(old.durationMs<=0)old.durationMs=incoming.durationMs;
                         if(old.size<=0){old.size=incoming.size;old.sizeCheckedAt=incoming.sizeCheckedAt;}
-                        if(old.sizeEstimate<=0)old.sizeEstimate=incoming.sizeEstimate;
+                        old.inheritSizeEstimate(incoming);
                         old.retainEvidence(incoming.fileEvidence);
                         song=old;
                     } else {
@@ -864,7 +864,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 && (song.size<=0||old.size<=0||song.size==old.size)
                                 && (song.observedMd5.isEmpty()||old.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(old.observedMd5))) {
                             if(song.size<=0 && old.size>0){song.size=old.size;song.sizeCheckedAt=old.sizeCheckedAt;}
-                            if(song.sizeEstimate<=0)song.sizeEstimate=old.sizeEstimate;
+                            song.inheritSizeEstimate(old);
                             if(song.durationMs<=0)song.durationMs=old.durationMs;
                             if(song.artist.isEmpty())song.artist=old.artist;
                             if(song.title.isEmpty()){song.title=old.title;song.sourceTitle=old.sourceTitle;}
@@ -913,7 +913,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(conflict){
             if(!preferObservation||checked<=song.sizeCheckedAt)return;
             // File bytes changed. Never attach the old recording's duration or checksum.
-            song.durationMs=0;song.bitrateKbps=0;song.sampleRateHz=0;song.channels=0;song.codec="";song.fileEvidence=null;song.observedMd5="";song.sizeEstimate=0;
+            song.durationMs=0;song.bitrateKbps=0;song.sampleRateHz=0;song.channels=0;song.codec="";song.fileEvidence=null;song.observedMd5="";song.sizeEstimate=0;song.calculatedSize=false;
         }
         if(size>0&&(song.size<=0||preferObservation&&checked>song.sizeCheckedAt)){
             song.size=size;song.sizeCheckedAt=checked;song.fileInfoMethod=method;

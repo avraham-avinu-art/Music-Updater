@@ -16,7 +16,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: native-runtime-${{ github.ref }}
+  group: native-runtime-${{ github.ref_name == 'qa/music-schmil-70-review' && github.sha || github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -678,7 +678,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gesher-165-${{ matrix.mode }}
+          name: gesher-qa-${{ matrix.mode }}
           path: |
             evidence/
             deliver/*.signing.txt

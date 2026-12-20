@@ -372,16 +372,22 @@ public final class HistoricalSearchInstrumentedTest {
     @Test public void sameBotCopiesFromArchiveAndLiveResultsKeepAnAlternative() throws Exception {
         Song archived=fixture("qa:bot-archive","bot","נחמן פילמר - סט ווקאלי חסידי תשפ״ו","נחמן פילמר",5839000);
         Song live=fixture("qa:bot-live","bot","03. סט ווקאלי חסידי","נחמן פילמר",5846000);
+        verifyArchiveAndSearch(archived,live,false);
+        archived.duplicateStamp=live.duplicateStamp="";
+        live.durationMs=archived.durationMs+5000;
         verifyArchiveAndSearch(archived,live);
     }
     @Test public void mixedArtistCreditsInNativeResultsAndPreparedArchive() throws Exception {
-        Song archived=fixture("qa:mixed-old","bot","שושנת יעקב לבדיקה - דודי קאליש ומוטי פיקסלר.mp3","דודי קאליש",414452);
-        Song live=fixture("qa:mixed-new","bot","שושנת יעקב לבדיקה","מוטי פיקסלר & דודי קאליש",419452);
+        Song archived=fixture("qa:mixed-old","bot","מנגינת כוכב השחר המיוחד - דודי קאליש ומוטי פיקסלר.mp3","דודי קאליש",414452);
+        Song live=fixture("qa:mixed-new","bot","מנגינת כוכב השחר המיוחד","מוטי פיקסלר & דודי קאליש",419452);
         verifyArchiveAndSearch(archived,live);
     }
     @Test public void bilingualAliasesInLiveResultsAndPreparedArchive() throws Exception {
         Song hebrew=fixture("qa:bilingual-1","bot","ברכת הבית לבדיקה","יעקב שוואקי",205000);
         Song english=fixture("qa:bilingual-2","bot","ברכת הבית לבדיקה","Yaakov Shwekey",219000);
+        verifyArchiveAndSearch(hebrew,english,false);
+        hebrew.duplicateStamp=english.duplicateStamp="";
+        english.durationMs=hebrew.durationMs+5000;
         verifyArchiveAndSearch(hebrew,english);
     }
     @Test public void copyMarkerAndAdditionalArtistSpellingInNativeResults() throws Exception {
@@ -394,9 +400,12 @@ public final class HistoricalSearchInstrumentedTest {
         Song b=fixture("qa:caption-b","bot","מחר בהיר - ווקאלי","אורי כהן & דני לוי",257000);
         a.date=1700000000000L;b.date=a.date+9L*86400000;
         a.dateKind=b.dateKind="published";
-        verifyArchiveAndSearch(a,b);
+        verifyArchiveAndSearch(a,b,false);
     }
     private void verifyArchiveAndSearch(Song archived,Song live) throws Exception {
+        verifyArchiveAndSearch(archived,live,true);
+    }
+    private void verifyArchiveAndSearch(Song archived,Song live,boolean matches) throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
         Store store=Store.get(ctx);
@@ -410,15 +419,16 @@ public final class HistoricalSearchInstrumentedTest {
                 if(phase==1){
                     archive.save("bot",java.util.Collections.singletonList(live),0,0,false,()->false);
                     assertFalse(PreparedDuplicates.group(archived,false).isEmpty());
-                    assertEquals(PreparedDuplicates.group(archived,false),PreparedDuplicates.group(live,false));
+                    assertFalse(PreparedDuplicates.group(live,false).isEmpty());
+                    assertEquals(matches,PreparedDuplicates.group(archived,false).equals(PreparedDuplicates.group(live,false)));
                 }
                 store.beginSearch(query);
                 store.appendSearchResults(query,java.util.Arrays.asList(archived,live),null,"");
                 store.finishSearch(query,"complete","fixture");
                 Store.SongPage page=store.nativeSearchPage(settings,0,"relevance");
                 assertEquals(2,page.info.getInt("rawTotal"));
-                assertEquals(1,page.info.getInt("total"));
-                assertEquals(1,page.rows.getJSONObject(0).getInt("catalogAlternativeCount"));
+                assertEquals(matches?1:2,page.info.getInt("total"));
+                assertEquals(matches?1:0,page.rows.getJSONObject(0).optInt("catalogAlternativeCount"));
                 store.clearSearch();
             }
         }finally{
@@ -450,10 +460,10 @@ public final class HistoricalSearchInstrumentedTest {
             String stamp=second.duplicateStamp;
             archive.save(second.source,java.util.Collections.singletonList(second),0,0,false,()->false);
             assertEquals("Unchanged record was reclassified",stamp,second.duplicateStamp);
-            // A changed duration refreshes the stamp without splitting the recording.
+            // A conflicting duration invalidates an earlier metadata-only match.
             second.durationMs=900000;
             archive.save(second.source,java.util.Collections.singletonList(second),0,0,false,()->false);
-            assertEquals(PreparedDuplicates.group(first,false),PreparedDuplicates.group(second,false));
+            assertNotEquals(PreparedDuplicates.group(first,false),PreparedDuplicates.group(second,false));
             Store store=Store.get(ctx);AppSettings settings=new AppSettings();
             settings.sourceNigun=settings.sourceNews=true;
             Song copy=Song.fromJson(first.toJson());
@@ -509,16 +519,16 @@ public final class HistoricalSearchInstrumentedTest {
                     for(int i=0;i<page.rows.length();i++)assertTrue(shown.add(page.rows.getJSONObject(i).getString("id")));
                 assertTrue("Hebrew representative missing",shown.contains(preferred.id));
                 assertFalse("Transliterated duplicate leaked",shown.contains(transliterated.id));
-                assertFalse("Duration alone split an alias",shown.contains(longer.id));
+                assertTrue("Longer recording was suppressed",shown.contains(longer.id));
                 assertEquals("Exact Drive alias must have one representative",1,(shown.contains(driveOne.id)?1:0)+(shown.contains(driveTwo.id)?1:0));
                 assertEquals(shown.size(),first.info.getInt("total"));
             }
             Store.SongPage alternate=store.nativeSearchAlternatives(settings,query,preferred.id,0);
-            assertEquals(2,alternate.rows.length());
+            assertEquals(1,alternate.rows.length());
             java.util.Set<String> ids=new java.util.HashSet<>();
             for(int i=0;i<alternate.rows.length();i++)ids.add(alternate.rows.getJSONObject(i).getString("id"));
             assertTrue(ids.contains(transliterated.id));
-            assertTrue(ids.contains(longer.id));
+            assertFalse(ids.contains(longer.id));
             assertEquals("One exact alias also in pending Home grouping",1,UpdateQueue.alternativeIds(java.util.Arrays.asList(driveOne,driveTwo),settings).size());
             settings.duplicateMode="content";
             Store.SongPage exactOnly=store.nativeSearchPage(settings,0,"relevance");
@@ -1114,7 +1124,9 @@ public final class HistoricalSearchInstrumentedTest {
         AppSettings settings=new AppSettings();
         java.util.Map<String,Song> rows=new java.util.LinkedHashMap<>();
         java.util.Map<String,Integer> groups=new java.util.HashMap<>();
-        for(String sample:cases)for(String id:sample.split(" ")){
+        java.util.List<String> lookup=new java.util.ArrayList<>(java.util.Arrays.asList(cases));
+        lookup.add("s:2595");
+        for(String sample:lookup)for(String id:sample.split(" ")){
             if(rows.containsKey(id))continue;
             String source=id.startsWith("s:")?"bot":id.startsWith("n:")?"nigun":id.startsWith("h:")?"news":"shmil";
             try(android.database.Cursor c=db.rawQuery("SELECT i.item,d.stamp,d.smart_group FROM items i JOIN catalog_duplicate_index d USING(source,id) WHERE i.source=? AND i.id=?",new String[]{source,id})){
@@ -1147,16 +1159,28 @@ public final class HistoricalSearchInstrumentedTest {
                     assertEquals(Integer.valueOf(4),counts.get(groups.get("n:qaev14")));
                 }else if(i>=415){
                     int screenshot=i-414;
-                    assertEquals(cases[i],screenshot==2||screenshot==37?2:1,counts.size());
+                    boolean separate=screenshot==2||screenshot==37||screenshot==8||screenshot==10;
+                    if(screenshot==8||screenshot==10)assertTrue(Math.abs(songs.get(0).durationMs-songs.get(1).durationMs)>5000);
+                    assertEquals(cases[i],separate?2:1,counts.size());
                 }else if(i>=291){
                     // Expected partitions are independent of the precomputed group IDs.
                     int screenshot=i-291;
-                    boolean separate=screenshot==2||screenshot==21||screenshot==30;
+                    boolean longGap=screenshot==33||screenshot==66||screenshot==91||screenshot==110||screenshot==114||screenshot==123;
+                    if(longGap)assertTrue(cases[i],Math.abs(songs.get(0).durationMs-songs.get(1).durationMs)>5000);
+                    // The 334080 ms variant also belongs with a 335641 ms
+                    // performance. A 330344 ms file cannot bridge that gap.
+                    if(screenshot==78){
+                        assertEquals(groups.get("n:m1ilec"),groups.get("s:2595"));
+                        assertTrue(rows.get("s:2595").durationMs-rows.get("s:5861").durationMs>5000);
+                    }
+                    boolean separate=screenshot==2||screenshot==21||screenshot==30||longGap||screenshot==78;
                     assertEquals(cases[i],separate?songs.size():1,counts.size());
                     if(screenshot==53)assertFalse(groups.get("s:5026").equals(groups.get("s:5057")));
                 }else if(i>=262){
-                    String[] expected={"00","002","00","00","011","002","00","011","002","00","002","000","010",
-                            "0113","00","00","011","00","002","00","00","002","00","010","002","00","00","00","000"};
+                    // The two outer durations in case 273 differ by 5274 ms. The
+                    // closest pair shares a group without a transitive join.
+                    String[] expected={"01","002","00","01","011","002","00","011","002","00","012","011","010",
+                            "0113","00","00","011","00","002","00","00","002","00","012","002","00","00","00","000"};
                     String partition=expected[i-262];
                     String[] ids=cases[i].split(" ");
                     for(int j=0;j<ids.length;j++)for(int k=0;k<j;k++)
