@@ -1,0 +1,34 @@
+name: Check ShirBot public media responses
+on:
+  push:
+    branches: [qa/music-schmil-70-review]
+    paths: ['.github/workflows/qa-media-contract.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 - <<'PY'
+          import urllib.request as u, urllib.parse as p, json, re, time, collections
+          for serial in (72832,72833,72805,6286):
+              data=json.load(u.urlopen(f'https://shir-bot.ze-kal.top/assets/data/r2/{serial%64}.json',timeout=15))
+              row=data.get(str(serial),[])
+              print("SHARD",serial,collections.Counter((len(v),bool(v[1])) for v in data.values() if isinstance(v,list) and len(v)>1),[len(str(v)) for v in row])
+              if not row or not re.fullmatch('[0-9a-f]{32}',str(row[1])):continue
+              url=f'https://media.shir-bot.ze-kal.top/download/{row[1]}.mp3'
+              for headers in ({'Range':'bytes=0-4095'},{}):
+                  try:
+                      with u.urlopen(u.Request(url,headers=headers),timeout=15) as r:
+                          b=r.read(4096)
+                          print('MEDIA',serial,bool(headers),p.urlsplit(r.url).hostname,r.status,r.headers.get('Content-Type'),r.headers.get('Content-Length'),r.headers.get('Content-Range'),b[:12].hex())
+                  except Exception as exc:
+                      print("ERROR",serial,type(exc).__name__,getattr(exc,"code",0))
+                      if getattr(exc,'code',0)==429:raise SystemExit(1)
+                  time.sleep(1)
+          PY
