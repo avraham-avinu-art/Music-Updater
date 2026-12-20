@@ -1,4 +1,6 @@
 import unittest
+import io
+from email.message import Message
 import recent
 
 
@@ -37,6 +39,32 @@ class RecentTests(unittest.TestCase):
         self.assertEqual([],recent.apply(r,(10101,0,175,'test'),200))
         self.assertEqual((150,0,'source-modified'),(r['date'],r['dateEnd'],r['dateKind']))
 
+    def test_bounded_large_audio(self):
+        row=dict(source="nigun",url="https://nigun.pages.dev/file.mp3",size=200129682)
+        for status in (200,206):
+            data=bytearray(recent.HEADER_BYTES+1)
+            data[:4]=bytes.fromhex("fffb9000")
+            data[36:40]=b"Xing"
+            data[40:44]=(1).to_bytes(4,"big")
+            data[44:48]=(1000).to_bytes(4,"big")
+            response=io.BytesIO(data)
+            response.status=status
+            response.headers=Message()
+            response.headers["Content-Type"]="audio/mpeg"
+            response.headers["Content-Length"]=str(row["size"] if status==200 else recent.HEADER_BYTES)
+            response.headers["Content-Range"]="bytes 0-131071/200129682"
+            def fetch(url,headers):
+                self.assertEqual(headers["Range"],"bytes=0-131071")
+                return response
+            self.assertEqual(recent.media(row,None,fetch),(row["size"],26122,0,"verified-audio-header"))
+    def test_incorrect_large_range(self):
+        response=io.BytesIO(b"")
+        response.status=206
+        response.headers=Message()
+        response.headers["Content-Type"]="audio/mpeg"
+        response.headers["Content-Range"]="bytes 0-131071/200129683"
+        with self.assertRaisesRegex(ValueError,"incorrect range"):
+            recent.media(dict(source="nigun",url="https://nigun.pages.dev/a.mp3",size=200129682),None,lambda *_:response)
     def test_serial_reused(self):
         row=dict(source='bot',id='s:70000',botIdentity='a'*32,url='https://shir-bot.ze-kal.top/song/70000/')
         with self.assertRaises(ValueError):

@@ -1,8 +1,11 @@
 """Recover missing fields on recent public releases before packaging."""
-import gzip, acoustic
+import gzip, acoustic, runpy
 import email.utils, http.client, json, os, pathlib, re, subprocess, tempfile, time
 from urllib import request, parse, error
 
+HEADER_BYTES = 128 * 1024
+audio_duration = runpy.run_path(str(pathlib.Path(__file__).resolve().parents[2] /
+                                     'scripts/enrich-catalog-file-info.py'))['audio_duration']
 DAY = 86400000
 MAX_FILE = 32 * 1024**2
 HOSTS = dict(news='archive.org', bot='shir-bot.ze-kal.top',
@@ -40,12 +43,23 @@ def media(row, load, fetch, audio=None, force=False):
             raise ValueError('binding changed')
         url='https://media.shir-bot.ze-kal.top/download/'+token+'.mp3'
     full = force or not row.get('durationMs')
-    with fetch(url, {} if full else {'Range':'bytes=0-1023'}) as response:
+    large = full and (row.get('size') or 0)>MAX_FILE
+    headers = {'Range':f'bytes=0-{HEADER_BYTES-1}'} if large else {} if full else {'Range':'bytes=0-1023'}
+    with fetch(url, headers) as response:
         if response.headers.get_content_type()!='audio/mpeg':
             raise ValueError('non-MP3')
         modified = response.headers.get('Last-Modified')
         stamp = int(email.utils.parsedate_to_datetime(modified).timestamp()*1000) if modified else 0
         size = int(response.headers.get('Content-Length',0))
+        if response.headers.get("Content-Encoding","identity").lower()!="identity":
+            raise ValueError("encoded audio")
+        if large and response.status==206:
+            if response.headers.get("Content-Range")!=f"bytes 0-{HEADER_BYTES-1}/{row['size']}" or size not in (0,HEADER_BYTES):
+                raise ValueError("incorrect range")
+            data=response.read(HEADER_BYTES)
+            if len(data)!=HEADER_BYTES:
+                raise ValueError("incomplete header")
+            return row["size"],audio_duration(data),stamp,"verified-audio-header"
         if response.status==206 and not full:
             match=re.fullmatch('bytes 0-1023/([0-9]+)',response.headers.get('Content-Range',''))
             if not match or len(response.read(1024))!=1024:
@@ -53,7 +67,13 @@ def media(row, load, fetch, audio=None, force=False):
             return int(match[1]),0,stamp,'audio-content-range'
         if response.status!=200 or size<=0:
             raise ValueError('missing length')
-        if not full or size>MAX_FILE:
+        if full and size>MAX_FILE:
+            # A server ignoring Range must not cause an unbounded transfer.
+            data=response.read(HEADER_BYTES)
+            if len(data)!=HEADER_BYTES:
+                raise ValueError("incomplete header")
+            return size,audio_duration(data),stamp,"verified-audio-header"
+        if not full:
             return size,0,stamp,'audio-content-length'
         data=response.read(size+1)
         if len(data)!=size:
