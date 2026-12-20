@@ -1,39 +1,43 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "893a37fbd13863f411d2e26d681e1b29fb3889d45c9f62f69ba9805984177c85",
-  "inventorySha256": "121994845cc5fd6e69027405a8dd932005995ae3dad38405f27a0941bc35f997",
-  "snapshotSha256": "893a37fbd13863f411d2e26d681e1b29fb3889d45c9f62f69ba9805984177c85",
-  "rows": 26174,
+  "catalogInputSha256": "231392c1e66c75daa4068ea25e5944dece1b77e19c96739cd7f2b81b70d6af6f",
+  "inventorySha256": "c92608968a755aaa890e07685ea588cfa8e6523204b2a9a3fc22366625515f63",
+  "snapshotSha256": "231392c1e66c75daa4068ea25e5944dece1b77e19c96739cd7f2b81b70d6af6f",
+  "rows": 26215,
   "counts": {
     "bot": {
-      "rows": 10318,
-      "beforeMissingDuration": 0,
-      "beforeMissingExactDate": 9,
-      "modificationFallback": 5082,
-      "remainingExactDate": 9,
-      "datePending_no-date-evidence": 9
+      "rows": 10342,
+      "beforeMissingDuration": 18,
+      "beforeMissingExactDate": 7520,
+      "modificationFallback": 274,
+      "remainingExactDate": 11,
+      "datePending_no-date-evidence": 11,
+      "dateExcludedNoArchiveMonth": 7509,
+      "remainingDuration": 18,
+      "durationPending_no-evidence": 15,
+      "durationPending_needs-independent-audio-source": 3
     },
     "shmil": {
-      "rows": 966,
+      "rows": 973,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0
     },
     "nigun": {
-      "rows": 9701,
+      "rows": 9707,
       "beforeMissingDuration": 1,
       "beforeMissingExactDate": 0,
       "remainingDuration": 1,
       "durationPending_no-evidence": 1
     },
     "news": {
-      "rows": 5189,
+      "rows": 5193,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
       "durationNotApplicable": 24
     }
   },
   "changedRows": 0,
-  "pendingRows": 10,
+  "pendingRows": 30,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -42,6 +46,6 @@
   "archiveGraceDays": 30,
   "datesOnly": false,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26174,
+  "auditSqliteRows": 26215,
   "appPackageVerified": false
 }
