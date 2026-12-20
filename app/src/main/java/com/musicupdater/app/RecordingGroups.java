@@ -9,8 +9,7 @@ final class RecordingGroups {
         final int score;
         Edge(Member a,Member b){
             left=a;right=b;
-            score=CatalogDuplicateMatch.evidence(a.song,b.song)
-                    +(CatalogDuplicateMatch.literalKey(a.song).equals(CatalogDuplicateMatch.literalKey(b.song))?3:0);
+            score=CatalogDuplicateMatch.priority(a.song,b.song);
         }
     }
     private static final class Member {

@@ -500,6 +500,28 @@ final class SingerCredits {
         for(String part:parts)if(SERIES.matcher(norm(part)).matches()&&norm(part).split(" ").length>=3)return true;
         return false;
     }
+    // A numbered series label can appear before or after a track. Once the
+    // same label occurs on both records, compare only the remaining words.
+    static boolean conflictingSeries(String left,String right){
+        if(left.equals(right)||!containsDigit(left)||!containsDigit(right))return false;
+        String[] a=SECTION.split(left,5),b=SECTION.split(right,5);
+        if(a.length<2||b.length<2)return false;
+        for(String part:a){
+            String series=norm(part);
+            if(!SERIES.matcher(series).matches()||series.split(" ").length<3)continue;
+            for(String other:b)if(series.equals(norm(other))){
+                String x=norm(left).replace(series,"").trim(),y=norm(right).replace(series,"").trim();
+                if(x.length()<3||y.length()<3||skeleton(x).equals(skeleton(y)))return false;
+                for(String word:x.split(" "))if(word.length()>=3&&(" "+y+" ").contains(" "+word+" "))return false;
+                return true;
+            }
+        }
+        return false;
+    }
+    private static boolean containsDigit(String s){
+        for(int i=0;i<s.length();i++)if(Character.isDigit(s.charAt(i)))return true;
+        return false;
+    }
     static boolean supported(Song a,Song b,boolean recent,long delta,boolean sameNumbers){
         boolean bytes=a.size>0&&a.size==b.size;
         if(!sameNumbers&&(!(bytes&&delta<=1000||recent&&delta<=500)

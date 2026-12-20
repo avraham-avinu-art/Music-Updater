@@ -86,9 +86,18 @@ final class CatalogDuplicateMatch {
         if(nearDate(a,b))score+=recentRelease(a,b,closeAudio(a,b))?6:2;
         return score;
     }
+    static int priority(Song a,Song b){
+        int score=evidence(a,b);
+        String x=clean(a.title).replace(" ",""),y=clean(b.title).replace(" ","");
+        if(!x.isEmpty()&&x.equals(y)){
+            score+=4;
+            if(!a.artist.isEmpty()&&clean(a.artist).equals(clean(b.artist)))score+=4;
+        }
+        return score;
+    }
     static int bestEvidence(Song incoming,List<Song> group){
         int best=-1;
-        for(Song member:group)best=Math.max(best,evidence(incoming,member));
+        for(Song member:group)best=Math.max(best,priority(incoming,member));
         return best;
     }
     private static boolean support(Song a,Song b){return evidence(a,b)>0;}
@@ -570,7 +579,7 @@ final class CatalogDuplicateMatch {
         return common>=2||common>=1&&delta<2000&&x.length()>=5;
     }
     private static boolean incompatibleCaptions(Song a,Song b){
-        if(differentSections(a,b)||separateHeadlines(a,b))return true;
+        if(differentSections(a,b)||separateHeadlines(a,b)||SingerCredits.conflictingSeries(a.title,b.title))return true;
         if(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())>60000
                 &&a.artist.contains("מקהלת ")&&b.artist.contains("מקהלת ")
                 &&!clean(a.artist.substring(a.artist.lastIndexOf("מקהלת "))).equals(clean(b.artist.substring(b.artist.lastIndexOf("מקהלת "))))

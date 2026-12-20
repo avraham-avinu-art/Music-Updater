@@ -679,4 +679,12 @@ public final class BuildDuplicateIndexTest {
         b.size=b.sizeEstimate;
         bothPaths(a,b,false);
     }
+    @Test public void numberedCollectionIsNotARecording(){
+        Song a=song("a","news","ישראל שמיר","אלבום החגים 7 - שירת הבוקר",199000);
+        Song b=song("b","shmil","ישראל שמיר","שביל הזהב | אלבום החגים 7",199500);
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,false);
+        b.title="שירת הבוקר | אלבום החגים 7";
+        bothPaths(a,b,true);
+    }
 }
