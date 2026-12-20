@@ -1,4 +1,4 @@
-name: Check ShirBot public media responses
+name: Verify public NewsMusic feed availability
 on:
   push:
     branches: [qa/music-schmil-70-review]
@@ -10,26 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - run: |
           python3 - <<'PY'
-          import urllib.request as u, urllib.parse as p, json, re, time, collections
-          opener=u.build_opener();opener.addheaders=[("User-Agent","Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0")];u.install_opener(opener)
-          for serial in (72832,72833,72805,6286):
-              data=json.load(u.urlopen(f'https://shir-bot.ze-kal.top/assets/data/r2/{serial%64}.json',timeout=15))
-              row=data.get(str(serial),[])
-              print("SHARD",serial,collections.Counter((len(v),bool(v[1])) for v in data.values() if isinstance(v,list) and len(v)>1),[len(str(v)) for v in row])
-              if not row or not re.fullmatch('[0-9a-f]{32}',str(row[1])):continue
-              url=f'https://media.shir-bot.ze-kal.top/download/{row[1]}.mp3'
-              for headers in ({'Range':'bytes=0-4095'},{}):
-                  try:
-                      with u.urlopen(u.Request(url,headers=headers),timeout=15) as r:
-                          b=r.read(4096)
-                          print('MEDIA',serial,bool(headers),p.urlsplit(r.url).hostname,r.status,r.headers.get('Content-Type'),r.headers.get('Content-Length'),r.headers.get('Content-Range'),b[:12].hex())
-                  except Exception as exc:
-                      print("ERROR",serial,type(exc).__name__,getattr(exc,"code",0))
-                      if getattr(exc,'code',0)==429:raise SystemExit(1)
-                  time.sleep(1)
+          import urllib.request as u,json,urllib.error as e,urllib.parse as p,re
+          class Direct(u.HTTPRedirectHandler):
+              def redirect_request(self,*a):return None
+          for suffix in ["feeds/posts/default?alt=json&max-results=10","?m=1"]:
+              try:
+                  with u.build_opener(Direct).open(u.Request("https://newsmusic.blogspot.com/"+suffix,headers={"User-Agent":"Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0"}),timeout=12) as r:
+                      data=r.read(4000000).decode()
+                      if suffix.startswith("feeds"):data=" ".join(t.get("content",{}).get("$t","") for t in json.loads(data)["feed"]["entry"])
+                      print("NEWS",suffix,len(data),data.count("archive.org"),data.count(".mp3"),re.findall(r"<title>(.*?)</title>",data)[:1],re.findall(r'class="([^"]*post[^"]*)"',data)[:12])
+              except e.HTTPError as err:
+                  print("HTTP",err.code,p.urlsplit(err.headers.get("Location","")).hostname)
+                  if err.code in (403,429):break
           PY
