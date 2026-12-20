@@ -93,7 +93,7 @@ def status_due(attempt,now,fresh):
 def published_metadata_only(row):
     # Nigun's own song cards publish the fields. Do not consume its media
     # endpoint budget or cause an origin-wide pause ahead of catalog refresh.
-    return row.get("source")=="nigun" and not PUBLIC_DRIVE_DOWNLOADS
+    return row.get("source")=="nigun"
 
 def priority_sources(missing):
     """When downloading, order within providers without blocking independent providers."""
@@ -513,7 +513,7 @@ def run(args):
             write(target,merged)
         report={"fresh_pass":args.fresh,"started_at_ms":now,"by_source":counts,
                 "priority_policy":"ordered-within-provider" if PUBLIC_DRIVE_DOWNLOADS else "small-sources-first",
-                "published_metadata_only_sources":[] if PUBLIC_DRIVE_DOWNLOADS else ["nigun"],
+                "published_metadata_only_sources":["nigun"],
                 "drive_policy":"public-temporary-download" if PUBLIC_DRIVE_DOWNLOADS else "metadata-only-no-media-transfer",
                 "active_sources":[s for s in SOURCE_ORDER if s in active],
                 "next_active_sources":[s for s in SOURCE_ORDER if s in next_active],
@@ -686,7 +686,7 @@ class Tests(unittest.TestCase):
         old=PUBLIC_DRIVE_DOWNLOADS
         try:
             PUBLIC_DRIVE_DOWNLOADS=True
-            self.assertFalse(published_metadata_only({"source":"nigun"}))
+            self.assertTrue(published_metadata_only({"source":"nigun"}))
             self.assertEqual(priority_sources([{"source":"news"},{"source":"bot"}]),{"news","bot"})
         finally:PUBLIC_DRIVE_DOWNLOADS=old
     def test_strict_source_priority(self):
