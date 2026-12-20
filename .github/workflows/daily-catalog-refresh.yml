@@ -85,7 +85,7 @@ jobs:
           PY
       - name: Test incremental catalog merge
         if: steps.due.outputs.run == 'true'
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest'
+        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BuildDuplicateIndexTest' --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest'
       - name: Discover current public metadata and preserve prior rows
         if: steps.due.outputs.run == 'true'
         run: ./gradlew --no-daemon :app:refreshDailyCatalog
@@ -158,6 +158,7 @@ jobs:
           fi
           python3 .github/catalog/test_recent.py
           python3 .github/catalog/test_acoustic.py
+          python3 scripts/test-recording-learning.py
           python3 .github/catalog/recent.py
       - name: Build and verify indexed database
         if: steps.due.outputs.run == 'true'
@@ -167,6 +168,7 @@ jobs:
           mkdir -p daily-catalog
           gzip -n -9 -c catalog-seed/verified-live.json > daily-catalog/verified-live.json.gz
           python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior-catalog.json.gz" --snapshot daily-catalog/verified-live.json.gz --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report daily-catalog/catalog-refresh-report.json
+          python3 scripts/audit-recording-groups.py app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/recording-review.json
           cp "$RUNNER_TEMP/catalog-base.txt" daily-catalog/base-revision.txt
           cp app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/
           cp app/build/generated/catalog/assets/catalog-version.txt daily-catalog/

@@ -26,6 +26,46 @@ def unauthorized_loss(old,new):
     new_ids={(r["source"],r["id"]) for r in new["items"]}
     return {(r["source"],r["id"]) for r in old["items"]
             if (r["source"],r["id"]) not in new_ids and not excluded(r)}
+def learned_spellings(rows, reserved):
+    """Learn only unambiguous Hebrew full names corroborated on distinct tracks."""
+    import re, collections, itertools, unicodedata
+    def normalize(value):
+        value=unicodedata.normalize("NFKD",value or "")
+        value=re.sub("[\u0591-\u05bd׳״'’\"]","",value)
+        return " ".join(value.split())
+    def shape(text):
+        return re.sub("(?<=[א-ת])[אעוי](?=[א-ת])","",text)
+    known={normalize(v) for group in reserved for v in group}
+    buckets=collections.defaultdict(list)
+    counts=collections.Counter()
+    for row in rows:
+        if excluded(row):continue
+        artist=normalize(row.get("artist"))
+        title=normalize(row.get("title"))
+        duration=row.get("durationMs") or 0
+        if not re.fullmatch("[א-ת]{2,16} [א-ת]{2,20}",artist) or duration<60000:continue
+        if artist.startswith(("מקהלת ","תזמורת ","ישיבת ","להקת ","הרב ")):continue
+        if len(title)<4 or len(shape(artist))<6:continue
+        counts[artist]+=1
+        buckets[shape(artist),title].append((artist,row["source"],duration,row.get("size") or 0))
+    votes=collections.defaultdict(set)
+    for (_,title),entries in buckets.items():
+        if len(entries)>30:continue
+        for (a,sa,da,za),(b,sb,db,zb) in itertools.combinations(entries,2):
+            if a==b or sa==sb or abs(da-db)>1000:continue
+            if abs(da-db)>150 and not (za and za==zb):continue
+            votes[tuple(sorted((a,b)))].add(title)
+    aliases=collections.defaultdict(set)
+    for (a,b),titles in votes.items():
+        if len(titles)>=2:
+            aliases[a].add(b)
+            aliases[b].add(a)
+    for a in sorted(aliases):
+        if len(aliases[a])!=1:continue
+        b=next(iter(aliases[a]))
+        if a<b and len(aliases[b])==1 and not known.intersection((a,b)):
+            yield sorted((a,b),key=lambda v:(-counts[v],v))
+
 def generate(output):
     if len(EXCLUDED)!=len(RULES["excluded"]):raise ValueError("Repeated exclusion")
     if len({(r["source"],r["id"]) for r in RULES["names"]})!=len(RULES["names"]):raise ValueError("Repeated name correction")
@@ -38,6 +78,14 @@ def generate(output):
                 if any(not isinstance(v,str) or any(ord(c)<32 for c in v) for v in row):
                     raise ValueError("Invalid catalog field")
                 stream.write("\t".join(row)+"\n")
+    live=ROOT/"catalog-seed/verified-live.json"
+    if live.exists():
+        snapshot=json.loads(live.read_bytes())
+    else:
+        with gzip.open(str(live)+".gz") as stream:
+            snapshot=json.load(stream)
+    reserved=data["spellings"]+data["aliases"]+data["initials"]
+    data["spellings"].extend(learned_spellings(snapshot["items"],reserved))
     for key in ("spellings","aliases","initials"):
         if any(len(row)<2 or not all(v.strip() for v in row) for row in data[key]):
             raise ValueError("Invalid artist alias")

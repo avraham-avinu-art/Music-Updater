@@ -461,7 +461,7 @@ public final class Store extends SQLiteOpenHelper {
      * No destination traversal or acoustic decoding occurs here. */
     synchronized void prepareDuplicateLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
         SQLiteDatabase db = getWritableDatabase();
-        if (!"9".equals(readState("duplicateLookupVersion", ""))) {
+        if (!"10".equals(readState("duplicateLookupVersion", ""))) {
             checkLookup(cancelled);
             db.beginTransaction();
             try {
@@ -469,7 +469,7 @@ public final class Store extends SQLiteOpenHelper {
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT uri FROM files");
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'history:'||history_id FROM download_history");
                 db.execSQL("INSERT OR IGNORE INTO duplicate_dirty(ref) SELECT 'reference:'||uri FROM reference_files");
-                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('duplicateLookupVersion','9')");
+                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('duplicateLookupVersion','10')");
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
         }
@@ -489,6 +489,9 @@ public final class Store extends SQLiteOpenHelper {
                     if (candidate != null) {
                         Set<String> keys = new LinkedHashSet<>(MusicIdentity.evidenceArtistKeys(candidate.profiles));
                         keys.addAll(MusicIdentity.evidenceTitleKeys(candidate.profiles));
+                        CatalogDuplicateMatch.addDurationHints(keys,candidate.file.metadata.durationMs);
+                        if(candidate.origin!=null)CatalogDuplicateMatch.addReleaseHints(keys,candidate.origin);
+                        if(candidate.file.size>0)keys.add("a:bytes:"+candidate.file.size);
                         for (String key : keys) db.execSQL("INSERT OR IGNORE INTO duplicate_lookup(lookup_key,ref) VALUES(?,?)", new Object[]{key, ref});
                     }
                     db.delete("duplicate_dirty", "ref=?", new String[]{ref});
