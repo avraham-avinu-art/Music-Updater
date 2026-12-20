@@ -181,6 +181,10 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
     if unverified_live:raise ValueError(f"Missing {len(unverified_live)} exact current catalog file identities in APK")
     packaged=set(db.execute("SELECT source,id FROM items"))
     if live-packaged:raise ValueError(f"Missing {len(live-packaged)} refreshed catalog identities in APK")
+    next_number=db.execute("SELECT next FROM catalog_duplicate_counter WHERE id=1").fetchone()
+    high=db.execute("SELECT max(max(number,smart_group,exact_group)) FROM catalog_duplicate_index").fetchone()[0]
+    if not next_number or next_number[0]<=high:
+        raise ValueError("Live duplicate IDs overlap packaged groups")
     # Every shipped row, even a singleton, must be classified on the build
     # host. Reject incomplete group membership or orphan candidate keys.
     generation = apk.read("assets/catalog-version.txt").decode("utf-8").strip()

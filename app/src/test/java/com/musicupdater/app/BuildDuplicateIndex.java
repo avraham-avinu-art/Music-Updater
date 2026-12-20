@@ -230,7 +230,11 @@ final class BuildDuplicateIndex {
         }
         try(Statement schema=db.createStatement()){
             schema.execute("DROP TABLE build_duplicate_keys");
-            schema.execute("INSERT INTO "+PreparedDuplicates.COUNTER+" VALUES(1,"+(entries.size()+1)+")");
+            // Reviewed groups are numbered above the last row. New live rows
+            // must never reuse a group ID from the bundled snapshot.
+            int high=entries.size();
+            for(Membership m:entries)high=Math.max(high,Math.max(m.smart,m.exact));
+            schema.execute("INSERT INTO "+PreparedDuplicates.COUNTER+" VALUES(1,"+(high+1)+")");
         }
         System.out.println("CATALOG_POSTINGS buckets="+buckets+" associations="+associations);
         try(Statement query=db.createStatement();ResultSet rows=query.executeQuery("SELECT COUNT(*),COUNT(DISTINCT smart_group),COUNT(DISTINCT exact_group) FROM "+PreparedDuplicates.TABLE)){
