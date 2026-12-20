@@ -49,18 +49,18 @@ def audio_vote(candidates):
     # or storefronts mirror that same provider's metadata.
     by=collections.defaultdict(list)
     for provider,ms in candidates:
-        s=seconds(ms)
-        if s:by[provider].append(s)
+        # Compare raw milliseconds. Rounding before matching admits gaps of 5001 ms.
+        if provider and seconds(ms):by[provider].append(ms)
     votes=[]
     for vs in by.values():
-        if max(vs)-min(vs)<=5:votes.append(rounded_mean(vs))
+        if max(vs)-min(vs)<=5000:votes.append(rounded_mean(set(vs)))
     if not votes:return 0,"no-unambiguous-provider"
     if len(votes)<2:return 0,"needs-independent-audio-source"
     value,count=collections.Counter(votes).most_common(1)[0]
-    if count*2>len(votes):return value,"exact-majority"
-    if max(votes)-min(votes)<=5:return rounded_mean(votes),"within-five-seconds"
-    best=cluster(votes)
-    if len(best)*2>len(votes):return rounded_mean(best),"majority-within-five-seconds"
+    if count*2>len(votes):return seconds(value),"exact-majority"
+    if max(votes)-min(votes)<=5000:return seconds(rounded_mean(votes)),"within-five-seconds"
+    best=cluster(votes,5000)
+    if len(best)*2>len(votes):return seconds(rounded_mean(best)),"majority-within-five-seconds"
     return 0,"no-duration-majority"
 def date_vote(candidates):
     vals=sorted({d for v in candidates if (d:=day(v))})
@@ -141,6 +141,20 @@ def unassigned_bot(row):
     return (row.get("source")=="bot" and str(row.get("id","")).startswith("s:")
             and not row.get("archiveMonthId") and not row.get("archiveMonthLabel"))
 
+def measured_replacement(row,obs):
+    """Only replace an explicitly inferred duration for the same revision."""
+    old=(row.get("fileEvidence") or {}).get("durationMs")
+    new=(obs.get("fieldEvidence") or {}).get("durationMs")
+    if not (key(row)==key(obs) and isinstance(old,list) and len(old)==3
+            and old[0]==row.get("durationMs") and old[1] in {
+                "external-audio-exact-majority","external-audio-within-five-seconds",
+                "external-audio-majority-within-five-seconds"}
+            and isinstance(new,list) and len(new)==3 and new[0]==obs.get("durationMs")
+            and seconds(new[0]) and new[1] in {"full-decoded-audio","whole-audio-packets","verified-audio-header"}
+            and type(new[2]) is int and new[2]>0):
+        return False
+    return all(not row.get(f) or not obs.get(f) or row[f]==obs[f] for f in ("size","md5","driveId"))
+
 def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=None):
     overrides=overrides or {}
     ds,dates=candidates(cross_rows,official_rows)
@@ -174,6 +188,12 @@ def resolve(doc,inv,cross_rows,official_rows,archive,date_only=False,overrides=N
         c["beforeMissingExactDate"]+=not own
         decision={"source":k[0],"id":k[1],"url":k[2],"revision":k[3],"title":r.get("title","")}
         proof=o.get("fieldEvidence",{}).get("durationMs")
+        if not date_only and not a and measured_replacement(r,o):
+            decision.update(previousDurationMs=r["durationMs"],previousProof=r["fileEvidence"]["durationMs"],
+                            durationMs=proof[0],durationRule=proof[1])
+            r["durationMs"]=proof[0]
+            r["fileEvidence"]["durationMs"]=proof
+            c["verifiedInferenceReplacements"]+=1
         if (not date_only and not a and not r.get("durationMs") and dur
                 and isinstance(proof,list) and len(proof)==3 and proof[0]==o.get("durationMs")
                 and proof[1] in {"public-drive-viewer","full-decoded-audio","whole-audio-packets","verified-audio-header"}
@@ -252,6 +272,17 @@ class Tests(unittest.TestCase):
         self.assertFalse(dates[key(r)])
         self.assertFalse(permitted_evidence({"provider":"קול הלשון"}))
         self.assertFalse(permitted_evidence({"provider":"Kol-Halashon"}))
+    def test_replace_only_inferred_duration(self):
+        r=dict(source="news",id="x",url="https://test.invalid/file",durationMs=67100,size=101,
+               fileEvidence={"durationMs":[67100,"external-audio-within-five-seconds",100]})
+        o=dict(source="news",id="x",url=r["url"],durationMs=62000,size=101,
+               fieldEvidence={"durationMs":[62000,"full-decoded-audio",200]})
+        for field,value in [("size",99),("revision","next"),("url","other"),("durationMs",62001)]:
+            self.assertFalse(measured_replacement(r,{**o,field:value}))
+        _,changes,_=resolve({"items":[r]},{"observations":[o]},[],[],lambda _:False)
+        self.assertEqual(r["durationMs"],62000)
+        self.assertEqual(changes[0]["previousDurationMs"],67100)
+        self.assertFalse(measured_replacement(r,o))
     def test_clock(self):
         self.assertEqual(clock("03:48:220"),228)
         self.assertEqual(clock("03:48.220"),228)
@@ -265,6 +296,11 @@ class Tests(unittest.TestCase):
         day=dt.date(2026,12,12)
         self.assertEqual(exact(dict(date=stamp(day),dateKind="archive-arrival")),day)
     def test_tolerance(self):self.assertEqual(audio_vote([("a",60000),("b",65000)])[0],63)
+    def test_raw_millisecond_boundary(self):
+        self.assertEqual(audio_vote([("a",60000),("b",65001)])[0],0)
+        self.assertEqual(audio_vote([("a",60000),("b",65000),("c",70000)])[0],0)
+        self.assertEqual(audio_vote([("a",60000),("a",65001),("b",62000)])[0],0)
+        self.assertEqual(audio_vote([("",60000),("b",60000)])[0],0)
     def test_majority(self):self.assertEqual(audio_vote([("news",228220),("nigun",226373),("shmil",62000)])[0],227)
     def test_outlier(self):self.assertEqual(audio_vote([("a",228000),("b",18000000)])[0],0)
     def test_distinct_sources(self):self.assertEqual(audio_vote([("a",60000),("a",60000),("b",70000),("c",71000)])[0],71)
@@ -384,7 +420,7 @@ def main():
     a=ap.parse_args()
     cross=runpy.run_path(str(pathlib.Path(__file__).with_name("cross-catalog-metadata.py")))
     original=read(a.catalog); inv=read(a.inventory)
-    before={key(r):dict(r) for r in original["items"]}
+    before={key(r):dict(r,fileEvidence=dict(r.get("fileEvidence") or {})) for r in original["items"]}
     if len(before)!=len(original["items"]):raise ValueError("duplicate identity")
     # The initial approved resolution added duration values without provenance.
     # Mark those existing values, not new measurements, by exact identity.
@@ -431,14 +467,18 @@ def main():
                 raise ValueError("Explicit user date did not apply: "+str(k[:2]))
     after={key(r):r for r in original["items"]}
     assert before.keys()==after.keys()
+    verified={key(r):r for r in inv["observations"]}
+    replaced=0
     for k,b in before.items():
         r=after[k]
         assert r.get("size")==b.get("size"),"size changed"
-        if b.get("durationMs"):assert b["durationMs"]==r["durationMs"],"existing duration overwritten"
+        if b.get("durationMs") and b["durationMs"]!=r["durationMs"]:
+            assert measured_replacement(b,verified[k]) and r["durationMs"]==verified[k]["durationMs"]
+            replaced+=1
         if exact(b):assert exact(b)==exact(r),"existing day overwritten"
     raw=gzip.compress(json.dumps(original,ensure_ascii=False,separators=(",",":")).encode(),compresslevel=9,mtime=0)
     a.output.parent.mkdir(parents=True,exist_ok=True);a.output.write_bytes(raw)
-    summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded","existingExactDatesOverwritten":0,"existingDurationsOverwritten":0}
+    summary={"status":"resolved-canonical-catalog","catalogInputSha256":hashlib.sha256(a.catalog.read_bytes()).hexdigest(),"inventorySha256":hashlib.sha256(a.inventory.read_bytes()).hexdigest(),"snapshotSha256":hashlib.sha256(raw).hexdigest(),"rows":len(after),"counts":stats,"changedRows":len(changes),"pendingRows":len(pending),"source":"cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded","existingExactDatesOverwritten":0,"existingDurationsOverwritten":replaced}
     summary["sourceFormatCorrections"]=len(format_changes)
     dump(a.audit/"source-format-corrections.json",format_changes)
     summary["priorDurationProvenanceAdded"]=marked
