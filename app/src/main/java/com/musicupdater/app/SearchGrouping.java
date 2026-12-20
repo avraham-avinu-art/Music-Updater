@@ -112,7 +112,6 @@ final class SearchGrouping {
     }
     private static int scoreMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,Song incoming,Anchor first){
         boolean matches=CatalogDuplicateMatch.compatible(incoming,profile,first.song,first.profile);
-        if(!matches&&UpdateQueue.exactKeys(first.song).isEmpty())return -1;
         List<Song> members=new ArrayList<>();
         members.add(first.song);
         try(Cursor c=db.rawQuery("SELECT r.json FROM "+CLUSTERS+" g JOIN search_results r ON r.id=g.id WHERE g.anchor=? AND g.id<>?",new String[]{anchor,anchor})){
