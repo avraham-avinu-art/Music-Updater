@@ -91,8 +91,16 @@ final class CatalogDuplicateMatch {
     }
     private static final Pattern PERFORMANCE=Pattern.compile("(?iu)(?<![א-תa-z])(?:live|לייב|בלייב|בהופעה|קאבר|cover)(?![א-תa-z])");
     private static boolean performance(String title){return PERFORMANCE.matcher(title).find();}
+    // Track prefixes, repeated performer names and an omitted year must not
+    // let an unrelated upload win just because it is a few seconds closer.
+    private static boolean creditedTitle(Recording left, Recording right) {
+        return left.artist.length() >= 3 && left.artist.equals(right.artist)
+                && left.title.length() >= 7 && left.title.equals(right.title)
+                && !left.conflicts(right) && MusicIdentity.nonGenericTitle(left.title);
+    }
     static int priority(Song a,Song b){
         int score=evidence(a,b);
+        if (closeAudio(a,b) && creditedTitle(recording(a),recording(b))) score+=24;
         // Prefer matching performance descriptors before attaching an
         // unmarked caption to a live performance or cover.
         if(performance(a.title)==performance(b.title))score+=12;
@@ -872,7 +880,7 @@ final class CatalogDuplicateMatch {
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
         if(close && ap.meaningfulArtist && bp.meaningfulArtist && ap.meaningfulTitle && bp.meaningfulTitle
                 && ap.versions.equals(bp.versions) && performance(a.title)==performance(b.title)
-                && !clean(a.title).isEmpty() && clean(a.title).equals(clean(b.title))
+                && (creditedTitle(x,y) || !clean(a.title).isEmpty() && clean(a.title).equals(clean(b.title)))
                 && !clean(a.artist).isEmpty() && clean(a.artist).equals(clean(b.artist)))return true;
         boolean similarTime=a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000;
         boolean recent=recentRelease(a,b,similarTime);

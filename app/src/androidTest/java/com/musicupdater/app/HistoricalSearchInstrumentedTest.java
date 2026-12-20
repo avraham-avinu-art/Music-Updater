@@ -420,7 +420,10 @@ public final class HistoricalSearchInstrumentedTest {
                     archive.save("bot",java.util.Collections.singletonList(live),0,0,false,()->false);
                     assertFalse(PreparedDuplicates.group(archived,false).isEmpty());
                     assertFalse(PreparedDuplicates.group(live,false).isEmpty());
-                    assertEquals(matches,PreparedDuplicates.group(archived,false).equals(PreparedDuplicates.group(live,false)));
+                    String first=PreparedDuplicates.group(archived,false),second=PreparedDuplicates.group(live,false);
+                    assertEquals(archived.id+" groups "+first+" / "+second+" durations "+archived.durationMs+" / "+live.durationMs+
+                            " pair="+CatalogDuplicateMatch.compatible(archived,CatalogAnalysis.profile(archived),live,CatalogAnalysis.profile(live)),
+                            matches,first.equals(second));
                 }
                 store.beginSearch(query);
                 store.appendSearchResults(query,java.util.Arrays.asList(archived,live),null,"");

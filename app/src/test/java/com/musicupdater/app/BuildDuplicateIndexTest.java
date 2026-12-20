@@ -271,6 +271,13 @@ public final class BuildDuplicateIndexTest {
         a.title=b.title="רק ביחד";
         bothPaths(a,b,true);
     }
+    @Test public void normalizedCreditsOutrankUnrelatedCloserSet(){
+        Song live=song("live","bot","נחמן פילמר","03. סט ווקאלי חסידי",5844000);
+        Song archive=song("archive","bot",live.artist,"סט ווקאלי חסידי תשפ״ו",5839000);
+        Song other=song("other","bot",live.artist,"סט להיטים קיץ 2021",5844755);
+        assertTrue(CatalogDuplicateMatch.priority(live,archive)>CatalogDuplicateMatch.priority(live,other));
+        bothPaths(archive,live,true);
+    }
     @Test public void yearlessSetUsesClosestRecordingAcrossCompetingYears(){
         Song a=song("a","bot","נחמן פילמר","סט ווקאלי חסידי תשפה",5400000);
         Song b=song("b","bot",a.artist,"סט ווקאלי חסידי תשפו",5839000);
