@@ -686,7 +686,9 @@ final class SearchArchive extends SQLiteOpenHelper {
             while(rows.moveToNext()){
                 String item=rows.getString(1);
                 matcher.reset(item);
-                if(!matcher.find()||!wanted.contains(matcher.group(1)))continue;
+                boolean candidate=false;
+                while(matcher.find())if(wanted.contains(matcher.group(1))){candidate=true;break;}
+                if(!candidate)continue;
                 String drive=Song.fromJson(new JSONObject(item)).botKey();
                 if(!wanted.contains(drive))continue;
                 if(result.containsKey(drive))result.put(drive,"");

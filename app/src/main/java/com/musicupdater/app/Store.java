@@ -24,7 +24,7 @@ import java.util.Set;
 
 /** Durable catalog, successful-file identities and conservative byte reservations. */
 public final class Store extends SQLiteOpenHelper {
-    static final int SCHEMA_VERSION = 8;
+    static final int SCHEMA_VERSION = 9;
     private static Store instance;
     private final Context context;
     private static final java.util.concurrent.atomic.AtomicLong UI_REVISION = new java.util.concurrent.atomic.AtomicLong();
@@ -203,6 +203,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         if(oldVersion<7) pruneUnusedSearchRows(db);
         if(oldVersion<8) createLibraryOrderIndex(db);
+        if(oldVersion>=6 && oldVersion<9) refreshSearchSort(db);
     }
 
     private static void createUsageBreakdown(SQLiteDatabase db) {
@@ -657,6 +658,9 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE search_results ADD COLUMN sort_"+field+" TEXT NOT NULL DEFAULT ''");
         for(String field:new String[]{"date","size","duration"})
             db.execSQL("ALTER TABLE search_results ADD COLUMN sort_"+field+" INTEGER NOT NULL DEFAULT 0");
+        refreshSearchSort(db);
+    }
+    private static void refreshSearchSort(SQLiteDatabase db) {
         try(Cursor rows=db.rawQuery("SELECT id,json FROM search_results ORDER BY id",null)) {
             while(rows.moveToNext())try {
                 ContentValues values=new ContentValues();searchSortValues(values,Song.fromJson(new JSONObject(rows.getString(1))));

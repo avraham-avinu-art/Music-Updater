@@ -23,7 +23,7 @@ public final class Song {
     String botArchiveKey="";
     String botKey(){
         if(!botArchiveKey.isEmpty())return botArchiveKey;
-        return !botIdentity.isEmpty()?botIdentity:driveId;
+        return !driveId.isEmpty()?driveId:botIdentity;
     }
     void normalizeBotLink(){
         if(!"bot".equals(source))return;

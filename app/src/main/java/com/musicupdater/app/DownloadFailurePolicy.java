@@ -34,6 +34,13 @@ public final class DownloadFailurePolicy {
         public ControlException(String message) { super(message); }
     }
 
+    static boolean timedOut(Throwable failure) {
+        if(!isNetwork(failure))return false;
+        for(int i=0;failure!=null&&i<32;i++,failure=failure.getCause())
+            if(failure instanceof SocketTimeoutException)return true;
+        return false;
+    }
+
     static boolean retryableResponse(Throwable failure) {
         if(!(failure instanceof NetClient.HttpFailure))return false;
         int code=((NetClient.HttpFailure)failure).status;

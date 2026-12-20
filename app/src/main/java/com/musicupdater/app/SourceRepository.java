@@ -1270,7 +1270,7 @@ public final class SourceRepository {
             JSONArray row=rows.get(serial);
             if(row==null||!serial.matches("[0-9]{1,12}")||!item.optString("name").equals(row.getString(1))
                     ||!item.optString("singer").equals(artists.getJSONArray(row.getInt(3)).getString(0)))continue;
-            result.put(item.put("botRevision",revision).put("driveId","shirbot_row_"+serial));
+            result.put(item.put("botRevision",revision).put("botArchiveKey","shirbot_row_"+serial));
         }
         return result;
     }
@@ -1278,7 +1278,13 @@ public final class SourceRepository {
     static Song botSong(JSONObject value) {
         if (value == null) return null;
         String driveId = value.optString("driveId", "");
-        if (!DRIVE_ID.matcher(driveId).matches()) return null;
+        String identity=value.optString("botIdentity","");
+        String serial=value.optString("serial","");
+        if(!DRIVE_ID.matcher(driveId).matches()){
+            if(!serial.matches("[0-9]{1,12}")||(!identity.matches("[a-f0-9]{32}")
+                    &&!value.optString("botRevision").matches("[a-zA-Z0-9_-]{1,100}")))return null;
+            driveId="";
+        }
         String name = value.optString("name", "").trim(); if (name.isEmpty()) return null;
         String mime = value.optString("mimeType", value.optString("mime", ""));
         if (explicitVideo(name, mime) || explicitVideo(value.optString("fileName", ""), mime)
@@ -1289,7 +1295,10 @@ public final class SourceRepository {
         song.title = name;
         CatalogRecordPolicy.cleanBotCredit(song);
         if(song.title.equals(name)&&!name.contains(" - ")&&!song.artist.isEmpty())song.title=song.artist+" - "+name;
-        song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
+        song.resourceKey = value.optString("resourceKey", "");
+        song.url=driveId.isEmpty()?botPage(song.id):driveDownloadUrl(driveId, song.resourceKey);
+        if(identity.matches("[a-f0-9]{32}"))song.botIdentity=identity;
+        if(driveId.isEmpty()&&song.botIdentity.isEmpty())song.botArchiveKey="shirbot_row_"+serial;
         song.botRevision=value.optString("botRevision");
         if(driveId.matches("[a-f0-9]{32}"))song.botIdentity=driveId;
         if(!song.botIdentity.isEmpty()||!song.botRevision.isEmpty())song.url=botPage(song.id);
@@ -1729,7 +1738,7 @@ public final class SourceRepository {
             if(!saved.id.equals("s:"+row.getString(0)))continue;
             Song current=botSong(new JSONObject().put("serial",row.getString(0)).put("name",row.getString(1))
                     .put("singer",artists.getJSONArray(row.getInt(3)).getString(0))
-                    .put("driveId","shirbot_row_"+row.getString(0)).put("botRevision",index.getString("revision")));
+                    .put("botArchiveKey","shirbot_row_"+row.getString(0)).put("botRevision",index.getString("revision")));
             if(current!=null&&!saved.recordingKey().isEmpty()&&saved.recordingKey().equals(current.recordingKey()))return current;
             break;
         }

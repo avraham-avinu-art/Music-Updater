@@ -560,6 +560,13 @@ public final class SyncSession {
                         if (cancelled()) {
                             unfinished(song, previousStatus, "new", ""); throw new InterruptedException(AppText.sync_stopped);
                         }
+                        if(total>1 && DownloadFailurePolicy.timedOut(e)
+                                && UpdateConditions.blockedReason(ctx,settings,false).isEmpty()){
+                            unfinished(song,previousStatus,"new","");
+                            if(retried.add(requested.id))later.addLast(requested);
+                            else {errors++;done++;}
+                            break;
+                        }
                         if (DownloadFailurePolicy.isNetwork(e)) {
                             unfinished(song, previousStatus, "new", "");
                             throw new DownloadEngine.ConditionsException(AppText.sync_session_unfinished);
