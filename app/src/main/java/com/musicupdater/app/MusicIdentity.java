@@ -389,10 +389,10 @@ public final class MusicIdentity {
             if(left.inputLimited||right.inputLimited||!left.meaningfulArtist||!right.meaningfulArtist)continue;
             if(!retainsVersion(left,a)||!retainsVersion(right,b))continue;
             Song x=new Song(),y=new Song();
-            x.size=incoming.catalogSize();x.date=incoming.date;x.dateKind=incoming.dateKind;
+            x.size=incoming.size;x.sizeEstimate=incoming.sizeEstimate;x.date=incoming.date;x.dateKind=incoming.dateKind;
             y.size=fileSize;
             if(origin!=null){
-                if(y.size<=0)y.size=origin.catalogSize();
+                if(y.size<=0){y.size=origin.size;y.sizeEstimate=origin.sizeEstimate;}
                 y.date=origin.date;y.dateKind=origin.dateKind;
             }
             x.title=left.displayTitle;x.artist=left.displayArtist;x.durationMs=da;

@@ -154,6 +154,13 @@ final class SearchGrouping {
             unresolved=c.moveToFirst();
         }
         if(!unresolved&&!PreparedDuplicates.generation().isEmpty())return preparedOnly(db,query,settings,destination,prefix,exactOnly);
+        // Use the same strongest-first resolver as the compiler for bounded
+        // mixed searches. Larger queries retain the disk-backed path.
+        if(!exactOnly){
+            try(Cursor count=db.rawQuery("SELECT COUNT(*) FROM search_results WHERE query=?",new String[]{query})){
+                if(count.moveToFirst()&&count.getInt(0)<=512)return ranked(db,query,settings,destination);
+            }
+        }
         // Scratch tables are rebuilt atomically inside Store's transaction.
         db.execSQL("DROP TABLE IF EXISTS "+KEYS);
         db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);
@@ -232,6 +239,30 @@ final class SearchGrouping {
             db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);
             db.execSQL("DROP TABLE IF EXISTS "+KEYS);
         }
+    }
+    private static int ranked(SQLiteDatabase db,String query,AppSettings settings,String destination){
+        List<Song> songs=new ArrayList<>();
+        Map<String,String> ready=new java.util.HashMap<>();
+        try(Cursor rows=db.rawQuery("SELECT r.id,r.json,r.group_key FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? ORDER BY "
+                +sourceOrder(settings)+",r.sort_date DESC,r.id",new String[]{query})){
+            while(rows.moveToNext()){
+                PageRead.checkpoint();
+                Song song;
+                try{song=Song.fromJson(new JSONObject(rows.getString(1)));}catch(JSONException malformed){continue;}
+                if(!rows.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
+                songs.add(song);
+                String key=PreparedDuplicates.groupFromKey(rows.getString(2),false);
+                if(!key.isEmpty())ready.put(song.id,key);
+            }
+        }
+        Map<Integer,List<Song>> groups=new LinkedHashMap<>();
+        for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready))
+            groups.computeIfAbsent(m.smart,k->new ArrayList<>()).add(m.song);
+        int count=0;
+        try(SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
+            for(List<Song> group:groups.values())count+=persist(group,settings,insert);
+        }
+        return count;
     }
     private static int persist(List<Song> group,AppSettings settings,SQLiteStatement insert){
         if(group.size()<2)return 0;

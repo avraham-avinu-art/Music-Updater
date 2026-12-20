@@ -456,7 +456,88 @@ final class SingerCredits {
         if(shortMedleyLabel(t))keys.add("t:medley:short");
         if(t.contains("מחרוזת ")||t.contains(" medley"))keys.add("t:medley");
     }
+    // Field-independent evidence. Never change the text shown to the user.
+    private static final Pattern PROMOTIONAL=Pattern.compile(
+            "(?iu)(?<!\\S)(?:בסינגל|סינגל|חדש|החדש|מרגש|בכורה|מגיש|משיק|משחרר|בביצוע|בדואט|הזמר|הרשמי|הקליפ|קליפ|official|video|lyrics|feat|ft)(?!\\S)");
+    private static final Pattern SERIES=Pattern.compile(".* [0-9]{1,2}$");
+    private static String skeleton(String text){
+        return text.replaceAll("(?<=[א-ת])[אעוי](?=[א-ת])","").replace(" ","");
+    }
+    private static void creditHints(Set<String> keys,String artist){
+        for(String name:CatalogDuplicateMatch.names(artist)){
+            String key=skeleton(name);
+            if(name.contains(" ")&&key.length()>=5)keys.add("a:phonetic:"+key);
+        }
+    }
+    private static final class Identity {
+        final Set<String> people=new HashSet<>(),songs=new HashSet<>();
+        Identity(Song song){
+            for(String name:CatalogDuplicateMatch.names(song.artist)){
+                if(name.contains(" ")&&name.length()>=5)people.add(name);
+            }
+            structured(song.artist,people);
+            String raw=RecordingText.withoutCopy(RecordingText.filename(song.title));
+            String[] parts=SECTION.split(raw,5);
+            for(String part:parts)extract(part,people);
+            for(int i=0;i<parts.length;i++){
+                String part=parts[i];
+                if(MusicIdentity.websiteCredit(part))continue;
+                String core=TRACK.matcher(extract(part,people)).replaceFirst("");
+                if(parts.length>1&&SERIES.matcher(core).matches())continue;
+                core=" "+core+" ";
+                for(String name:people)core=core.replace(" "+name+" "," ").replace(" ו"+name+" "," ");
+                core=MusicIdentity.normalize(PROMOTIONAL.matcher(core).replaceAll(" "));
+                core=core.replaceFirst("^(?:מחרוזת|שיר|עמ|ודואט) +","").replaceFirst(" ה$"," השמ");
+                if(core.length()>=3&&MusicIdentity.nonGenericTitle(core)&&!STYLE.matcher(core).matches()
+                        &&!ROLE.matcher(core).matches()&&!core.matches("[0-9 ]+"))songs.add(core);
+            }
+        }
+    }
+    // A number attached to an album label is distinct from a track edition.
+    private static boolean seriesLabel(String raw){
+        String[] parts=SECTION.split(raw,3);
+        if(parts.length!=2)return false;
+        for(String part:parts)if(SERIES.matcher(norm(part)).matches()&&norm(part).split(" ").length>=3)return true;
+        return false;
+    }
+    static boolean supported(Song a,Song b,boolean recent,long delta,boolean sameNumbers){
+        boolean bytes=a.size>0&&a.size==b.size;
+        if(!sameNumbers&&(!(bytes&&delta<=1000||recent&&delta<=500)
+                ||seriesLabel(a.title)==seriesLabel(b.title)))return false;
+        if(!recent&&delta>=10000||a.title.contains("תקציר")!=b.title.contains("תקציר"))return false;
+        if(a.title.equals(b.title)&&!a.artist.equals(b.artist)&&!recent&&!bytes)return false;
+        List<String> ac=CatalogDuplicateMatch.names(a.artist),bc=CatalogDuplicateMatch.names(b.artist);
+        if(Collections.disjoint(ac,bc)&&(!recent&&!bytes||delta>=10000))return false;
+        if(ac.size()>1&&bc.size()>1&&!recent&&!ac.containsAll(bc)&&!bc.containsAll(ac))return false;
+        if(SECTION.matcher(a.title).find()&&SECTION.matcher(b.title).find()
+                &&!norm(a.title).equals(norm(b.title))&&!bytes)return false;
+        Identity x=new Identity(a),y=new Identity(b);
+        if(x.songs.size()>1&&y.songs.size()>1&&!x.songs.equals(y.songs))return false;
+        boolean person=false,spelling=false;
+        for(String l:x.people)for(String r:y.people){
+            if(l.equals(r))person=true;
+            else if(skeleton(l).length()>=5&&skeleton(l).equals(skeleton(r)))spelling=true;
+        }
+        if(!person&&!spelling)return false;
+        for(String l:x.songs)for(String r:y.songs){
+            String u=l.replace(" ",""),v=r.replace(" ","");
+            if(u.length()<4||v.length()<4)continue;
+            boolean literal=u.equals(v);
+            boolean similar=skeleton(l).length()>=3&&skeleton(l).equals(skeleton(r))
+                    ||Math.min(u.length(),v.length())>=5&&nearWord(u,v);
+            if(!literal&&!similar)continue;
+            if(!literal&&l.split(" ").length==r.split(" ").length&&l.contains(" ")
+                    &&Collections.disjoint(java.util.Arrays.asList(l.split(" ")),java.util.Arrays.asList(r.split(" "))))continue;
+            if(!literal&&!person&&!(bytes&&delta<=1000))continue;
+            if(!literal&&(!sameNumbers||!bytes&&!recent))continue;
+            if(!sameNumbers&&!literal)continue;
+            if(literal&&person&&(recent||delta<10000))return true;
+            if(bytes&&delta<=1000||recent&&delta<10000)return true;
+        }
+        return false;
+    }
     static void hints(Set<String> keys,String title,String artist){
+        creditHints(keys,artist);
         coreHints(keys,title,artist,true);
         if(!artist.isEmpty()&&title.length()>=7&&artist.length()>=6)
             keys.add("a:full-title:"+norm(title));

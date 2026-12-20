@@ -113,6 +113,8 @@ public final class DuplicateDetector {
         long duration = tags.durationMs > 0 ? tags.durationMs : song.matchingDuration();
         Set<String> titleKeys = MusicIdentity.evidenceTitleKeys(profiles);
         Set<String> artistKeys = MusicIdentity.evidenceArtistKeys(profiles);
+        CatalogDuplicateMatch.addDurationHints(titleKeys,duration);
+        if(song.size>0)artistKeys.add("a:bytes:"+song.size);
         Set<String> exact = new LinkedHashSet<>();
         for (String key : titleKeys) if (key.startsWith("t:c:")) exact.add(key);
         // Exact title candidates first; all existing evidence checks still apply.

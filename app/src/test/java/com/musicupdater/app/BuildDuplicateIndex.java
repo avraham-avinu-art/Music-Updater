@@ -10,110 +10,15 @@ import java.util.*;
  * and a conservative metadata group, including singleton groups.
  * No device-side name matching is required for unchanged catalog members. */
 final class BuildDuplicateIndex {
-    private static final class Member {
-        final Song song;
-        final int number;
-        MusicIdentity.Profile profile;
-        Member(Song s,int n){song=s;number=n;}
-        MusicIdentity.Profile profile(){if(profile==null)profile=CatalogAnalysis.profile(song);return profile;}
-    }
-    private static final class Group {
-        final int id;
-        final List<Member> members=new ArrayList<>();
-        Group(int id){this.id=id;}
-        boolean alias(Member incoming,Member conflict){
-            if(members.size()<2)return false;
-            List<Song> songs=new ArrayList<>(members.size());
-            for(Member m:members)songs.add(m.song);
-            return CatalogDuplicateMatch.literalAlias(incoming.song,incoming.profile(),conflict.song,songs);
-        }
-    }
     static final class Membership {
         final Song song;final int smart,exact;
         Membership(Song song,int smart,int exact){this.song=song;this.smart=smart;this.exact=exact;}
     }
     static List<Membership> compile(List<Song> input){
-        List<Member> records=new ArrayList<>(input.size());
-        int n=0;
-        for(Song song:input)records.add(new Member(song,++n));
-        // Exact keys are provider identity or checksum, never the title alone.
-        List<Group> exactGroups=new ArrayList<>();
-        Map<String,Group> exactIndex=new HashMap<>();
-        Map<Member,Group> exactFor=new IdentityHashMap<>(),smartFor=new IdentityHashMap<>();
-        for(Member member:records){
-            List<String> keys=UpdateQueue.exactKeys(member.song);
-            Group group=null;
-            for(String key:keys){group=exactIndex.get(key);if(group!=null)break;}
-            if(group==null){group=new Group(member.number);exactGroups.add(group);}
-            group.members.add(member);exactFor.put(member,group);
-            for(String key:keys)exactIndex.putIfAbsent(key,group);
-        }
-        exactIndex.clear();
-        // Join literal copies before fuzzy matching. Otherwise an earlier
-        // spelling variant can absorb just one copy and split identical rows.
-        Map<String,List<Group>> literal=new LinkedHashMap<>();
-        for(Group exact:exactGroups){
-            String key=CatalogDuplicateMatch.literalKey(exact.members.get(0).song);
-            List<Group> bucket=literal.computeIfAbsent(key,k->new ArrayList<>());
-            Group match=null;
-            for(Group group:bucket)if(compatible(exact,group)){match=group;break;}
-            if(match==null)bucket.add(exact);
-            else match.members.addAll(exact.members);
-        }
-        exactGroups.clear();
-        for(List<Group> bucket:literal.values())exactGroups.addAll(bucket);
-        Map<String,Set<Group>> artists=new HashMap<>(),titles=new HashMap<>();
-        List<Member[]> competing=new ArrayList<>();
-        for(Group exact:exactGroups){
-            Set<String> ak=new LinkedHashSet<>(),tk=new LinkedHashSet<>();
-            for(Member member:exact.members){
-                ak.addAll(CatalogDuplicateMatch.artistKeys(member.song,member.profile()));
-                tk.addAll(CatalogDuplicateMatch.titleKeys(member.song,member.profile()));
-            }
-            Set<Group> artistHits=new LinkedHashSet<>(),titleHits=new HashSet<>();
-            for(String key:ak)artistHits.addAll(artists.getOrDefault(key,Collections.emptySet()));
-            for(String key:tk)titleHits.addAll(titles.getOrDefault(key,Collections.emptySet()));
-            Group smart=null;int best=-1;
-            for(Group candidate:artistHits){
-                if(!titleHits.contains(candidate))continue;
-                if(!compatible(exact,candidate))continue;
-                if(smart!=null)competing.add(new Member[]{smart.members.get(0),candidate.members.get(0)});
-                for(Member a:exact.members)for(Member b:candidate.members){
-                    int value=CatalogDuplicateMatch.evidence(a.song,b.song);
-                    if(value>best){smart=candidate;best=value;}
-                }
-            }
-            if(smart==null){
-                smart=new Group(exact.id);
-            }
-            // Preserve candidate keys from every source alias, not only the
-            // first member. Full pairwise compatibility still decides.
-            for(String key:ak)artists.computeIfAbsent(key,k->new LinkedHashSet<>()).add(smart);
-            for(String key:tk)titles.computeIfAbsent(key,k->new LinkedHashSet<>()).add(smart);
-            smart.members.addAll(exact.members);
-            for(Member member:exact.members)smartFor.put(member,smart);
-        }
-        // A later, complete credit may explain two earlier partial labels.
-        // Only reconsider pairs retrieved by the same record, and validate
-        // every cross-pair again before combining either group.
-        for(Member[] pair:competing){
-            Group a=smartFor.get(pair[0]),b=smartFor.get(pair[1]);
-            if(a==b||!compatible(a,b))continue;
-            a.members.addAll(b.members);
-            for(Member member:b.members)smartFor.put(member,a);
-        }
-        List<Membership> result=new ArrayList<>(records.size());
-        for(Member member:records)result.add(new Membership(member.song,smartFor.get(member).id,exactFor.get(member).id));
+        List<Membership> result=new ArrayList<>(input.size());
+        for(RecordingGroups.Membership m:RecordingGroups.compile(input))
+            result.add(new Membership(m.song,m.smart,m.exact));
         return result;
-    }
-    /** Strong matching is not transitive. Compare all pairs across two
-     * groups so a missing year cannot bridge contradictory editions. */
-    private static boolean compatible(Group a,Group b){
-        for(Member left:a.members)for(Member right:b.members){
-            if(!CatalogDuplicateMatch.compatible(left.song,left.profile(),right.song,right.profile())
-                    &&!a.alias(right,left)&&!b.alias(left,right))return false;
-        }
-        return true;
     }
     // Apply reviewed recording boundaries before signing the catalog rows.
     // Keep exact file identities intact, including when a new mirror appears.

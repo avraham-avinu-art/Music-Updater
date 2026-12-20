@@ -631,4 +631,52 @@ public final class BuildDuplicateIndexTest {
         a.date=b.date=1700000000000L;
         bothPaths(a,b,false);
     }
+    @Test public void rankedMembershipStableAcrossPermutations(){
+        Song plain=song("p","news","מאיר נבון","מחרוזת הבוקר",245000);
+        Song close=song("c","bot","מאיר נבון & מקהלת זריחה","מחרוזת הבוקר",245100);
+        Song longSet=song("l","nigun","מאיר נבון & מקהלת אופק","מחרוזת הבוקר",414200);
+        plain.date=1700000000000L;close.date=plain.date+86400000L;
+        longSet.date=plain.date-200L*86400000;
+        longSet.size=9102300;
+        List<Song> list=Arrays.asList(plain,close,longSet);
+        for(int i=0;i<18;i++){
+            java.util.Collections.shuffle(list,new java.util.Random(i));
+            Map<String,Integer> groups=new HashMap<>();
+            for(BuildDuplicateIndex.Membership row:BuildDuplicateIndex.compile(list))groups.put(row.song.id,row.smart);
+            assertEquals(groups.get("p"),groups.get("c"));
+            assertNotEquals(groups.get("p"),groups.get("l"));
+            assertEquals(1,UpdateQueue.alternativeIds(list,new AppSettings()).size());
+        }
+    }
+    @Test public void partialCreditsAndPromotionalLabelWorkForLocalTags(){
+        Song a=song("n","news","דני כוכב & יוסף שמיר","03 סינגל בכורה בביצוע אורות העיר",216200);
+        Song b=song("b","bot","דני כוכב","אורות העיר",219000);
+        b.size=9500119;
+        bothPaths(a,b,true);
+        List<MusicIdentity.Profile> x=MusicIdentity.evidenceProfiles(a.title,a.artist,"","","","","");
+        List<MusicIdentity.Profile> y=MusicIdentity.evidenceProfiles("","","",b.title,b.artist,"","");
+        assertTrue(MusicIdentity.recordingEvidenceMatch(x,y,a.durationMs,b.durationMs,a,null,b.size));
+        b.title="אורות הצפון";
+        bothPaths(a,b,false);
+    }
+    @Test public void publicMembershipsCannotBeBridgedByFreshLabel(){
+        Song a=song("a","news","יוסף כוכב","אור בשדות",189000);
+        Song b=song("b","bot",a.artist,a.title,188600);
+        Song c=song("c","drive",a.artist,a.title,189000);
+        b.size=4311452;
+        Map<String,String> ready=new HashMap<>();
+        ready.put("a","1");ready.put("b","2");
+        List<RecordingGroups.Membership> rows=RecordingGroups.compile(Arrays.asList(a,b,c),ready);
+        assertNotEquals(rows.get(0).smart,rows.get(1).smart);
+        assertEquals(rows.get(0).smart,rows.get(2).smart);
+    }
+    @Test public void precisionOfByteEvidence(){
+        Song a=song("a","news","אורי נבון","דרך חדשה",218000);
+        Song b=song("b","bot","אורי נבון","רוח אחרת",218000);
+        int measured=CatalogDuplicateMatch.evidence(a,b);
+        b.sizeEstimate=b.size;b.size=0;
+        assertTrue(measured>CatalogDuplicateMatch.evidence(a,b));
+        b.size=b.sizeEstimate;
+        bothPaths(a,b,false);
+    }
 }

@@ -79,7 +79,8 @@ final class CatalogDuplicateMatch {
     static int evidence(Song a,Song b){
         long x=a.catalogSize(),y=b.catalogSize();
         int score=0;
-        if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
+        if(a.size>0&&a.size==b.size)score+=5;
+        else if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
         if(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000)
             score+=Math.abs(a.matchingDuration()-b.matchingDuration())<=1000?8:closeAudio(a,b)?7:6;
         if(nearDate(a,b))score+=recentRelease(a,b,closeAudio(a,b))?6:2;
@@ -148,6 +149,12 @@ final class CatalogDuplicateMatch {
         }
         return count;
     }
+    static void addDurationHints(Set<String> keys,long duration){
+        if(duration<=0)return;
+        long bucket=duration/10000;
+        keys.add("t:duration:"+bucket);
+        keys.add("t:duration:"+(bucket+1));
+    }
     static Set<String> artistKeys(Song song,MusicIdentity.Profile profile){
         Set<String> original=MusicIdentity.candidateArtistKeys(profile);
         if(CompressedFile.is(song))return original;
@@ -155,6 +162,7 @@ final class CatalogDuplicateMatch {
 
         Set<String> keys=new LinkedHashSet<>(original);
         addArtistHints(keys,song.title,song.artist,names);
+        if(song.size>0&&song.matchingDuration()>0)keys.add("a:bytes:"+song.size);
         if(song.matchingDuration()>60000&&song.title.matches("[א-ת ]{5,}")&&song.catalogSize()>0)keys.add("a:caption:"+clean(song.title));
         for(String name:names){
             keys.add("a:recording:"+name);
@@ -198,11 +206,7 @@ final class CatalogDuplicateMatch {
         addTitleHints(keys,song.title,song.artist);
         // Coarse adjacent duration buckets only retrieve candidates. Matching
         // still requires independent evidence from the performer and title.
-        if(song.matchingDuration()>0){
-            long bucket=song.matchingDuration()/10000;
-            keys.add("t:duration:"+bucket);
-            keys.add("t:duration:"+(bucket+1));
-        }
+        addDurationHints(keys,song.matchingDuration());
         String base=recording(song).title;
         if(!base.isEmpty())keys.add("t:recording:"+base);
         String hint=loose(base);
@@ -552,6 +556,10 @@ final class CatalogDuplicateMatch {
     private static boolean incompatibleCaptions(Song a,Song b){
         if(differentSections(a,b)||separateHeadlines(a,b))return true;
         if(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())>60000
+                &&a.artist.contains("מקהלת ")&&b.artist.contains("מקהלת ")
+                &&!clean(a.artist.substring(a.artist.lastIndexOf("מקהלת "))).equals(clean(b.artist.substring(b.artist.lastIndexOf("מקהלת "))))
+                &&!recentRelease(a,b,false))return true;
+        if(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())>60000
                 &&(a.title.contains("בלייב")!=b.title.contains("בלייב")))return true;
         if(!a.artist.equals(b.artist)&&a.title.contains(" - ")!=b.title.contains(" - ")){
             Song expanded=a.title.contains(" - ")?a:b;
@@ -756,6 +764,9 @@ final class CatalogDuplicateMatch {
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
         boolean similarTime=a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000;
         boolean recent=recentRelease(a,b,similarTime);
+        if(sameVersion(ap,bp)&&a.matchingDuration()>0&&b.matchingDuration()>0&&(recent||similarTime)
+                &&SingerCredits.supported(a,b,recent,Math.abs(a.matchingDuration()-b.matchingDuration()),
+                        captionNumbers(a.title).equals(captionNumbers(b.title))))return true;
         if(similarTime&&a.title.matches("חלק [א-ת]")!=b.title.matches("חלק [א-ת]")&&recent&&close
                 &&(creditsOnly(a)||creditsOnly(b))&&overlap(names(a.artist),names(b.artist))>=3&&sameVersion(ap,bp))return true;
         if((similarTime||recent||nearDate(a,b)||Math.min(a.matchingDuration(),b.matchingDuration())>600000)&&sameVersion(ap,bp)&&a.matchingDuration()>0&&b.matchingDuration()>0
