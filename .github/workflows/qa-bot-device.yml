@@ -1,0 +1,80 @@
+name: Verify ShirBot media on Android
+on:
+  push:
+    branches: [qa/music-schmil-70-review]
+    paths: ['.github/workflows/qa-bot-device.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+          run-id: 50695829858
+          github-token: ${{ github.token }}
+      - run: |
+          test "$(cat deliver/commit.txt)" = 'd5819b923054036ccc41b4039d2611435e9cf2f9'
+          sha256sum -c deliver/sha256.txt
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: |
+            mkdir -p online
+            adb install -r deliver/native-debug.apk
+            adb install -r deliver/native-tests.apk
+            bash .github/catalog/test-live-bot.sh
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-preview-apks
+          path: deliver
+          run-id: 50695829858
+          github-token: ${{ github.token }}
+      - run: |
+          test "$(cat deliver/commit.txt)" = 'd5819b923054036ccc41b4039d2611435e9cf2f9'
+          sha256sum -c deliver/sha256.txt
+          python3 - <<'PY'
+          import urllib.request as u, sqlite3, json, re, time, collections, zipfile
+          with zipfile.ZipFile("deliver/Music-Updater-native-preview.apk") as z:
+              path=z.extract("assets/catalog-ready-20261203.db")
+          db=sqlite3.connect(path)
+          counts=collections.Counter()
+          buckets=collections.defaultdict(list)
+          for item, in db.execute("select item from items where source='bot'"):
+              r=json.loads(item)
+              buckets[int(r["id"][2:])%64].append(r)
+          def read(key):
+              req=u.Request('https://shir-bot.ze-kal.top/assets/data/'+key+'.json',headers={'User-Agent':'Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0'})
+              with u.urlopen(req,timeout=15) as response:return json.load(response)
+          index=read("search-index")
+          for b,rows in sorted(buckets.items()):
+              time.sleep(1)
+              data=read('r2/'+str(b))
+              if data["revision"]!=index["revision"]:raise ValueError("Source changed")
+              for r in rows:
+                  row=data.get(r["id"][2:])
+                  if not row:counts["missing"]+=1
+                  elif r.get("botIdentity") and r["botIdentity"]!=row[0]:counts["conflict"]+=1
+                  elif not r.get("botIdentity") and r.get("botRevision")!=data["revision"]:counts["requires_name_check"]+=1
+                  elif re.fullmatch('[0-9a-f]{32}',str(row[1])):counts["media"]+=1
+                  elif row[1] is None and len(row)==3 and row[2]:counts["drive"]+=1
+                  else:counts["no_route"]+=1
+          print("BOT_INVENTORY",dict(counts))
+          assert counts['media'] and not any(counts[k] for k in ('missing','conflict','no_route'))
+          PY

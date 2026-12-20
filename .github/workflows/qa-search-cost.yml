@@ -35,12 +35,12 @@ jobs:
               Path dir=Path.of(System.getenv("PROBE_DIR"));
               Path docs=dir.resolve("docs.json");
               if(!Files.exists(docs)){
-                JSONArray rows=new JSONObject(Files.readString(dir.resolve("catalog.json"))).getJSONArray("items");
+                JSONArray rows=new JSONObject(new String(Files.readAllBytes(dir.resolve("catalog.json")), "UTF-8")).getJSONArray("items");
                 JSONArray out=new JSONArray();
                 for(int i=0;i<rows.length();i++)out.put(SongSearch.document(Song.fromJson(rows.getJSONObject(i))));
-                Files.writeString(docs,out.toString());
+                Files.write(docs,out.toString().getBytes("UTF-8"));
               }
-              JSONArray data=new JSONArray(Files.readString(docs));
+              JSONArray data=new JSONArray(new String(Files.readAllBytes(docs), "UTF-8"));
               String[] texts=new String[data.length()];
               for(int i=0;i<texts.length;i++)texts[i]=data.getString(i);
               System.out.println("COST documents "+texts.length);
