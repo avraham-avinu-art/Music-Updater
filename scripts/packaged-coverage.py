@@ -125,6 +125,9 @@ with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(sys.argv[1]) as apk:
             unverified_live.discard(key)
             if any(row.get(f) for f in ("driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview","audioReleaseDay","youtubePublishedDay")):
                 raise ValueError(f"Alternative date persisted in APK: {source}/{identity}")
+            if (source=="bot" and not live_row.get("archiveMonthId") and not live_row.get("archiveMonthLabel")
+                    and (row.get("date") or row.get("dateEnd") or row.get("dateKind","unknown")!="unknown")):
+                raise ValueError(f"Unassigned ShirBot date restored in APK: {identity}")
             if exact_day(live_row):
                 if date_rank(row)<date_rank(live_row) or (date_rank(row)==date_rank(live_row) and exact_day(row)!=exact_day(live_row)):
                     raise ValueError(f"Lost canonical catalog date for {source}/{identity}")
