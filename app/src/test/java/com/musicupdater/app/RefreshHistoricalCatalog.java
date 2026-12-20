@@ -136,6 +136,16 @@ public final class RefreshHistoricalCatalog {
             long retryAt=externalPauses.optLong(source);
             JSONObject earlier=previousAudit==null?null:previousAudit.optJSONObject(source);
             if(earlier!=null)retryAt=Math.max(retryAt,earlier.optLong("retryAt"));
+            if("nigun".equals(source)){
+                retryAt=Math.max(retryAt,prior.optJSONObject("recentMediaRetryAt")==null?0:
+                        prior.optJSONObject("recentMediaRetryAt").optLong(source));
+                if(earlier!=null&&"verified".equals(earlier.optString("status"))&&
+                        earlier.optLong("checkedAt")==fresh.optLong(source)&&
+                        earlier.optLong("checkedAt")>0&&scanDay(earlier.optLong("checkedAt")).equals(scanDay(now))){
+                    report.put(source,new JSONObject(earlier.toString()).put("requests",0).put("reused",true));
+                    Files.deleteIfExists(staged.outputPath);continue;
+                }
+            }
             if(retryAt>now){
                 report.put(source,result.put("status","provider-cooldown").put("retryAt",retryAt).put("requests",0));
                 Files.deleteIfExists(staged.outputPath);
@@ -149,16 +159,17 @@ public final class RefreshHistoricalCatalog {
                     case "bot":staged.bot(result,!fullAudit);break;
                     case "shmil":staged.shmil(result);break;
                     case "nigun":
-                        // Never let a long historical audit starve the newest releases.
-                        staged.nigunRecent(result);
-                        if(fullAudit&&only.isEmpty()&&recentComplete(result)&&staged.blockedUntil<=System.currentTimeMillis()){
-                            JSONObject historical=new JSONObject();
-                            try{staged.nigun(historical,true);}
-                            catch(Exception failed){historical.put("error",String.valueOf(failed.getMessage()));}
-                            result.put("historicalAudit",historical);
+                        // Daily refresh consumes the delta only. Full inventory belongs
+                        // to the explicit historical scan, never an automatic retry.
+                        fullAudit=false;
+                        long cursor=fresh.optLong(source);
+                        if(earlier!=null && earlier.has("completedThrough") && !"verified".equals(earlier.optString("status"))){
+                            LocalDate through=LocalDate.parse(earlier.getString("completedThrough"));
+                            if(through.isBefore(scanDay(now)))cursor=Math.max(cursor,through.atStartOfDay(ZONE).toInstant().toEpochMilli());
                         }
+                        staged.nigunRecent(result,cursor);
                         break;
-                    case "news":staged.newsWeekly(result);break;
+                    case "news":staged.newsWeekly(result,fresh.optLong(source));break;
                     default:throw new IllegalStateException(source);
                 }
                 if(staged.songs.isEmpty())throw new java.io.IOException("Empty weekly observation");
@@ -193,6 +204,8 @@ public final class RefreshHistoricalCatalog {
             } finally {Files.deleteIfExists(staged.outputPath);}
             totalRequests+=staged.requests;
             if(staged.blockedUntil>now)result.put("retryAt",staged.blockedUntil);
+            if("nigun".equals(source)&&!result.has("completedThrough")&&earlier!=null&&earlier.has("completedThrough"))
+                result.put("completedThrough",earlier.getString("completedThrough"));
             result.put("requests",staged.requests);report.put(source,result);
             System.out.println("WEEKLY_SOURCE "+source+" "+result);
         }
@@ -302,13 +315,15 @@ public final class RefreshHistoricalCatalog {
         fresh.catalogAnalysis=null;return fresh;
     }
     static boolean recentComplete(JSONObject result){return result.optBoolean("recentComplete",true);}
-    private void newsWeekly(JSONObject result) throws Exception {
+    private void newsWeekly(JSONObject result,long previous) throws Exception {
         YearMonth latest=YearMonth.now(ZONE);
         Set<String> seen=new HashSet<>();
         JSONArray verified=new JSONArray(),failures=new JSONArray();
         // Keep identities parsed from valid pages if a later page is blocked.
         // Incomplete pagination must never renew source coverage.
-        for(int i=0;i<3;i++){
+        int months=previous<=0?3:Math.max(1,Math.min(3,1+(int)java.time.temporal.ChronoUnit.MONTHS.between(
+                YearMonth.from(Instant.ofEpochMilli(previous).atZone(ZONE).minusDays(1)),latest)));
+        for(int i=0;i<months;i++){
             YearMonth month=latest.minusMonths(i);
             try{verified.put(scanNewsMonth(month,seen));}
             catch(Exception failure){
@@ -318,7 +333,7 @@ public final class RefreshHistoricalCatalog {
         }
         if(verified.length()>=2)closedMonth("news",latest.minusMonths(1));
         result.put("verifiedMonths",verified).put("monthFailures",failures)
-                .put("observedAudio",seen.size()).put("recentComplete",verified.length()==3);
+                .put("observedAudio",seen.size()).put("recentComplete",verified.length()==months);
         if(songs.isEmpty())throw new java.io.IOException("No independently observed public News audio identities");
     }
     private void checkpoint() throws Exception {
@@ -382,7 +397,8 @@ public final class RefreshHistoricalCatalog {
             HttpURLConnection conn=(HttpURLConnection)uri.toURL().openConnection();
             conn.setConnectTimeout(12000);conn.setReadTimeout(25000);
             conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent","MusicUpdater-Catalog/1.0 (public metadata verification)");
+            conn.setRequestProperty("User-Agent",uri.getHost().equals("music.newsupdates.click")?
+                    "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0":"MusicUpdater-Catalog/1.0 (public metadata verification)");
             conn.setRequestProperty("Accept","application/json,text/html;q=0.9");
             try {
                 int status=conn.getResponseCode();
@@ -398,7 +414,7 @@ public final class RefreshHistoricalCatalog {
                 }
                 if(status!=200){
                     String retry=conn.getHeaderField("Retry-After");
-                    if(status==429||status==403||retry!=null){
+                    if(status==429||status==403||status==503||retry!=null){
                         long now=System.currentTimeMillis();
                         blockedUntil=Math.max(blockedUntil,now+3600000L);
                         if(retry!=null)try{
@@ -531,10 +547,14 @@ public final class RefreshHistoricalCatalog {
 
     private List<Song> scanNigun(String filter) throws Exception {return scanNigun(filter,null);}
     private List<Song> scanNigun(String filter,YearMonth expectedMonth) throws Exception {
+        return scanNigun(filter,expectedMonth,null,null);
+    }
+    private List<Song> scanNigun(String filter,YearMonth expectedMonth,LocalDate start,LocalDate end) throws Exception {
         List<Song> output=new ArrayList<>();
         Set<String> ids=new HashSet<>();
         int offset=0;
         for(int page=0;page<MAX_PAGES;page++) {
+            if(start!=null&&page>=12)throw new java.io.IOException("Daily page budget reached");
             JSONObject response=new JSONObject(get(NIGUN+"api/songs?sort=new&f=mp3&offset="+offset+"&limit=40"+filter));
             int count=response.getInt("count");
             Document html=Jsoup.parseBodyFragment(response.getString("html"),NIGUN);
@@ -547,6 +567,11 @@ public final class RefreshHistoricalCatalog {
             List<Song> parsed=SourceRepository.parseNigun(response.getString("html"),NIGUN);
             // Validate the entire page before retaining any of its rows. A later
             // page failing must not discard earlier independently validated pages.
+            if(start!=null)for(Song song:parsed){
+                LocalDate date=Instant.ofEpochMilli(song.date).atZone(ZONE).toLocalDate();
+                if(song.date<=0||date.isBefore(start)||date.isAfter(end))
+                    throw new java.io.IOException("Unverified date in delta page "+offset);
+            }
             if(expectedMonth!=null)for(Song song:parsed)
                 if(!nigunDateInMonth(song,expectedMonth))throw new java.io.IOException("Invalid dated daily observation at offset "+offset);
             for(Song song:parsed) {
@@ -572,23 +597,30 @@ public final class RefreshHistoricalCatalog {
     static boolean nigunDateInMonth(Song song,YearMonth month){
         return song.date>0&&YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month);
     }
-    private void nigunRecent(JSONObject result) throws Exception {
-        YearMonth latest=YearMonth.now(ZONE);
-        JSONArray months=new JSONArray(),failures=new JSONArray();
-        for(YearMonth month=latest;!month.isBefore(latest.minusMonths(1));month=month.minusMonths(1)) {
-            try{
-                List<Song> rows=scanNigun("&from="+month.atDay(1)+"&to="+month.atEndOfMonth(),month);
-                closedMonth("nigun",month);
-                months.put(new JSONObject().put("month",month.toString()).put("items",rows.size()));
-            }catch(Exception failure){
-                // Previously validated pages are safe partial observations.
-                // No month coverage or fresh timestamp is granted for this failure.
-                failures.put(new JSONObject().put("month",month.toString()).put("error",String.valueOf(failure.getMessage())));
-                break;
-            }
+    static LocalDate deltaStart(LocalDate day,long previous){
+        if(previous<=0)return day.minusDays(6);
+        LocalDate last=Instant.ofEpochMilli(previous).atZone(ZONE).toLocalDate();
+        return last.isAfter(day)?day:last.minusDays(1);
+    }
+    private void nigunRecent(JSONObject result,long previous) throws Exception {
+        LocalDate target=scanDay(checked),start=deltaStart(target,previous);
+        LocalDate end=target.isAfter(start.plusDays(6))?start.plusDays(6):target;
+        JSONArray failures=new JSONArray();
+        result.put("from",start.toString()).put("to",end.toString()).put("monthFailures",failures)
+              .put("recentComplete",false);
+        try{
+            List<Song> rows=scanNigun("&from="+start+"&to="+end,null,start,end);
+            // Do not interpret an empty response as proof of a successful scan.
+            if(rows.isEmpty())throw new java.io.IOException("Empty recent audio feed");
+            LocalDate closed=end.isBefore(LocalDate.now(ZONE))?end:end.minusDays(1);
+            if(!closed.isBefore(start))cover("nigun",CoreRules.startOfDay(start.toString(),ZONE),
+                    CoreRules.endOfDay(closed.toString(),ZONE));
+            result.put("recentComplete",end.equals(target)).put("deltaRows",rows.size())
+                    .put("completedThrough",end.toString());
+        }catch(Exception failure){
+            failures.put(new JSONObject().put("error",String.valueOf(failure.getMessage())));
+            if(songs.isEmpty())throw failure;
         }
-        result.put("verifiedMonths",months).put("monthFailures",failures).put("recentComplete",months.length()==2);
-        if(songs.isEmpty())throw new java.io.IOException("No completed recent Nigun audio observation");
     }
     private void nigun(JSONObject result) throws Exception {nigun(result,false);}
     private void nigun(JSONObject result,boolean recentOnly) throws Exception {
@@ -716,7 +748,7 @@ public final class RefreshHistoricalCatalog {
                 String identity=anchor==null?title.text()+"\u0000"+dateText:anchor.absUrl("href");
                 if(postsSeen.add(identity))novel++;
             }
-            for(Song song:SourceRepository.parseNews(page.outerHtml(),responseUrl)) {
+            for(Song song:SourceRepository.parseNews(body,responseUrl)) {
                 add(song);seenAudio.add(song.id);
                 if(song.date>0 && YearMonth.from(Instant.ofEpochMilli(song.date).atZone(ZONE)).equals(month))audio.add(song.id);
             }

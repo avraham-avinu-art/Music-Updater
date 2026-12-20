@@ -161,6 +161,7 @@ def main():
     for row in sorted(doc['items'],key=lambda r:r.get('date',0),reverse=True):
         src=row['source']
         if len(attempts)>=48 or time.monotonic()>deadline:break
+        if src=="nigun":continue  # no secondary audio transfers during the daily refresh
         if recovery and src not in recovery.split(","):continue
         if src not in HOSTS or only and only!=src or not eligible(row,now):continue
         audit=doc.get('weeklyAudit',{}).get(src,{})
@@ -188,6 +189,7 @@ def main():
         if not row or row['id'] in attempts and row['source']!='news':
             continue
         src=row['source']
+        if src=="nigun":continue
         tries,due=audio.pending[k]
         if src not in HOSTS or max(due,int(pauses.get(src,0)),int(media_pauses.get(src,0)),
                 int(doc.get('weeklyAudit',{}).get(src,{}).get('retryAt',0)))>now:

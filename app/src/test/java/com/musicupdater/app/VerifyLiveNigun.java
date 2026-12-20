@@ -26,8 +26,7 @@ public final class VerifyLiveNigun {
     private static final String FEED=BASE+"api/songs?sort=new&f=mp3&offset=0&limit=40";
     private static final ZoneId ZONE=ZoneId.of("Asia/Jerusalem");
     private static String fetch(String url) throws Exception {
-        java.io.IOException last=null;
-        for(int i=0;i<3;i++){
+        {
             HttpURLConnection c=null;
             try {
                 URI uri=URI.create(url);
@@ -47,10 +46,9 @@ public final class VerifyLiveNigun {
                     }
                     return new String(out.toByteArray(),StandardCharsets.UTF_8);
                 }
-            }catch(java.io.IOException transientFailure){last=transientFailure;if(i<2)Thread.sleep((i+1)*1500L);}
-            finally{if(c!=null)c.disconnect();}
+            }finally{if(c!=null)c.disconnect();}
         }
-        throw last;
+
     }
     private static final class Page {
         final List<Song> songs;

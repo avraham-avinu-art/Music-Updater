@@ -91,6 +91,12 @@ public final class WeeklyCatalogRefreshTest {
         assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
         assertEquals("publication",fresh.dateKind);
     }
+    @Test public void deltaCrossesMonthAndIncludesMissedDays(){
+        java.time.LocalDate day=java.time.LocalDate.of(2026,12,2);
+        long last=day.minusDays(4).atStartOfDay(java.time.ZoneId.of("Asia/Jerusalem")).toInstant().toEpochMilli();
+        assertEquals(day.minusDays(5),RefreshHistoricalCatalog.deltaStart(day,last));
+        assertEquals(day.minusDays(6),RefreshHistoricalCatalog.deltaStart(day,0));
+    }
     @Test public void nigunValidatesEachPageBeforeRetainingRecentRows(){
         Song s=new Song();s.date=SourceRepository.parseDate("2026-12-10");
         assertTrue(RefreshHistoricalCatalog.nigunDateInMonth(s,java.time.YearMonth.of(2026,12)));

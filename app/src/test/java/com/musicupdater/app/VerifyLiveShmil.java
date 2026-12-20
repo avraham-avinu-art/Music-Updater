@@ -18,7 +18,7 @@ final class VerifyLiveShmil {
         HttpURLConnection c=(HttpURLConnection)new URL(MusicShmil.URL).openConnection();
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(15000);c.setReadTimeout(25000);
-        c.setRequestProperty("User-Agent","MusicUpdater-CatalogMetadata/1.0");
+        c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0");
         String html;
         try{
             if(c.getResponseCode()!=200)throw new java.io.IOException("MusicShmil HTTP "+c.getResponseCode());
