@@ -5,22 +5,22 @@
   ],
   "by_source": {
     "bot": {
-      "after_both": 10320,
-      "after_durationMs": 10322,
-      "after_size": 10320,
-      "before_durationMs": 10322,
-      "before_size": 10320,
+      "after_both": 10322,
+      "after_durationMs": 10324,
+      "after_size": 10323,
+      "before_durationMs": 10324,
+      "before_size": 10323,
       "duration_not_applicable": 0,
-      "exact_size": 10320,
-      "missing_at_start": 22,
-      "missing_durationMs": 20,
-      "missing_either": 22,
-      "missing_size": 22,
+      "exact_size": 10323,
+      "missing_at_start": 20,
+      "missing_durationMs": 18,
+      "missing_either": 20,
+      "missing_size": 19,
       "new_durationMs": 0,
       "new_size": 0,
       "published_size_only": 0,
       "rows": 10342,
-      "unsupported_origin": 22
+      "unsupported_origin": 20
     },
     "news": {
       "after_both": 5193,
@@ -103,7 +103,7 @@
   "retry_at_ms": {
     "nigun": 1797818381847
   },
-  "started_at_ms": 1797745925480,
+  "started_at_ms": 1797747700762,
   "unattempted": {
     "archive": 0,
     "drive": 0,
