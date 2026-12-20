@@ -1,10 +1,7 @@
 name: Continue official audio metadata search
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/continue-official-audio-metadata.yml']
   schedule:
-    - cron: '17 */2 * * *'
+    - cron: '17 23 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,13 +16,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: scan/youtube-metadata-20261209
+      - name: Pin metadata rules to workflow revision
+        run: |
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/metadata"
+          git archive "$GITHUB_SHA:.github/catalog/tools" | tar -x -C "$RUNNER_TEMP/metadata"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Test strict audio matching and date validation
         run: |
-          python -m py_compile scripts/official-audio-metadata.py
-          python scripts/official-audio-metadata.py --self-test -v
+          python -m py_compile "$RUNNER_TEMP/metadata/official-audio-metadata.py"
+          python "$RUNNER_TEMP/metadata/official-audio-metadata.py" --self-test -v
       - name: Load current catalog and measurements
         run: |
           set -euo pipefail
@@ -40,7 +42,7 @@ jobs:
           assert hashlib.sha256((p/"catalog.json.gz").read_bytes()).hexdigest()==json.loads((p/"catalog-report.json").read_text())["snapshotSha256"]
           PY
       - name: Search MusicBrainz and iTunes audio metadata
-        run: python -u scripts/official-audio-metadata.py --limit 120 --seconds 900 --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz"
+        run: python -u "$RUNNER_TEMP/metadata/official-audio-metadata.py" --limit 120 --seconds 900 --catalog "$RUNNER_TEMP/catalog.json.gz" --inventory "$RUNNER_TEMP/inventory.json.gz"
       - name: Retain checkpoint and public metadata evidence
         if: always()
         run: |

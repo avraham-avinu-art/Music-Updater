@@ -1,0 +1,43 @@
+name: Music Schmil catalog and layout checks
+on:
+  push:
+    branches: ['qa/music-schmil-70-review']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install requests beautifulsoup4 Pillow==11.3.0 playwright==1.56.0 pyyaml
+      - name: Verify metadata and provider policies without network probes
+        run: |
+          cp .github/catalog/tools/*.py scripts/
+          failed=0
+          for script in .github/catalog/tools/*.py scripts/{recover-visible-source-fields,recover-file-inventory,recover-published-catalog-fields,merge-exact-file-aliases,import-scan-inventory,drive-player,verify-catalog-publication}.py; do
+            if grep -q -- '--self-test' "$script"; then
+              echo "Testing $script"
+              python "$script" --self-test || failed=1
+            fi
+          done
+          for script in .github/catalog/test_*.py scripts/test-{release-verification,recording-learning}.py; do python "$script" || failed=1; done
+          exit "$failed"
+      - name: Validate web reference UI
+        if: always()
+        run: |
+          node --check app/src/main/assets/app.js
+          node --test scripts/test-ui-state.cjs
+          LAYOUT_EVIDENCE_DIR=layout-evidence python scripts/test-ui-layout.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-ui
+          path: layout-evidence/
+          retention-days: 3

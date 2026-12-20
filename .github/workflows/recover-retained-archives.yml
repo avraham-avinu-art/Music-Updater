@@ -8,7 +8,7 @@ on:
     branches: [main]
     types: [completed]
   schedule:
-    - cron: '8 9 * * *'
+    - cron: '8 1 * * *'
   workflow_dispatch:
 permissions:
   contents: write
