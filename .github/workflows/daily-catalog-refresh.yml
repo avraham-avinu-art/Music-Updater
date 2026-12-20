@@ -183,6 +183,7 @@ jobs:
           gzip -n -9 -c catalog-seed/verified-live.json > daily-catalog/verified-live.json.gz
           python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior-catalog.json.gz" --snapshot daily-catalog/verified-live.json.gz --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report daily-catalog/catalog-refresh-report.json
           python3 scripts/audit-recording-groups.py app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/recording-review.json
+          python3 .github/catalog/recording_review.py app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/recording-evidence.json
           cp "$RUNNER_TEMP/catalog-base.txt" daily-catalog/base-revision.txt
           cp app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/
           cp app/build/generated/catalog/assets/catalog-version.txt daily-catalog/
