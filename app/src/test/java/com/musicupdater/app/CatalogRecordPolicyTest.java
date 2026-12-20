@@ -6,6 +6,17 @@ public class CatalogRecordPolicyTest {
     private static Song song(String source,String id,String title,String artist){
         Song s=new Song();s.source=source;s.id=id;s.title=title;s.artist=artist;s.url="https://example.org/audio.mp3";s.date=100;s.size=200;s.durationMs=300;return s;
     }
+    @Test public void unresolvedReviewedRowCannotReturnAfterPageRevisionChanges(){
+        Song s=song("bot","s:882","אברהם דוד בלה","");
+        s.driveId="shirbot_row_882";s.botRevision="new-page";
+        assertTrue(CatalogRecordPolicy.excluded(s));
+        s.title="Different recording";
+        assertFalse(CatalogRecordPolicy.excluded(s));
+        s.sourceTitle="אברהם דוד בלה";
+        assertTrue(CatalogRecordPolicy.excluded(s));
+        s.driveId="replacement-file";
+        assertFalse(CatalogRecordPolicy.excluded(s));
+    }
     @Test public void botFoldersAreNotArtistCredits(){
         for(String category:new String[]{"סינגלים","סינגלים מצוינים","סינגלים מצויינים","ווקאלי"}){
             Song item=song("bot","s:test",category+" - Track",category);

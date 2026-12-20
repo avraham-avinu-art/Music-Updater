@@ -13,11 +13,13 @@ import java.util.regex.Pattern;
 final class CatalogRecordPolicy {
     private static final Set<String> excludedBotDrives=new HashSet<>();
     private static final Set<String> excludedBotRevisions=new HashSet<>();
+    private static final Map<String,String> excludedPlaceholders=new HashMap<>();
     private static final Set<String> excludedIds=new HashSet<>();
     private static final Map<String,String[]> reviewed=new HashMap<>();
     private static final Pattern DELIMITER=Pattern.compile("\\s+(?:-|–|—|\\||│|:)\\s+|\\s*[–—│]\\s*");
     private static final Pattern NON_AUDIO=Pattern.compile("(?iu).+\\.(?:jpe?g|png|gif|webp|bmp|ico|svg|pdf|txt|nfo|docx?|m3u8?)$");
     static {
+        for(String[] r:CatalogData.EXCLUDED_PLACEHOLDERS)excludedPlaceholders.put(r[0],r[1]);
         for(String[] r:CatalogData.EXCLUSIONS)
             if("bot".equals(r[0])){
                 excludedBotDrives.add(r[2]);
@@ -28,6 +30,11 @@ final class CatalogRecordPolicy {
     private CatalogRecordPolicy(){}
     private static String key(String source,String id){return source+"\u0000"+id;}
     static boolean excluded(Song s){
+        if(s!=null&&"bot".equals(s.source)&&s.botIdentity.isEmpty()&&s.driveId.startsWith("shirbot_row_")){
+            String title=excludedPlaceholders.get(s.id);
+            if(title!=null&&s.driveId.equals("shirbot_row_"+s.id.substring(2))
+                    &&(title.equals(s.title)||title.equals(s.sourceTitle)))return true;
+        }
         return s!=null&&("bot".equals(s.source)?excludedBotDrives.contains(s.driveId)
                 ||excludedBotDrives.contains(s.botIdentity)
                 ||!s.botRevision.isEmpty()&&s.driveId.startsWith("shirbot_row_")&&excludedBotRevisions.contains(key(s.id,s.botRevision))
