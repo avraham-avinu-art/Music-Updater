@@ -18,6 +18,13 @@ final class PreparedDuplicates {
     static final String KEYS="CREATE TABLE IF NOT EXISTS "+KEY_TABLE+" (key_hash INTEGER PRIMARY KEY,numbers BLOB NOT NULL)";
     static final String COUNTER="catalog_duplicate_counter";
     static final String CREATE_COUNTER="CREATE TABLE IF NOT EXISTS "+COUNTER+" (id INTEGER PRIMARY KEY CHECK(id=1),next INTEGER NOT NULL)";
+    // Separate indexed maxima avoid scanning the inventory. Reviewed groups
+    // can be numbered above the last row. Never rewind a retained counter.
+    static final String NEXT_NUMBER="SELECT max("
+            +"COALESCE((SELECT next FROM "+COUNTER+" WHERE id=1),1),"
+            +"COALESCE((SELECT max(number) FROM "+TABLE+"),0)+1,"
+            +"COALESCE((SELECT max(smart_group) FROM "+TABLE+"),0)+1,"
+            +"COALESCE((SELECT max(exact_group) FROM "+TABLE+"),0)+1)";
     private static volatile String generation="";
     private static final ThreadLocal<String> threadGeneration=new ThreadLocal<>();
     private PreparedDuplicates(){}

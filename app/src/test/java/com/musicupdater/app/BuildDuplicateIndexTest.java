@@ -687,4 +687,21 @@ public final class BuildDuplicateIndexTest {
         b.title="שירת הבוקר | אלבום החגים 7";
         bothPaths(a,b,true);
     }
+    @Test public void futureRowsCannotReuseReservedOrDeletedGroups() throws Exception {
+        try(java.sql.Connection db=java.sql.DriverManager.getConnection("jdbc:sqlite::memory:");
+                java.sql.Statement sql=db.createStatement()){
+            sql.execute(PreparedDuplicates.CREATE);
+            sql.execute(PreparedDuplicates.CREATE_COUNTER);
+            sql.execute("INSERT INTO "+PreparedDuplicates.TABLE+" VALUES('news','a','x',14,8,1)");
+            sql.execute("INSERT INTO "+PreparedDuplicates.COUNTER+" VALUES(1,2)");
+            try(java.sql.ResultSet value=sql.executeQuery(PreparedDuplicates.NEXT_NUMBER)){
+                assertTrue(value.next());assertEquals(15,value.getInt(1));
+            }
+            sql.execute("UPDATE "+PreparedDuplicates.COUNTER+" SET next=20");
+            sql.execute("DELETE FROM "+PreparedDuplicates.TABLE);
+            try(java.sql.ResultSet value=sql.executeQuery(PreparedDuplicates.NEXT_NUMBER)){
+                assertTrue(value.next());assertEquals(20,value.getInt(1));
+            }
+        }
+    }
 }

@@ -135,7 +135,7 @@ final class BuildDuplicateIndex {
         }
         try(Statement schema=db.createStatement()){
             schema.execute("DROP TABLE build_duplicate_keys");
-            schema.execute("INSERT INTO "+PreparedDuplicates.COUNTER+" VALUES(1,"+(entries.size()+1)+")");
+            schema.execute("INSERT INTO "+PreparedDuplicates.COUNTER+" VALUES(1,("+PreparedDuplicates.NEXT_NUMBER+"))");
         }
         System.out.println("CATALOG_POSTINGS buckets="+buckets+" associations="+associations);
         try(Statement query=db.createStatement();ResultSet rows=query.executeQuery("SELECT COUNT(*),COUNT(DISTINCT smart_group),COUNT(DISTINCT exact_group) FROM "+PreparedDuplicates.TABLE)){
