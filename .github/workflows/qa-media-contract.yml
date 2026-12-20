@@ -15,11 +15,16 @@ jobs:
           import urllib.request as u,json,urllib.error as e,urllib.parse as p,re
           class Direct(u.HTTPRedirectHandler):
               def redirect_request(self,*a):return None
-          for suffix in ["feeds/posts/default?alt=json&max-results=10","?m=1"]:
+          for suffix in ["feeds/posts/default?alt=json&max-results=10"]:
               try:
                   with u.build_opener(Direct).open(u.Request("https://newsmusic.blogspot.com/"+suffix,headers={"User-Agent":"Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0"}),timeout=12) as r:
                       data=r.read(4000000).decode()
-                      if suffix.startswith("feeds"):data=" ".join(t.get("content",{}).get("$t","") for t in json.loads(data)["feed"]["entry"])
+                      entries=json.loads(data)["feed"]["entry"]
+                      t=entries[0]
+                      print("ENTRY",list(t),t.get("summary",{}).get("$t","")[:280],[(a["rel"],p.urlsplit(a["href"]).hostname) for a in t["link"]])
+                      url=next(a["href"] for a in t["link"] if a["rel"]=="alternate")
+                      if p.urlsplit(url).hostname!="newsmusic.blogspot.com" or not url.startswith("https://"):break
+                      data=u.build_opener(Direct).open(url,timeout=12).read(4000000).decode()
                       print("NEWS",suffix,len(data),data.count("archive.org"),data.count(".mp3"),re.findall(r"<title>(.*?)</title>",data)[:1],re.findall(r'class="([^"]*post[^"]*)"',data)[:12])
               except e.HTTPError as err:
                   print("HTTP",err.code,p.urlsplit(err.headers.get("Location","")).hostname)
