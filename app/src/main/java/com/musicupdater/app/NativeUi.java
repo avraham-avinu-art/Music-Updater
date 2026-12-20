@@ -1133,7 +1133,6 @@ final class NativeUi {
         searchStatus=caption("");searchStatus.setMaxLines(4);searchStatus.setVisibility(View.GONE);
         searchStatus.setGravity(Gravity.CENTER);searchStatus.setPadding(dp(4),dp(6),dp(4),dp(8));
         panel.addView(searchStatus);
-        toggle(panel,"בירור פרטים חסרים ברשת",settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
 
         searchTransferPanel=column();searchTransferPanel.setTag("search-download-progress");
         searchTransferPanel.setBackground(gradient(surface,surface,border,12));searchTransferPanel.setPadding(dp(12),dp(10),dp(12),dp(10));
@@ -2584,7 +2583,7 @@ final class NativeUi {
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));lineGap(p,example,8);
             help(p,AppText.storage_p_2);
             p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);
-            toggleWithHelp(p,AppText.storage_strong,"שירים עם שם אלבום יישמרו בתיקייה לפי אמן ואלבום. ב־Drive נבדקות גם תיקיות האלבומים שבשורש התיקייה.",settings.driveAlbums,v->save("driveAlbums",v));
+            toggleWithHelp(p,AppText.storage_strong,"שירים עם שם אלבום יישמרו בתיקייה לפי אמן ואלבום. אפשרות זו משנה רק את מקום השמירה.",settings.driveAlbums,v->save("driveAlbums",v));
         }
         if("appearance".equals(settingsPage)){
             p=settingsGroup(p,AppText.settings_appearance,R.drawable.entry_theme);

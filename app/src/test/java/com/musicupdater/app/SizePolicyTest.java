@@ -8,7 +8,12 @@ public final class SizePolicyTest {
         assertEquals(8388608L,CatalogAnalysis.publishedSize("גודל הקובץ: 8 MB"));
         assertEquals(0L,CatalogAnalysis.publishedSize("8 MB / 9 MB"));
         AppSettings settings=new AppSettings();settings.maxFileMb=7;
-        assertTrue(settings.sizeBlocked(s));s.size=6291456;
+        assertFalse(settings.sizeBlocked(s));
+        s.sizeEstimate=settings.maxFileBytes()+524288;
+        assertFalse(settings.sizeBlocked(s));
+        s.size=settings.maxFileBytes()+1;
+        assertTrue(settings.sizeBlocked(s));
+        s.size=6291456;
         assertFalse(settings.sizeBlocked(s));assertEquals(6291456L,s.catalogSize());
     }
     @Test public void automaticProbesAreNecessaryOnlyForLengthDependentPolicies(){

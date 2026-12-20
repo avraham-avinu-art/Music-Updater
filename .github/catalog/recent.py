@@ -121,6 +121,7 @@ def main():
     now=int(time.time()*1000)
     pauses=json.loads(os.getenv('CATALOG_PROVIDER_PAUSES') or '{}')
     only=os.getenv('CATALOG_REFRESH_ONLY')
+    recovery=os.getenv('CATALOG_RECOVER_SOURCES','')
     opener=request.build_opener(Direct)
     cache={}
     def fetch(url,headers):
@@ -139,6 +140,7 @@ def main():
     for row in sorted(doc['items'],key=lambda r:r.get('date',0),reverse=True):
         src=row['source']
         if len(attempts)>=48 or time.monotonic()>deadline:break
+        if recovery and src not in recovery.split(","):continue
         if src not in HOSTS or only and only!=src or not eligible(row,now):continue
         audit=doc.get('weeklyAudit',{}).get(src,{})
         # A blocked blog month does not block the independent archive.org
@@ -159,7 +161,7 @@ def main():
     # Metadata has first claim on the run budget. Never rescan the baseline.
     extra=0
     for k in sorted(list(audio.pending),key=lambda k:audio.pending[k][1]):
-        if only or extra>=6 or len(attempts)+extra>=48 or time.monotonic()>deadline:
+        if only or recovery or extra>=6 or len(attempts)+extra>=48 or time.monotonic()>deadline:
             break
         row=audio.rows.get(k)
         if not row or row['id'] in attempts and row['source']!='news':

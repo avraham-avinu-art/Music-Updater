@@ -13,7 +13,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: canonical-metadata-resolution
+  group: public-catalog-refresh
   cancel-in-progress: false
 jobs:
   integrate:

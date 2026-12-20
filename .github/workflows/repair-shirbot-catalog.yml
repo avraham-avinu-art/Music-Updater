@@ -8,7 +8,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: public-catalog-refresh-refs/heads/main
+  group: public-catalog-refresh
   cancel-in-progress: false
 jobs:
   repair:

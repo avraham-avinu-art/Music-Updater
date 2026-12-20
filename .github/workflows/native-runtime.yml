@@ -3,7 +3,7 @@ on:
   push:
     # Normal development branches need no per-branch registration.
     # Keep catalog/scan/audit/QA maintenance branches independent.
-    branches: [main, 'fix/**', 'feature/**', 'release/**', 'hotfix/**', 'preview/**']
+    branches: [main, 'qa/music-schmil-70-review', 'fix/**', 'feature/**', 'release/**', 'hotfix/**', 'preview/**']
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '!scripts/drive-player.py', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
     inputs:
@@ -688,7 +688,7 @@ jobs:
     needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher, merge-verified]
     # All successful ordinary builds publish; manual diagnostic builds can
     # explicitly opt out. No per-branch release allowlist is required.
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+    if: ${{ github.ref_name != 'qa/music-schmil-70-review' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
     permissions:
       contents: write
       actions: read

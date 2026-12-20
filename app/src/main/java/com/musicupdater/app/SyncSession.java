@@ -128,6 +128,7 @@ public final class SyncSession {
             // Capture the saved policy before converting Hebrew-month/recent ranges
             // into the fixed range used by this individual session.
             originalPreparationKey=preparationKey(store,settings);
+            settings.manualNetwork=!scheduled;
             localCatalogPhase="refresh".equals(mode)||"sync".equals(mode);
             if (!settings.newOnly() && !"range".equals(settings.dateMode) && !"recent".equals(settings.dateMode)) {
                 // Keep this session's inclusive range stable even if a fresh-items poll crosses midnight.
@@ -749,6 +750,7 @@ public final class SyncSession {
             if(App.running||ManualUpdateService.isRequested()||!App.SYNC_LOCK.tryLock())return false;
             try{
                 AppSettings settings=AppSettings.load(context);
+                settings.manualNetwork=true;
                 String blocked=UpdateConditions.blockedReason(context,settings,false);
                 Store store=Store.get(context);
                 if(blocked.isEmpty()&&store.remainingGeneralBytes(settings)<=0)blocked=AppText.sync_session_state_6;
@@ -795,7 +797,7 @@ public final class SyncSession {
         long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
         int probes=0;
         for(Song song:candidates){
-            if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song))))continue;
+            if(!liveIds.contains(song.id)||song.url.isEmpty()||(!song.needsSizeProbe()&&(song.durationMs>0||CompressedFile.is(song))))continue;
             if(preparedDownload||probes>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
             check();
             if(store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
@@ -803,7 +805,7 @@ public final class SyncSession {
             boolean durationDue=SearchSizeResolver.durationDue(song,now)&&!store.recentMissingProbe(song,true,now);
             Long cached=song.size<=0?store.cachedProbe(song,now):null;
             if(cached!=null&&cached>0){song.size=cached;store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,cached);}
-            if(!durationDue&&(song.catalogSize()>0||cached!=null||store.recentMissingProbe(song,false,now)))continue;
+            if(!durationDue&&(!song.needsSizeProbe()||cached!=null||store.recentMissingProbe(song,false,now)))continue;
             probes++;
             try{
                 if(durationDue){

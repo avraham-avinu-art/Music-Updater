@@ -144,10 +144,10 @@ public final class MainActivity extends Activity {
         Store.forgetUi(storeObserver);
         refreshHandler.removeCallbacks(refreshChangedState);
         refreshQueued.set(false);
-        boolean changing=isChangingConfigurations();
+        boolean finishing=isFinishing()&&!isChangingConfigurations();
         commands.execute(() -> {
             String retention=AppSettings.load(this).searchRetention;
-            if(!changing&&!"keep".equals(retention))requestClearSearch();
+            if(finishing&&!"keep".equals(retention))requestClearSearch();
             Store.trimIdleMemory();
         });
         super.onStop();
@@ -232,12 +232,6 @@ public final class MainActivity extends Activity {
                 if(search&&generation!=nativeSearchGeneration.get())return;
                 if(updateStart&&updateGeneration!=nativeUpdateGeneration.get())return;
                 if (!updateStop&&!stop)App.prepareData(getApplicationContext());
-                if ("saveSettings".equals(action)) {
-                    // Legacy apply() treats an omitted lookupSearchSizes as false.
-                    // Native individual setting edits must not silently reset it.
-                    if (!payload.has("lookupSearchSizes"))
-                        payload.put("lookupSearchSizes",AppSettings.load(this).lookupSearchSizes);
-                }
                 if(updateStop){
                     synchronized(nativeUpdateAdmission){
                         try{if(dismissWaiting)Scheduler.cancelWaiting(this);else execute(action,payload);}
@@ -282,6 +276,7 @@ public final class MainActivity extends Activity {
                 boolean enabled = payload.getBoolean("enabled");
                 synchronized (App.SETTINGS_LOCK) {
                     AppSettings settings = AppSettings.load(this);
+                    if(enabled && settings.updateDays==0) throw new UserMessage.Input(AppText.auto_no_days);
                     settings.autoEnabled = enabled;
                     settings.autoEverEnabled |= enabled;
                     settings.validate();
@@ -326,10 +321,12 @@ public final class MainActivity extends Activity {
                 payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");
                 payload.remove("autoEnabled"); payload.remove("autoEverEnabled");
                 AppSettings settings;
-                boolean updateChanged, interrupted;
+                boolean updateChanged, interrupted, themeChanged;
                 synchronized (App.SETTINGS_LOCK) {
                     AppSettings previous = AppSettings.load(this);
                     settings = AppSettings.load(this); settings.apply(payload);
+                    if(settings.autoEnabled && settings.updateDays==0 && payload.has("updateDays")) throw new UserMessage.Input(AppText.auto_no_days);
+                    themeChanged = !previous.theme.equals(settings.theme);
                     settings.continuousUpdates = true;
                     settings.includeUndated = false;
                     // A deliberate policy change creates a new activation day;
@@ -356,16 +353,14 @@ public final class MainActivity extends Activity {
                             store.state("preparedCatalogAt", "0");
                             store.settingsCatalogChanged();
                         }
-                        if (!previous.duplicateMode.equals(settings.duplicateMode) && "content".equals(settings.duplicateMode))
-                            store.reconsiderMetadataDuplicates();
                         // A previous refresh summary belongs to its previous range/source settings.
                         if (updateChanged && !interrupted) store.state("sync", new JSONObject()
                                 .put("phase", "idle").put("message", "").put("running", false).toString());
                     }
                 }
-                runOnUiThread(() -> applyNativeTheme(settings.theme));
+                if(payload.has("lookupSearchSizes")&&!settings.lookupSearchSizes)SearchSizeResolver.cancelCurrent();
+                if(themeChanged) runOnUiThread(() -> applyNativeTheme(settings.theme));
                 if (updateChanged) Scheduler.configure(this);
-                publish();
                 // Automatic persistence is silent. Only an interrupted
                 // running update warrants a user-visible operational notice.
                 if (interrupted) message(AppText.main_activity_publish, false);
@@ -542,6 +537,7 @@ public final class MainActivity extends Activity {
                             ||unavailable instanceof DownloadFailurePolicy.ControlException)throw unavailable;
                     chain.tried(song);
                     AppSettings settings=AppSettings.load(this);
+                    settings.manualNetwork=true;
                     if(!chain.hasBackupProof()&&!settings.fallbackPlayback)throw unavailable;
                     Song other=key.isEmpty()?store.fallbackCatalogSong(settings,song,chain,false)
                             :store.fallbackSearchSong(settings,key,song.id,chain,false);
@@ -576,6 +572,7 @@ public final class MainActivity extends Activity {
             try{commands.execute(()->{
                 if(active.isClosed()||destroyed)return;
                 AppSettings settings=AppSettings.load(this);
+                settings.manualNetwork=true;
                 if(!settings.fallbackPlayback&&!chain.hasBackupProof())return;
                 Store db=Store.get(this);
                 Song other=key.isEmpty()?db.fallbackCatalogSong(settings,song,chain,false)

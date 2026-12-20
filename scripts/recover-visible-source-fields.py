@@ -183,6 +183,9 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
     known={key(r):r for r in old["observations"]}
     rows=doc["items"]
     only=os.environ.get("CATALOG_REFRESH_ONLY","")
+    recovery=os.environ.get("CATALOG_RECOVER_SOURCES","")
+    def selected(source):
+        return (not only or source==only) and (not recovery or source in recovery.split(","))
     pauses=dict(pauses or {})
     # Honor the latest catalog-request cooldown as well as the independent
     # media scanner's recorded deadline, including a failure in this run.
@@ -192,7 +195,7 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
     missing=collections.defaultdict(list)
     for r in rows:
         source=r["source"];o=known.get(key(r),{})
-        if source not in ("news","nigun","shmil") or only and source!=only:continue
+        if source not in ("news","nigun","shmil") or not selected(source):continue
         c=counts[source];c["rows"]+=1
         if missing_fields(r,o):missing[source].append(r)
     nindex={r["id"]:r for r in missing["nigun"]}
@@ -236,7 +239,7 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                         if any(ident[2:] in payload for ident in nindex):process(payload,source)
                     elif dindex:process(payload,source)
     if allow_live:
-        if only not in ("","news"):pass
+        if not selected("news"):pass
         elif int(pauses.get("news",0))<=int(time.time()*1000):
             # Retained source cards were tried first; only still missing rows need a request.
             targets=news_targets(missing["news"],known)
@@ -252,7 +255,7 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
         # Prioritize the 15 unresolved durations over size-only gaps. A
         # successful page may complete several identities. Search by exact
         # title, then date window if needed, never the audio URL itself.
-        if only in ("","nigun") and int(pauses.get("nigun",0))<=int(time.time()*1000):
+        if selected("nigun") and int(pauses.get("nigun",0))<=int(time.time()*1000):
             attempts=doc.setdefault("nigunPublishedMetadataAttempts",{})
             now=int(time.time()*1000)
             pending=sorted(missing["nigun"],key=lambda r:(-(int(r.get("date") or 0)>=now-14*86400000),"durationMs" not in missing_fields(r,known.get(key(r),{})),-int(r.get("date") or 0),r["id"]))
@@ -286,8 +289,8 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                         counts["nigun"]["metadataRetryAt"]=deadline
                         break
                     if not isinstance(e,HTTPError):break
-        elif only in ("","nigun"):counts["nigun"]["liveCooldown"]=1
-        if only in ("","shmil") and int(pauses.get("shmil",0))<=int(time.time()*1000) and missing["shmil"]:
+        elif selected("nigun"):counts["nigun"]["liveCooldown"]=1
+        if selected("shmil") and int(pauses.get("shmil",0))<=int(time.time()*1000) and missing["shmil"]:
             try:
                 page=get(SHMIL)
                 m=re.search(r"(?m)^[\t ]*(?:let|const|var)\s+songsData\s*=\s*(?=\[)",page)

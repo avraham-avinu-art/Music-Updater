@@ -44,6 +44,7 @@ final class QuotaPreviewSource extends MediaDataSource {
         if (closed) throw new IOException("Preview closed");
         if (opened) return;
         AppSettings settings = AppSettings.load(context);
+        settings.manualNetwork=true;
         String blocked = UpdateConditions.blockedReason(context, settings, false);
         if (!blocked.isEmpty()) throw new UserMessage.Io(blocked);
         connection = NetClient.openDetached(url, Collections.emptyMap(), () -> closed);

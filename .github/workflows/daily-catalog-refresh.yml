@@ -9,11 +9,9 @@ on:
       - 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java'
       - '.github/workflows/daily-catalog-refresh.yml'
   schedule:
-    - cron: '10 1,16 * * *'
-    # Independent recovery of recent Nigun metadata after provider cooldown.
-    - cron: '20 */2 * * *'
-    # Retry a retained Shmil feed after its recorded provider cooldown.
-    - cron: '40 */2 * * *'
+    # UTC: 00:10/01:10 in Israel. Late-night recovery reads retained state first.
+    - cron: '10 22 * * *'
+    - cron: '10 2 * * *'
 permissions:
   contents: write
 concurrency:
@@ -25,7 +23,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      CATALOG_REFRESH_ONLY: ${{ github.event_name == 'schedule' && (github.event.schedule == '20 */2 * * *' && 'nigun' || github.event.schedule == '40 */2 * * *' && 'shmil' || '') || '' }}
+      NIGHT_RECOVERY: ${{ github.event.schedule == '10 2 * * *' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -69,18 +67,24 @@ jobs:
           import json,os,time,pathlib
           t=pathlib.Path(os.environ["RUNNER_TEMP"])
           report=json.loads((t/"prior-catalog-report.json").read_text())
-          target=os.environ.get("CATALOG_REFRESH_ONLY","")
-          source=report["bySource"].get(target,{})
-          pauses=json.loads(os.environ["CATALOG_PROVIDER_PAUSES"])
+          import datetime,zoneinfo
+          zone=zoneinfo.ZoneInfo("Asia/Jerusalem")
           now=int(time.time()*1000)
-          deadline=max(int(source.get("retryAt",0)),int(pauses.get(target,0)))
-          # A Shmil retry is only needed after a failed/retained observation;
-          # the ordinary twice-daily refresh still covers healthy sources.
-          needs_retry=source.get("refresh")!="verified"
-          if target=="nigun":
-              needs_retry=needs_retry or now-int(source.get("lastVerifiedAt",0))>=6*3600000
-          due=not target or (now>=deadline and needs_retry)
-          print(json.dumps({"target":target,"eligible":due,"retryAt":deadline,"lastVerifiedAt":source.get("lastVerifiedAt",0)}))
+          today=datetime.datetime.fromtimestamp(now/1000,zone).date()
+          pauses=json.loads(os.environ["CATALOG_PROVIDER_PAUSES"])
+          def missing(name):
+              row=report["bySource"].get(name,{})
+              stamp=datetime.datetime.fromtimestamp(row.get("lastVerifiedAt",0)/1000,zone).date()
+              return stamp!=today or row.get("refresh")!="verified"
+          recovery=os.environ.get("NIGHT_RECOVERY")=="true"
+          targets=[n for n in ("bot","shmil","nigun","news") if missing(n)
+                   and max(report["bySource"].get(n,{}).get("retryAt",0),pauses.get(n,0))<=now]
+          due=not recovery or bool(targets)
+          if recovery:
+              with open(os.environ["GITHUB_ENV"],"a") as env:
+                  print("CATALOG_RECOVER_SOURCES="+",".join(targets),file=env)
+                  if len(targets)==1:print("CATALOG_REFRESH_ONLY="+targets[0],file=env)
+          print(json.dumps({"recovery":recovery,"due":due,"missing":targets}))
           with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("run="+str(due).lower()+"\n")
           PY
       - name: Test incremental catalog merge

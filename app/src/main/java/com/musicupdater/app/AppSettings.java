@@ -27,7 +27,7 @@ public final class AppSettings {
     public String repairWarning = "";
     public int dailyLimitMb = 500, monthlyLimitMb = 5120, lookbackDays = 30, quotaResetDay = 1;
     public String generalQuotaMode = "monthly", duplicatePriority = "hebrew";
-    public int generalDailyLimitMb = 500, generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
+    public int generalMonthlyLimitMb = 5120, generalQuotaResetDay = 1;
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 63, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
     public int parallelDownloads = 1;
@@ -41,6 +41,7 @@ public final class AppSettings {
     // still used by the independent manual date search and legacy fixtures.
     public boolean continuousUpdates = false;
     public long newSince = 0;
+    transient boolean manualNetwork;
     transient long fetchSince = 0;
     transient String botChoice = BotRangePolicy.ASK;
     transient final java.util.Map<String,Integer> botMonthPolicy = new java.util.HashMap<>();
@@ -51,7 +52,7 @@ public final class AppSettings {
     long scanIntervalMillis() { return java.util.concurrent.TimeUnit.MINUTES.toMillis(scanIntervalMinutes); }
     public long maxFileBytes() { return maxFileMb == 0 ? Long.MAX_VALUE : maxFileMb * 1048576L; }
     public long deferFileBytes() { return deferFileMb == 0 ? Long.MAX_VALUE : deferFileMb * 1048576L; }
-    public boolean sizeBlocked(Song song) { return Math.max(song.catalogSize(), song.sizeLowerBound) > maxFileBytes(); }
+    public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
     public boolean newOnly() { return "new".equals(dateMode); }
     public boolean matchesUpdate(Song song) {
         if (continuousUpdates) {
@@ -180,7 +181,6 @@ public final class AppSettings {
         // Old versions accounted for all network responses in a single ledger.
         if (recovered.has("quotaMode") && !recovered.has("generalQuotaMode")) {
             recovered.put("generalQuotaMode", recovered.optString("quotaMode", "daily"));
-            recovered.put("generalDailyLimitMb", recovered.optInt("dailyLimitMb", 500));
             recovered.put("generalMonthlyLimitMb", recovered.optInt("monthlyLimitMb", 5120));
             recovered.put("generalQuotaResetDay", recovered.optInt("quotaResetDay", 1));
         }
@@ -288,7 +288,6 @@ public final class AppSettings {
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
         quotaMode = j.optString("quotaMode", quotaMode);
         generalQuotaMode = j.optString("generalQuotaMode", generalQuotaMode);
-        generalDailyLimitMb = j.optInt("generalDailyLimitMb", generalDailyLimitMb);
         generalMonthlyLimitMb = j.optInt("generalMonthlyLimitMb", generalMonthlyLimitMb);
         generalQuotaResetDay = j.optInt("generalQuotaResetDay", generalQuotaResetDay);
         maxFileMb = j.optInt("maxFileMb", maxFileMb); deferFileMb = j.optInt("deferFileMb", deferFileMb);
@@ -396,7 +395,7 @@ public final class AppSettings {
                     .put("sourceOrder", new org.json.JSONArray(sourceOrder)).put("freshUpdatesPolicy", freshUpdatesPolicy)
                     .put("excludedTitleWords", new org.json.JSONArray(excludedTitleWords))
                     .put("quotaMode", quotaMode).put("monthlyLimitMb", monthlyLimitMb).put("quotaResetDay", quotaResetDay)
-                    .put("generalQuotaMode", generalQuotaMode).put("generalDailyLimitMb", generalDailyLimitMb)
+                    .put("generalQuotaMode", generalQuotaMode)
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
@@ -425,7 +424,7 @@ public final class AppSettings {
      */
     String catalogPreparationKey() {
         JSONObject value = toJson(); value.remove("parallelDownloads");
-        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning"}) value.remove(displayOnly);
+        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) value.remove(displayOnly);
         String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
         try {
             byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -438,7 +437,7 @@ public final class AppSettings {
     public boolean sameUpdateConfiguration(AppSettings other) {
         if (other == null) return false;
         JSONObject current = toJson(), previous = other.toJson();
-        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning"}) {
+        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) {
             current.remove(displayOnly); previous.remove(displayOnly);
         }
         return current.toString().equals(previous.toString());
@@ -503,7 +502,7 @@ public final class AppSettings {
                 : java.util.Collections.singletonList(new DriveSource(driveFolderUrl, "", true));
     }
     public boolean sameDriveConfiguration(AppSettings other) {
-        if (other == null || driveAlbums != other.driveAlbums || driveRecursive != other.driveRecursive) return false;
+        if (other == null || driveRecursive != other.driveRecursive) return false;
         java.util.List<DriveSource> current = effectiveDriveSources(), previous = other.effectiveDriveSources();
         if (current.size() != previous.size()) return false;
         for (int i = 0; i < current.size(); i++)

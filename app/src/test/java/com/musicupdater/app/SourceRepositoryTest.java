@@ -385,8 +385,8 @@ public class SourceRepositoryTest {
                 if (id.equals("albumFolder001")) return page(audio("albumFile0001"), folder("deeperFolder001", "Disc two"));
                 return page(audio("deeperFile001"), folder("rootFolder0001", "Cycle back to root"));
             }).load();
-            assertEquals(mode + 1, visited.size());
-            assertEquals(mode + 1, result.songs.size());
+            assertEquals(mode==2?3:2, visited.size());
+            assertEquals(mode==2?3:2, result.songs.size());
             assertEquals("ok", driveStatus(result).getString("status"));
             if (mode == 2) {
                 Song deep = findSong(result, "deeperFile001");

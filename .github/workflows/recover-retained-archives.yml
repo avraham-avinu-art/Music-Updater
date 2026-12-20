@@ -14,7 +14,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: retained-historical-archive-recovery
+  group: public-catalog-refresh
   cancel-in-progress: false
 jobs:
   recover:

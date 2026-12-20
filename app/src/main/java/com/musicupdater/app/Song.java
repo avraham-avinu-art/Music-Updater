@@ -97,6 +97,9 @@ public final class Song {
     // The legacy sizeEstimate column contains the size explicitly published by the source.
     // It is complete catalog information; size retains actual transport bytes when available.
     public long sizeEstimate, sizeCheckedAt, durationCheckedAt;
+    // Published labels may be rounded. Reserve this flag for calculated values.
+    boolean calculatedSize;
+    boolean needsSizeProbe(){return size<=0 && (sizeEstimate<=0 || calculatedSize);}
     public long catalogSize() { return size>0 ? size : Math.max(0,sizeEstimate); }
     // Provider-reported encoding bitrate, in kbps. Zero denotes unknown.
     public int bitrateKbps, sampleRateHz, channels;
@@ -282,7 +285,7 @@ public final class Song {
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
                     .put("codec",codec).put("sampleRateHz",sampleRateHz).put("channels",channels)
-                    .put("bitrateKbps",bitrateKbps).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt).put("durationCheckedAt",durationCheckedAt)
+                    .put("bitrateKbps",bitrateKbps).put("calculatedSize",calculatedSize?Boolean.TRUE:null).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt).put("durationCheckedAt",durationCheckedAt)
                     .put("observedMd5",observedMd5).put("fileInfoMethod",fileInfoMethod)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
@@ -337,6 +340,7 @@ public final class Song {
         song.channels=Math.max(0,value.optInt("channels"));
         song.bitrateKbps = Math.max(0,value.optInt("bitrateKbps",0));
         song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
+        song.calculatedSize=value.optBoolean("calculatedSize",false);
         song.durationCheckedAt=Math.max(0,value.optLong("durationCheckedAt",0));
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
         song.fileEvidence=value.optJSONObject("fileEvidence");

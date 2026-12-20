@@ -688,7 +688,7 @@ public final class Store extends SQLiteOpenHelper {
                         && (song.size<=0||old.size<=0||song.size==old.size)
                         && (song.observedMd5.isEmpty()||old.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(old.observedMd5))) {
                     if(song.size==0){song.size=old.size;song.sizeLowerBound=old.sizeLowerBound;song.sizeCheckedAt=old.sizeCheckedAt;}
-                    if(song.sizeEstimate==0)song.sizeEstimate=old.sizeEstimate;
+                    if(song.sizeEstimate==0){song.sizeEstimate=old.sizeEstimate;song.calculatedSize=old.calculatedSize;}
                     if(song.durationMs==0)song.durationMs=old.durationMs;
                     song.durationCheckedAt=Math.max(song.durationCheckedAt,old.durationCheckedAt);
                     song.retainEvidence(old.fileEvidence);
@@ -722,7 +722,7 @@ public final class Store extends SQLiteOpenHelper {
                     existing.size=archived.size;existing.sizeCheckedAt=archived.sizeCheckedAt;existing.fileInfoMethod=archived.fileInfoMethod;
                 }
                 if(existing.durationMs==0)existing.durationMs=archived.durationMs;
-                if(existing.sizeEstimate==0)existing.sizeEstimate=archived.sizeEstimate;
+                if(existing.sizeEstimate==0){existing.sizeEstimate=archived.sizeEstimate;existing.calculatedSize=archived.calculatedSize;}
                 if(existing.catalogAnalysis==null)existing.catalogAnalysis=archived.catalogAnalysis;
                 if(existing.observedMd5.isEmpty())existing.observedMd5=archived.observedMd5;
                 if(existing.md5.isEmpty())existing.md5=archived.md5;
@@ -1686,7 +1686,7 @@ public final class Store extends SQLiteOpenHelper {
                             && (song.size<=0||previous.size<=0||song.size==previous.size)
                             && (song.observedMd5.isEmpty()||previous.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(previous.observedMd5))) {
                         if(song.size<=0)song.size=previous.size;
-                        if(song.sizeEstimate<=0)song.sizeEstimate=previous.sizeEstimate;
+                        if(song.sizeEstimate<=0){song.sizeEstimate=previous.sizeEstimate;song.calculatedSize=previous.calculatedSize;}
                         if(song.durationMs<=0)song.durationMs=previous.durationMs;
                         song.durationCheckedAt=Math.max(song.durationCheckedAt,previous.durationCheckedAt);
                         song.retainEvidence(previous.fileEvidence);
@@ -1744,7 +1744,7 @@ public final class Store extends SQLiteOpenHelper {
     synchronized List<String> searchMissingMetadataIds(String query,int limit){
         List<String> ids=new ArrayList<>();
         if(!query.equals(searchQuery()))return ids;
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM search_results WHERE query=? AND (sort_duration<=0 OR sort_size<=0 OR instr(json,'archive-month')>0) ORDER BY sort_date DESC,CASE WHEN sort_duration<=0 THEN 0 ELSE 1 END,position,id LIMIT ?",
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM search_results WHERE query=? AND (sort_duration<=0 OR sort_size<=0 OR (instr(json,'\"calculatedSize\"')>0 AND instr(json,'\"size\":0,')>0) OR instr(json,'archive-month')>0) ORDER BY sort_date DESC,CASE WHEN sort_duration<=0 THEN 0 ELSE 1 END,position,id LIMIT ?",
                 new String[]{query,Integer.toString(Math.max(1,limit))})){
             while(c.moveToNext())ids.add(c.getString(0));
         }

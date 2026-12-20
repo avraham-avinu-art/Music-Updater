@@ -151,6 +151,14 @@ public final class AppSettingsTest {
         assertEquals("unsupported", stored.getString("dateCalendar"));
     }
 
+    @Test public void searchPreferencesKeepPreparedUpdates(){
+        AppSettings a=new AppSettings(),b=new AppSettings();
+        b.searchRetention="close"; b.lookupSearchSizes=true; b.fallbackPlayback=true;
+        assertTrue(a.sameUpdateConfiguration(b));
+        assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+        b.driveAlbums=!a.driveAlbums;
+        assertTrue(a.sameDriveConfiguration(b));
+    }
     @Test public void everyOperationalChangeRequiresANewConfiguration() throws Exception {
         AppSettings before = new AppSettings();
         JSONObject changes = new JSONObject().put("autoEnabled", true).put("wifiOnly", true)

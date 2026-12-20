@@ -139,10 +139,10 @@ public final class SourceRepository {
                     song.preferMeasuredDuration(earlier);
                     song.retainDriveDate(earlier);
                     if(song.size<=0)song.size=earlier.size;
-                    if(song.sizeEstimate<=0)song.sizeEstimate=earlier.sizeEstimate;
+                    if(song.sizeEstimate<=0){song.sizeEstimate=earlier.sizeEstimate;song.calculatedSize=earlier.calculatedSize;}
                     if(song.durationMs<=0)song.durationMs=earlier.durationMs;
                     song.retainEvidence(earlier.fileEvidence);PreparedDuplicates.retain(song,earlier);
-                    if(song.durationMs>earlier.durationMs||song.catalogSize()>earlier.catalogSize()||song.canonicalDateRank()>earlier.canonicalDateRank()){
+                    if((earlier.durationMs<=0&&song.durationMs>0)||(song.durationCheckedAt>earlier.durationCheckedAt&&song.durationMs>0)||(earlier.size<=0&&song.size>0)||(earlier.catalogSize()<=0&&song.catalogSize()>0)||song.canonicalDateRank()>earlier.canonicalDateRank()){
                         songs.put(song.id,song);
                         if(publish&&onDiscovered!=null)onDiscovered.accept(song);
                     }
@@ -150,7 +150,7 @@ public final class SourceRepository {
                 return false;
             }
             if(streamedIds!=null&&streamedIds.contains(song.id)){
-                if(publish&&onDiscovered!=null&&(song.durationMs>0||song.catalogSize()>0))onDiscovered.accept(song);
+                if(publish&&onDiscovered!=null&&(song.durationMs>0||song.catalogSize()>0||song.date>0))onDiscovered.accept(song);
                 return false;
             }
             String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
@@ -715,14 +715,13 @@ public final class SourceRepository {
 
     /** The indexed feed and the public HTML page may expose different fields.
      * Fetch the public page at most once per live source pass, only when a
-     * matching fresh audio item needs duration. Do not read audio to obtain
+     * matching audio item needs duration or size. Do not read audio to obtain
      * metadata already published by the provider. */
     private final class NigunPublishedPage {
-        private final long recentStart;
         private boolean attempted;
         private List<Song> published=Collections.emptyList();
         NigunPublishedPage(ZoneId zone){
-            recentStart=LocalDate.now(zone).minusDays(14).atStartOfDay(zone).toInstant().toEpochMilli();
+            // The page may also carry older tracks matching a manual date range.
         }
         void enrich(List<Song> rows,Batch batch) throws IOException {
             if(appContext!=null){
@@ -732,7 +731,7 @@ public final class SourceRepository {
                     if(!needsDiscoveryMetadata(s,batch)||CompressedFile.is(s))continue;
                     if(s.durationMs>0&&s.catalogSize()>0)continue;
                     if(saved!=null)saved.restoreKnownFileInfo(s);
-                    if((s.date<=0||s.date>=recentStart)&&(s.durationMs<=0||s.catalogSize()<=0))needed=true;
+                    if(s.durationMs<=0||s.catalogSize()<=0)needed=true;
                 }
                 if(!attempted&&needed){
                     attempted=true;
@@ -936,9 +935,9 @@ public final class SourceRepository {
                 for(Song song:songs){
                     NetClient.checkCancelled(cancelled);
                     if(!needsDiscoveryMetadata(song,batch))continue;
-                    if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
                     if(saved!=null)saved.restoreKnownFileInfo(song);
-                    if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
                     ArchivePublishedMetadata.Address file=ArchivePublishedMetadata.address(song.url);
                     if(file==null)continue;
                     // Album tracks reuse the same exact-file inventory even
@@ -952,6 +951,10 @@ public final class SourceRepository {
                     try{
                         NetClient.HeaderDetails details=cached!=null?cached:NetClient.probeArchivePublishedDetails(song.url,
                                 ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),scope,Math.min(left,3000));
+                        if(details.size<=0 && song.durationMs<=0 && details.duration>0 && !CompressedFile.is(song)){
+                            song.durationMs=details.duration;
+                            song.recordEvidence("durationMs",details.duration,"provider-catalog-metadata",System.currentTimeMillis());
+                        }
                         if(details.size>0&&(song.size<=0||song.size==details.size)){
                             long now=System.currentTimeMillis();
                             song.size=details.size;song.sizeCheckedAt=now;
@@ -1249,7 +1252,12 @@ public final class SourceRepository {
     }
 
     private void parseShmilBatch(Batch batch, String page) throws Exception {
-        JSONArray catalog = MusicShmil.parseCatalog(page, cancelled);
+        int[] rejected={0};
+        JSONArray catalog = MusicShmil.parseCatalog(page, cancelled,rejected);
+        if(rejected[0]>0){
+            if(rejected[0]==catalog.length())throw new IOException("No valid catalog records");
+            batch.warn("רשומות לא תקינות במקור: "+rejected[0]);
+        }
         Set<String> files = new HashSet<>();
         List<Song> observations = new ArrayList<>();
         for (int index = 0; index < catalog.length(); index++) {
@@ -1260,8 +1268,10 @@ public final class SourceRepository {
             if(observations.size()>=256){publishShmilPage(batch,files,observations);observations.clear();}
         }
         publishShmilPage(batch,files,observations);
-        if(archive("shmil")!=null) archive("shmil").markFull("shmil",true);
-        batch.note = AppText.source_repository_note_5;
+        if(!batch.partial){
+            if(archive("shmil")!=null) archive("shmil").markFull("shmil",true);
+            batch.note = AppText.source_repository_note_5;
+        }
     }
 
     private void publishShmilPage(Batch batch,Set<String> files,List<Song> observations) throws Exception {
@@ -1296,7 +1306,16 @@ public final class SourceRepository {
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
                 if (settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
-                else loadDriveApi(root, source, driveResults, own);
+                else {
+                    loadDriveApi(root, source, driveResults, own);
+                    if(own.successfulPages==0 && own.failures>0 && own.count()==0){
+                        NetClient.checkCancelled(cancelled);
+                        Batch fallback=newBatch("drive");
+                        fallback.streamedIds=new HashSet<>();
+                        loadPublicDrive(root,source,driveResults,fallback);
+                        if(fallback.successfulPages>0)own=fallback;
+                    }
+                }
                 status = own.successfulPages == 0 && own.failures > 0 ? "error" : own.partial ? "partial" : "ok";
                 if (own.successfulPages > 0) {
                     usable++;
@@ -1353,7 +1372,7 @@ public final class SourceRepository {
 
     private void enqueueChild(Folder parent, String id, String key, String name, ArrayDeque<Folder> queue,
                               Set<String> scheduled) {
-        if (!(settings.driveRecursive || (settings.driveAlbums && parent.depth == 0)) || scheduled.contains(id)) return;
+        if (!(settings.driveRecursive || parent.depth == 0) || scheduled.contains(id)) return;
         scheduled.add(id);
         queue.addLast(new Folder(id, key, name, parent.depth + 1));
     }

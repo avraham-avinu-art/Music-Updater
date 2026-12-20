@@ -12,7 +12,17 @@ public final class BuildDuplicateIndexTest {
         Song s=new Song();s.id=id;s.source=source;s.artist=artist;s.title=title;s.durationMs=duration;
         s.url="https://example.com/"+id+".mp3";s.size=2097152;return s;
     }
-    @Test public void completeMembershipIgnoresDurationAndRetainsExactAliases(){
+    @Test public void fiveSecondsInclusiveWithDifferentSizesAndNoBridge(){
+        Song a=song("a","news","אברהם כהן","שירת המלך",120000);
+        Song b=song("b","nigun",a.artist,a.title,125000);
+        Song c=song("c","bot",a.artist,a.title,130000);
+        b.size=7*1024*1024;
+        assertTrue(CatalogDuplicateMatch.compatible(a,CatalogAnalysis.profile(a),b,CatalogAnalysis.profile(b)));
+        assertTrue(CatalogDuplicateMatch.durationConflict(120000,125001));
+        List<RecordingGroups.Membership> groups=RecordingGroups.compile(Arrays.asList(a,b,c));
+        assertNotEquals(groups.get(0).smart,groups.get(2).smart);
+    }
+    @Test public void completeMembershipRespectsDurationAndRetainsExactAliases(){
         Song first=song("a","nigun","אברהם כהן","שירת המלך",120000);
         Song same=song("b","news","אברהם כהן","שירת המלך",120100);
         Song longer=song("c","bot","אברהם כהן","שירת המלך",850000);
@@ -27,7 +37,7 @@ public final class BuildDuplicateIndexTest {
         assertEquals(songs.size(),byId.size());
         assertEquals(byId.get("a").smart,byId.get("b").smart);
         assertNotEquals(byId.get("a").exact,byId.get("b").exact);
-        assertEquals(byId.get("a").smart,byId.get("c").smart);
+        assertNotEquals(byId.get("a").smart,byId.get("c").smart);
         assertEquals(byId.get("e").exact,byId.get("f").exact);
         assertEquals(byId.get("e").smart,byId.get("f").smart);
         assertTrue(byId.get("d").smart>0);
@@ -79,14 +89,15 @@ public final class BuildDuplicateIndexTest {
         assertEquals(byId.get("e").smart,byId.get("f").smart);
         for(String id:Arrays.asList("c","i"))assertNotEquals(id,byId.get("a").smart,byId.get(id).smart);
         for(String id:Arrays.asList("g","h"))assertNotEquals(id,byId.get("e").smart,byId.get(id).smart);
-        assertEquals(4,UpdateQueue.alternativeIds(input,new AppSettings()).size());
+        assertNotEquals(byId.get("a").smart,byId.get("d").smart);
+        assertEquals(3,UpdateQueue.alternativeIds(input,new AppSettings()).size());
         Map<String,List<Song>> groups=UpdateQueue.representativeGroups(input,new AppSettings());
         assertTrue(groups.entrySet().stream().anyMatch(entry->
                 (entry.getKey().equals("a")&&entry.getValue().stream().anyMatch(s->s.id.equals("b")))
                 ||(entry.getKey().equals("b")&&entry.getValue().stream().anyMatch(s->s.id.equals("a")))));
         AppSettings reversed=new AppSettings();java.util.Collections.reverse(reversed.sourceOrder);
-        assertEquals(4,UpdateQueue.alternativeIds(input,reversed).size());
-        assertTrue(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),longTake,CatalogAnalysis.profile(longTake)));
+        assertEquals(3,UpdateQueue.alternativeIds(input,reversed).size());
+        assertFalse(CatalogDuplicateMatch.compatible(first,CatalogAnalysis.profile(first),longTake,CatalogAnalysis.profile(longTake)));
         assertTrue(CatalogDuplicateMatch.compatible(alternate,CatalogAnalysis.profile(alternate),missing,CatalogAnalysis.profile(missing)));
         AppSettings exact=new AppSettings();exact.duplicateMode="content";
         assertTrue(UpdateQueue.alternativeIds(input,exact).isEmpty());

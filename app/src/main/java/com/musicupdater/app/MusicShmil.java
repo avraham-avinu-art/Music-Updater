@@ -32,6 +32,9 @@ final class MusicShmil {
 
     /** Read the server's JSON literal only. Never run JavaScript or use its later demo-song fallback. */
     static JSONArray parseCatalog(String html, BooleanSupplier cancelled) throws IOException {
+        return parseCatalog(html,cancelled,null);
+    }
+    static JSONArray parseCatalog(String html,BooleanSupplier cancelled,int[] rejected) throws IOException {
         NetClient.checkCancelled(cancelled);
         if (html == null || html.length() > MAX_HTML_CHARS) throw schemaError(null);
         JSONArray result = null;
@@ -56,7 +59,10 @@ final class MusicShmil {
             if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
             JSONObject item = result.optJSONObject(index);
             if (item == null || !item.has("id") || !item.has("title")
-                    || (!item.has("download_url") && !item.has("play_url"))) throw schemaError(null);
+                    || (!item.has("download_url") && !item.has("play_url"))) {
+                if(rejected==null)throw schemaError(null);
+                rejected[0]++;
+            }
         }
         NetClient.checkCancelled(cancelled);
         return result;
@@ -101,6 +107,10 @@ final class MusicShmil {
         song.title = title; song.artist = displayText(text(value, "artist"));
         song.sizeEstimate=CatalogAnalysis.publishedSize(text(value,"file_size"));
         if(song.sizeEstimate==0)song.sizeEstimate=CatalogAnalysis.estimate(song.artist);
+        if(song.sizeEstimate==0 && song.size<=0 && value.optLong("sizeEstimate",0)>0){
+            song.sizeEstimate=value.optLong("sizeEstimate");
+            song.calculatedSize=true;
+        }
         // Legacy Drive entries put the Hebrew file-size label in the artist column.
         if (song.artist.startsWith("גודל הקובץ:")) song.artist = "";
         if (song.artist.isEmpty()) {
@@ -118,7 +128,8 @@ final class MusicShmil {
         // The site displays created_at || update_date. Those values have no timezone;
         // preserve the advertised calendar day instead of inventing an exact UTC instant.
         String created = text(value, "created_at");
-        LocalDate date = uploadDay(created.isEmpty() ? text(value, "update_date") : created);
+        LocalDate date = uploadDay(created);
+        if(date==null)date=uploadDay(text(value,"update_date"));
         if (date != null) {
             song.date = date.atStartOfDay(zone).toInstant().toEpochMilli();
             song.dateEnd = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1;
