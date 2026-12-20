@@ -833,22 +833,32 @@ public final class SourceRepository {
             if (card == null) card = button.closest("article");
             if (card == null) card = button.parent() == null ? button : button.parent().parent();
             if (card == null) continue;
-            String url = "";
-            Element audioLink = null;
-            for (Element link : card.select("a[href]")) {
-                String candidate = link.absUrl("href");
-                if ((hasAudioExtension(candidate) || CompressedFile.is(candidate, link.attr("type"))) && publicHttps(candidate) && !videoLink(link, candidate)) {
-                    url = candidate; audioLink = link; break;
-                }
+            LinkedHashMap<String,Element> links=new LinkedHashMap<>();
+            for(Element link:card.select("a[href]")){
+                String candidate=link.absUrl("href");
+                if((hasAudioExtension(candidate)||CompressedFile.is(candidate,link.attr("type")))
+                        && publicHttps(candidate)&&!videoLink(link,candidate))links.putIfAbsent(candidate,link);
             }
-            if (url.isEmpty()) continue;
+            int buttonIndex=card.select("button.pp[data-pid]").indexOf(button);
+            boolean multipleButtons=card.select("button.pp[data-pid]").size()>1;
+            int index=0;
+            for(java.util.Map.Entry<String,Element> entry:links.entrySet()){
+            String url=entry.getKey();
+            Element audioLink=entry.getValue();
+            int ordinal=index++;
+            String pid=button.attr("data-pid");
+            String linkedPid=audioLink.attr("data-pid");
+            if(multipleButtons && (linkedPid.isEmpty()?ordinal!=buttonIndex:!pid.equals(linkedPid)))continue;
+            boolean extra=!multipleButtons && ordinal>0;
             Song song = new Song();
-            song.id = "n:" + button.attr("data-pid"); song.source = "nigun";
-            song.title = button.attr("data-title").trim();
-            if (song.title.isEmpty()) song.title = card.attr("data-title").trim();
+            song.id = "n:" + pid; song.source = "nigun";
+            if(extra)song.id+=":"+ResumePolicy.digestString(url);
+            song.title = extra?audioLink.attr("data-title").trim():button.attr("data-title").trim();
+            if (song.title.isEmpty()&&!extra) song.title = card.attr("data-title").trim();
             song.artist = card.attr("data-artist").trim();
             song.fileName = audioFilename(url);
-            readTrackDetails(song, card, button, audioLink);
+            if(extra && song.title.isEmpty())song.title=song.fileName.replaceFirst("[.][^.]+$","");
+            readTrackDetails(song,links.size()==1?card:audioLink,extra?audioLink:button,audioLink);
             if (song.title.isEmpty()) continue;
             song.url = url; song.mime = guessMime(url, "audio/mpeg");
             if (CompressedFile.is(song)) song.durationMs=0;
@@ -872,6 +882,7 @@ public final class SourceRepository {
             }
             fillArtist(song);
             if(!CatalogRecordPolicy.excluded(song))output.putIfAbsent(song.id, song);
+            }
         }
         return new ArrayList<>(output.values());
     }

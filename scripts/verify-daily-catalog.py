@@ -33,5 +33,19 @@ added=collections.Counter(k[0] for k in new.keys()-old.keys())
 audit=doc.get("weeklyAudit",{})
 if not all(s in audit for s in ("news","nigun","shmil","bot")):raise ValueError("Missing refresh audit")
 report={"snapshotSha256":hashlib.sha256(a.snapshot.read_bytes()).hexdigest(),"previousRows":len(old),"rows":len(new),"added":len(new.keys()-old.keys()),"bySource":{s:{"rows":counts[s],"newRows":added[s],"refresh":audit[s].get("status"),"lastVerifiedAt":doc.get("weeklySourceCheckedAt",{}).get(s,0),"retryAt":audit[s].get("retryAt",0)} for s in ("news","nigun","shmil","bot")},"sqliteRows":len(packaged),"allSourcesVerified":all(audit[s].get("status")=="verified" for s in audit),"checkedAt":doc.get("weeklyCheckedAt",0),"reviewedRemoved":len(old.keys()-new.keys()),"reviewedCleanupAudit":doc.get("reviewedCleanupAudit",{})}
+# Compare the same retained identities so new uploads cannot hide losses.
+for source, summary in report["bySource"].items():
+    retained=[k for k in old if k[0]==source and k in new and not excluded(new[k])]
+    summary["retainedFields"]={}
+    for field in ("durationMs","date","size","artist","title"):
+        def present(row):
+            value=row.get(field)
+            if field in ("artist","title"): return bool(str(value or "").strip())
+            return isinstance(value,(int,float)) and value>0
+        lost=sum(present(old[k]) and not present(new[k]) for k in retained)
+        gained=sum(not present(old[k]) and present(new[k]) for k in retained)
+        summary["retainedFields"][field]={"lost":lost,"gained":gained}
+        if lost:
+            print(f"::warning title=Catalog coverage::{source} lost {field} for {lost} retained rows")
 a.report.write_text(json.dumps(report,ensure_ascii=False,indent=2,sort_keys=True)+"\n")
 print(json.dumps(report,sort_keys=True))

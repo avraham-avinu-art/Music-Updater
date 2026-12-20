@@ -68,7 +68,7 @@ final class UpdateQueue {
             if(group==null){group=new Group(item,null);prepared.put(key,group);groups.add(group);}
             group.members.add(item);
         }
-        if(!exactOnly&&!unresolved.isEmpty()&&ordered.size()>1&&ordered.size()<=512){
+        if(!exactOnly&&!unresolved.isEmpty()&&ordered.size()>1){
             Map<String,String> stamps=new HashMap<>();
             for(Map.Entry<String,Group> entry:prepared.entrySet())
                 for(Song song:entry.getValue().members)stamps.put(song.id,entry.getKey());

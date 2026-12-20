@@ -25,6 +25,15 @@ public class SourceRepositoryTest {
         assertEquals(3723000L,SourceRepository.sourceDuration(new JSONObject().put("duration","1:02:03")));
         assertEquals(0L,SourceRepository.sourceDuration(new JSONObject().put("duration","3:48:9999")));
     }
+    @Test public void nigunMultipleFilesDoNotShareTrackDuration(){
+        String card="<article class='song'><button class='pp' data-pid='one' data-title='First' data-duration-ms='120000'></button>"
+            +"<a href='/a.mp3'>First</a><a href='/a.mp3'>Again</a>"
+            +"<a href='/b.mp3' data-title='Second' data-duration-ms='176000'>Next</a></article>";
+        List<Song> songs=SourceRepository.parseNigun(card,"https://nigun.pages.dev/");
+        assertEquals(2,songs.size());assertEquals("n:one",songs.get(0).id);
+        assertEquals(120000,songs.get(0).durationMs);
+        assertEquals("Second",songs.get(1).title);assertEquals(176000,songs.get(1).durationMs);
+    }
     @Test public void nigunUsesCardScopeAndDecodedAttributes() {
         String html = "<article class='song' data-artist='Artist &amp; Band'>"
                 + "<span class='d-greg'>28/11/2026</span>"

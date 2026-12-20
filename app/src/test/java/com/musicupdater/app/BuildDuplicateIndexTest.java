@@ -12,6 +12,16 @@ public final class BuildDuplicateIndexTest {
         Song s=new Song();s.id=id;s.source=source;s.artist=artist;s.title=title;s.durationMs=duration;
         s.url="https://example.com/"+id+".mp3";s.size=2097152;return s;
     }
+    @Test public void checksumAndDriveJoinAcrossExactGroups(){
+        Song a=song("a","bot","a","one",120000), b=song("b","news","b","two",150000);
+        Song c=song("c","nigun","c","three",180000);
+        a.driveId=c.driveId="exampleDriveFileId";
+        b.md5=c.md5="0123456789abcdef0123456789abcdef";
+        List<RecordingGroups.Membership> rows=RecordingGroups.compile(Arrays.asList(c,b,a));
+        assertEquals(rows.get(0).exact,rows.get(1).exact);
+        assertEquals(rows.get(1).exact,rows.get(2).exact);
+        assertEquals(rows.get(0).smart,rows.get(2).smart);
+    }
     @Test public void fiveSecondsInclusiveWithDifferentSizesAndNoBridge(){
         Song a=song("a","news","אברהם כהן","שירת המלך",120000);
         Song b=song("b","nigun",a.artist,a.title,125000);
@@ -462,8 +472,8 @@ public final class BuildDuplicateIndexTest {
         bothPaths(b,a,false);
         b.date+=86400000;
         bothPaths(a,b,false);
-        bothPaths(a,b,false); b.durationMs=195000;
-        b.durationMs=199999;
+        b.durationMs=199999; bothPaths(a,b,false);
+        b.durationMs=195000;
         bothPaths(a,b,true);
         b.durationMs=200000;
         bothPaths(a,b,false);

@@ -32,6 +32,11 @@ final class QuotaPreviewSource extends MediaDataSource {
     private TransferReader reader; private InputStream input;
     private volatile long expected = -1;
     private long buffered;
+    private ResumePolicy.Validator validator;
+    private volatile HttpURLConnection seekConnection;
+    private TransferReader seekReader;
+    private InputStream seekInput;
+    private long seekStart,seekEnd;
     long knownSize(){return Math.max(0,expected);}
     private boolean ended, opened;
     private final byte[] scratch = new byte[TransferReader.BLOCK_BYTES];
@@ -56,17 +61,56 @@ final class QuotaPreviewSource extends MediaDataSource {
             throw new UserMessage.Io(AppText.quota_preview_source_ioexception);
         expected = connection.getContentLengthLong();
         if (expected > MAX) throw new UserMessage.Io(AppText.quota_preview_source_ioexception_2);
-        Store store = Store.get(context);
+        validator=ResumePolicy.fromFull(code,connection.getURL().toExternalForm(),connection.getHeaderField("ETag"),
+                connection.getContentEncoding(),expected);
         input = NetClient.responseBody(connection);
-        reader = new TransferReader(input, new NetClient.Budget() {
+        reader = metered(input,expected);
+        opened = true;
+    }
+    private TransferReader metered(InputStream stream,long length){
+        Store store = Store.get(context);
+        return new TransferReader(stream, new NetClient.Budget() {
             Store.Reservation reservation;
             public int reserve(int count) {
                 reservation = store.reserve(count, AppSettings.load(context), NetworkUsage.PREVIEW, "");
                 return reservation.amount;
             }
             public void refund(int count) { store.refund(reservation, count); }
-        }, expected, AppText.quota_preview_source_refund);
-        opened = true;
+        }, length, AppText.quota_preview_source_refund);
+    }
+    private void endSeek(){
+        if(seekReader!=null)seekReader.close();
+        if(seekInput!=null)try{seekInput.close();}catch(IOException ignored){}
+        if(seekConnection!=null)seekConnection.disconnect();
+        seekReader=null;seekInput=null;seekConnection=null;
+    }
+    // A sparse cache window never advances the verified contiguous prefix.
+    private boolean seek(long position,long target) throws IOException {
+        if(validator==null || position<=buffered+TransferReader.BLOCK_BYTES)return false;
+        if(seekReader==null || position<seekStart || position>seekEnd+TransferReader.BLOCK_BYTES){
+            endSeek();
+            java.util.Map<String,String> headers=new java.util.HashMap<>();
+            headers.put("Range","bytes="+position+"-");
+            headers.put("If-Range",validator.tag);
+            try{
+                HttpURLConnection c=NetClient.openDetached(url,headers,()->closed);
+                seekConnection=c;
+                if(closed || !validator.accepts(position,NetClient.responseCode(c),c.getURL().toExternalForm(),
+                        c.getHeaderField("ETag"),c.getContentEncoding(),c.getHeaderField("Content-Range"),c.getContentLengthLong())){
+                    endSeek();validator=null;return false;
+                }
+                seekInput=NetClient.responseBody(c);
+                seekReader=metered(seekInput,expected-position);
+                seekStart=seekEnd=position;
+            }catch(IOException unavailable){endSeek();validator=null;return false;}
+        }
+        while(seekEnd<target && !closed){
+            int count=seekReader.read(scratch,(int)Math.min(scratch.length,target-seekEnd));
+            if(count<0)throw new EOFException("Truncated preview range");
+            cache.seek(seekEnd);cache.write(scratch,0,count);seekEnd+=count;
+        }
+        if(closed)throw new IOException("Preview closed");
+        return true;
     }
     @Override public synchronized long getSize() throws IOException { try{open();return expected;}catch(IOException e){throw remember(e);} }
     @Override public synchronized int readAt(long position, byte[] buffer, int offset, int size) throws IOException {
@@ -78,6 +122,14 @@ final class QuotaPreviewSource extends MediaDataSource {
         open();
         if (position > MAX) return -1;
         long target = Math.min(MAX, position + (long)size);
+        if(expected>=0){
+            if(position>=expected)return -1;
+            target=Math.min(target,expected);
+            if(seek(position,target)){
+                cache.seek(position);cache.readFully(buffer,offset,(int)(target-position));
+                return (int)(target-position);
+            }
+        }
         while (buffered < target && !ended && !closed) {
             int n = reader.read(scratch, (int)Math.min(scratch.length, target - buffered));
             if (n < 0) { ended = true; if(expected<0)expected=buffered; break; }
@@ -88,10 +140,11 @@ final class QuotaPreviewSource extends MediaDataSource {
         int n = (int)Math.min(size, buffered - position);
         cache.seek(position); cache.readFully(buffer, offset, n); return n;
     }
-    void abort() { closed = true; HttpURLConnection active = connection; if (active != null) active.disconnect(); }
+    void abort() { closed = true; HttpURLConnection active = connection; if (active != null) active.disconnect(); active=seekConnection;if(active!=null)active.disconnect(); }
     @Override public void close() {
         abort();
         synchronized (this) {
+            endSeek();
             if (reader != null) { reader.close(); reader = null; }
             if (input != null) { try { input.close(); } catch (IOException ignored) {} input = null; }
             try { cache.close(); } catch (IOException ignored) {}
