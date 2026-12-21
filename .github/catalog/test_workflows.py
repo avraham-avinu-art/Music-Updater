@@ -55,7 +55,7 @@ class NightlyTests(unittest.TestCase):
     def test_news_continuation(self):
         from unittest.mock import patch
         steps=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)["jobs"]["refresh"]["steps"]
-        script=next(s["run"] for s in steps if "Continuing NewsMusic" in s.get("run","")).split("<<'PY'\n")[1].rsplit("\nPY",1)[0]
+        script=next(s["run"] for s in steps if "Continuing incomplete source" in s.get("run","")).split("<<'PY'\n")[1].rsplit("\nPY",1)[0]
         for total,expected in [(11,0),(12,0),(13,1),(25,2),(53,4)]:
             calls=[]
             def snapshot():
@@ -66,9 +66,22 @@ class NightlyTests(unittest.TestCase):
                 self.assertEqual(env["CATALOG_REFRESH_ONLY"],"news")
                 self.assertEqual(env["CATALOG_RECOVER_SOURCES"],"news")
                 calls.append(args)
-            with patch("pathlib.Path.read_bytes",side_effect=snapshot),patch("subprocess.run",side_effect=run):
+            with patch("time.sleep"),patch("pathlib.Path.read_bytes",side_effect=snapshot),patch("subprocess.run",side_effect=run):
                 exec(script,{})
             self.assertEqual(len(calls),expected)
+    def test_source_recovery(self):
+        from unittest.mock import patch
+        steps=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)["jobs"]["refresh"]["steps"]
+        script=next(s["run"] for s in steps if "Continuing incomplete source" in s.get("run","")).split("<<'PY'\n")[1].rsplit("\nPY",1)[0]
+        for source in ("news","nigun","bot","shmil"):
+            for status,reason,until,expected in [("partial","",0,1),("verified","",0,0),("retained","HTTP 502",0,1),("partial","HTTP 429",0,0),("partial","",9999999999999,0)]:
+                rows={k:dict(status="verified") for k in ("news","nigun","bot","shmil")}
+                rows[source]=dict(status=status,error=reason,retryAt=until)
+                doc=json.dumps(dict(weeklyCheckedAt=1,weeklyAudit=rows))
+                with patch("time.sleep"),patch("pathlib.Path.read_bytes",return_value=doc),patch("subprocess.run") as run,patch.dict(os.environ,{},clear=True):
+                    exec(script,{})
+                    self.assertEqual(run.call_count,expected)
+                    if expected:self.assertEqual(run.call_args.kwargs["env"]["CATALOG_REFRESH_ONLY"],source)
     def test_quiet_feed_requires_retained_head(self):
         steps=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)["jobs"]["refresh"]["steps"]
         s=next(s["run"] for s in steps if "unchanged NewsMusic" in s.get("name",""))
