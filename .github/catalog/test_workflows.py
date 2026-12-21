@@ -47,11 +47,28 @@ class NightlyTests(unittest.TestCase):
                 env=dict(os.environ,RUNNER_TEMP=d,GITHUB_OUTPUT=d+"/out",GITHUB_ENV=d+"/env",NIGHTLY_CATALOG="true",
                          NIGHT_RECOVERY="true",CATALOG_PROVIDER_PAUSES="{}")
                 subprocess.run(["bash","-e","-c",decision.replace("int(time.time()*1000)",str(now))],cwd=d,env=env,check=True)
-                self.assertEqual((tmp/"out").read_text().strip(),"run="+str(not complete and hour<7).lower())
+                self.assertEqual((tmp/"out").read_text().strip(),"run="+str(not complete).lower())
                 subprocess.run(["bash","-e","-c",persist],cwd=d,env=env,check=True)
                 path=tmp/"catalog-publish"/"bot-observations"/(day+".json.gz")
                 self.assertEqual(path.exists(),complete)
                 if complete:self.assertEqual(json.loads(gzip.decompress(path.read_bytes())),entry)
+    def test_news_continuation(self):
+        from unittest.mock import patch
+        steps=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)["jobs"]["refresh"]["steps"]
+        script=next(s["run"] for s in steps if "Continuing NewsMusic" in s.get("run","")).split("<<'PY'\n")[1].rsplit("\nPY",1)[0]
+        for total,expected in [(11,0),(12,0),(13,1),(25,2),(53,4)]:
+            calls=[]
+            def snapshot():
+                n=min(total,12*(1+len(calls)))
+                return json.dumps(dict(weeklyCheckedAt=1,newsArticleChecks={str(k):1 for k in range(n)},
+                    weeklyAudit=dict(news=dict(status="verified" if n==total else "partial",attemptedAt=1,articleRequests=12))))
+            def run(args,check,env):
+                self.assertEqual(env["CATALOG_REFRESH_ONLY"],"news")
+                self.assertEqual(env["CATALOG_RECOVER_SOURCES"],"news")
+                calls.append(args)
+            with patch("pathlib.Path.read_bytes",side_effect=snapshot),patch("subprocess.run",side_effect=run):
+                exec(script,{})
+            self.assertEqual(len(calls),expected)
     def test_schedule(self):
         job=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)
         step=next(s for s in job["jobs"]["refresh"]["steps"] if s.get("id")=="due")
