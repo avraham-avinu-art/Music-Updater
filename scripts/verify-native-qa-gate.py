@@ -16,7 +16,7 @@ LEGACY_REQUIRED=FIXED|API|REGRESSION|VISUAL|{f"{kind} ({api}, {case})" for kind,
 # theme exclusively. The expensive 1.0.38 audit is a manual workflow.
 DARK_REQUIRED=(LEGACY_REQUIRED-VISUAL-{"visual-reference","responsive-established (29, standard-dim)"})|{"responsive-established (29, standard-phone)"}
 GESHER_REQUIRED={'live-source','gesher-prepare','merge-verified'}|{f'gesher ({mode})' for mode in ('screens','scroll','interactive','appearance','upgrade','download','memory')}
-GESHER_OPTIONAL=GESHER_REQUIRED|{'gesher'}
+GESHER_OPTIONAL=GESHER_REQUIRED|{'gesher','gesher-qa'}
 # The performance release is a stricter matrix, never an exception to it.
 PERFORMANCE_EXTRA={'performance-compare','bot-download','verification-gate'}
 PERFORMANCE_REQUIRED=DARK_REQUIRED|GESHER_REQUIRED|PERFORMANCE_EXTRA
@@ -72,6 +72,13 @@ class Tests(unittest.TestCase):
                 name=f"{prefix} ({api}, google_apis, {case}, 1366x728, ..."
             jobs.append({"name":name,"conclusion":"success"})
         return jobs
+    def test_branch_only_gesher_placeholder(self):
+        jobs=self.sample()+[dict(name="gesher-qa",conclusion="skipped")]
+        self.assertEqual(verify(jobs),len(REQUIRED))
+        for state in ("failure","cancelled",None,"success"):
+            with self.assertRaises(ValueError):
+                verify(self.sample()+[dict(name="gesher-qa",conclusion=state)])
+        with self.assertRaises(ValueError):verify(jobs[:-2]+jobs[-1:])
     def test_performance_matrix(self):
         jobs=self.sample(PERFORMANCE_REQUIRED)
         self.assertEqual(verify(jobs),42)
