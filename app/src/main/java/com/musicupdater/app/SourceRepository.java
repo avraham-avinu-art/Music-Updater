@@ -1370,7 +1370,7 @@ public final class SourceRepository {
                 enabled++;
                 own.streamedIds = new HashSet<>();
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
-                if (settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
+                if (settings.driveApiPaused || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
                 else {
                     loadDriveApi(root, source, driveResults, own);

@@ -480,7 +480,7 @@
     <string name="schedule_label">שעות העדכון</string>
     <string name="schedule_window_start">משעה</string>
     <string name="schedule_window_end">עד שעה</string>
-    <string name="schedule_p_2">אפשר לבחור שעות שעוברות את חצות. אם שתי השעות זהות, אפשר לעדכן בכל שעה. Android לפעמים דוחה עדכונים בגלל הסוללה או החיבור. לחיצה על ״עדכון עכשיו״ מאפשרת לעדכן גם מחוץ לשעות האלה, לפי מגבלת הנפח ותנאי החיבור שבחרתם.</string>
+    <string name="schedule_p_2">אפשר לקבוע שעות שחוצות את חצות. שעות התחלה וסיום זהות מאפשרות עדכון בכל שעה ביום שנבחר. Android עשוי לדחות את ההפעלה כדי לחסוך בסוללה.</string>
     <string name="schedule_strong_2">Wi-Fi או כבל רשת</string>
     <string name="schedule_small_2">הורדה רק בחיבור שלא מוגדר כמוגבל בנפח</string>
     <string name="schedule_strong_3">רק בזמן טעינה</string>
@@ -506,7 +506,7 @@
     <string name="schedule_fresh_updates_policy">כשמגיעים שירים חדשים במהלך ההורדה</string>
     <string name="schedule_fresh_updates_policy_continue">המשך התור הנוכחי</string>
     <string name="schedule_fresh_updates_policy_new_first">העדפת שירים חדשים</string>
-    <string name="schedule_p_5">בהעדפת שירים חדשים, האפליקציה בודקת אם נוספו שירים לכל היותר פעם בעשר דקות, בין קבצים. היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח התאריכים ולמגבלת הנפח. בבחירה ידנית יורדים רק השירים שסומנו.</string>
+    <string name="schedule_p_5">בעדכון אוטומטי בלבד, האפליקציה בודקת בין הורדות אם הגיע מועד הסריקה שקבעתם. אם בחרתם להעדיף שירים חדשים, הם יעברו לראש התור אחרי סיום הקובץ הנוכחי.</string>
     <string name="settings_search_preferences">חיפוש ושמירת תוצאות</string>
     <string name="schedule_h3">בחירת גרסה וסינון לפי נפח</string>
     <string name="schedule_strong_4">להעדיף גרסה בנפח קטן יותר</string>
@@ -580,7 +580,7 @@
     <string name="storage_folder_mode_gregorian">חודשים לועזיים</string>
     <string name="storage_folder_mode_hebrew">חודשים עבריים</string>
     <string name="storage_folder_mode_none">הכול באותה תיקייה</string>
-    <string name="storage_p_2">כשחלוקה לתיקיות פעילה, התיקייה נקבעת לפי התאריך שבמקור. פריטים שאין להם תאריך או חודש ארכיון מזוהה נשמרים בתיקיית ״ללא תאריך״.</string>
+    <string name="storage_p_2">החלוקה נקבעת לפי תאריך השיר במקור. הלוח קובע את שם התיקייה ומתי מתחיל חודש חדש. שירים מאותו חודש לועזי עשויים להתחלק בין שני חודשים עבריים. כשאין תאריך מזוהה, השיר יישמר בתיקיית ״ללא תאריך״.</string>
     <string name="storage_h2_2">תיקיות אלבומים בכל המקורות</string>
     <string name="storage_strong">אלבומים בתיקיות נפרדות</string>
     <string name="storage_small">בדיקת תיקיות האלבומים שנמצאות ישירות בתוך כל תיקייה שהוספתם. האלבומים נשמרים לפי שם האמן והאלבום, למשל ״שם האמן - שם האלבום״.</string>
@@ -1116,7 +1116,7 @@
     <string name="home_cancel_waiting">ביטול ההמתנה</string>
     <string name="home_waiting_cancelled">במנוחה</string>
     <string name="reference_scan_title">סריקה למניעת כפילויות</string>
-    <string name="reference_help">אפשר לבחור תיקיות מוזיקה קיימות ולסרוק אותן באופן ידני. הנתונים נשמרים בזיכרון נפרד למניעת כפילויות בלבד ואינם מתווספים לספרייה. ניתן לסרוק תיקיות נוספות.</string>
+    <string name="reference_help">בחירת תיקייה מתחילה מיד סריקה למניעת כפילויות. הקבצים נשארים במקומם ואינם מתווספים לספרייה. אם הוספתם קבצים לתיקייה, אפשר לסרוק אותה שוב.</string>
     <string name="reference_count_label">שירים שנשמרו בזיכרון הסריקה</string>
     <string name="reference_no_folder">טרם נבחרה תיקייה לסריקה</string>
     <string name="reference_selected">תיקייה שנבחרה: {0}</string>
@@ -1148,7 +1148,7 @@
     <string name="lookup_update_details_hint">כבוי כברירת מחדל לחיסכון במשאבים. בהפעלה יתבצעו בדיקות כותרות קצרות לרשומות חדשות שחסר בהן מידע, עד 64 בדיקות בדקה. מידע שכבר קיים במאגר או שמגיע מהמקור מוצג תמיד. בדיקות נפח הנדרשות לסינון או למכסות אינן מתבטלות.</string>
     <string name="drive_quota_later">מכסת ההורדות של המקור מוצתה. אפשר לנסות שוב מאוחר יותר.</string>
     <string name="link_not_found">קישור ההורדה לא נמצא (404).</string>
-    <string name="search_live_spelling_partial">הוצגו גם התאמות מהמאגר השמור. חיפוש השרת אינו מבטיח איתור של כל צורות הכתיב החדשות.</string>
+    <string name="search_live_spelling_partial">החיפוש כלל את המאגר במכשיר. ייתכן שהמקור המקוון לא החזיר את כל השירים החדשים.</string>
     <string name="search_sort">מיון לפי</string>
     <string name="search_sort_relevance">סדר החיפוש</string>
     <string name="search_sort_title">שם השיר</string>

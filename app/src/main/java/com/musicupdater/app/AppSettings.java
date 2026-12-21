@@ -12,7 +12,7 @@ public final class AppSettings {
     public boolean autoEnabled = false, wifiOnly = false, chargingOnly = false;
     public boolean autoEverEnabled;
     public boolean sourceNigun = true, sourceNews = true, sourceBot = true, sourceShmil = true;
-    public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
+    public boolean driveApiPaused = false, driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "new", folderMode = "hebrew";
@@ -272,6 +272,7 @@ public final class AppSettings {
         sourceNigun = j.optBoolean("sourceNigun", sourceNigun); sourceNews = j.optBoolean("sourceNews", sourceNews);
         sourceBot = j.optBoolean("sourceBot", sourceBot); sourceShmil = j.optBoolean("sourceShmil", sourceShmil);
         driveEnabled = j.optBoolean("driveEnabled", driveEnabled);
+        driveApiPaused = j.optBoolean("driveApiPaused",driveApiPaused);
         driveRecursive = j.optBoolean("driveRecursive", driveRecursive); includeUndated = j.optBoolean("includeUndated", includeUndated);
         driveAlbums = j.optBoolean("driveAlbums", driveAlbums);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
@@ -387,7 +388,7 @@ public final class AppSettings {
             j.put("autoEnabled", autoEnabled).put("wifiOnly", wifiOnly).put("chargingOnly", chargingOnly)
                     .put("autoEverEnabled", autoEverEnabled)
                     .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot).put("sourceShmil", sourceShmil)
-                    .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
+                    .put("driveApiPaused",driveApiPaused).put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
                     .put("driveAlbums", driveAlbums)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
                     .put("dateFrom", dateFrom).put("dateTo", dateTo).put("dateCalendar", dateCalendar).put("folderMode", folderMode)
@@ -424,7 +425,7 @@ public final class AppSettings {
      */
     String catalogPreparationKey() {
         JSONObject value = toJson();
-        for(String key:new String[]{"parallelDownloads","autoEnabled","autoEverEnabled","wifiOnly","chargingOnly",
+        for(String key:new String[]{"parallelDownloads","freshUpdatesPolicy","autoEnabled","autoEverEnabled","wifiOnly","chargingOnly",
                 "updateDays","windowStart","windowEnd","scanIntervalMinutes","driveAlbums","folderMode",
                 "quotaMode","monthlyLimitMb","quotaResetDay","dailyLimitMb","generalQuotaMode",
                 "generalMonthlyLimitMb","generalQuotaResetDay","fallbackDownload"})value.remove(key);
@@ -516,7 +517,7 @@ public final class AppSettings {
                 : java.util.Collections.singletonList(new DriveSource(driveFolderUrl, "", true));
     }
     public boolean sameDriveConfiguration(AppSettings other) {
-        if (other == null || driveRecursive != other.driveRecursive) return false;
+        if (other == null || driveApiPaused != other.driveApiPaused || driveRecursive != other.driveRecursive) return false;
         java.util.List<DriveSource> current = effectiveDriveSources(), previous = other.effectiveDriveSources();
         if (current.size() != previous.size()) return false;
         for (int i = 0; i < current.size(); i++)

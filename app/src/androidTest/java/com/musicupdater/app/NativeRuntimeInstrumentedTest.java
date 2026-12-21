@@ -226,7 +226,9 @@ public final class NativeRuntimeInstrumentedTest {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
             String priorRefresh=store.readState("lastRefresh","0");
             long start=SystemClock.elapsedRealtime();
-            click(activity,AppText.home_update_now);
+            View refresh=view(activity,v->"home-action-refresh".equals(v.getTag()));
+            assertNotNull(refresh);
+            ins.runOnMainSync(()->assertTrue(refresh.performClick()));
             long end=start+90000;
             boolean done=false;
             while(SystemClock.elapsedRealtime()<end){

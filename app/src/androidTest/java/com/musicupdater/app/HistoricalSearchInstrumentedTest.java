@@ -12,7 +12,7 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class HistoricalSearchInstrumentedTest {
-    @Test public void preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline() throws Exception {
+    @Test public void preparedAndLegacyArchiveRowsMatchWholeWordsOffline() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
         for(String source:new String[]{"bot","news","nigun","shmil"}) {
@@ -26,6 +26,8 @@ public final class HistoricalSearchInstrumentedTest {
                             new Object[]{SongSearch.normalize(song.title+" "+song.artist),song.source,song.id});
                     java.util.List<Song> matches=new java.util.ArrayList<>();
                     archive.read(source,0,Long.MAX_VALUE,"ציפורים רוזנברג",()->false,matches::add,()->false);
+                    assertFalse(matches.stream().anyMatch(s->song.id.equals(s.id)));
+                    archive.read(source,0,Long.MAX_VALUE,"צפורים רזנברג",()->false,matches::add,()->false);
                     assertEquals(source+" legacy="+legacy,1,matches.stream().filter(s->song.id.equals(s.id)).count());
                 }
             } finally {
@@ -33,6 +35,25 @@ public final class HistoricalSearchInstrumentedTest {
                     archive.getWritableDatabase().delete(table,"source=? AND id=?",new String[]{song.source,song.id});
             }
         }
+    }
+
+    @Test public void snapshotCoverageCanContinueAcrossIntervalsButNeverSkipAGap(){
+        SearchArchive archive=SearchArchive.get(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        android.database.sqlite.SQLiteDatabase db=archive.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            for(String source:new String[]{"news","nigun","bot","shmil"}){
+                db.delete("coverage","source=?",new String[]{source});
+                db.execSQL("INSERT OR REPLACE INTO full_catalog VALUES(?,100)",new Object[]{source});
+                db.execSQL("INSERT INTO coverage VALUES(?,101,120,200)",new Object[]{source});
+                db.execSQL("INSERT INTO coverage VALUES(?,122,150,200)",new Object[]{source});
+                assertTrue(archive.covers(source,10,100));
+                assertTrue(archive.covers(source,10,120));
+                assertFalse(archive.covers(source,10,150));
+                assertEquals(121,archive.firstMissing(source,10,150));
+                assertFalse(archive.covers(source,10,100,true));
+            }
+        } finally {db.endTransaction();}
     }
 
     // Sample the application process during the operation, rather than

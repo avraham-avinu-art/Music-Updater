@@ -33,7 +33,7 @@ for method in \
   "$pkg.OfflineSearchUiInstrumentedTest#searchButtonWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
   "$pkg.OfflineSearchUiInstrumentedTest#foregroundServiceWorksOfflineWithNetworkChargingAndQuotaRestrictions" \
   "$pkg.OfflineSearchUiInstrumentedTest#homeRefreshButtonShowsArchiveAndExplainsOfflineState" \
-  "$pkg.HistoricalSearchInstrumentedTest#preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline" \
+  "$pkg.HistoricalSearchInstrumentedTest#preparedAndLegacyArchiveRowsMatchWholeWordsOffline" \
   "$pkg.HistoricalSearchInstrumentedTest#measureOfflineNameSearchAndCheckLiteralReference" \
   "$pkg.HistoricalSearchInstrumentedTest#botPromptOnlyForActualOverlappingPartialMonth" \
   "$pkg.HistoricalSearchInstrumentedTest#searchSortAndClearOnlyAffectSearchMembership" \
