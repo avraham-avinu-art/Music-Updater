@@ -1,6 +1,9 @@
 name: Refresh recent public catalog
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/daily-catalog-refresh.yml']
   schedule:
     # UTC: 00:10/01:10 in Israel. Late-night recovery reads retained state first.
     - cron: '10 22 * * *'
@@ -17,7 +20,7 @@ jobs:
     timeout-minutes: 45
     env:
       NIGHTLY_CATALOG: ${{ github.event_name == 'schedule' }}
-      NIGHT_RECOVERY: ${{ github.event.schedule == '10 2 * * *' }}
+      NIGHT_RECOVERY: ${{ github.event_name == 'push' || github.event.schedule == '10 2 * * *' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -82,10 +85,13 @@ jobs:
           recovery=os.environ.get("NIGHT_RECOVERY")=="true"
           targets=[n for n in ("bot","shmil","nigun","news") if missing(n)
                    and max(report["bySource"].get(n,{}).get("retryAt",0),pauses.get(n,0))<=now]
-          due=not recovery or bool(targets)
           if scheduled and local.hour>=7:
-              due=False
-              print("::warning::Delayed nightly job outside Israel night window. No source contacted.")
+              recovery=True
+              # A late run may discover files but cannot attest to yesterday's archive.
+              with open(os.environ["GITHUB_ENV"],"a") as env:
+                  print("NIGHTLY_CATALOG=false",file=env)
+              print("::warning::Late start; refreshing missing eligible sources only.")
+          due=not recovery or bool(targets)
           if recovery and any(missing(n) and n not in targets for n in report["bySource"]):
               print("::warning::Some missing observations are still under provider cooldown.")
           if recovery:
@@ -100,7 +106,27 @@ jobs:
         run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BuildDuplicateIndexTest' --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest'
       - name: Discover current public metadata and preserve prior rows
         if: steps.due.outputs.run == 'true'
-        run: ./gradlew --no-daemon :app:refreshDailyCatalog
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:refreshDailyCatalog
+          python3 - <<'PY'
+          import json,os,pathlib,subprocess,time
+          path=pathlib.Path("catalog-seed/verified-live.json")
+          stop=time.monotonic()+600
+          last=None
+          while time.monotonic()<stop:
+              doc=json.loads(path.read_bytes())
+              row=doc["weeklyAudit"]["news"]
+              if row.get("attemptedAt")!=doc.get("weeklyCheckedAt"):break
+              if row.get("status")!="partial" or row.get("feedFailure") or row.get("retryAt",0)>time.time()*1000:break
+              if row.get("articleRequests",0)<12:break
+              seen=doc.get("newsArticleChecks",{})
+              if seen==last:break
+              last=seen
+              print("Continuing NewsMusic after validated batch",len(seen),flush=True)
+              subprocess.run(["./gradlew","--no-daemon",":app:refreshDailyCatalog"],check=True,
+                             env=dict(os.environ,CATALOG_REFRESH_ONLY="news",CATALOG_RECOVER_SOURCES="news"))
+          PY
       - name: Fill directly published missing values from source cards
         if: steps.due.outputs.run == 'true'
         run: |
