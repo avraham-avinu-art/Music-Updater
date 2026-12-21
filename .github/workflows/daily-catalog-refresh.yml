@@ -133,6 +133,46 @@ jobs:
               subprocess.run(["./gradlew","--no-daemon",":app:refreshDailyCatalog"],check=True,
                              env=dict(os.environ,CATALOG_REFRESH_ONLY="news",CATALOG_RECOVER_SOURCES="news"))
           PY
+      - name: Verify an unchanged NewsMusic feed against the retained catalog
+        if: steps.due.outputs.run == 'true'
+        run: |
+          python3 - <<'PY'
+          import datetime as dt,json,pathlib,urllib.request as u,os,time,unicodedata,re
+          p=pathlib.Path('catalog-seed/verified-live.json')
+          d=json.loads(p.read_bytes())
+          a=d["weeklyAudit"]["news"]
+          selected=os.getenv("CATALOG_RECOVER_SOURCES","")
+          if selected and "news" not in selected.split(","):raise SystemExit
+          if os.getenv("CATALOG_REFRESH_ONLY","") not in ("","news"):raise SystemExit
+          if a.get("error")!="IOException: Empty weekly observation" or a.get("articleRequests")!=0 or a.get("mode")!="feed" or a.get("retryAt"):raise SystemExit
+          class Direct(u.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          def normalized(t):
+              return re.sub(r'[^\w]','',unicodedata.normalize("NFKC",t)).casefold()
+          def stamp(e,k):
+              return int(dt.datetime.fromisoformat(e[k]["$t"].replace("Z","+00:00")).timestamp()*1000)
+          def unchanged(entries,previous,rows):
+              if not entries or not previous:return False
+              times=[stamp(e,"published") for e in entries]
+              if times!=sorted(times,reverse=True) or times[0]>=previous-86400000:return False
+              if any(stamp(e,"updated")>previous for e in entries):return False
+              title=normalized(entries[0]["title"]["$t"])
+              return any(r["source"]=="news" and abs(r.get("date",0)-times[0])<1000 and len(normalized(r["title"]))>=4 and normalized(r["title"]) in title for r in rows)
+          try:
+              req=u.Request("https://newsmusic.blogspot.com/feeds/posts/default?alt=json&max-results=10",headers={"User-Agent":"Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0"})
+              with u.build_opener(Direct).open(req,timeout=15) as response:
+                  entries=json.loads(response.read(2000000))["feed"]["entry"]
+              if unchanged(entries,d["weeklySourceCheckedAt"].get("news"),d["items"]):
+                  now=d["weeklyCheckedAt"]
+                  a.pop("error")
+                  a.update(status="verified",checkedAt=now,attemptedAt=now,requests=2,recentComplete=True,unchangedFeed=True,rowsObserved=0,newRows=0)
+                  d["weeklySourceCheckedAt"]["news"]=now
+                  p.write_text(json.dumps(d,ensure_ascii=False,separators=(",",":")))
+                  print("Verified unchanged NewsMusic head with retained publication time and title")
+              else:print("::warning::No matching unchanged NewsMusic head; preserving prior verification date")
+          except (OSError,KeyError,ValueError,TypeError) as error:
+              print("::warning::NewsMusic head unconfirmed",type(error).__name__)
+          PY
       - name: Fill directly published missing values from source cards
         if: steps.due.outputs.run == 'true'
         run: |
