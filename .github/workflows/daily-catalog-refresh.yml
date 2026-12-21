@@ -119,19 +119,36 @@ jobs:
           import json,os,pathlib,subprocess,time
           path=pathlib.Path("catalog-seed/verified-live.json")
           stop=time.monotonic()+600
-          last=None
-          while time.monotonic()<stop:
-              doc=json.loads(path.read_bytes())
-              row=doc["weeklyAudit"]["news"]
-              if row.get("attemptedAt")!=doc.get("weeklyCheckedAt"):break
-              if row.get("status")!="partial" or row.get("feedFailure") or row.get("retryAt",0)>time.time()*1000:break
-              if row.get("articleRequests",0)<12:break
-              seen=doc.get("newsArticleChecks",{})
-              if seen==last:break
-              last=seen
-              print("Continuing NewsMusic after validated batch",len(seen),flush=True)
+          doc=json.loads(path.read_bytes())
+          original=doc["weeklyCheckedAt"]
+          eligible=os.environ.get("CATALOG_RECOVER_SOURCES","").split(",")
+          only=os.environ.get("CATALOG_REFRESH_ONLY","")
+          pauses=json.loads(os.environ.get("CATALOG_PROVIDER_PAUSES","{}"))
+          pending=[s for s in ("news","nigun","bot","shmil") if s in doc["weeklyAudit"]
+                   and (not only or only==s) and (eligible==[""] or s in eligible)]
+          last={}
+          while pending and time.monotonic()<stop:
+              source=pending.pop(0)
+              row=doc["weeklyAudit"][source]
+              if row.get("status")=="verified":continue
+              if max(row.get("retryAt",0),pauses.get(source,0),doc.get("recentMediaRetryAt",{}).get(source,0))>time.time()*1000:continue
+              failure=str([row.get(k,"") for k in ("error","feedFailure","monthFailures")])
+              if any(code in failure for code in ("HTTP 401","HTTP 403","HTTP 404","HTTP 429","cooldown","Invalid metadata origin")):continue
+              transient=any(code in failure.lower() for code in ("timed out","connection reset","http 502","http 503","http 504","unexpected end"))
+              if row.get("status")!="partial" and not transient:continue
+              if source not in last and row.get("attemptedAt",original)!=original:continue
+              progress=(row.get("completedThrough"),row.get("verifiedMonths"),row.get("rowsObserved"),
+                        doc.get("newsArticleChecks") if source=="news" else None)
+              if source in last and (last[source]==progress or transient or source in ("bot","shmil")):continue
+              if source=="news" and row.get("feedFailure") and not transient:continue
+              if source=="nigun" and row.get("monthFailures") and not transient:continue
+              last[source]=progress
+              print("Continuing incomplete source",source,flush=True)
+              time.sleep(5 if transient else 1)
               subprocess.run(["./gradlew","--no-daemon",":app:refreshDailyCatalog"],check=True,
-                             env=dict(os.environ,CATALOG_REFRESH_ONLY="news",CATALOG_RECOVER_SOURCES="news"))
+                             env=dict(os.environ,CATALOG_REFRESH_ONLY=source,CATALOG_RECOVER_SOURCES=source))
+              doc=json.loads(path.read_bytes())
+              pending.append(source)
           PY
       - name: Verify an unchanged NewsMusic feed against the retained catalog
         if: steps.due.outputs.run == 'true'
