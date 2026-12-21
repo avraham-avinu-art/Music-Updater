@@ -69,6 +69,20 @@ class NightlyTests(unittest.TestCase):
             with patch("pathlib.Path.read_bytes",side_effect=snapshot),patch("subprocess.run",side_effect=run):
                 exec(script,{})
             self.assertEqual(len(calls),expected)
+    def test_quiet_feed_requires_retained_head(self):
+        steps=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)["jobs"]["refresh"]["steps"]
+        s=next(s["run"] for s in steps if "unchanged NewsMusic" in s.get("name",""))
+        scope={}
+        exec(s[s.index("import datetime"):s.index("p=pathlib")]+s[s.index("def normalized"):s.index("\ntry:")],scope)
+        unchanged=scope["unchanged"]
+        entry={"title":{"$t":"שם - ובכן אבוא"},"published":{"$t":"2026-12-17T12:00:00Z"},"updated":{"$t":"2026-12-17T12:01:00Z"}}
+        t=scope["stamp"](entry,"published")
+        rows=[dict(source="news",title="ובכן אבוא",date=t)]
+        self.assertTrue(unchanged([entry],t+200000000,rows))
+        self.assertFalse(unchanged([],t+200000000,rows))
+        self.assertFalse(unchanged([entry],t+200000000,[]))
+        self.assertFalse(unchanged([entry],t+1000,rows))
+        self.assertFalse(unchanged([dict(entry,updated={"$t":"2026-12-21T12:00:00Z"})],t+200000000,rows))
     def test_schedule(self):
         job=yaml.load((WORKFLOWS/"daily-catalog-refresh.yml").read_text(),Loader=UniqueLoader)
         step=next(s for s in job["jobs"]["refresh"]["steps"] if s.get("id")=="due")
