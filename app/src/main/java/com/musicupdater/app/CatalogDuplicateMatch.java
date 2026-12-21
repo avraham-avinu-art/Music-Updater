@@ -81,7 +81,7 @@ final class CatalogDuplicateMatch {
         int score=0;
         if(a.size>0&&a.size==b.size)score+=5;
         else if(x>0&&y>0&&Math.abs(x-y)<=Math.max(x,y)/10)score+=2;
-        if(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<10000)
+        if(a.matchingDuration()>0&&b.matchingDuration()>0&&Math.abs(a.matchingDuration()-b.matchingDuration())<=10000)
             score+=Math.abs(a.matchingDuration()-b.matchingDuration())<=1000?8:closeAudio(a,b)?7:6;
         if(nearDate(a,b))score+=recentRelease(a,b,closeAudio(a,b))?6:2;
         return score;
@@ -213,6 +213,9 @@ final class CatalogDuplicateMatch {
     }
     private static void addArtistHints(Set<String> keys,String title,String artist,List<String> people){
         RecordingText.artistHints(keys,title,artist);
+        String core=consonants(caption(artist));
+        if(core.length()>=3)keys.add("a:spelling:"+core);
+        for(String token:core.split(" "))if(token.length()>=3)keys.add("a:credit-word:"+token);
         if(!artist.isEmpty()){
             keys.add("a:field:"+clean(artist));
             keys.add("a:field:"+clean(title));
@@ -232,6 +235,8 @@ final class CatalogDuplicateMatch {
     }
     static void addTitleHints(Set<String> keys,String title,String artist){
         RecordingText.titleHints(keys,title,artist);
+        String normalized=caption(title);
+        if(!normalized.isEmpty())keys.add("t:edition:"+normalized);
         String key=loose(new Recording(title,artist).title);
         String caption=displayCore(title);
         if(caption.length()>=4)keys.add("t:caption:"+loose(caption));
@@ -716,6 +721,7 @@ final class CatalogDuplicateMatch {
             x=x.replaceAll("(?<!\\S)(?:פלייבק|קריוקי|karaoke)(?!\\S)","").trim();
             y=y.replaceAll("(?<!\\S)(?:פלייבק|קריוקי|karaoke)(?!\\S)","").trim();
         }
+        if(x.contains("תקציר")!=y.contains("תקציר")||differentSections(a,b))return false;
         if(x.isEmpty()||y.isEmpty()||!editionNumbers(x).equals(editionNumbers(y)))return false;
         if(x.equals(y))return true;
         return a.matchingDuration()==b.matchingDuration()&&a.catalogSize()>0&&b.catalogSize()>0
@@ -867,11 +873,63 @@ final class CatalogDuplicateMatch {
         return shortTitle.length()>=4&&shortTitle.split(" ").length==1&&(a.title.contains(" - ")||b.title.contains(" - "))
                 &&(" "+full+" ").contains(" "+shortTitle+" ");
     }
+    // Normalize for comparison only. Preserve meaningful decimals and episode numbers.
+    private static final Pattern INTEGER_EDITION=Pattern.compile("(?<![\\d.])(\\d+)\\.0+(?![\\d.])");
+    private static final Pattern SHORT_NAME=Pattern.compile("(?<![א-ת])ה['׳’](?![א-ת])");
+    private static final Pattern OPTIONAL_LETTERS=Pattern.compile("[יועא]");
+    private static String caption(String raw){
+        String expanded=SHORT_NAME.matcher(raw).replaceAll("השם");
+        return MusicIdentity.normalize(INTEGER_EDITION.matcher(expanded).replaceAll("$1"));
+    }
+    static String consonants(String text){
+        return OPTIONAL_LETTERS.matcher(text).replaceAll("");
+    }
+    private static boolean sameCredit(String x,String y){
+        if(x.isEmpty()||y.isEmpty())return false;
+        if(x.equals(y))return true;
+        String a=consonants(x),b=consonants(y);
+        return a.replace(" ","").length()>=3&&a.equals(b);
+    }
+    private static boolean containsCredit(String full,String part){
+        if(part.length()<4||!part.contains(" "))return false;
+        return (" "+full+" ").contains(" "+part+" ")
+                ||consonants(part).replace(" ","").length()>=4
+                &&(" "+consonants(full)+" ").contains(" "+consonants(part)+" ");
+    }
+    private static boolean expandedMatch(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
+        long da=a.matchingDuration(),db=b.matchingDuration(),delta=Math.abs(da-db);
+        if(da<=0||db<=0||delta>60000||!ap.versions.equals(bp.versions)
+                ||performance(a.title)!=performance(b.title)||!ap.meaningfulArtist||!bp.meaningfulArtist)return false;
+        String x=caption(a.title),y=caption(b.title);
+        if(x.contains("תקציר")!=y.contains("תקציר")||differentSections(a,b))return false;
+        if(x.isEmpty()||y.isEmpty()||!editionNumbers(x).equals(editionNumbers(y)))return false;
+        String p=caption(a.artist),q=caption(b.artist);
+        if(p.isEmpty()||q.isEmpty())return false;
+        boolean credit=sameCredit(p,q);
+        boolean dated=nearDate(a,b)&&Math.abs(a.date-b.date)<=3L*86400000;
+        boolean size=a.size>0&&b.size>0&&Math.abs(a.size-b.size)<=Math.max(a.size,b.size)/20;
+        if(delta>10000)return credit&&x.equals(y)&&dated&&(size||x.length()>=6)
+                &&delta<=Math.min(da,db)/3;
+        if(x.equals(y)&&credit)return true;
+        boolean supported=dated||size||delta<=1500;
+        if(!credit&&!((containsCredit(p,q)||containsCredit(q,p))&&supported)
+                &&!MusicIdentity.crossScript(p,q))return false;
+        if(x.equals(y))return true;
+        if(MusicIdentity.crossScript(x,y))return credit||supported;
+        if(x.startsWith(y+" ")||y.startsWith(x+" "))
+            return credit&&(dated||size&&delta<=1500);
+        if(!credit)return false;
+        if(MusicIdentity.lightTitleChanges(x,y))return true;
+        return p.equals(q)&&(dated||size)&&delta<=5000
+                &&MusicIdentity.nearTitleWords(java.util.Arrays.asList(x.split(" ")),java.util.Arrays.asList(y.split(" ")));
+    }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
         if(a.artist.equals(b.artist)&&numberedSeries(a.title,b.title))return false;
         if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited)return false;
         Recording x=recording(a),y=recording(b);
-        if(x.conflicts(y)||incompatibleCaptions(a,b))return false;
+        if(x.conflicts(y))return false;
+        if(expandedMatch(a,ap,b,bp))return true;
+        if(incompatibleCaptions(a,b))return false;
         boolean close=closeAudio(a,b),dated=nearDate(a,b);
         if(close && ap.meaningfulArtist && bp.meaningfulArtist && ap.meaningfulTitle && bp.meaningfulTitle
                 && ap.versions.equals(bp.versions) && performance(a.title)==performance(b.title)

@@ -740,4 +740,60 @@ public final class BuildDuplicateIndexTest {
             }
         }
     }
+    @Test public void expandedRecordingEvidence(){
+        Song a=song("a","bot","זרילי ווערצבערגער","מלך",229831);
+        Song b=song("b","news","זרילי ורצברגר","מלך",229760);
+        b.size=9340010;
+        bothPaths(a,b,true);
+        a.artist="מעכי רוזנברג";b.artist="מעכי ראזענבערג";
+        a.title=b.title="זה קלי";b.durationMs=a.durationMs+10000;
+        bothPaths(a,b,true);
+        a.artist="מנחם דוד ברגר";b.artist="מנחם דוד באעירגעער";
+        a.title="ניגון 2";b.title="ניגון 2.0";
+        bothPaths(a,b,true);
+        b.title="ניגון 3";
+        bothPaths(a,b,false);
+        b.artist=a.artist;
+        a.title="ברכת השם";b.title="ברכת ה׳";
+        bothPaths(a,b,true);
+        a.title="דרך";b.title="פלא";b.durationMs=a.durationMs;
+        bothPaths(a,b,false);
+        a.title="אורות הבוקר";b.title="אורות הבוקר מילים נוספות";
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,true);
+        b.title="אורות הבוקר רמיקס";
+        bothPaths(a,b,false);
+        b.title=a.title;b.durationMs=a.durationMs+60000;
+        bothPaths(a,b,true);
+        a.date=b.date=0;
+        a.title="כוכב קטן";b.title="Kokhav Katan";
+        a.artist="נועם ארבל";b.artist="Noam Arbel";b.durationMs=a.durationMs;
+        bothPaths(a,b,true);
+        a.artist=b.artist="יוסף שמיר";
+        a.title="המנגינה חוזרת";b.title="המנגינה חורזת";
+        a.date=b.date=1700000000000L;
+        bothPaths(a,b,true);
+        assertTrue(MusicIdentity.lightTitleChanges("מנגנת הלב","מאניגונת הלעב"));
+        assertFalse(MusicIdentity.lightTitleChanges("מנגנת הלב","מאניגונת האלעב"));
+        assertFalse(MusicIdentity.lightTitleChanges("ברכת הלב","ברכת הדב"));
+    }
+    @Test public void positiveReviewKeepsMirrorsAndExplicitSplits() throws Exception {
+        Song a=song("a","bot","אהרן רזאל","עולו",258821);
+        Song b=song("b","news",a.artist,a.title,258821);
+        Song c=song("c","nigun",a.artist,a.title,259560);
+        java.nio.file.Path file=java.nio.file.Files.createTempFile("review",".json");
+        try{
+            String first="{\"files\":[[\"bot\",\"a\",2097152]]}";
+            String second="{\"files\":[[\"news\",\"b\",2097152]]}";
+            for(boolean split:new boolean[]{false,true}){
+                String data="[{\"recordings\":["+first+(split?","+second:"")+"]}]";
+                java.nio.file.Files.write(file,data.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                List<BuildDuplicateIndex.Membership> rows=BuildDuplicateIndex.compile(Arrays.asList(a,b,c));
+                BuildDuplicateIndex.reviewed(rows,file);
+                assertEquals(!split,rows.get(0).smart==rows.get(1).smart);
+                assertEquals(!split,rows.get(0).smart==rows.get(2).smart);
+                assertNotEquals(rows.get(0).exact,rows.get(1).exact);
+            }
+        }finally{java.nio.file.Files.deleteIfExists(file);}
+    }
 }

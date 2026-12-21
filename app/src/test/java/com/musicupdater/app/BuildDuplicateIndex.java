@@ -43,9 +43,18 @@ final class BuildDuplicateIndex {
                 }
             }
         }
+        // A positive review attaches the whole automatic group unless another
+        // review explicitly assigns a member to a different recording.
+        Map<Integer,Set<Integer>> targets=new HashMap<>();
+        for(Membership m:entries){
+            Integer group=decisions.get(m.exact);
+            if(group!=null)targets.computeIfAbsent(m.smart,k->new HashSet<>()).add(group);
+        }
         for(int i=0;i<entries.size();i++){
             Membership m=entries.get(i);
             Integer group=decisions.get(m.exact);
+            Set<Integer> choices=targets.get(m.smart);
+            if(group==null&&choices!=null&&choices.size()==1)group=choices.iterator().next();
             if(group!=null)entries.set(i,new Membership(m.song,group,m.exact));
         }
     }

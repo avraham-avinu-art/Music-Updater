@@ -614,6 +614,29 @@ public final class MusicIdentity {
     // Fixed per-thread scratch: ordinary matcher tokens are at most 48
     // characters. Reuse storage without sharing mutable buffers.
     private static final ThreadLocal<double[][]> EDIT_ROWS=ThreadLocal.withInitial(()->new double[3][65]);
+    static boolean crossScript(String a,String b){
+        int left=script(a),right=script(b);
+        if(left==0||right==0||left==right)return false;
+        Set<String> other=phoneticKeys(b,right);
+        for(String key:phoneticKeys(a,left))
+            if(key.replace(" ","").length()>=4&&other.contains(key))return true;
+        return false;
+    }
+    static boolean lightTitleChanges(String a,String b){
+        String[] x=a.split(" "),y=b.split(" ");
+        if(x.length!=y.length||a.length()>160||b.length()>160)return false;
+        int total=0;
+        for(int i=0;i<x.length;i++){
+            String u=x[i],v=y[i];
+            if(u.equals(v))continue;
+            if(Math.abs(u.length()-v.length())>4-total)return false;
+            String core=CatalogDuplicateMatch.consonants(u);
+            if(core.isEmpty()||!core.equals(CatalogDuplicateMatch.consonants(v)))return false;
+            total+=(int)editDistance(u,v,false);
+            if(total>4)return false;
+        }
+        return total>0;
+    }
     private static double editDistance(String a, String b, boolean weighted) {
         double[][] scratch=b.length()<65?EDIT_ROWS.get():new double[3][b.length()+1];
         double[] twoBack=scratch[0],previous=scratch[1],current=scratch[2];
