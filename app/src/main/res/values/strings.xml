@@ -57,7 +57,7 @@
     <string name="home_update_auto_on">עדכון אוטומטי פעיל</string>
     <string name="home_updates_check">בדיקת שירים חדשים</string>
     <string name="home_folder_required">צריך לבחור תיקייה</string>
-    <string name="home_folder_select">בחירת תיקייה לשמירה</string>
+    <string name="home_folder_select">בחירת תיקיית שמירה</string>
     <string name="home_folder_help">במכשיר או בכרטיס הזיכרון</string>
     <string name="home_quota_downloads">נפח הורדות</string>
     <string name="home_status_stopped">העדכון לא הושלם</string>
@@ -780,10 +780,10 @@
     <string name="main_activity_browse_folders_7">לא נמצאה כרגע תיקייה משותפת. פתחו את הגדרות השיתוף של האמולטור ובחרו שם תיקייה במחשב. לאחר מכן אפשר לחזור לכאן ולבחור אותה.\n\nהאפליקציה יכולה לגשת לתיקיות שהאמולטור חושף ל־Android.</string>
     <string name="main_activity_browse_folders_8">בחירה ב־Windows</string>
     <string name="main_activity_browse_folders_9">בחירת תיקייה אחרת</string>
-    <string name="main_activity_message_12">מסך ניהול כל הקבצים אינו זמין. אפשר לבחור תיקייה בבורר Android או לשמור בתיקיית האפליקציה</string>
+    <string name="main_activity_message_12">מסך ניהול כל הקבצים אינו זמין. אפשר לבחור תיקייה דרך סייר המכשיר</string>
     <string name="main_activity_message_13">אפשר לשנות את הרשאת האחסון בהגדרות Android</string>
     <string name="main_activity_message_14">הגישה לקבצים מאושרת</string>
-    <string name="main_activity_message_15">ההרשאה לא אושרה. אפשר להשתמש בבורר Android או בתיקיית האפליקציה</string>
+    <string name="main_activity_message_15">ההרשאה לא אושרה. אפשר לבחור תיקייה דרך סייר המכשיר</string>
     <string name="main_activity_save_destination">תיקיית האפליקציה · Music</string>
     <string name="main_activity_message_16">תיקיית השמירה נבחרה.</string>
     <string name="main_activity_save_destination_2">תיקיית המוזיקה</string>
@@ -905,7 +905,7 @@
     <string name="folder_picker_ioexception_2">לא התקבלה הרשאה לקרוא ולשמור בתיקייה</string>
     <string name="folder_picker_ioexception_3">הבורר לא שמר הרשאה לתיקייה להמשך השימוש</string>
     <string name="folder_picker_ioexception_4">לא הצלחנו לקרוא ולשמור בתיקייה שבחרתם</string>
-    <string name="folder_picker_ioexception_5">לא הצלחנו לשמור הרשאה לתיקייה. אפשר לבחור תיקייה אחרת או להשתמש בתיקיית האפליקציה</string>
+    <string name="folder_picker_ioexception_5">לא הצלחנו לשמור הרשאה לתיקייה. בחרו תיקייה אחרת</string>
     <string name="folder_picker_check_write">לא הצלחנו לשמור קובץ בתיקייה שבחרתם</string>
     <string name="folder_picker_check_write_2">לא הצלחנו לכתוב לתיקייה שבחרתם</string>
     <string name="folder_picker_check_write_3">לא הצלחנו לקרוא קובץ מהתיקייה שבחרתם</string>
@@ -983,7 +983,7 @@
     <string name="storage_save_4">לא הצלחנו ליצור קובץ בתיקיית השמירה</string>
     <string name="storage_save_5">לא הצלחנו לכתוב לתיקיית השמירה</string>
     <string name="storage_save_6">הקובץ לא נשמר במלואו. ייתכן שאין די מקום פנוי</string>
-    <string name="storage_ioexception_2">לא הצלחנו להשלים את שמירת הקובץ. בחרו תיקייה מקומית או את תיקיית האפליקציה</string>
+    <string name="storage_ioexception_2">לא הצלחנו להשלים את שמירת הקובץ. בחרו תיקייה מקומית אחרת</string>
     <!-- הודעות עם ערכים שמתווספים בעת ההצגה -->
     <string name="sync_index_complete">הסריקה הסתיימה: נקראו {0} קבצים; בספרייה מוצגים {1} שירים.</string>
     <string name="sync_index_unreadable">. {0} קבצים לא נפתחו לבדיקה</string>

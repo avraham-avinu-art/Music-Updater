@@ -379,6 +379,32 @@ final class NativeUi {
         return t;
     }
     private TextView caption(String label){TextView t=text(label,14,false);t.setTextColor(muted);t.setLineSpacing(dp(3),1.13f);return t;}
+    private void destinationActions(LinearLayout panel,boolean change,Runnable local,Runnable system){
+        Button folder=button(change?"החלפת תיקיית השמירה":AppText.home_folder_select,local);
+        folder.setTag("settings-change-destination");
+        styleButton(folder,accent,primaryInk,false);
+        folder.setTypeface(Typeface.DEFAULT_BOLD);folder.setGravity(Gravity.CENTER);
+        folder.setMinimumHeight(dp(50));lineGap(panel,folder,4);
+        Button link=button("בחירה באמצעות סייר הקבצים של המכשיר",system);
+        link.setTag("destination-system-picker");link.setBackgroundColor(Color.TRANSPARENT);
+        link.setTextSize(sp(13));link.setTextColor(foreground);link.setGravity(Gravity.CENTER);
+        link.setPaintFlags(link.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        link.setMinimumHeight(dp(48));lineGap(panel,link,0);
+    }
+    void destinationDialog(boolean automatic,Runnable local,Runnable system,Runnable cancel){
+        LinearLayout panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16),dp(12),dp(16),0);
+        lineGap(panel,caption(automatic
+                ?"כדי להוריד שירים ברקע צריך לבחור תיקיית שמירה. העדכון האוטומטי יופעל רק אחרי הבחירה ויוכל להתחיל מיד אם תנאי התזמון מאפשרים זאת."
+                :"בחרו היכן לשמור את השירים שיורדו."),12);
+        android.widget.ScrollView scroll=new android.widget.ScrollView(host);scroll.addView(panel);
+        android.app.AlertDialog dialog=NativeDialogs.builder(host)
+                .setTitle(automatic?"בחירת תיקייה לעדכון אוטומטי":"תיקיית שמירה")
+                .setView(scroll).setNegativeButton(AppText.cancel,(d,w)->cancel.run())
+                .setOnCancelListener(d->cancel.run()).create();
+        destinationActions(panel,false,()->{dialog.dismiss();local.run();},()->{dialog.dismiss();system.run();});
+        dialog.show();
+    }
     private Button button(String label,Runnable action){
         Button b=new Button(host);b.setText(label);b.setTextSize(sp(15));b.setLetterSpacing(0);b.setAllCaps(false);b.setTextColor(foreground);
         b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));
@@ -2598,16 +2624,11 @@ final class NativeUi {
         }
         if("storage".equals(settingsPage)){
             p=settingsGroup(p,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder);p.setTag("storage-destination-card");
-            Button folder=button(settings.treeUri.isEmpty()?"בחירת תיקייה בסייר המכשיר":"החלפת תיקיית השמירה",()->command("pickFolder"));styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");lineGap(p,folder,6);
-            TextView location=caption(settings.treeName.isEmpty()?AppText.storage_settings_folder:"תיקיית השמירה שנבחרה • "+settings.treeName);location.setGravity(Gravity.CENTER);lineGap(p,location,8);
-            Button browse=button(AppText.storage_span,()->command("browseFolders"));styleButton(browse,control,foreground,true);lineGap(p,browse,8);
-            Button managed=button("שימוש באחסון הפנימי של האפליקציה",()->command("useAppFolder"));styleButton(managed,control,muted,true);managed.setGravity(Gravity.CENTER);
-            for(Button action:new Button[]{folder,browse,managed}){
-                action.setMinimumHeight(dp(50));action.setMinHeight(dp(50));
-                action.setTypeface(Typeface.DEFAULT_BOLD);action.setGravity(Gravity.CENTER);
+            if(!settings.treeUri.isEmpty()){
+                TextView location=caption("תיקיית השמירה שנבחרה • "+settings.treeName);
+                location.setGravity(Gravity.CENTER);lineGap(p,location,8);
             }
-            lineGap(p,managed,4);
-            lineGap(p,caption("סייר המכשיר מעניק גישה רק לתיקייה שתבחרו. אם הסייר אינו זמין, אפשר לעיין בתיקיות דרך האפליקציה בהרשאה רחבה יותר. אחסון פנימי אינו דורש הרשאה, אך הקבצים יימחקו בהסרת האפליקציה."),8);
+            destinationActions(p,!settings.treeUri.isEmpty(),()->command("browseFolders"),()->command("pickFolder"));
             if(RuntimePlatform.isDesktopRuntime()){
                 LinearLayout shared=disclosure(p,AppText.settings_storage_shared);help(shared,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);help(shared,AppText.storage_shared_folder_status);line(shared,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));
             }

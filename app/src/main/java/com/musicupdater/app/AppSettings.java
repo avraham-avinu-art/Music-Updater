@@ -110,6 +110,24 @@ public final class AppSettings {
                 java.time.Instant.ofEpochMilli(fetchSince).atZone(zone).toLocalDate().toString(), zone));
     }
 
+    // Before restoring scheduled work, clear only the old private destination.
+    // Leave existing downloads, grants and all other preferences untouched.
+    static void retirePrivateDestination(Context ctx) {
+        synchronized(App.SETTINGS_LOCK) {
+            SharedPreferences prefs=ctx.getSharedPreferences("settings",Context.MODE_PRIVATE);
+            try {
+                JSONObject json=new JSONObject(prefs.getString("json","{}"));
+                String uri=json.optString("treeUri","");
+                if(!uri.startsWith("file:"))return;
+                try { ManagedMusicDirectory.requireFile(ctx,android.net.Uri.parse(uri),true); }
+                catch(java.io.IOException outsidePrivateStorage){return;}
+                if(json.optBoolean("autoEnabled"))json.put("autoEverEnabled",true);
+                json.put("treeUri","").put("treeName","").put("autoEnabled",false);
+                prefs.edit().putString("json",json.toString()).apply();
+            } catch(org.json.JSONException invalid){ /* load handles damaged preferences */ }
+        }
+    }
+
     public static AppSettings load(Context ctx) {
         SharedPreferences p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE);
         AppSettings s = new AppSettings();

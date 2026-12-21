@@ -1213,12 +1213,20 @@ public final class ResponsiveNativeInstrumentedTest {
                 }
                 if(i==0){
                     checkHome(a);checkNotices(a,dir);
-                    // Simulate the persisted result of a real first selection,
-                    // using the app's permitted, writable managed directory.
-                    AppSettings chosen=AppSettings.load(context);
+                    // Upgrades retire only the legacy private directory.
+                    AppSettings legacy=AppSettings.load(context);
                     File destination=ManagedMusicDirectory.create(context);
-                    chosen.treeUri=android.net.Uri.fromFile(destination).toString();
-                    chosen.treeName=destination.getName();chosen.save(context);
+                    legacy.treeUri=android.net.Uri.fromFile(destination).toString();
+                    legacy.treeName=destination.getName();legacy.autoEnabled=true;legacy.save(context);
+                    AppSettings.retirePrivateDestination(context);
+                    AppSettings chosen=AppSettings.load(context);
+                    assertTrue(chosen.treeUri.isEmpty());assertTrue(chosen.treeName.isEmpty());
+                    assertFalse(chosen.autoEnabled);assertTrue(destination.isDirectory());
+                    // A normal document tree remains selected. This offline UI test never writes to it.
+                    chosen.treeUri="content://com.android.externalstorage.documents/tree/primary%3AMusic";
+                    chosen.treeName="Music";chosen.save(context);
+                    AppSettings.retirePrivateDestination(context);
+                    assertEquals(chosen.treeUri,AppSettings.load(context).treeUri);
                     open(a,NAV[1],true);open(a,NAV[0],true);
                     final MainActivity current=a;
                     long deadline=SystemClock.elapsedRealtime()+20000;
@@ -1406,6 +1414,8 @@ public final class ResponsiveNativeInstrumentedTest {
                         View change=tagged(root,"settings-change-destination");
                         assertNotNull("Folder change must remain available in settings",change);
                         assertTrue(change.isClickable());
+                        assertNotNull(tagged(root,"destination-system-picker"));
+                        assertNull(find(root,x->label(x,AppText.storage_span_2)));
                         if(!RuntimePlatform.isDesktopRuntime())
                             assertNull("Windows folder exposed on a physical Android device",find(root,x->label(x,AppText.settings_storage_shared)));
                     }
