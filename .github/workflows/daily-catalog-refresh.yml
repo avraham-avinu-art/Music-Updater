@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/daily-catalog-refresh.yml']
+    paths: ['.github/workflows/daily-catalog-refresh.yml', 'app/src/test/java/com/musicupdater/app/RefreshHistoricalCatalog.java']
   schedule:
     # UTC: 00:10/01:10 in Israel. Late-night recovery reads retained state first.
     - cron: '10 22 * * *'

@@ -342,25 +342,36 @@ public final class RefreshHistoricalCatalog {
         return SourceRepository.parseNews(post.outerHtml(),url);
     }
     private void newsDelta(JSONObject result,long previous,JSONObject cache) throws Exception {
-        JSONObject feed=new JSONObject(get(NEWS+"feeds/posts/default?alt=json&max-results=100")).getJSONObject("feed");
-        JSONArray entries=feed.getJSONArray("entry");
         long cutoff=previous>0?previous-86400000L:checked-7L*86400000;
         boolean covered=false;
-        int requested=0,reused=0;
+        int requested=0,reused=0,start=1;
+        Set<String> seen=new HashSet<>();
         result.put("recentComplete",false).put("mode","feed");
-        for(int i=0;i<entries.length();i++){
-            JSONObject entry=entries.getJSONObject(i);
-            long stamp=SourceRepository.parseDate(entry.getJSONObject("published").getString("$t"));
-            if(stamp<=0)throw new java.io.IOException("Undated news entry");
-            if(stamp<cutoff){covered=true;break;}
-            String url=newsArticle(entry),revision=entry.getJSONObject("updated").getString("$t");
-            if(!revision.isEmpty()&&revision.equals(cache.optString(url))){reused++;continue;}
-            if(requested>=12)break;
-            requested++;
-            List<Song> parsed=articleSongs(get(url),url,entry);
-            if(parsed.isEmpty())throw new java.io.IOException("No verified media in current article");
-            for(Song item:parsed)add(item);
-            cache.put(url,revision);
+        pages: while(true){
+            String suffix=start==1?"":"&start-index="+start;
+            JSONObject feed=new JSONObject(get(NEWS+"feeds/posts/default?alt=json&max-results=100"+suffix)).getJSONObject("feed");
+            JSONArray entries=feed.getJSONArray("entry");
+            if(entries.length()==0)throw new java.io.IOException("Empty NewsMusic feed");
+            for(int i=0;i<entries.length();i++){
+                JSONObject entry=entries.getJSONObject(i);
+                long stamp=SourceRepository.parseDate(entry.getJSONObject("published").getString("$t"));
+                long updated=SourceRepository.parseDate(entry.getJSONObject("updated").getString("$t"));
+                if(stamp<=0||updated<=0)throw new java.io.IOException("Undated news entry");
+                // Confirm the newest actual article even on a quiet day.
+                if(Math.max(stamp,updated)<cutoff&&!seen.isEmpty()){covered=true;break pages;}
+                String url=newsArticle(entry),revision=entry.getJSONObject("updated").getString("$t");
+                if(!seen.add(url))throw new java.io.IOException("Repeated news page");
+                if(revision.equals(cache.optString(url))){reused++;continue;}
+                if(requested>=12)break pages;
+                requested++;
+                List<Song> parsed=articleSongs(get(url),url,entry);
+                if(parsed.isEmpty())throw new java.io.IOException("No verified media in current article");
+                for(Song item:parsed)add(item);
+                cache.put(url,revision);
+            }
+            start+=entries.length();
+            JSONObject total=feed.optJSONObject("openSearch$totalResults");
+            if(total!=null&&total.optInt("$t",-1)==start-1){covered=true;break;}
         }
         result.put("articleRequests",requested).put("reusedArticles",reused)
               .put("recentComplete",covered&&(reused>0||!songs.isEmpty()));
@@ -619,7 +630,10 @@ public final class RefreshHistoricalCatalog {
         Set<String> ids=new HashSet<>();
         int offset=0;
         for(int page=0;page<MAX_PAGES;page++) {
-            if(start!=null&&page>=12)throw new java.io.IOException("Daily page budget reached");
+            if(start!=null&&page>0&&page%12==0){
+                if(System.currentTimeMillis()-checked>600000L)throw new java.io.IOException("Provider time budget reached");
+                Thread.sleep(5000); // Keep the validated offset across the pause.
+            }
             JSONObject response=new JSONObject(get(NIGUN+"api/songs?sort=new&f=mp3&offset="+offset+"&limit=40"+filter));
             int count=response.getInt("count");
             Document html=Jsoup.parseBodyFragment(response.getString("html"),NIGUN);
@@ -896,15 +910,18 @@ public final class RefreshHistoricalCatalog {
     }
 
     private void shmil(JSONObject result) throws Exception {
-        JSONArray rows=MusicShmil.parseCatalog(get(MusicShmil.URL),()->false);
+        int[] rejected={0};
+        JSONArray rows=MusicShmil.parseCatalog(get(MusicShmil.URL),()->false,rejected);
         int accepted=0;long first=Long.MAX_VALUE;
         for(int i=0;i<rows.length();i++) {
+            if(rows.optJSONObject(i)==null)continue;
             Song song=MusicShmil.song(rows.optJSONObject(i),ZONE);
             if(song==null)continue;
             accepted++;add(song);
             if(song.date>0)first=Math.min(first,song.date);
         }
         if(accepted==0)throw new java.io.IOException("Empty audio catalog");
+        if(rejected[0]>0){result.put("rejected",rejected[0]).put("recentComplete",false);return;}
         if(first!=Long.MAX_VALUE)cover("shmil",first,CoreRules.startOfDay(LocalDate.now(ZONE).toString(),ZONE)-1);
         markFull("shmil");result.put("audioRows",accepted);
     }
