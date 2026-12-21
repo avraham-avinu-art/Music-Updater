@@ -1244,6 +1244,15 @@ public final class ResponsiveNativeInstrumentedTest {
                         LinearLayout mode=(LinearLayout)tagged(q.getRootView(),"reference-search-mode");
                         assertTrue(mode.getChildAt(0).isSelected());
                         assertFalse(mode.getChildAt(1).isSelected());
+                        Button selected=(Button)mode.getChildAt(0);
+                        Bitmap bitmap=Bitmap.createBitmap(selected.getWidth(),selected.getHeight(),Bitmap.Config.ARGB_8888);
+                        try{
+                            selected.getBackground().draw(new android.graphics.Canvas(bitmap));
+                            int fill=bitmap.getPixel(bitmap.getWidth()/2,bitmap.getHeight()/2);
+                            double light=android.graphics.Color.luminance(fill);
+                            double ink=android.graphics.Color.luminance(selected.getCurrentTextColor());
+                            assertTrue("Unreadable initial search mode",(Math.max(light,ink)+.05)/(Math.min(light,ink)+.05)>=4.5);
+                        }finally{bitmap.recycle();}
                     });
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));

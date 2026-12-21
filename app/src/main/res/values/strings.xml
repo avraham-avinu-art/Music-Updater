@@ -375,6 +375,7 @@
     <string name="search_estimated_size">כ־{0} (משוער)</string>
     <string name="search_cancelled">החיפוש נעצר. התוצאות שכבר נמצאו נשמרו.</string>
     <string name="search_local_archive">התוצאות התקבלו מהארכיון השמור במכשיר</string>
+    <string name="search_date_coverage_gap">אין אישור שהמאגר מכסה את כל התאריכים שנבחרו.</string>
     <string name="search_local_archive_only">התוצאות מהארכיון המקומי בלבד. {0}</string>
     <string name="search_local_archive_unavailable">לא ניתן לקרוא את כל הנתונים השמורים במכשיר</string>
     <string name="search_online_skipped">המקור לא נבדק ברשת. {0}</string>

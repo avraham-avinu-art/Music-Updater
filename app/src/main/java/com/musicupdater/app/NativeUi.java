@@ -1120,7 +1120,7 @@ final class NativeUi {
         mode.setContentDescription(AppText.search_mode);mode.setPadding(dp(4),dp(4),dp(4),dp(4));
         Button names=button(AppText.search_mode_name,()->switchDateMode(false));
         Button datesTab=button(AppText.search_mode_dates,()->switchDateMode(true));
-        segment(names,!dateMode);segment(datesTab,dateMode);segmentItem(mode,names);segmentItem(mode,datesTab);
+        segmentItem(mode,names);segmentItem(mode,datesTab);
         lineGap(panel,mode,compact?8:shortPhone()?12:20);
         searchStart=button(AppText.search_start,()->{
             if(!canStopSearch){startSearch();return;}
@@ -1216,8 +1216,16 @@ final class NativeUi {
             for(int i=0;i<2;i++){
                 Button option=(Button)searchFormMode.getChildAt(i);
                 boolean chosen=(i==1)==dateMode;
-                segment(option,chosen);
-                if(chosen)styleButton(option,accent,primaryInk,false);
+                // Bind the fill directly. A nested state list can initially
+                // draw its disabled background before the first touch.
+                int fill=chosen?accent:control;
+                option.setBackground(new android.graphics.drawable.RippleDrawable(
+                        ColorStateList.valueOf((foreground&0xffffff)|0x22000000),
+                        gradient(fill,fill,0,8),null));
+                option.setTextColor(chosen?primaryInk:foreground);
+                option.setTypeface(Typeface.DEFAULT,chosen?Typeface.BOLD:Typeface.NORMAL);
+                option.setPadding(dp(5),dp(5),dp(5),dp(5));
+                option.setSelected(chosen);
             }
         }
         if(!dateMode){
@@ -1405,8 +1413,18 @@ final class NativeUi {
         searchSourcesExpanded=!searchSourcesExpanded;
         renderSearchSourceDetails();
     }
-    /** Restore the original inline source disclosure, without opening
-     * another dialog or constructing rows when the disclosure is closed. */
+    private static boolean onlyDateCoverageGaps(JSONArray sources){
+        boolean gap=false;
+        for(int i=0;i<sources.length();i++){
+            JSONObject source=sources.optJSONObject(i);
+            if(source==null)return false;
+            String status=source.optString("status");
+            if("ok".equals(status)||"disabled".equals(status))continue;
+            if(!"partial".equals(status)||!source.optBoolean("dateCoverageGap"))return false;
+            gap=true;
+        }
+        return gap;
+    }
     private void renderSearchSourceDetails(){
         if(sourceDetailsButton==null||searchSourcePanel==null)return;
         ArrayList<JSONObject> visible=new ArrayList<>();
@@ -2647,21 +2665,13 @@ final class NativeUi {
             quotaMode(p,"מכסה חודשית","monthly",Arrays.asList("monthly","both").contains(settings.quotaMode));
             if(Arrays.asList("daily","both").contains(settings.quotaMode)){
                 LinearLayout daily=quotaPanel(p,AppText.settings_quota_daily,R.drawable.entry_quota_day);
-                help(daily,AppText.quotas_daily_quota_fields);addQuotaPresets(daily);
+                help(daily,AppText.quotas_daily_quota_fields);addQuotaPresets(daily,false);
                 numericField(daily,"מכסה יומית מותאמת אישית",Integer.toString(settings.dailyLimitMb),false,"MB ליום",raw->{int n=Integer.parseInt(raw);if(n<1||n>1024000)throw new IllegalArgumentException();save("dailyLimitMb",n);});
             }
             if(Arrays.asList("monthly","both").contains(settings.quotaMode)){
                 LinearLayout monthly=quotaPanel(p,AppText.settings_quota_monthly,R.drawable.entry_quota_month);
 
-                LinearLayout presets=row();
-                for(int gb:new int[]{1,5,10,20}){
-                    Button preset=button(ltrToken(gb+" GB"),()->save("monthlyLimitMb",gb*1024));
-                    segment(preset,settings.monthlyLimitMb==gb*1024);
-                    preset.setTextSize(sp(13));
-                    preset.setPadding(0,dp(4),0,dp(4));
-                    segmentItem(presets,preset);
-                }
-                lineGap(monthly,presets,8);
+                addQuotaPresets(monthly,true);
                 gigabytes(monthly,"מכסה חודשית מותאמת אישית","monthlyLimitMb",settings.monthlyLimitMb);
                 number(monthly,AppText.quotas_quota_reset_day,"quotaResetDay",settings.quotaResetDay,1,31);
                 help(monthly,AppText.quotas_monthly_quota_fields+" "+AppText.quotas_quota_renewal_help+("both".equals(settings.quotaMode)?" "+AppText.quotas_quota_combined_help:""));
@@ -2920,15 +2930,15 @@ final class NativeUi {
         panelTitle(panel,label,icon,32,18,17,6);
         lineGap(parent,panel,12);return panel;
     }
-    private void addQuotaPresets(LinearLayout parent){
-        int[] limits={500,100,2048,1024};
-        String[] labels={"500 MB","100 MB","2 GB","1 GB"};
+    private void addQuotaPresets(LinearLayout parent,boolean monthly){
+        int[] limits=monthly?new int[]{1024,5120,10240,20480}:new int[]{500,100,2048,1024};
+        String[] labels=monthly?new String[]{"1 GB","5 GB","10 GB","20 GB"}:new String[]{"500 MB","100 MB","2 GB","1 GB"};
         LinearLayout presets=null;
         for(int i=0;i<limits.length;i++){
-            if(i%2==0){presets=row();presets.setContentDescription(AppText.quotas_daily_quota_fields_aria_label);lineGap(parent,presets,4);}
+            if(i%2==0){presets=row();presets.setContentDescription(monthly?AppText.settings_quota_monthly:AppText.quotas_daily_quota_fields_aria_label);lineGap(parent,presets,4);}
             int value=limits[i];
-            Button preset=button(labels[i],()->save("dailyLimitMb",value));
-            if(settings.dailyLimitMb==value)styleButton(preset,accentSoft,accent,true);
+            Button preset=button(labels[i],()->save(monthly?"monthlyLimitMb":"dailyLimitMb",value));
+            if((monthly?settings.monthlyLimitMb:settings.dailyLimitMb)==value)styleButton(preset,accentSoft,accent,true);
             weighted(presets,preset);
         }
     }
@@ -3516,7 +3526,14 @@ final class NativeUi {
                         if(referenceChoice==popup)closeReferenceChoice();
                     });
             });
-            if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);if("search-sort-field".equals(anchor.getTag())&&selected==0)list.setSelectionFromTop(0,0);}
+            if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);if("search-sort-field".equals(anchor.getTag())&&selected==0)list.setSelectionFromTop(0,0);
+                if("date-part-choice".equals(anchor.getTag())&&labels.length>100){
+                    list.post(()->{
+                        if(referenceChoice==popup&&list.isShown())
+                            list.setSelectionFromTop(selected,Math.max(0,(list.getHeight()-dp(44))/2));
+                    });
+                }
+            }
         }
     }
     private void choose(LinearLayout parent,String label,String[] labels,int index,java.util.function.IntConsumer chosen){
@@ -3840,7 +3857,9 @@ final class NativeUi {
             String status=d.info.optString("message","");
             if(!requestKey.isEmpty()){
                 if(d.searching)status="מחפש במקורות… "+songCount(total)+" נמצאו עד כה.";
-                else if("partial".equals(d.info.optString("status")))status="נמצאו "+songCount(total)+". לא ניתן היה להשלים את הבדיקה בכל המקורות.";
+                else if("partial".equals(d.info.optString("status")))status="נמצאו "+songCount(total)
+                        +(onlyDateCoverageGaps(d.sources)?". החיפוש במכשיר הושלם. ייתכן שחסרים שירים בחלק מהתאריכים."
+                        :". לא ניתן היה להשלים את הבדיקה בכל המקורות.");
                 else if("complete".equals(d.info.optString("status")))status="נמצאו "+songCount(total)+(connected?". אפשר לבחור מה להוריד.":". להורדה נדרש חיבור לרשת.");
                 else if(status.isEmpty())status="תוצאות החיפוש השמורות במכשיר";
             }

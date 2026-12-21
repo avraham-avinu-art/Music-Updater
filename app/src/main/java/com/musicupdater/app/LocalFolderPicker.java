@@ -37,7 +37,7 @@ final class LocalFolderPicker {
     private ListView list;
     private File current;
     private boolean closed, busy;
-    private int generation;
+    private int generation, maxListHeight;
 
     static LocalFolderPicker show(Activity activity, boolean sharedOnly, Consumer<File> selected) {
         LocalFolderPicker picker = new LocalFolderPicker(activity, sharedOnly, selected);
@@ -76,7 +76,9 @@ final class LocalFolderPicker {
         navigation.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         locations = new Button(activity); locations.setText(AppText.local_folder_picker_show_4); locations.setTextSize(14);
         up = new Button(activity); up.setText(AppText.local_folder_picker_show_5); up.setTextSize(14);
-        navigation.addView(locations, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        LinearLayout.LayoutParams locationsSlot=new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1);
+        locationsSlot.setMarginEnd(dp(6));
+        navigation.addView(locations,locationsSlot);
         navigation.addView(up, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         content.addView(navigation);
         locations.setOnClickListener(view -> load(null));
@@ -85,8 +87,8 @@ final class LocalFolderPicker {
         list = new ListView(activity);DesktopScrollView.installListWheel(list);
         list.setDividerHeight(dp(1));
         int screenHeight = activity.getResources().getConfiguration().screenHeightDp;
-        int listHeight = Math.max(110, Math.min(290, screenHeight - 360));
-        content.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(listHeight)));
+        maxListHeight = dp(Math.max(90, Math.min(290, screenHeight - 330)));
+        content.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         status = label(14); status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
         list.setOnItemClickListener((parent, view, position, id) -> {
@@ -168,6 +170,19 @@ final class LocalFolderPicker {
                     }
                 };
                 list.setAdapter(adapter);
+                // Measure only the visible rows. Long folder names can wrap,
+                // and a single storage location should not reserve a full page.
+                int width=Math.max(dp(120),list.getWidth()-list.getPaddingLeft()-list.getPaddingRight());
+                int height=list.getPaddingTop()+list.getPaddingBottom();
+                for(int i=0;i<adapter.getCount()&&height<maxListHeight;i++){
+                    View row=adapter.getView(i,null,list);
+                    row.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
+                    height+=row.getMeasuredHeight()+list.getDividerHeight();
+                }
+                ViewGroup.LayoutParams slot=list.getLayoutParams();
+                slot.height=Math.min(height,maxListHeight);
+                list.setLayoutParams(slot);
                 path.setText(current == null ? (sharedOnly ? (RuntimePlatform.isGesher() ? AppText.local_folder_picker_set_busy_4 : AppText.local_folder_picker_set_busy_5) : AppText.local_folder_picker_set_busy_6) : displayPath(current));
                 status.setVisibility(found.isEmpty()?View.VISIBLE:View.GONE);
                 status.setText(found.isEmpty() ? (current == null ? AppText.local_folder_picker_set_busy_7 : AppText.local_folder_picker_set_busy_8) : "");

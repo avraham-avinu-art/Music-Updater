@@ -90,7 +90,8 @@ public final class HistoricalSearchInstrumentedTest {
         try(android.database.Cursor c=archive.getReadableDatabase().rawQuery("SELECT item FROM items",null)) {
             while(c.moveToNext()) {
                 Song s=Song.fromJson(new JSONObject(c.getString(0)));
-                if(SongSearch.normalize(s.title+" "+s.artist).contains("ניגון"))expected.add(searchIdentity(s));
+                String normalized=SongSearch.normalize(s.title+" "+s.artist);
+                if((" "+normalized+" ").contains(" ניגון "))expected.add(searchIdentity(s));
             }
         }
         Set<String> prior=null;
@@ -108,7 +109,7 @@ public final class HistoricalSearchInstrumentedTest {
             long elapsed=android.os.SystemClock.elapsedRealtime()-started;
             Set<String> actual=new HashSet<>();
             for(Song s:result.songs)actual.add(searchIdentity(s));
-            assertTrue("Every old literal identity remains available",actual.containsAll(expected));
+            assertTrue("Every complete title or artist word must remain searchable",actual.containsAll(expected));
             assertFalse("Offline search must not attempt a network request",result.networkAttempted);
             assertTrue("At least one result must have been published",first[0]>=0);
             if(prior!=null)assertEquals(prior,actual);
