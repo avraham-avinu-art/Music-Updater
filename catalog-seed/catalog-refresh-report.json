@@ -1,6 +1,6 @@
 {
   "added": 0,
-  "allSourcesVerified": false,
+  "allSourcesVerified": true,
   "bySource": {
     "bot": {
       "lastVerifiedAt": 1797855371817,
@@ -32,9 +32,9 @@
       "rows": 10324
     },
     "news": {
-      "lastVerifiedAt": 1797775257646,
+      "lastVerifiedAt": 1797856625933,
       "newRows": 0,
-      "refresh": "retained",
+      "refresh": "verified",
       "retainedFields": {
         "artist": {
           "gained": 0,
@@ -119,7 +119,7 @@
       "rows": 974
     }
   },
-  "checkedAt": 1797856223932,
+  "checkedAt": 1797856625933,
   "previousRows": 26219,
   "reviewedCleanupAudit": {
     "after": 26219,
@@ -130,6 +130,6 @@
   },
   "reviewedRemoved": 0,
   "rows": 26219,
-  "snapshotSha256": "e8e1bd1d0deba5263ed4ab08a4f79a34615a5190346c1553e9418532ff2347b6",
+  "snapshotSha256": "74910df87e9912be78b2c3ba541b16623bf1492be347d9592f87c979d16733e6",
   "sqliteRows": 26219
 }
