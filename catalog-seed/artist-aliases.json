@@ -249,7 +249,7 @@
     ["יהודה גרין", "Yehuda Green", "Yehudah Green"],
     ["יהורם גאון", "Yoram Gaon"],
     ["יואב יצחק", "Yoav Itzhak", "Yoav Yitzhak"],
-    ["יוני זי", "Yoni Zee"],
+    ["יוני זי", "Yoni Zee", "Yoni Z"],
     ["יונתן רזאל", "Jonathan Razel", "Yonatan Rasel"],
     ["יוסי גרין", "Yossi Green", "Yosi Green"],
     ["יוסלה רוזנבלט", "Josef Rosenblatt", "Yosele Rosenblatt"],
@@ -316,7 +316,8 @@
     ["שלומי קאופמן", "שלמה קאופמן"],
     ["ישעי לברון", "שעיה לברון"],
     ["יצחק משעניה", "איציק משעניה"],
-    ["ישראל וויגדער", "שרולי וויגדר"]
+    ["ישראל וויגדער", "שרולי וויגדר"],
+    ["The Maccabeats", "המכביטס", "מכביטס"]
   ],
   "initials": [
     ["מרדכי בן דוד", "מבד", "MBD"]
