@@ -103,7 +103,13 @@ jobs:
           PY
       - name: Test incremental catalog merge
         if: steps.due.outputs.run == 'true'
-        run: ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BuildDuplicateIndexTest' --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest'
+        run: |
+          set -euo pipefail
+          for delay in 0 60 180; do
+            sleep "$delay"
+            if ./gradlew --no-daemon :app:testDebugUnitTest --tests '*BuildDuplicateIndexTest' --tests '*WeeklyCatalogRefreshTest' --tests '*BotArchiveTest' --tests '*BuildHistoricalArchiveFileDetailsTest' 2>&1 | tee "$RUNNER_TEMP/catalog-tests.log"; then break; fi
+            if [ "$delay" = 180 ] || ! grep -Eq 'Received status code (429|502|503|504) from server' "$RUNNER_TEMP/catalog-tests.log"; then exit 1; fi
+          done
       - name: Discover current public metadata and preserve prior rows
         if: steps.due.outputs.run == 'true'
         run: |
