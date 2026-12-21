@@ -1,0 +1,71 @@
+name: Retire inactive work branches preserved in main history
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-ancestors-dec21.yml']
+permissions:
+  contents: write
+  pull-requests: read
+jobs:
+  retire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" --jq '.[] | (.head.ref,.base.ref)' > "$RUNNER_TEMP/open"
+          while read -r branch sha; do
+            if grep -Fxq "$branch" "$RUNNER_TEMP/open"; then continue; fi
+            if git grep -Fq -e "$branch" -- .github scripts ':!.github/workflows/retire-ancestors-dec21.yml'; then echo "Retained dependency $branch"; continue; fi
+            git merge-base --is-ancestor "$sha" HEAD || exit 1
+            test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$sha" || continue
+            echo "$branch $sha" >> "$GITHUB_STEP_SUMMARY"
+            git push --force-with-lease="refs/heads/$branch:$sha" origin ":refs/heads/$branch"
+          done <<'MERGED'
+          audit/android-1.0.26 f5f434758f4efb6145e162b7dcdffafca63315fb
+          audit/catalog-upgrade-latency-20261214 bbfc908ba4929997861924424a3a0e3ccf5f5737
+          audit/ui-1.0.26 5f1065ea15a09d471cda3da3284e8230139d7bef
+          feature/catalog-search-archive 83349146436c04779ebde601cae9a8c5558e27d8
+          feature/native-idle-runtime 8c73f872a44581ea16dae15867e88ff5c680d181
+          fix/archive-identity-migration f6e430d59138318ccb1cc72837611ad1d7f4b6ea
+          fix/bot-exact-upload-date-policy 0775ccfa4117d93725999b6c461bdfb93a0e5ca9
+          fix/bot-upload-date-review fae3425b2b387196aa3dc1cde4519e53814b74f4
+          fix/catalog-atomic-install-133 ad51211b05b63e3878b4a3937b3c11a73d6d2b9e
+          fix/combined-completion-131 31ee56ce7a6ddaf07d17f3eea463507ef556d348
+          fix/compact-aligned-ui-fields e983cbd1174c712ccba986dee8aed9f45b631968
+          fix/compact-native-dialogs 35c39716b5e5a89f795e103eccb9528be7337764
+          fix/compact-screen-480x640 319463078438d53790f9f136d2a8fc9cc45a1c92
+          fix/daily-catalog-refresh 844092afa7e77b3b0a6378e5e1eaa3933ca311be
+          fix/date-search-desktop 2e2cbc2a22838909e5b6a42ac9476fca7c3a9133
+          fix/dec14-reported-regressions 462edfb65a2b026116c01c4f1da067f46d529df1
+          fix/desktop-window-wheel e57f0e9f49038253643be8333825bd66157e46d2
+          fix/feedback-41-items 10d50f1dc52cc83279a752665ddd359146671da0
+          fix/feedback-20261210-145-checkpoint b3a312e94109e6f825a492413ece0116b66b3d27
+          fix/full-search-selection-reference-scan 72358b041af59dadfbb478537cdde6b08ad516ec
+          fix/full-small-screen-review 35b951eaec17554ca656759abb110a591ff58499
+          fix/gesher-screenshot-audit 42c93b88a0f8d867ec1c46eb5f8ddc96bf35ee06
+          fix/journal-inline-disclosure 2fd8f0ddff58e67d5ac156bbb5f02ec04d42ec29
+          fix/library-scroll-cancel-touchpad 6116658de2b691fb3037cfcdd9af8ac4afae7fca
+          fix/native-feedback-qa fca0ed312889c3b2b4bc07531bac335309c98326
+          fix/native-parity-inventory-1.0.51 7606d13d15a4195770b97a10f717ccb05556d946
+          fix/notice-qa-reliability 196cbb1589f7bc6d47e72b2b473d36ce18615642
+          fix/offline-search-memory 45de99fbf30c8baa0c46c508dbda6b89b7f7f3e7
+          fix/recent-catalog-retry 5d3dac27d5de111363b427a30e817795c027881d
+          fix/release-exact-apk-coverage 92c1398a2560a0026fb73a1ec325242448aa745f
+          fix/retained-search-render-cost 0f99c3ca4d673ea08e87e392d1fa102268e9d8ca
+          fix/rtl-wrap-and-list-memory de01256104371c8d08b57792251981a92c167459
+          fix/search-grouping-performance e34a676aadc04af6deb484bf6ea9e44642f62223
+          fix/semantic-settings-icons 4bc4a76bc3ff7b4c87e26407d79f8ba38cfa2796
+          fix/targeted-source-metadata 6e8d802b069caaea5250ea037ade6b77cd054e60
+          fix/unified-responsive-controls a0fd12111937ceea61bb16cf9bd04f5d082d8491
+          fix/verified-catalog-delivery 42500265ab4cf62a441032cd7bf5527ba989e1e7
+          fix/wide-reference-layout-1.0.69 5c160354e3ab23a2df9468b4bbe92ff10306278d
+          qa/gesher-appearance-20261214 7428d58c39a044946e55601da598faa146427b98
+          qa/gesher-scroll-regression-20261214 4f2bcc07327feac438e979ef925985aa2f874116
+          work/runtime-performance-v166 1cbbb2750b53b3d552139740458a2266e61f5473
+          MERGED
