@@ -461,7 +461,8 @@ public final class RefreshHistoricalCatalog {
             HttpURLConnection conn=(HttpURLConnection)uri.toURL().openConnection();
             conn.setConnectTimeout(12000);conn.setReadTimeout(25000);
             conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent",(uri.getHost().equals("music.newsupdates.click")||uri.getHost().equals("newsmusic.blogspot.com"))?
+            if(!uri.getHost().equals("newsmusic.blogspot.com")||!uri.getPath().endsWith(".html"))
+                conn.setRequestProperty("User-Agent",(uri.getHost().equals("music.newsupdates.click")||uri.getHost().equals("newsmusic.blogspot.com"))?
                     "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 MusicUpdater/1.0":"MusicUpdater-Catalog/1.0 (public metadata verification)");
             conn.setRequestProperty("Accept","application/json,text/html;q=0.9");
             try {
@@ -471,7 +472,7 @@ public final class RefreshHistoricalCatalog {
                     if(location==null || location.isEmpty())throw new java.io.IOException("Redirect without location");
                     URI target;
                     try{target=publicUri(uri.resolve(location).toString());}
-                    catch(IllegalArgumentException blocked){blockedUntil=Math.max(blockedUntil,System.currentTimeMillis()+3600000L);throw blocked;}
+                    catch(IllegalArgumentException blocked){blockedUntil=Math.max(blockedUntil,System.currentTimeMillis()+3600000L);throw new java.io.IOException(blocked.getMessage(),blocked);}
                     if(!uri.getHost().equals(target.getHost())){blockedUntil=Math.max(blockedUntil,System.currentTimeMillis()+3600000L);throw new java.io.IOException("Unexpected cross-site metadata redirect to "+target.getHost());}
                     uri=target;
                     continue;

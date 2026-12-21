@@ -161,6 +161,7 @@ final class NativeUi {
     private EmptyState homeEmpty;
     private TextView heroTitle;
     private ProgressBar usageComparison, libraryComparison, monthUsageBar, allSongsBar, updateProgress;
+    private long librarySummaryRevision=-1,librarySummaryCount;
     private TextView libraryCount, libraryMonth, libraryMonthValue, screenCount, homeMode, lastSync;
     private Button homeAutomatic;
     private boolean sourceOrderOpen;
@@ -1486,7 +1487,7 @@ final class NativeUi {
         LinearLayout hero=row(),copy=column();hero.setContentDescription(AppText.library_files_panel_aria_label);
         card(hero);hero.setPadding(dp(20),dp(20),dp(20),dp(20));
         hero.setBackground(gradient(mintSoft,surface,border,20));
-        libraryCount=text("…",32,true);libraryCount.setTextColor(mint);lineGap(copy,libraryCount,2);
+        libraryCount=text(librarySummaryRevision>=0&&librarySummaryRevision==Store.uiRevision()?String.format(Locale.US,"%,d",librarySummaryCount):"…",32,true);libraryCount.setTextColor(mint);lineGap(copy,libraryCount,2);
         TextView libraryTitle=text(AppText.library_files_panel,15,false);lineGap(copy,libraryTitle,10);
         allSongsBar=rail(copy,mint,AppText.graphic_song_comparison);
         LinearLayout month=row();libraryMonth=caption(AppText.home_span_3);libraryMonthValue=text("0",13,true);
@@ -3696,6 +3697,10 @@ final class NativeUi {
     }
 
     private void receive(Data d){
+        if(("home".equals(screen)||"library".equals(screen))&&d.revision>=0){
+            librarySummaryRevision=d.revision;
+            librarySummaryCount=d.library;
+        }
         // Clearing the UI and committing the clear to SQLite are asynchronous.
         // A read begun in that interval must not redisplay the old search.
         if(clearingSearch&&"search".equals(screen)){
