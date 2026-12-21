@@ -1,47 +1,135 @@
 {
-  "added": 1,
+  "added": 21,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1797775257646,
+      "lastVerifiedAt": 1797855371817,
       "newRows": 0,
       "refresh": "verified",
+      "retainedFields": {
+        "artist": {
+          "gained": 0,
+          "lost": 0
+        },
+        "date": {
+          "gained": 0,
+          "lost": 0
+        },
+        "durationMs": {
+          "gained": 0,
+          "lost": 0
+        },
+        "size": {
+          "gained": 0,
+          "lost": 0
+        },
+        "title": {
+          "gained": 0,
+          "lost": 0
+        }
+      },
       "retryAt": 0,
       "rows": 10324
     },
     "news": {
       "lastVerifiedAt": 1797775257646,
       "newRows": 0,
-      "refresh": "verified",
+      "refresh": "retained",
+      "retainedFields": {
+        "artist": {
+          "gained": 0,
+          "lost": 0
+        },
+        "date": {
+          "gained": 0,
+          "lost": 0
+        },
+        "durationMs": {
+          "gained": 0,
+          "lost": 0
+        },
+        "size": {
+          "gained": 0,
+          "lost": 0
+        },
+        "title": {
+          "gained": 0,
+          "lost": 0
+        }
+      },
       "retryAt": 0,
       "rows": 5193
     },
     "nigun": {
-      "lastVerifiedAt": 1797491576194,
-      "newRows": 0,
-      "refresh": "provider-cooldown",
-      "retryAt": 1797818381847,
-      "rows": 9707
+      "lastVerifiedAt": 1797855371817,
+      "newRows": 21,
+      "refresh": "verified",
+      "retainedFields": {
+        "artist": {
+          "gained": 0,
+          "lost": 0
+        },
+        "date": {
+          "gained": 0,
+          "lost": 0
+        },
+        "durationMs": {
+          "gained": 0,
+          "lost": 0
+        },
+        "size": {
+          "gained": 0,
+          "lost": 1
+        },
+        "title": {
+          "gained": 0,
+          "lost": 0
+        }
+      },
+      "retryAt": 0,
+      "rows": 9728
     },
     "shmil": {
-      "lastVerifiedAt": 1797792569745,
-      "newRows": 1,
+      "lastVerifiedAt": 1797855371817,
+      "newRows": 0,
       "refresh": "verified",
+      "retainedFields": {
+        "artist": {
+          "gained": 0,
+          "lost": 0
+        },
+        "date": {
+          "gained": 0,
+          "lost": 0
+        },
+        "durationMs": {
+          "gained": 0,
+          "lost": 0
+        },
+        "size": {
+          "gained": 0,
+          "lost": 0
+        },
+        "title": {
+          "gained": 0,
+          "lost": 0
+        }
+      },
       "retryAt": 0,
       "rows": 974
     }
   },
-  "checkedAt": 1797792569745,
-  "previousRows": 26197,
+  "checkedAt": 1797855371817,
+  "previousRows": 26198,
   "reviewedCleanupAudit": {
-    "after": 26198,
-    "before": 26198,
+    "after": 26219,
+    "before": 26219,
     "changedNamingRows": 0,
     "filledArtists": 0,
     "removed": []
   },
   "reviewedRemoved": 0,
-  "rows": 26198,
-  "snapshotSha256": "645ac25426013ef360059d73f0abe777f7c5c0f4f7989993cad004ea4ab6cdad",
-  "sqliteRows": 26198
+  "rows": 26219,
+  "snapshotSha256": "d93358d464a20c423eca5a662edd4c8927da380a2c3f124fde87e2a34c8041a6",
+  "sqliteRows": 26219
 }
