@@ -18,6 +18,25 @@ public final class Song {
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
     String botIdentity="",botRevision="";
+    // The archive historically called both an opaque binding and an index
+    // placeholder "driveId". Preserve its observation key independently.
+    String botArchiveKey="";
+    String botKey(){
+        if(!botArchiveKey.isEmpty())return botArchiveKey;
+        return !driveId.isEmpty()?driveId:botIdentity;
+    }
+    void normalizeBotLink(){
+        if(!"bot".equals(source))return;
+        if(driveId.startsWith("shirbot_row_") || driveId.matches("[a-f0-9]{32}")){
+            if(botArchiveKey.isEmpty())botArchiveKey=driveId;
+            if(botIdentity.isEmpty()&&!driveId.startsWith("shirbot_row_"))botIdentity=driveId;
+            driveId="";
+        }
+        if(url.isEmpty()||driveId.isEmpty()&&url.startsWith("https://drive.google.com/uc?")){
+            String page=SourceRepository.botPage(id);
+            if(!page.isEmpty())url=page;
+        }
+    }
     boolean priorBotDetails;
     static boolean directDuration(String method){
         return "whole-audio-packets".equals(method)||"full-decoded-audio".equals(method)
@@ -50,7 +69,7 @@ public final class Song {
         boolean sameName=!recordingKey().isEmpty()&&recordingKey().equals(old.recordingKey());
         boolean sameOriginal=!sourceTitle.isEmpty()&&sourceTitle.equals(old.sourceTitle)&&artist.equals(old.artist);
         if(!sameBinding&&!sameName&&!sameOriginal)return;
-        if(botIdentity.isEmpty()&&(driveId.equals(old.driveId)||!botRevision.isEmpty()))botIdentity=old.botIdentity;
+        if(botIdentity.isEmpty()&&(!botKey().isEmpty()&&botKey().equals(old.botKey())||!botRevision.isEmpty()))botIdentity=old.botIdentity;
         if(sameFile(old)&&!old.priorBotDetails){preferMeasuredDuration(old);return;}
         if(!botIdentity.isEmpty()&&!old.botIdentity.isEmpty()&&!botIdentity.equals(old.botIdentity))return;
         if(size>0&&old.size>0&&size!=old.size)return;
@@ -59,7 +78,7 @@ public final class Song {
         if(sameBinding)preferMeasuredDuration(old);
         if(durationMs<=0&&old.durationMs>0){durationMs=old.durationMs;priorBotDetails=true;}
         if(size<=0&&old.size>0){size=old.size;priorBotDetails=true;}
-        if(sizeEstimate<=0&&size<=0)sizeEstimate=old.sizeEstimate;
+        inheritSizeEstimate(old);
         if(bitrateKbps<=0)bitrateKbps=old.bitrateKbps;
         if(sampleRateHz<=0)sampleRateHz=old.sampleRateHz;
         if(channels<=0)channels=old.channels;
@@ -97,6 +116,16 @@ public final class Song {
     // The legacy sizeEstimate column contains the size explicitly published by the source.
     // It is complete catalog information; size retains actual transport bytes when available.
     public long sizeEstimate, sizeCheckedAt, durationCheckedAt;
+    // Published labels may be rounded. Reserve this flag for calculated values.
+    boolean calculatedSize;
+    void inheritSizeEstimate(Song previous){
+        if(size>0 || previous.sizeEstimate<=0)return;
+        if(sizeEstimate<=0 || calculatedSize && !previous.calculatedSize){
+            sizeEstimate=previous.sizeEstimate;
+            calculatedSize=previous.calculatedSize;
+        }
+    }
+    boolean needsSizeProbe(){return size<=0 && (sizeEstimate<=0 || calculatedSize);}
     public long catalogSize() { return size>0 ? size : Math.max(0,sizeEstimate); }
     // Provider-reported encoding bitrate, in kbps. Zero denotes unknown.
     public int bitrateKbps, sampleRateHz, channels;
@@ -217,8 +246,8 @@ public final class Song {
     void retainArchiveArrival(Song previous){
         if(clearUnassignedBotDate())return;
         if(previous==null||!ARCHIVE_ARRIVAL.equals(previous.dateKind)||previous.date<=0
-                ||!"bot".equals(source)||!source.equals(previous.source)||driveId.isEmpty()
-                ||!driveId.equals(previous.driveId))return;
+                ||!"bot".equals(source)||!source.equals(previous.source)||botKey().isEmpty()
+                ||!botKey().equals(previous.botKey()))return;
         if(canonicalDateRank()>0&&!ARCHIVE_ARRIVAL.equals(dateKind))return;
         date=previous.date;dateEnd=0;dateKind=ARCHIVE_ARRIVAL;
         firstSeenAt=previous.firstSeenAt;observedNew=previous.observedNew;
@@ -282,12 +311,13 @@ public final class Song {
                     .put("archiveMonthId", archiveMonthId).put("archiveMonthLabel", archiveMonthLabel)
                     .put("firstSeenAt", firstSeenAt).put("observedNew", observedNew).put("size", size).put("sizeLowerBound", sizeLowerBound).put("durationMs", durationMs)
                     .put("codec",codec).put("sampleRateHz",sampleRateHz).put("channels",channels)
-                    .put("bitrateKbps",bitrateKbps).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt).put("durationCheckedAt",durationCheckedAt)
+                    .put("bitrateKbps",bitrateKbps).put("calculatedSize",calculatedSize?Boolean.TRUE:null).put("sizeEstimate",sizeEstimate).put("sizeCheckedAt",sizeCheckedAt).put("durationCheckedAt",durationCheckedAt)
                     .put("observedMd5",observedMd5).put("fileInfoMethod",fileInfoMethod)
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
             if(!botIdentity.isEmpty())value.put("botIdentity",botIdentity);
+            if(!botArchiveKey.isEmpty())value.put("botArchiveKey",botArchiveKey);
             if(!botRevision.isEmpty())value.put("botRevision",botRevision);
             if(priorBotDetails)value.put("priorBotDetails",true);
             if(durationMs<=0&&recordingDurationHint>0)value.put("recordingDurationHint",recordingDurationHint);
@@ -329,6 +359,7 @@ public final class Song {
         song.size = Math.max(0, value.optLong("size", 0));
         song.sizeLowerBound = Math.max(0, value.optLong("sizeLowerBound", 0));
         song.botIdentity=text(value,"botIdentity");song.botRevision=text(value,"botRevision");
+        song.botArchiveKey=text(value,"botArchiveKey");song.normalizeBotLink();
         song.priorBotDetails=value.optBoolean("priorBotDetails");
         song.recordingDurationHint=Math.max(0,value.optLong("recordingDurationHint",0));
         song.durationMs = Math.max(0, value.optLong("durationMs", 0));
@@ -337,6 +368,7 @@ public final class Song {
         song.channels=Math.max(0,value.optInt("channels"));
         song.bitrateKbps = Math.max(0,value.optInt("bitrateKbps",0));
         song.sizeEstimate = Math.max(0,value.optLong("sizeEstimate",0));
+        song.calculatedSize=value.optBoolean("calculatedSize",false);
         song.durationCheckedAt=Math.max(0,value.optLong("durationCheckedAt",0));
         song.sizeCheckedAt = Math.max(0,value.optLong("sizeCheckedAt",0));
         song.fileEvidence=value.optJSONObject("fileEvidence");

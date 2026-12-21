@@ -1,11 +1,8 @@
 name: Check public Drive file dates
 on:
   schedule:
-    - cron: '7 */2 * * *'
+    - cron: '7 23 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/public-drive-date-check.yml', 'scripts/read-public-drive-metadata.py']
 permissions:
   contents: write
 concurrency:

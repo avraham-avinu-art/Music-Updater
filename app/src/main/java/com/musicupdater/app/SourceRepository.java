@@ -139,10 +139,10 @@ public final class SourceRepository {
                     song.preferMeasuredDuration(earlier);
                     song.retainDriveDate(earlier);
                     if(song.size<=0)song.size=earlier.size;
-                    if(song.sizeEstimate<=0)song.sizeEstimate=earlier.sizeEstimate;
+                    song.inheritSizeEstimate(earlier);
                     if(song.durationMs<=0)song.durationMs=earlier.durationMs;
                     song.retainEvidence(earlier.fileEvidence);PreparedDuplicates.retain(song,earlier);
-                    if(song.durationMs>earlier.durationMs||song.catalogSize()>earlier.catalogSize()||song.canonicalDateRank()>earlier.canonicalDateRank()){
+                    if((earlier.durationMs<=0&&song.durationMs>0)||(song.durationCheckedAt>earlier.durationCheckedAt&&song.durationMs>0)||(earlier.size<=0&&song.size>0)||(earlier.catalogSize()<=0&&song.catalogSize()>0)||(earlier.calculatedSize&&!song.calculatedSize&&song.sizeEstimate>0)||song.canonicalDateRank()>earlier.canonicalDateRank()){
                         songs.put(song.id,song);
                         if(publish&&onDiscovered!=null)onDiscovered.accept(song);
                     }
@@ -150,10 +150,10 @@ public final class SourceRepository {
                 return false;
             }
             if(streamedIds!=null&&streamedIds.contains(song.id)){
-                if(publish&&onDiscovered!=null&&(song.durationMs>0||song.catalogSize()>0))onDiscovered.accept(song);
+                if(publish&&onDiscovered!=null&&(song.durationMs>0||song.catalogSize()>0||song.date>0))onDiscovered.accept(song);
                 return false;
             }
-            String identity = "bot".equals(song.source) && !song.driveId.isEmpty() ? "bot:" + song.driveId
+            String identity = "bot".equals(song.source) && !song.botKey().isEmpty() ? "bot:" + song.botKey()
                     : "shmil".equals(song.source) ? "shmil:" + MusicShmil.fileIdentity(song) : "";
             if (!identity.isEmpty() && !fileIdentities.add(identity)) return false;
             if(query!=null && song.catalogAnalysis==null&&song.duplicateStamp.isEmpty())CatalogAnalysis.prepare(song);
@@ -222,29 +222,38 @@ public final class SourceRepository {
     }
     Result search(String requestKey, SearchProgress progress) throws Exception {
         String key = SongSearch.validateRequestKey(requestKey);
-        AppSettings searched = copySettings();
-        searched.continuousUpdates = false;
-        if (SongSearch.isDateRequest(key)) {
-            searched.dateMode = "range"; searched.dateFrom = SongSearch.dateFrom(key); searched.dateTo = SongSearch.dateTo(key);
-            searched.includeUndated = false;
-        }
+        AppSettings searched = searchSettings(key);
         return new SourceRepository(this, searched, key).load(progress);
     }
 
     /** UI searches stream into SQLite without retaining a second aggregate list. */
     Result searchStreamed(String requestKey,SearchProgress progress) throws Exception {
         String key=SongSearch.validateRequestKey(requestKey);
-        AppSettings searched=copySettings();searched.continuousUpdates=false;
-        if(SongSearch.isDateRequest(key)) {
-            searched.dateMode="range";searched.dateFrom=SongSearch.dateFrom(key);searched.dateTo=SongSearch.dateTo(key);searched.includeUndated=false;
-        }
+        AppSettings searched=searchSettings(key);
         SourceRepository repository=new SourceRepository(this,searched,key);
         repository.retainSearchSongs=false;
         return repository.load(progress);
     }
 
-    private AppSettings copySettings() {
-        AppSettings copy = new AppSettings(); copy.apply(settings.toJson()); return copy;
+    AppSettings searchSettings(String key) {
+        AppSettings searched=copySettings();
+        searched.manualNetwork=true;
+        searched.continuousUpdates=false;
+        if(SongSearch.isDateRequest(key)){
+            searched.dateMode="range";
+            searched.dateFrom=SongSearch.dateFrom(key);
+            searched.dateTo=SongSearch.dateTo(key);
+            searched.includeUndated=false;
+        }
+        return searched;
+    }
+
+    AppSettings copySettings() {
+        AppSettings copy = new AppSettings();
+        copy.apply(settings.toJson());
+        // Request origin belongs to this session and is never persisted.
+        copy.manualNetwork=settings.manualNetwork;
+        return copy;
     }
 
     private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
@@ -448,7 +457,7 @@ public final class SourceRepository {
             batch.knownBotDates = new HashMap<>();
             for (Song saved : local.songs.values()){
                 batch.knownBotDates.put(saved.id,saved);
-                if (saved.date > 0 && saved.dateEnd <= saved.date) batch.knownBotDates.put(saved.driveId, saved);
+                if (saved.date > 0 && saved.dateEnd <= saved.date) batch.knownBotDates.put(saved.botKey(), saved);
             }
         }
         if (progress != null) batch.onDiscovered = song -> progress.update(java.util.Collections.singletonList(song), null, label);
@@ -502,7 +511,7 @@ public final class SourceRepository {
                 } else if ((search || localHistory) && (covered || offline || recentName) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
-                    if (!covered || local.partial) batch.partial = true;
+                    if ((!covered&&!recentName) || local.partial) batch.partial = true;
                     if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
                     else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
                     else if(recentName)batch.note=AppText.search_recent_observation;
@@ -537,7 +546,8 @@ public final class SourceRepository {
                         if (name && !batch.partial) {
                             if(nameDeltaFrom>0){
                                 if(complete)archive.markNameObservation(id,"",observationTime);
-                                batch.warn(AppText.search_recent_observation);
+                                if(complete&&archive.coversName(id,searchKey,false))batch.note=AppText.search_recent_observation;
+                                else batch.warn(AppText.search_recent_observation);
                             }else if("bot".equals(id)||"shmil".equals(id))archive.markName(id,searchKey);
                             else{
                                 archive.markNameObservation(id,searchKey,observationTime);
@@ -715,14 +725,13 @@ public final class SourceRepository {
 
     /** The indexed feed and the public HTML page may expose different fields.
      * Fetch the public page at most once per live source pass, only when a
-     * matching fresh audio item needs duration. Do not read audio to obtain
+     * matching audio item needs duration or size. Do not read audio to obtain
      * metadata already published by the provider. */
     private final class NigunPublishedPage {
-        private final long recentStart;
         private boolean attempted;
         private List<Song> published=Collections.emptyList();
         NigunPublishedPage(ZoneId zone){
-            recentStart=LocalDate.now(zone).minusDays(14).atStartOfDay(zone).toInstant().toEpochMilli();
+            // The page may also carry older tracks matching a manual date range.
         }
         void enrich(List<Song> rows,Batch batch) throws IOException {
             if(appContext!=null){
@@ -732,7 +741,7 @@ public final class SourceRepository {
                     if(!needsDiscoveryMetadata(s,batch)||CompressedFile.is(s))continue;
                     if(s.durationMs>0&&s.catalogSize()>0)continue;
                     if(saved!=null)saved.restoreKnownFileInfo(s);
-                    if((s.date<=0||s.date>=recentStart)&&(s.durationMs<=0||s.catalogSize()<=0))needed=true;
+                    if(s.durationMs<=0||s.catalogSize()<=0)needed=true;
                 }
                 if(!attempted&&needed){
                     attempted=true;
@@ -769,7 +778,7 @@ public final class SourceRepository {
                 song.size=observation.size;
                 song.recordEvidence("size",song.size,"provider-catalog-metadata",now);
             }
-            if(song.sizeEstimate<=0)song.sizeEstimate=observation.sizeEstimate;
+            song.inheritSizeEstimate(observation);
         }
         return recovered;
     }
@@ -834,22 +843,32 @@ public final class SourceRepository {
             if (card == null) card = button.closest("article");
             if (card == null) card = button.parent() == null ? button : button.parent().parent();
             if (card == null) continue;
-            String url = "";
-            Element audioLink = null;
-            for (Element link : card.select("a[href]")) {
-                String candidate = link.absUrl("href");
-                if ((hasAudioExtension(candidate) || CompressedFile.is(candidate, link.attr("type"))) && publicHttps(candidate) && !videoLink(link, candidate)) {
-                    url = candidate; audioLink = link; break;
-                }
+            LinkedHashMap<String,Element> links=new LinkedHashMap<>();
+            for(Element link:card.select("a[href]")){
+                String candidate=link.absUrl("href");
+                if((hasAudioExtension(candidate)||CompressedFile.is(candidate,link.attr("type")))
+                        && publicHttps(candidate)&&!videoLink(link,candidate))links.putIfAbsent(candidate,link);
             }
-            if (url.isEmpty()) continue;
+            int buttonIndex=card.select("button.pp[data-pid]").indexOf(button);
+            boolean multipleButtons=card.select("button.pp[data-pid]").size()>1;
+            int index=0;
+            for(java.util.Map.Entry<String,Element> entry:links.entrySet()){
+            String url=entry.getKey();
+            Element audioLink=entry.getValue();
+            int ordinal=index++;
+            String pid=button.attr("data-pid");
+            String linkedPid=audioLink.attr("data-pid");
+            if(multipleButtons && (linkedPid.isEmpty()?ordinal!=buttonIndex:!pid.equals(linkedPid)))continue;
+            boolean extra=!multipleButtons && ordinal>0;
             Song song = new Song();
-            song.id = "n:" + button.attr("data-pid"); song.source = "nigun";
-            song.title = button.attr("data-title").trim();
-            if (song.title.isEmpty()) song.title = card.attr("data-title").trim();
+            song.id = "n:" + pid; song.source = "nigun";
+            if(extra)song.id+=":"+ResumePolicy.digestString(url);
+            song.title = extra?audioLink.attr("data-title").trim():button.attr("data-title").trim();
+            if (song.title.isEmpty()&&!extra) song.title = card.attr("data-title").trim();
             song.artist = card.attr("data-artist").trim();
             song.fileName = audioFilename(url);
-            readTrackDetails(song, card, button, audioLink);
+            if(extra && song.title.isEmpty())song.title=song.fileName.replaceFirst("[.][^.]+$","");
+            readTrackDetails(song,links.size()==1?card:audioLink,extra?audioLink:button,audioLink);
             if (song.title.isEmpty()) continue;
             song.url = url; song.mime = guessMime(url, "audio/mpeg");
             if (CompressedFile.is(song)) song.durationMs=0;
@@ -873,6 +892,7 @@ public final class SourceRepository {
             }
             fillArtist(song);
             if(!CatalogRecordPolicy.excluded(song))output.putIfAbsent(song.id, song);
+            }
         }
         return new ArrayList<>(output.values());
     }
@@ -936,9 +956,9 @@ public final class SourceRepository {
                 for(Song song:songs){
                     NetClient.checkCancelled(cancelled);
                     if(!needsDiscoveryMetadata(song,batch))continue;
-                    if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(!song.needsSizeProbe()&&(song.durationMs>0||CompressedFile.is(song)))continue;
                     if(saved!=null)saved.restoreKnownFileInfo(song);
-                    if(song.size>0&&(song.durationMs>0||CompressedFile.is(song)))continue;
+                    if(!song.needsSizeProbe()&&(song.durationMs>0||CompressedFile.is(song)))continue;
                     ArchivePublishedMetadata.Address file=ArchivePublishedMetadata.address(song.url);
                     if(file==null)continue;
                     // Album tracks reuse the same exact-file inventory even
@@ -952,6 +972,10 @@ public final class SourceRepository {
                     try{
                         NetClient.HeaderDetails details=cached!=null?cached:NetClient.probeArchivePublishedDetails(song.url,
                                 ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),scope,Math.min(left,3000));
+                        if(details.size<=0 && song.durationMs<=0 && details.duration>0 && !CompressedFile.is(song)){
+                            song.durationMs=details.duration;
+                            song.recordEvidence("durationMs",details.duration,"provider-catalog-metadata",System.currentTimeMillis());
+                        }
                         if(details.size>0&&(song.size<=0||song.size==details.size)){
                             long now=System.currentTimeMillis();
                             song.size=details.size;song.sizeCheckedAt=now;
@@ -1077,7 +1101,7 @@ public final class SourceRepository {
             // Filter every available record before the result cap. Old or undated matches must not
             // disappear behind thousands of unrelated recent records.
             batch.recordSuccess=false;
-            Set<String> matchedFiles = new HashSet<>();
+            Map<String,Song> matchedFiles = new HashMap<>();
             // The two site feeds are complementary, not duplicate snapshots:
             // new_songs.json is the dated recent archive; all_songs.json
             // contains older tracks. Read the recent feed first.
@@ -1104,8 +1128,9 @@ public final class SourceRepository {
                 batch.successfulPages++;
             }
             if(archive("bot")!=null){
-                archive("bot").markFull("bot",false);
-                archive("bot").markNameObservation("bot","",System.currentTimeMillis());
+                // Only matching observations were indexed; a different query
+                // must still be able to discover new files from either feed.
+                archive("bot").markNameObservation("bot",searchKey,System.currentTimeMillis());
             }
             batch.recordSuccess=true;
             batch.note = AppText.source_repository_note_2;
@@ -1148,16 +1173,16 @@ public final class SourceRepository {
                 List<String> members = new ArrayList<>();
                 for (Song raw : songs) {
                     Song song = observationStore == null ? raw : observationStore.observedBotSong(raw);
-                    members.add(song.driveId);
+                    members.add(song.botKey());
                     song.restoreBotDetails(batch.knownBotDates.get(song.id));
-                    song.retainDriveDate(batch.knownBotDates.get(song.driveId));
+                    song.retainDriveDate(batch.knownBotDates.get(song.botKey()));
                     // Updates need the raw memberships even when the month's
                     // imprecise rows are excluded from the visible results.
                     if (manualDate && "archive-month".equals(song.dateKind)
                             && (excludeMonthDates || precision == BotRangePolicy.OBSERVED
                             && !BotRangePolicy.observedWithin(song, queryStart("bot",false), to))) continue;
-                    if (files.contains(song.driveId)) continue;
-                    if (batch.add(song)) files.add(song.driveId);
+                    if (files.contains(song.botKey())) continue;
+                    if (batch.add(song)) files.add(song.botKey());
                 }
                 if (searchKey.isEmpty())
                     batch.botArchiveSnapshots.add(new BotArchive.Snapshot(month, members, System.currentTimeMillis()));
@@ -1175,22 +1200,56 @@ public final class SourceRepository {
         if (batch.failures > 0) batch.warn(batch.note + AppText.format(AppText.source_bot_failed_months, batch.failures));
     }
 
-    private void publishBotPage(Batch batch,Set<String> matchedFiles,List<Song> page) throws Exception {
-        rememberPage("bot",page);
+    private void publishBotPage(Batch batch,Map<String,Song> matchedFiles,List<Song> page) throws Exception {
+        List<Song> changed=new ArrayList<>();
         for(Song song:page) {
             NetClient.checkCancelled(cancelled);
-            if(matchedFiles.contains(song.driveId)){batch.scanned++;continue;}
+
             song.restoreBotDetails(batch.knownBotDates.get(song.id));
-            song.retainDriveDate(batch.knownBotDates.get(song.driveId));
-            if(batch.add(song))matchedFiles.add(song.driveId);
+            song.retainDriveDate(batch.knownBotDates.get(song.botKey()));
+            Song previous=matchedFiles.get(song.botKey());
+            if(previous!=null){
+                batch.scanned++;
+                if(mergeBotFile(previous,song)){
+                    changed.add(previous);
+                    if(batch.onDiscovered!=null)batch.onDiscovered.accept(previous);
+                }
+            }else if(batch.add(song)){
+                matchedFiles.put(song.botKey(),song);
+                changed.add(song);
+            }
         }
+        // Do not classify thousands of unrelated archive entries while the
+        // search UI waits. Daily full snapshots remain the host's responsibility.
+        if(!changed.isEmpty())rememberPage("bot",changed);
+    }
+
+    // Keep the selected alias and URL. Only file evidence can cross serials.
+    private static boolean mergeBotFile(Song selected,Song observation){
+        if(selected.botKey().isEmpty()||!selected.botKey().equals(observation.botKey())
+                ||!selected.revision.equals(observation.revision)
+                ||!selected.botRevision.equals(observation.botRevision)
+                ||selected.size>0&&observation.size>0&&selected.size!=observation.size
+                ||!selected.observedMd5.isEmpty()&&!observation.observedMd5.isEmpty()
+                    &&!selected.observedMd5.equalsIgnoreCase(observation.observedMd5))return false;
+        long duration=selected.durationMs,size=selected.size,date=selected.date;
+        if(selected.size<=0&&observation.size>0)selected.size=observation.size;
+        if(selected.durationMs<=0&&observation.durationMs>0&&!CompressedFile.is(selected))
+            selected.durationMs=observation.durationMs;
+        if(selected.sameFile(observation))selected.retainDriveDate(observation);
+        boolean changed=duration!=selected.durationMs||size!=selected.size||date!=selected.date;
+        if(changed){selected.duplicateStamp="";selected.catalogAnalysis=null;}
+        return changed;
     }
 
     public static List<Song> parseBot(JSONArray array) {
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (int index = 0; index < array.length(); index++) {
             Song song = botSong(array.optJSONObject(index));
-            if (song != null) output.putIfAbsent(song.driveId, song);
+            if(song!=null){
+                Song previous=output.putIfAbsent(song.botKey(),song);
+                if(previous!=null)mergeBotFile(previous,song);
+            }
         }
         return new ArrayList<>(output.values());
     }
@@ -1211,7 +1270,7 @@ public final class SourceRepository {
             JSONArray row=rows.get(serial);
             if(row==null||!serial.matches("[0-9]{1,12}")||!item.optString("name").equals(row.getString(1))
                     ||!item.optString("singer").equals(artists.getJSONArray(row.getInt(3)).getString(0)))continue;
-            result.put(item.put("botRevision",revision).put("driveId","shirbot_row_"+serial));
+            result.put(item.put("botRevision",revision).put("botArchiveKey","shirbot_row_"+serial));
         }
         return result;
     }
@@ -1219,7 +1278,13 @@ public final class SourceRepository {
     static Song botSong(JSONObject value) {
         if (value == null) return null;
         String driveId = value.optString("driveId", "");
-        if (!DRIVE_ID.matcher(driveId).matches()) return null;
+        String identity=value.optString("botIdentity","");
+        String serial=value.optString("serial","");
+        if(!DRIVE_ID.matcher(driveId).matches()){
+            if(!serial.matches("[0-9]{1,12}")||(!identity.matches("[a-f0-9]{32}")
+                    &&!value.optString("botRevision").matches("[a-zA-Z0-9_-]{1,100}")))return null;
+            driveId="";
+        }
         String name = value.optString("name", "").trim(); if (name.isEmpty()) return null;
         String mime = value.optString("mimeType", value.optString("mime", ""));
         if (explicitVideo(name, mime) || explicitVideo(value.optString("fileName", ""), mime)
@@ -1230,10 +1295,14 @@ public final class SourceRepository {
         song.title = name;
         CatalogRecordPolicy.cleanBotCredit(song);
         if(song.title.equals(name)&&!name.contains(" - ")&&!song.artist.isEmpty())song.title=song.artist+" - "+name;
-        song.resourceKey = value.optString("resourceKey", ""); song.url = driveDownloadUrl(driveId, song.resourceKey);
+        song.resourceKey = value.optString("resourceKey", "");
+        song.url=driveId.isEmpty()?botPage(song.id):driveDownloadUrl(driveId, song.resourceKey);
+        if(identity.matches("[a-f0-9]{32}"))song.botIdentity=identity;
+        if(driveId.isEmpty()&&song.botIdentity.isEmpty())song.botArchiveKey="shirbot_row_"+serial;
         song.botRevision=value.optString("botRevision");
         if(driveId.matches("[a-f0-9]{32}"))song.botIdentity=driveId;
         if(!song.botIdentity.isEmpty()||!song.botRevision.isEmpty())song.url=botPage(song.id);
+        song.normalizeBotLink();
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
         song.dateKind = song.date > 0 ? "publication" : "unknown";
         song.size = Math.max(0L, value.optLong("size", value.optLong("sizeBytes", 0)));
@@ -1249,7 +1318,12 @@ public final class SourceRepository {
     }
 
     private void parseShmilBatch(Batch batch, String page) throws Exception {
-        JSONArray catalog = MusicShmil.parseCatalog(page, cancelled);
+        int[] rejected={0};
+        JSONArray catalog = MusicShmil.parseCatalog(page, cancelled,rejected);
+        if(rejected[0]>0){
+            if(rejected[0]==catalog.length())throw new IOException("No valid catalog records");
+            batch.warn("רשומות לא תקינות במקור: "+rejected[0]);
+        }
         Set<String> files = new HashSet<>();
         List<Song> observations = new ArrayList<>();
         for (int index = 0; index < catalog.length(); index++) {
@@ -1260,8 +1334,10 @@ public final class SourceRepository {
             if(observations.size()>=256){publishShmilPage(batch,files,observations);observations.clear();}
         }
         publishShmilPage(batch,files,observations);
-        if(archive("shmil")!=null) archive("shmil").markFull("shmil",true);
-        batch.note = AppText.source_repository_note_5;
+        if(!batch.partial){
+            if(archive("shmil")!=null) archive("shmil").markFull("shmil",true);
+            batch.note = AppText.source_repository_note_5;
+        }
     }
 
     private void publishShmilPage(Batch batch,Set<String> files,List<Song> observations) throws Exception {
@@ -1296,7 +1372,16 @@ public final class SourceRepository {
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
                 if (settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
-                else loadDriveApi(root, source, driveResults, own);
+                else {
+                    loadDriveApi(root, source, driveResults, own);
+                    if(own.successfulPages==0 && own.failures>0 && own.count()==0){
+                        NetClient.checkCancelled(cancelled);
+                        Batch fallback=newBatch("drive");
+                        fallback.streamedIds=new HashSet<>();
+                        loadPublicDrive(root,source,driveResults,fallback);
+                        if(fallback.successfulPages>0)own=fallback;
+                    }
+                }
                 status = own.successfulPages == 0 && own.failures > 0 ? "error" : own.partial ? "partial" : "ok";
                 if (own.successfulPages > 0) {
                     usable++;
@@ -1353,7 +1438,7 @@ public final class SourceRepository {
 
     private void enqueueChild(Folder parent, String id, String key, String name, ArrayDeque<Folder> queue,
                               Set<String> scheduled) {
-        if (!(settings.driveRecursive || (settings.driveAlbums && parent.depth == 0)) || scheduled.contains(id)) return;
+        if (!(settings.driveRecursive || parent.depth == 0) || scheduled.contains(id)) return;
         scheduled.add(id);
         queue.addLast(new Folder(id, key, name, parent.depth + 1));
     }
@@ -1627,13 +1712,16 @@ public final class SourceRepository {
     /** Use ShirBot's currently advertised public download entry point.
      * Keep the stored identity URL unchanged for inventory/metadata joins. */
     static String publicTransfer(Song song,BooleanSupplier cancelled) throws IOException {
-        if(!"bot".equals(song.source)||song.botIdentity.isEmpty()&&song.botRevision.isEmpty())return transferAddress(song);
+        if(!"bot".equals(song.source))return transferAddress(song);
+        song.normalizeBotLink();
+        if(song.botIdentity.isEmpty()&&song.botRevision.isEmpty()&&!song.url.equals(botPage(song.id))
+                &&driveFileId(song.url).isEmpty())return transferAddress(song);
         if(botPage(song.id).isEmpty())throw new IOException("Invalid ShirBot serial");
         long bucket=Long.parseLong(song.id.substring(2))%64;
         String data=NetClient.getText(BOT+"r2/"+bucket+".json",Collections.emptyMap(),512*1024,cancelled);
         try{
             JSONObject part=new JSONObject(data);
-            if(song.botIdentity.isEmpty()&&!song.botRevision.equals(part.optString("revision"))){
+            if(song.botIdentity.isEmpty()&&(song.botRevision.isEmpty()||!song.botRevision.equals(part.optString("revision")))){
                 // The site may reassign a serial. Refresh the revision only after
                 // rechecking its title and artist against the current public index.
                 JSONObject index=new JSONObject(NetClient.getText(BOT+"search-index.json",Collections.emptyMap(),JSON_LIMIT,cancelled));
@@ -1650,7 +1738,7 @@ public final class SourceRepository {
             if(!saved.id.equals("s:"+row.getString(0)))continue;
             Song current=botSong(new JSONObject().put("serial",row.getString(0)).put("name",row.getString(1))
                     .put("singer",artists.getJSONArray(row.getInt(3)).getString(0))
-                    .put("driveId","shirbot_row_"+row.getString(0)).put("botRevision",index.getString("revision")));
+                    .put("botArchiveKey","shirbot_row_"+row.getString(0)).put("botRevision",index.getString("revision")));
             if(current!=null&&!saved.recordingKey().isEmpty()&&saved.recordingKey().equals(current.recordingKey()))return current;
             break;
         }
@@ -1662,7 +1750,7 @@ public final class SourceRepository {
         if(row==null||!row.optString(0).matches("[0-9a-f]{32}")
                 ||(song.botIdentity.isEmpty()?song.botRevision.isEmpty()||!song.botRevision.equals(shard.optString("revision"))
                 :!song.botIdentity.equals(row.optString(0))))throw new DownloadFailurePolicy.TechnicalException("source","ShirBot entry changed");
-        if(row.length()==2&&row.optString(1).matches("[0-9a-f]{32}"))
+        if(row.length()>=2&&row.optString(1).matches("[0-9a-f]{32}"))
             return "https://media.shir-bot.ze-kal.top/download/"+row.optString(1)+".mp3";
         if(row.length()==3&&row.isNull(1)&&DRIVE_ID.matcher(row.optString(2)).matches())
             return "https://drive.google.com/uc?export=download&id="+encode(row.optString(2));

@@ -14,12 +14,12 @@ def excluded(row):
     # Unresolved archive rows can return with a new page revision and no Drive binding.
     title=PLACEHOLDER_TITLES.get(row.get("id"))
     if (title and row.get("source")=="bot" and not row.get("botIdentity")
-            and row.get("driveId")=="shirbot_row_"+row["id"][2:]
+            and (row.get("botArchiveKey") or row.get("driveId"))=="shirbot_row_"+row["id"][2:]
             and title in (row.get("title"),row.get("sourceTitle"))):return True
     binding=BINDINGS.get(row.get("id"))
     if row.get("source")=="bot" and binding and binding[0] in BOT_DRIVES:
         if row.get("botIdentity")==binding[1] or row.get("driveId")==binding[1]:return True
-        if row.get("botRevision")==binding[2] and row.get("driveId")=="shirbot_row_"+row["id"][2:]:return True
+        if row.get("botRevision")==binding[2] and (row.get("botArchiveKey") or row.get("driveId"))=="shirbot_row_"+row["id"][2:]:return True
     return ((row.get("source")=="bot" and row.get("driveId") in BOT_DRIVES)
             or (row.get("source")!="bot" and (row.get("source"),row.get("id")) in EXCLUDED))
 def unauthorized_loss(old,new):

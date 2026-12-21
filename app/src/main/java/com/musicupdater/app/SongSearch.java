@@ -103,6 +103,7 @@ public final class SongSearch {
     }
 
     static final class Query {
+        private static final String[] EMPTY=new String[0];
         private final String[] tokens;
         // Request-local memoization of repeated name windows. No full catalog
         // is kept in RAM and memory usage is bounded even for broad searches.
@@ -164,14 +165,26 @@ public final class SongSearch {
             for(String token:tokens)if(!text.contains(token))return false;
             return true;
         }
+        // Compile overlapping phrases once per query. Avoid allocating a
+        // builder and joined text for every rejected catalog document.
+        private final java.util.Map<Integer,String> windows=new java.util.HashMap<>();
+        private String phrase(int start,int end){
+            int key=start*12+end-start;
+            String value=windows.get(key);
+            if(value==null){
+                value=String.join(" ",java.util.Arrays.copyOfRange(tokens,start,end+1));
+                windows.put(key,value);
+            }
+            return value;
+        }
         boolean matchesDocument(String text) {
             if(exact(text))return true;
             if(tokens.length==1)return matchesSingle(text);
-            String[] lines=text.split("\\n");
-            String[][] fields=java.util.Arrays.stream(lines)
-                    .filter(s->!s.isEmpty()).map(SEARCH_SPACES::split).toArray(String[][]::new);
             String compact=text.replace(" ","");
             if(compact.contains(String.join("",tokens)))return true;
+            String[] lines=text.split("\n");
+            String[][] fields=new String[lines.length][];
+            for(int k=0;k<lines.length;k++)fields[k]=lines[k].isEmpty()?EMPTY:SEARCH_SPACES.split(lines[k]);
             // Each input word must be accounted for. Permit a consecutive
             // phrase to match one alias/window (important for transliteration,
             // reordered names and spacing), or separate words across fields.
@@ -179,24 +192,24 @@ public final class SongSearch {
             for(int i=0;i<tokens.length;i++) {
                 if(!reachable[i])continue;
                 if(text.contains(tokens[i]))reachable[i+1]=true;
-                StringBuilder phrase=new StringBuilder();
                 for(int end=i;end<tokens.length&&end<i+12;end++) {
-                    if(end>i)phrase.append(' ');
-                    phrase.append(tokens[end]);
                     if(reachable[end+1])continue;
-                    String input=phrase.toString();
+                    String input=phrase(i,end);
                     // Compact exact identity permits arbitrary spacing.
                     if(compact.contains(input.replace(" ",""))){reachable[end+1]=true;continue;}
-                    if(phrase.length()<4)continue;
+                    if(input.length()<4)continue;
                     int count=end-i+1;
                     boolean found=false;
                     for(String[] field:fields) {
                         for(int start=0;start<field.length&&!found;start++) {
+                            if(field.length-start<count-1)break;
+                            if(count==1 && variant(input,field[start])){found=true;break;}
+                            if(field.length-start==1&&count==1)continue;
                             StringBuilder window=new StringBuilder();
                             for(int n=1;n<=Math.min(count+1,field.length-start);n++) {
                                 if(n>1)window.append(' ');
                                 window.append(field[start+n-1]);
-                                if(n<Math.max(1,count-1))continue;
+                                if(n<Math.max(1,count-1)||count==1&&n==1)continue;
                                 if(variant(input,window.toString())) {found=true;break;}
                             }
                         }

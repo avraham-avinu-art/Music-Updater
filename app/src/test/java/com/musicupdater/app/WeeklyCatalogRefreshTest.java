@@ -5,6 +5,14 @@ import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public final class WeeklyCatalogRefreshTest {
+    @Test public void overnightArchiveBelongsToCompletedDay(){
+        for(String time:new String[]{"2026-01-01T00:10","2026-07-01T05:10","2026-10-25T04:10"}){
+            java.time.LocalDateTime local=java.time.LocalDateTime.parse(time);
+            long stamp=local.atZone(java.time.ZoneId.of("Asia/Jerusalem")).toInstant().toEpochMilli();
+            assertEquals(local.toLocalDate().minusDays(1),RefreshHistoricalCatalog.scanDay(stamp,true));
+            assertEquals(local.toLocalDate(),RefreshHistoricalCatalog.scanDay(stamp,false));
+        }
+    }
     @Test public void unassignedBotDatesStayEmptyAcrossUpgrades() throws Exception {
         JSONObject legacy=new JSONObject().put("id","s:555").put("source","bot")
             .put("date",1746662400000L).put("dateKind","external-release")
@@ -82,6 +90,12 @@ public final class WeeklyCatalogRefreshTest {
         fresh.date=2000;fresh.dateKind=Song.ARCHIVE_ARRIVAL;
         assertEquals(1000,RefreshHistoricalCatalog.mergeObservation(old,fresh).date);
         assertEquals("publication",fresh.dateKind);
+    }
+    @Test public void deltaCrossesMonthAndIncludesMissedDays(){
+        java.time.LocalDate day=java.time.LocalDate.of(2026,12,2);
+        long last=day.minusDays(4).atStartOfDay(java.time.ZoneId.of("Asia/Jerusalem")).toInstant().toEpochMilli();
+        assertEquals(day.minusDays(5),RefreshHistoricalCatalog.deltaStart(day,last));
+        assertEquals(day.minusDays(6),RefreshHistoricalCatalog.deltaStart(day,0));
     }
     @Test public void nigunValidatesEachPageBeforeRetainingRecentRows(){
         Song s=new Song();s.date=SourceRepository.parseDate("2026-12-10");

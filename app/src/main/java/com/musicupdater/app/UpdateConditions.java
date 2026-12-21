@@ -7,7 +7,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
 
-/** Live user-selected conditions shared by manual sessions and scheduled work. */
+/** Manual operations require connectivity. Scheduled work also enforces Wi-Fi and charging preferences. */
 public final class UpdateConditions {
     private UpdateConditions() {}
 
@@ -32,10 +32,10 @@ public final class UpdateConditions {
                 capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
                 capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI),
                 capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
-                true, settings.wifiOnly, false, false);
+                true, !settings.manualNetwork && settings.wifiOnly, false, false);
         if (!network.isEmpty()) return network;
 
-        if (settings.chargingOnly) {
+        if (!settings.manualNetwork && settings.chargingOnly) {
             Intent battery;
             try {
                 battery = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));

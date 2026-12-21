@@ -1,16 +1,9 @@
 name: Fresh missing audio file measurements
 on:
-  push:
-    branches: [main]
-    paths: [".github/workflows/daily-missing-inventory.yml"]
   schedule:
     # Revisit eligible unfinished work independently of ChatGPT. The provider
     # and per-file cooldowns still govern every actual request.
-    - cron: '22,52 * * * *'
-  workflow_run:
-    workflows: ['Refresh recent public catalog']
-    branches: [main]
-    types: [completed]
+    - cron: '22 23 * * *'
   workflow_dispatch:
     inputs:
       fresh:
@@ -25,11 +18,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   scan:
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_branch == 'main' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -85,6 +73,14 @@ jobs:
         if: steps.due.outputs.run == 'true'
         with:
           python-version: '3.12'
+      - name: Use the reviewed tools from the triggering revision without committing them to scan data
+        if: steps.due.outputs.run == 'true'
+        run: |
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git archive "$GITHUB_SHA:.github/catalog/tools" | tar -x -C scripts
+          for file in recover-file-inventory enrich-catalog-file-info merge-exact-file-aliases; do
+            git show "$GITHUB_SHA:scripts/$file.py" > "scripts/$file.py"
+          done
       - name: Install bounded metadata and audio analysis tools
         if: steps.due.outputs.run == 'true'
         run: |
@@ -100,7 +96,7 @@ jobs:
           git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/latest-catalog-report.json"
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/latest-catalog.json.gz"
           # Validate the original digest and allow only reviewed prior removals.
-          git fetch --depth=1 origin refs/heads/main
+          git fetch --depth=1 origin "$GITHUB_SHA"
           git show FETCH_HEAD:catalog-seed/reviewed-catalog-cleanup.json > "$RUNNER_TEMP/reviewed.json"
           python - <<'PYTHON'
           import gzip,json,os,pathlib
@@ -145,42 +141,11 @@ jobs:
               tmp.replace(path)
           print("Reviewed stale observations and attempts removed:",count)
           PYTHON
-      - name: Apply published size policy under the shared scan lock
-        if: steps.due.outputs.run == 'true'
-        run: |
-          set -euo pipefail
-          if ! grep -q 'SOURCE_SIZE_POLICY_V2' scripts/missing-fields-policy.py; then
-            git fetch --depth=2 origin refs/heads/scan/published-size-policy
-            test "$(git rev-parse FETCH_HEAD)" = eff5618743859b79b180a85ef4ee55a6922ad134
-            git diff FETCH_HEAD^ FETCH_HEAD -- scripts/ | git apply --index
-            python scripts/fresh-missing-inventory.py --self-test
-            python scripts/public-drive-catalog-scan.py --self-test
-            python scripts/public-drive-player-scan.py --self-test
-            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Apply complete source-published size policy without interrupting active scans"
-            python3 scripts/push-scan-checkpoint.py
-          fi
-      - name: Validate and apply missing-only viewer improvements under the shared scan lock
-        if: steps.due.outputs.run == 'true'
-        run: |
-          set -euo pipefail
-          if ! grep -q 'VISIBLE_VIEWER_V3' scripts/public-drive-player-scan.py; then
-            git fetch --depth=2 origin refs/heads/scan/visible-metadata-v3
-            test "$(git rev-parse FETCH_HEAD)" = f67ead3e73d7e070525a2ded0baddb7105f85710
-            git diff FETCH_HEAD^ FETCH_HEAD -- scripts/ | git apply --index
-            python scripts/fresh-missing-inventory.py --self-test
-            python scripts/public-drive-catalog-scan.py --self-test
-            python scripts/public-drive-details.py --self-test
-            python scripts/public-drive-folder.py --self-test
-            python scripts/public-drive-player-scan.py --self-test
-            python scripts/resume-public-drive-player.py --self-test
-            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Advance missing-only visible metadata scanning with independent date slots"
-            python3 scripts/push-scan-checkpoint.py
-          fi
       - name: Recover already published exact metadata before requesting media
         if: steps.due.outputs.run == 'true'
         run: |
           set -euo pipefail
-          git fetch --depth=1 origin refs/heads/main
+          git fetch --depth=1 origin "$GITHUB_SHA"
           git show FETCH_HEAD:scripts/recover-published-catalog-fields.py > "$RUNNER_TEMP/recover-published-catalog-fields.py"
           python "$RUNNER_TEMP/recover-published-catalog-fields.py" --self-test
           python "$RUNNER_TEMP/recover-published-catalog-fields.py"
@@ -209,35 +174,6 @@ jobs:
           git add catalog-seed/file-details-20261203.json.gz exact-alias-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Recover exact file aliases before scheduled scan"
-            python3 scripts/push-scan-checkpoint.py
-          fi
-      - name: Install tested public audio reader under the scan lock
-        if: steps.due.outputs.run == 'true'
-        run: |
-          set -euo pipefail
-          target=scripts/fresh-missing-inventory.py
-          if [ "$(git hash-object "$target")" = eebee0da5028c7b05bf45c6c0529012d5774002e ]; then
-            git fetch --depth=1 origin 4f456e84dfc93998193be61840b9e7d8237083a2
-            git show "FETCH_HEAD:$target" > "$target"
-            test "$(git hash-object "$target")" = c14ccc5a5cfae14882ff4482a79f44b819dd6860
-            python "$target" --self-test
-            git add "$target"
-            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Enable bounded temporary audio measurements for eligible public files"
-            python3 scripts/push-scan-checkpoint.py
-          fi
-      - name: Retain modification evidence under the shared scan lock
-        if: steps.due.outputs.run == 'true'
-        run: |
-          set -euo pipefail
-          if ! grep -q 'def modified_header(' scripts/fresh-missing-inventory.py; then
-            base=a30df9f2175be32a7bc5635de16104d568cf9dbf
-            patch=5bb46502365ecacdf97046008f610892ec2bdccc
-            git fetch --depth=1 origin "$base" "$patch"
-            git diff "$base" "$patch" -- scripts/fresh-missing-inventory.py scripts/missing-fields-policy.py scripts/public-drive-player-scan.py scripts/public-drive-catalog-scan.py | git apply --index
-            for scan in fresh-missing-inventory public-drive-catalog-scan public-drive-player-scan public-drive-folder public-drive-details resume-public-drive-player; do
-              python "scripts/$scan.py" --self-test
-            done
-            git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Use verified modification as a separate fallback when upload is unavailable"
             python3 scripts/push-scan-checkpoint.py
           fi
       - name: Measure eligible missing public media before the metadata pass

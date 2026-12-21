@@ -25,6 +25,38 @@ public class SourceRepositoryTest {
         assertEquals(3723000L,SourceRepository.sourceDuration(new JSONObject().put("duration","1:02:03")));
         assertEquals(0L,SourceRepository.sourceDuration(new JSONObject().put("duration","3:48:9999")));
     }
+    @Test public void nigunMultipleFilesDoNotShareTrackDuration(){
+        String card="<article class='song'><button class='pp' data-pid='one' data-title='First' data-duration-ms='120000'></button>"
+            +"<a href='/a.mp3'>First</a><a href='/a.mp3'>Again</a>"
+            +"<a href='/b.mp3' data-title='Second' data-duration-ms='176000'>Next</a></article>";
+        List<Song> songs=SourceRepository.parseNigun(card,"https://nigun.pages.dev/");
+        assertEquals(2,songs.size());assertEquals("n:one",songs.get(0).id);
+        assertEquals(120000,songs.get(0).durationMs);
+        assertEquals("Second",songs.get(1).title);assertEquals(176000,songs.get(1).durationMs);
+    }
+    @Test public void concurrentMetadataUsesOneTransferAndDoesNotCacheOldResults() throws Exception {
+        String url="https://example.org/audio.mp3";
+        AtomicInteger calls=new AtomicInteger();
+        java.util.concurrent.CountDownLatch started=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch waiting=new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool=java.util.concurrent.Executors.newSingleThreadExecutor();
+        try{
+            java.util.concurrent.Future<NetClient.HeaderDetails> first=pool.submit(()->NetClient.sharedProbe(url,()->false,new NetClient.SizeProbeScope(),5000,()->{
+                calls.incrementAndGet();started.countDown();
+                try{assertTrue(waiting.await(5,java.util.concurrent.TimeUnit.SECONDS));}
+                catch(InterruptedException e){throw new java.io.InterruptedIOException();}
+                return new NetClient.HeaderDetails(123,456);
+            }));
+            assertTrue(started.await(5,java.util.concurrent.TimeUnit.SECONDS));
+            AtomicInteger checks=new AtomicInteger();
+            NetClient.HeaderDetails second=NetClient.sharedProbe(url,()->{
+                if(checks.incrementAndGet()>1)waiting.countDown();
+                return false;
+            },new NetClient.SizeProbeScope(),5000,()->{calls.incrementAndGet();return null;});
+            assertSame(first.get(),second);assertEquals(1,calls.get());
+            assertEquals(789,NetClient.sharedProbe(url,()->false,new NetClient.SizeProbeScope(),5000,()->new NetClient.HeaderDetails(789,0)).size);
+        }finally{waiting.countDown();pool.shutdownNow();}
+    }
     @Test public void nigunUsesCardScopeAndDecodedAttributes() {
         String html = "<article class='song' data-artist='Artist &amp; Band'>"
                 + "<span class='d-greg'>28/11/2026</span>"
@@ -296,11 +328,12 @@ public class SourceRepositoryTest {
         AtomicInteger requests = new AtomicInteger();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
             requests.incrementAndGet();
+            if (url.startsWith("https://drive.google.com/")) throw new NetClient.HttpFailure(403);
             if (requestedFolder(url).equals("rootFolder0001")) throw new NetClient.HttpFailure(403);
             return page();
         }).load();
         JSONObject state = driveStatus(result);
-        assertEquals(2, requests.get());
+        assertEquals(3, requests.get());
         assertEquals("partial", state.getString("status"));
         assertEquals(0, state.getInt("count"));
         assertEquals("error", state.getJSONArray("folders").getJSONObject(0).getString("status"));
@@ -385,8 +418,8 @@ public class SourceRepositoryTest {
                 if (id.equals("albumFolder001")) return page(audio("albumFile0001"), folder("deeperFolder001", "Disc two"));
                 return page(audio("deeperFile001"), folder("rootFolder0001", "Cycle back to root"));
             }).load();
-            assertEquals(mode + 1, visited.size());
-            assertEquals(mode + 1, result.songs.size());
+            assertEquals(mode==2?3:2, visited.size());
+            assertEquals(mode==2?3:2, result.songs.size());
             assertEquals("ok", driveStatus(result).getString("status"));
             if (mode == 2) {
                 Song deep = findSong(result, "deeperFile001");
@@ -429,6 +462,25 @@ public class SourceRepositoryTest {
         assertFalse(CoreRules.inDateRange(extra, next + 86400000L, next + 86400000L, false));
     }
 
+    @Test public void publicDriveThousandRowsRemainVisibleWithAlbumRoutingOff() throws Exception {
+        AppSettings settings=driveSettings(false,new DriveSource("rootFolder0001","Music",true));
+        settings.driveAlbums=false;
+        JSONArray[] preview=new JSONArray[50];
+        StringBuilder html=new StringBuilder();
+        for(int i=0;i<1001;i++){
+            String id="publicTrack"+i,name="Track"+i+".mp3";
+            if(i<50)preview[i]=publicRow(id,name,"audio/mpeg",1735689600000L,0);
+            html.append(embeddedRow(id,name));
+        }
+        AtomicInteger calls=new AtomicInteger();
+        SourceRepository.Result result=repository(settings,(url,headers,limit,cancelled)->{
+            calls.incrementAndGet();assertTrue(headers.isEmpty());
+            return url.contains("embeddedfolderview")?html.toString():publicPage(preview);
+        }).load();
+        assertEquals(2,calls.get());assertEquals(1001,result.songs.size());
+        assertEquals("drive-modified-day",findSong(result,"publicTrack1000").dateKind);
+        assertEquals("drive-created",findSong(result,"publicTrack0").dateKind);
+    }
     @Test public void failedExtendedListRetainsPreviewAndReportsPartial() throws Exception {
         AppSettings settings = driveSettings(false, new DriveSource("rootFolder0001", "Music", true));
         JSONArray[] first = new JSONArray[50];
@@ -573,15 +625,15 @@ public class SourceRepositoryTest {
         assertFalse(status.contains("https://"));
     }
 
-    @Test public void apiFailureDoesNotSilentlyUseAnonymousHtmlInstead() throws Exception {
+    @Test public void apiFailureTriesPublicFolderOnceAndHonoursDenial() throws Exception {
         AppSettings settings = driveSettings(true, new DriveSource("rootFolder0001", "", true));
         AtomicInteger requests = new AtomicInteger();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancelled) -> {
             requests.incrementAndGet();
-            assertEquals("www.googleapis.com", new URL(url).getHost());
+            assertEquals(requests.get()==1?"www.googleapis.com":"drive.google.com", new URL(url).getHost());
             throw new NetClient.HttpFailure(403);
         }).load();
-        assertEquals(1, requests.get());
+        assertEquals(2, requests.get());
         assertEquals("error", driveStatus(result).getString("status"));
     }
 

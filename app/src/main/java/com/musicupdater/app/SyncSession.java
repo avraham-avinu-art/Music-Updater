@@ -128,6 +128,7 @@ public final class SyncSession {
             // Capture the saved policy before converting Hebrew-month/recent ranges
             // into the fixed range used by this individual session.
             originalPreparationKey=preparationKey(store,settings);
+            settings.manualNetwork=!scheduled;
             localCatalogPhase="refresh".equals(mode)||"sync".equals(mode);
             if (!settings.newOnly() && !"range".equals(settings.dateMode) && !"recent".equals(settings.dateMode)) {
                 // Keep this session's inclusive range stable even if a fresh-items poll crosses midnight.
@@ -453,6 +454,8 @@ public final class SyncSession {
             if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
             engine = new DownloadEngine(ctx, store, settings, this::cancelled, scheduled);
             String singleFailure = "";
+            java.util.ArrayDeque<Song> later=new java.util.ArrayDeque<>();
+            java.util.Set<String> retried=new java.util.HashSet<>();
             while (true) {
                 UpdatePause.await(this::cancelled);
                 check();
@@ -485,11 +488,17 @@ public final class SyncSession {
                         if ("error".equals(status) || "partial".equals(status)) sourceErrors++;
                     }
                     nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
-                    total = done + updates.size();
+                    total = done + updates.size()+later.size();
                     if (store.remainingBytes(settings) <= 0) { quota = true; break; }
                 }
                 Song song;
-                if (!selectedIds.isEmpty()) {
+                boolean primaryRemaining=!selectedIds.isEmpty()?selectedIterator.hasNext():
+                        updates!=null?updates.peek()!=null:selection.hasNext();
+                if(!primaryRemaining&&!later.isEmpty()){
+                    song=later.removeFirst();
+                    if(store.remainingBytes(settings)<=0){quota=true;break;}
+                    state("retrying","ניסיון חוזר בסוף התור · "+song.title,0,true);
+                }else if (!selectedIds.isEmpty()) {
                     if(!selectedIterator.hasNext())break;
                     List<Song> current = selectionCandidates(Collections.singletonList(selectedIterator.next()));
                     if (current.isEmpty()) { discardPrefetched(NetworkUsage.INTERRUPTED); if(total==1){singleFailure=AppText.main_activity_illegal_argument_exception_4;errors++;} done++; continue; }
@@ -551,6 +560,13 @@ public final class SyncSession {
                         if (cancelled()) {
                             unfinished(song, previousStatus, "new", ""); throw new InterruptedException(AppText.sync_stopped);
                         }
+                        if(total>1 && DownloadFailurePolicy.timedOut(e)
+                                && UpdateConditions.blockedReason(ctx,settings,false).isEmpty()){
+                            unfinished(song,previousStatus,"new","");
+                            if(retried.add(requested.id))later.addLast(requested);
+                            else {errors++;done++;}
+                            break;
+                        }
                         if (DownloadFailurePolicy.isNetwork(e)) {
                             unfinished(song, previousStatus, "new", "");
                             throw new DownloadEngine.ConditionsException(AppText.sync_session_unfinished);
@@ -583,14 +599,18 @@ public final class SyncSession {
                                 unfinished(song, previousStatus, deferred ? "new" : "error", reason);
                                 errors++; done++; break;
                             }
-                            int attempts = store.recordTechnicalFailure(song, friendly(e), DownloadFailurePolicy.kind(e), origin);
-                            if (attempts < 3) {
-                                state("retrying", AppText.format(AppText.sync_retry_progress, song.title, attempts + 1), 0, true);
-                                try { retryPause(attempts); }
-                                catch (InterruptedException interrupted) { unfinished(song, previousStatus, "new", ""); throw interrupted; }
+                            boolean retry=DownloadFailurePolicy.retryableResponse(e)&&retried.add(requested.id)
+                                    &&store.technicalFailures(song.id)<FailureLog.MAX_ATTEMPTS-1;
+                            String kind=e instanceof NetClient.HttpFailure?"http_"+((NetClient.HttpFailure)e).status:DownloadFailurePolicy.kind(e);
+                            store.recordTechnicalFailure(song,friendly(e),kind,origin,!retry);
+                            if(retry){
+                                unfinished(song,previousStatus,"new","");
+                                if(total>1){later.addLast(requested);break;}
+                                state("retrying",AppText.format(AppText.sync_retry_progress,song.title,2),0,true);
+                                retryPause(1);
                                 continue;
                             }
-                            unfinished(song, previousStatus, "error", AppText.sync_session_unfinished_2);
+                            unfinished(song,previousStatus,"error",friendly(e));
                         } else unfinished(song, previousStatus, "error", friendly(e));
                         if(total==1){singleFailure=friendly(e);driveViewer=SourceRepository.driveViewer(song.url);if("bot".equals(song.source))botId=song.id;}
                         errors++; done++; break;
@@ -749,6 +769,7 @@ public final class SyncSession {
             if(App.running||ManualUpdateService.isRequested()||!App.SYNC_LOCK.tryLock())return false;
             try{
                 AppSettings settings=AppSettings.load(context);
+                settings.manualNetwork=true;
                 String blocked=UpdateConditions.blockedReason(context,settings,false);
                 Store store=Store.get(context);
                 if(blocked.isEmpty()&&store.remainingGeneralBytes(settings)<=0)blocked=AppText.sync_session_state_6;
@@ -787,6 +808,19 @@ public final class SyncSession {
         return settings.preferSmaller||settings.deferFileMb>0||settings.maxFileMb>0;
     }
     private void resolveLiveMetadata(java.util.Set<String> liveIds,Storage storage,DuplicateDetector detector) throws Exception {
+        NetClient.Budget original=NetClient.currentBudget();
+        NetClient.setBudget(new NetClient.Budget(){
+            private Store.Reservation reservation;
+            public int reserve(int requested){
+                reservation=store.reserve(requested,settings,NetworkUsage.METADATA,"");
+                return reservation.amount;
+            }
+            public void refund(int unused){store.refund(reservation,unused);}
+        });
+        try{resolveDetails(liveIds,storage,detector);}
+        finally{NetClient.setBudget(original);}
+    }
+    private void resolveDetails(java.util.Set<String> liveIds,Storage storage,DuplicateDetector detector) throws Exception {
         if(liveIds.isEmpty()||store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())return;
         List<Song> candidates=store.candidates(settings,"");
         // Newest live rows first. Older archive gaps belong to the repository's
@@ -795,7 +829,7 @@ public final class SyncSession {
         long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
         int probes=0;
         for(Song song:candidates){
-            if(!liveIds.contains(song.id)||song.url.isEmpty()||(song.catalogSize()>0&&(song.durationMs>0||CompressedFile.is(song))))continue;
+            if(!liveIds.contains(song.id)||song.url.isEmpty()||(!song.needsSizeProbe()&&(song.durationMs>0||CompressedFile.is(song))))continue;
             if(preparedDownload||probes>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
             check();
             if(store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
@@ -803,7 +837,7 @@ public final class SyncSession {
             boolean durationDue=SearchSizeResolver.durationDue(song,now)&&!store.recentMissingProbe(song,true,now);
             Long cached=song.size<=0?store.cachedProbe(song,now):null;
             if(cached!=null&&cached>0){song.size=cached;store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,cached);}
-            if(!durationDue&&(song.catalogSize()>0||cached!=null||store.recentMissingProbe(song,false,now)))continue;
+            if(!durationDue&&(!song.needsSizeProbe()||cached!=null||store.recentMissingProbe(song,false,now)))continue;
             probes++;
             try{
                 if(durationDue){
@@ -844,11 +878,11 @@ public final class SyncSession {
                 && settings.deferFileMb == 0 ? UpdateQueue.alternativeIds(songs, settings) : Collections.emptySet();
         int total = 0, checked = 0,requests=0;
         long deadline=android.os.SystemClock.elapsedRealtime()+60000L;
-        for (Song song : songs) if (song.catalogSize() <= 0 && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
+        for (Song song : songs) if (song.needsSizeProbe() && !song.url.isEmpty() && !hidden.contains(song.id)) total++;
         if (total == 0) return;
         for (Song song : songs) {
             if(requests>=64||android.os.SystemClock.elapsedRealtime()>=deadline)break;
-            if (song.catalogSize() > 0 || song.url.isEmpty() || hidden.contains(song.id)) continue;
+            if (!song.needsSizeProbe() || song.url.isEmpty() || hidden.contains(song.id)) continue;
             check();
             if(!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())break;
             Song cached = store.song(song.id);
@@ -965,9 +999,10 @@ public final class SyncSession {
                 file=engine.download(song,progress,filteredRetryId<=0,trafficId,destination,
                         size->{if(!approved[0])startPrefetch(song,next,size,destination,storage,detector,scheduled);},0);
             }
-            check(); state("checking", AppText.sync_session_check_5, 100, true);
+            check();
             boolean archive=CompressedFile.is(song);
             if(!archive)AudioContent.validate(file);
+            state("checking",AppText.sync_session_check_5,100,true);
             AudioHasher.Hashes hashes = archive ? CompressedFile.hash(file,song,this::cancelled) : AudioHasher.hash(file, this::cancelled);
             song.mime = hashes.mime; song.size = hashes.size;
             if (!song.md5.isEmpty() && !song.md5.equalsIgnoreCase(hashes.md5))

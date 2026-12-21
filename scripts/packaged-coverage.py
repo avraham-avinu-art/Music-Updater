@@ -86,8 +86,8 @@ def direct_duration(row, live, prior_time):
     if not live or live["source"]!="bot":return False
     identity=row.get("botIdentity")
     binding=bindings.get(live["id"])
-    bound=binding and binding[1]==identity and (binding[0]==live["driveId"] or
-        (binding[2]==live.get("botRevision") and live["driveId"]=="shirbot_row_"+live["id"][2:]))
+    bound=binding and binding[1]==identity and (binding[0]==(live.get("botArchiveKey") or live.get("driveId")) or
+        (binding[2]==live.get("botRevision") and (live.get("botArchiveKey") or live.get("driveId"))=="shirbot_row_"+live["id"][2:]))
     if not identity or (identity!=live.get("botIdentity") and not bound):return False
     fact=bot_facts.get(identity,{})
     return (fact.get("identity")==identity and (fact.get("time",0)>prior_time or inferred)

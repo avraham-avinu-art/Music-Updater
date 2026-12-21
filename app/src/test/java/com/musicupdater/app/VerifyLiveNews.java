@@ -56,7 +56,14 @@ final class VerifyLiveNews {
         java.time.YearMonth month=java.time.YearMonth.now(java.time.ZoneId.of("Asia/Jerusalem"));
         String monthly=BASE+month.getYear()+"/"+String.format(java.util.Locale.ROOT,"%02d",month.getMonthValue())+"/";
         List<Song> songs=null;String acceptedPage=null;java.io.IOException last=null;
-        for(String candidate:new String[]{monthly,monthly+"?m=1",BASE,BASE+"?m=1"}){
+        try{
+            List<Song> article=RefreshHistoricalCatalog.latestNewsArticle();
+            if(!article.isEmpty()){songs=article;acceptedPage=BASE+"feeds/posts/default";}
+        }catch(java.io.IOException unavailable){
+            if(unavailable.getMessage().startsWith("HTTP "))throw unavailable;
+            last=unavailable;
+        }
+        if(songs==null)for(String candidate:new String[]{monthly,BASE}){
             try{songs=fetchPosts(candidate);acceptedPage=candidate;break;}
             catch(java.io.IOException unavailable){last=unavailable;System.out.println("LIVE_NEWS_PAGE_UNAVAILABLE "+candidate+" "+unavailable.getMessage());}
         }

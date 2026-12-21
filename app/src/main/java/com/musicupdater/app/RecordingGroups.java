@@ -52,7 +52,18 @@ final class RecordingGroups {
         for(Member member:records){
             List<String> keys=UpdateQueue.exactKeys(member.song);
             Group group=null;
-            for(String key:keys){group=exactIndex.get(key);if(group!=null)break;}
+            for(String key:keys){
+                Group hit=exactIndex.get(key);
+                if(hit==null || hit==group)continue;
+                if(group==null){group=hit;continue;}
+                // A provider ID and a checksum can join two previously independent sets.
+                if(hit.members.size()>group.members.size()){Group swap=hit;hit=group;group=swap;}
+                for(Member copy:hit.members){
+                    group.members.add(copy);
+                    exactFor.put(copy,group);
+                    for(String alias:UpdateQueue.exactKeys(copy.song))exactIndex.put(alias,group);
+                }
+            }
             if(group==null){group=new Group(member.number);}
             group.members.add(member);exactFor.put(member,group);
             for(String key:keys)exactIndex.putIfAbsent(key,group);

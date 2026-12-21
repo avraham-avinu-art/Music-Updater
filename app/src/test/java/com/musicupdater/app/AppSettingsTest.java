@@ -151,6 +151,25 @@ public final class AppSettingsTest {
         assertEquals("unsupported", stored.getString("dateCalendar"));
     }
 
+    @Test public void searchPreferencesKeepPreparedUpdates(){
+        AppSettings a=new AppSettings(),b=new AppSettings();
+        b.searchRetention="close"; b.lookupSearchSizes=true; b.fallbackPlayback=true;
+        assertTrue(a.sameUpdateConfiguration(b));
+        assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+        b.driveAlbums=!a.driveAlbums;
+        assertTrue(a.sameDriveConfiguration(b));
+    }
+    @Test public void scheduleAndDestinationDoNotDiscardSourceData(){
+        AppSettings a=new AppSettings(), b=new AppSettings();
+        b.driveAlbums=!a.driveAlbums;
+        assertTrue(a.sameSchedule(b));
+        assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+        b.chargingOnly=!a.chargingOnly;
+        assertFalse(a.sameSchedule(b));
+        assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+        b.sourceNews=!a.sourceNews;
+        assertNotEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
+    }
     @Test public void everyOperationalChangeRequiresANewConfiguration() throws Exception {
         AppSettings before = new AppSettings();
         JSONObject changes = new JSONObject().put("autoEnabled", true).put("wifiOnly", true)
@@ -339,12 +358,12 @@ public final class AppSettingsTest {
         assertThrows(IllegalArgumentException.class, settings::validate);
     }
 
-    @Test public void albumsDefaultOnAndEachDriveRoutingChangeInvalidatesConfiguration() throws Exception {
+    @Test public void albumsChangeStorageOnlyWhileDriveRoutingInvalidatesConfiguration() throws Exception {
         AppSettings before = settings(new DriveSource("folderNumber001", "One", true), new DriveSource("folderNumber002", "Two", true));
         assertTrue(before.driveAlbums); assertFalse(before.driveRecursive);
         assertTrue(copy(before).sameDriveConfiguration(before));
         AppSettings albums = copy(before); albums.driveAlbums = false;
-        assertFalse(albums.sameDriveConfiguration(before));
+        assertTrue(albums.sameDriveConfiguration(before));
         AppSettings recursion = copy(before); recursion.driveRecursive = true;
         assertFalse(recursion.sameDriveConfiguration(before));
         AppSettings renamed = settings(new DriveSource("folderNumber001", "Renamed", true), new DriveSource("folderNumber002", "Two", true));

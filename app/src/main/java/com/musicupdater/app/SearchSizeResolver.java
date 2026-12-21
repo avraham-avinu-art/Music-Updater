@@ -68,7 +68,7 @@ final class SearchSizeResolver {
     void published(java.util.List<Song> rows){
         for(Song row:rows){
             if(total.get()>=MAX_PROBES||!current())break;
-            if(row.needsBotDay()||row.catalogSize()<=0||durationDue(row,System.currentTimeMillis()))offer(row.id);
+            if(row.needsBotDay()||row.needsSizeProbe()||durationDue(row,System.currentTimeMillis()))offer(row.id);
         }
     }
     void offer(String id){
@@ -82,10 +82,10 @@ final class SearchSizeResolver {
         boolean duration=durationDue(song,now);
         Long cached=song.size<=0?store.cachedProbe(song,now):null;
         if(cached!=null&&cached>0){store.applySearchSize(query,song,cached,this::current);song.size=cached;}
-        if(!duration&&!song.needsBotDay()&&(song.catalogSize()>0||cached!=null))return;
+        if(!duration&&!song.needsBotDay()&&(!song.needsSizeProbe()||cached!=null))return;
         if(!permitted())return;
         if(duration&&store.recentMissingProbe(song,true,now))duration=false;
-        if(!duration&&!song.needsBotDay()&&(song.catalogSize()>0||cached!=null||store.recentMissingProbe(song,false,now)))return;
+        if(!duration&&!song.needsBotDay()&&(!song.needsSizeProbe()||cached!=null||store.recentMissingProbe(song,false,now)))return;
         final boolean probeDuration=duration;
         String key=song.source+"\n"+song.id+"\n"+song.url+"\n"+song.revision;
         synchronized(offered){

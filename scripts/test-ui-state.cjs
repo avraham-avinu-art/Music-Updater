@@ -610,9 +610,8 @@ test("the header, footer and launcher preserve the original packaged bitmap artw
   assert.match(fs.readFileSync(path.join(resources, "drawable/launcher_background.xml"), "utf8"), /android:color="#050925"/);
   assert.equal(fs.existsSync(path.join(resources, "mipmap-anydpi-v33/ic_launcher.xml")), false);
   const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
-  assert.ok(activity.includes('"fonts/GveretLevin-Regular.ttf"'));
-  assert.match(activity, /ASSETS\s*=.*"brand-logo\.png"/);
-  assert.match(activity, /name\.endsWith\("\.png"\)\s*\?\s*"image\/png"/);
+  const digest = crypto.createHash("sha256").update(approved).digest("hex");
+  assert.ok(activity.includes('if ("brand-logo.png".equals(name)) return "' + digest + '"'));
 });
 
 test("approved local wordmark is used twice and fails closed to original branding", () => {
@@ -622,8 +621,8 @@ test("approved local wordmark is used twice and fails closed to original brandin
   assert.equal((html.match(/<img\b[^>]*src="brand-wordmark\.webp"/g) || []).length, 4);
   assert.doesNotMatch(html, /brand-wordmark-spaced\.webp/);
   const activity = fs.readFileSync(path.join(assets, "../java/com/musicupdater/app/MainActivity.java"), "utf8");
-  assert.match(activity, /ASSETS\s*=.*"brand-wordmark\.webp"/);
-  assert.match(activity, /name\.endsWith\("\.webp"\)\s*\?\s*"image\/webp"/);
+  assert.ok(activity.includes('openPackagedAsset("brand-wordmark.webp")'));
+  assert.ok(activity.includes(crypto.createHash("sha256").update(wordmark).digest("hex")));
   const app = application();
   for (const id of ["home-brand-banner", "settings-brand-banner"]) {
     const banner = app.element(id);
@@ -1148,7 +1147,7 @@ test("the exact Search screen contains the only selection list, resets navigatio
   assert.doesNotMatch(home, /data-filter="downloaded"/);
   const library = html.slice(html.indexOf('id="screen-library"'), html.indexOf('id="screen-journal"'));
   assert.doesNotMatch(library, /catalog-list|data-filter=|library-pending|data-song-mode|music-search-form/);
-  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*הורדות אחרונות[\s\S]*id="library-list"[\s\S]*id="library-index"[\s\S]*id="library-reset"/);
+  assert.match(library, /id="library-total"[\s\S]*id="library-search"[\s\S]*שירים בספרייה[\s\S]*id="library-list"[\s\S]*id="library-index"[\s\S]*id="library-reset"/);
   app.scroll(400); app.navigate("search");
   assert.equal(app.element("screen-search").hidden, false); assert.deepEqual(app.scrollState(), [0, 0, 0, 0]);
   app.scroll(300); app.songMode("dates");

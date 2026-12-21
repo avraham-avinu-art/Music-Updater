@@ -12,6 +12,42 @@ public final class BuildDuplicateIndexTest {
         Song s=new Song();s.id=id;s.source=source;s.artist=artist;s.title=title;s.durationMs=duration;
         s.url="https://example.com/"+id+".mp3";s.size=2097152;return s;
     }
+    @Test public void sameRecordingAcrossSearchSizes(){
+        List<Song> songs=new java.util.ArrayList<>();
+        Song a=song("a","news","אברהם כהן","שירת המלך",120000);
+        Song b=song("b","bot",a.artist,a.title,125000);
+        songs.add(a);songs.add(b);
+        for(int n=2;n<513;n++){
+            Song other=song("file"+n,"drive","","archive"+n+".zip",0);
+            other.mime="application/zip";songs.add(other);
+            if(songs.size()>=511)assertEquals(1,UpdateQueue.alternativeIds(songs,new AppSettings()).size());
+        }
+    }
+    @Test public void checksumAndDriveJoinAcrossExactGroups(){
+        Song a=song("a","bot","a","one",120000), b=song("b","news","b","two",150000);
+        Song c=song("c","nigun","c","three",180000);
+        a.driveId=c.driveId="exampleDriveFileId";
+        b.md5=c.md5="0123456789abcdef0123456789abcdef";
+        List<RecordingGroups.Membership> rows=RecordingGroups.compile(Arrays.asList(c,b,a));
+        assertEquals(rows.get(0).exact,rows.get(1).exact);
+        assertEquals(rows.get(1).exact,rows.get(2).exact);
+        assertEquals(rows.get(0).smart,rows.get(2).smart);
+    }
+    @Test public void normalizedCreditsOutrankUnrelatedCloserSet(){
+        Song live=song("live","bot","נחמן פילמר","03. סט ווקאלי חסידי",5844000);
+        Song archive=song("archive","bot",live.artist,"סט ווקאלי חסידי תשפ״ו",5839000);
+        Song other=song("other","bot",live.artist,"סט להיטים קיץ 2021",5844755);
+        assertTrue(CatalogDuplicateMatch.priority(live,archive)>CatalogDuplicateMatch.priority(live,other));
+        bothPaths(archive,live,true);
+    }
+    @Test public void durationIsPositiveEvidenceNotAVeto(){
+        Song a=song("a","news","אברהם כהן","שירת המלך",120000);
+        Song b=song("b","nigun",a.artist,a.title,125000);
+        b.size=7*1024*1024;
+        bothPaths(a,b,true);
+        b.durationMs=132000;
+        bothPaths(a,b,true);
+    }
     @Test public void completeMembershipIgnoresDurationAndRetainsExactAliases(){
         Song first=song("a","nigun","אברהם כהן","שירת המלך",120000);
         Song same=song("b","news","אברהם כהן","שירת המלך",120100);

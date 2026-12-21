@@ -65,8 +65,8 @@ final class NativeUi {
     private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?libraryPageForViewport(layoutWidth(),effectiveViewportHeight()):PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
-    private static final String[] SORTS={"relevance","newest","oldest","title","artist","album","source","shortest","longest","smallest","largest"};
-    private static final String[] SORT_LABELS={"לפי התאמה לחיפוש",AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_album,AppText.search_sort_source,AppText.search_sort_shortest,AppText.search_sort_longest,AppText.search_sort_smallest,AppText.search_sort_largest};
+    private static final String[] SORTS={"relevance","newest","oldest","title","artist","source","longest","shortest","largest","smallest"};
+    private static final String[] SORT_LABELS={"לפי סדר קבלת התוצאות",AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_source,AppText.search_sort_longest,AppText.search_sort_shortest,AppText.search_sort_largest,AppText.search_sort_smallest};
     static {for(int i=0;i<SORT_LABELS.length;i++)SORT_LABELS[i]=SORT_LABELS[i].replace('—','-').replace('–','-');}
     private static final String[] SOURCES={"nigun","news","shmil","bot","drive"};
     private static final String[] SOURCE_LABELS={"שיר חדש","חדשות המוזיקה","מיוזיק שמיל","שיר בוט","Google Drive"};
@@ -161,6 +161,7 @@ final class NativeUi {
     private EmptyState homeEmpty;
     private TextView heroTitle;
     private ProgressBar usageComparison, libraryComparison, monthUsageBar, allSongsBar, updateProgress;
+    private long librarySummaryRevision=-1,librarySummaryCount;
     private TextView libraryCount, libraryMonth, libraryMonthValue, screenCount, homeMode, lastSync;
     private Button homeAutomatic;
     private boolean sourceOrderOpen;
@@ -187,11 +188,13 @@ final class NativeUi {
 
     NativeUi(MainActivity host,AppSettings settings,Bundle saved){
         this.host=host; this.settings=settings;
+        sort=host.getSharedPreferences("native_search",0).getString("sort","relevance");
+        if(!Arrays.asList(SORTS).contains(sort))sort="relevance";
         LocalDate now=LocalDate.now();
         dateFrom=NativeCalendar.monthStart(now,ZoneId.systemDefault()).toString();dateTo=now.toString();
         if(saved!=null){
             screen=saved.getString("nativeScreen","home"); if(!Arrays.asList(TABS).contains(screen))screen="home";
-            journal=saved.getString("nativeJournal","duplicates"); sort=saved.getString("nativeSort","relevance");settingsPage=saved.getString("nativeSettingsPage","");
+            journal=saved.getString("nativeJournal","duplicates"); settingsPage=saved.getString("nativeSettingsPage","");
             filter=saved.getString("nativeFilter","");searchText=saved.getString("nativeSearchText","");
             dateFrom=saved.getString("nativeFrom",dateFrom);dateTo=saved.getString("nativeTo",dateTo);
             dateMode=saved.getBoolean("nativeDateMode");hebrew=saved.getBoolean("nativeHebrew",true);resultHebrew=saved.getBoolean("nativeResultHebrew",hebrew);
@@ -1133,7 +1136,6 @@ final class NativeUi {
         searchStatus=caption("");searchStatus.setMaxLines(4);searchStatus.setVisibility(View.GONE);
         searchStatus.setGravity(Gravity.CENTER);searchStatus.setPadding(dp(4),dp(6),dp(4),dp(8));
         panel.addView(searchStatus);
-        toggle(panel,"בירור פרטים חסרים ברשת",settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
 
         searchTransferPanel=column();searchTransferPanel.setTag("search-download-progress");
         searchTransferPanel.setBackground(gradient(surface,surface,border,12));searchTransferPanel.setPadding(dp(12),dp(10),dp(12),dp(10));
@@ -1357,6 +1359,7 @@ final class NativeUi {
     private void selectSearchSort(int index){
         if(index<0||index>=SORTS.length||SORTS[index].equals(sort))return;
         sort=SORTS[index];offset=0;epoch++;
+        host.getSharedPreferences("native_search",0).edit().putString("sort",sort).apply();
         if(searchSortButton!=null)searchSortButton.setText(SORT_LABELS[index]);refresh();
     }
     private void showSearchOptions(View anchor){
@@ -1484,7 +1487,7 @@ final class NativeUi {
         LinearLayout hero=row(),copy=column();hero.setContentDescription(AppText.library_files_panel_aria_label);
         card(hero);hero.setPadding(dp(20),dp(20),dp(20),dp(20));
         hero.setBackground(gradient(mintSoft,surface,border,20));
-        libraryCount=text("…",32,true);libraryCount.setTextColor(mint);lineGap(copy,libraryCount,2);
+        libraryCount=text(librarySummaryRevision>=0&&librarySummaryRevision==Store.uiRevision()?String.format(Locale.US,"%,d",librarySummaryCount):"…",32,true);libraryCount.setTextColor(mint);lineGap(copy,libraryCount,2);
         TextView libraryTitle=text(AppText.library_files_panel,15,false);lineGap(copy,libraryTitle,10);
         allSongsBar=rail(copy,mint,AppText.graphic_song_comparison);
         LinearLayout month=row();libraryMonth=caption(AppText.home_span_3);libraryMonthValue=text("0",13,true);
@@ -2584,7 +2587,7 @@ final class NativeUi {
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));lineGap(p,example,8);
             help(p,AppText.storage_p_2);
             p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);
-            toggleWithHelp(p,AppText.storage_strong,"שירים עם שם אלבום יישמרו בתיקייה לפי אמן ואלבום. ב־Drive נבדקות גם תיקיות האלבומים שבשורש התיקייה.",settings.driveAlbums,v->save("driveAlbums",v));
+            toggleWithHelp(p,AppText.storage_strong,"שירים עם שם אלבום יישמרו בתיקייה לפי אמן ואלבום. אפשרות זו משנה רק את מקום השמירה.",settings.driveAlbums,v->save("driveAlbums",v));
         }
         if("appearance".equals(settingsPage)){
             p=settingsGroup(p,AppText.settings_appearance,R.drawable.entry_theme);
@@ -3694,6 +3697,10 @@ final class NativeUi {
     }
 
     private void receive(Data d){
+        if(("home".equals(screen)||"library".equals(screen))&&d.revision>=0){
+            librarySummaryRevision=d.revision;
+            librarySummaryCount=d.library;
+        }
         // Clearing the UI and committing the clear to SQLite are asynchronous.
         // A read begun in that interval must not redisplay the old search.
         if(clearingSearch&&"search".equals(screen)){

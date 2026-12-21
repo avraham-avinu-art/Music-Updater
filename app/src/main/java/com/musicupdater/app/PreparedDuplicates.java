@@ -59,7 +59,7 @@ final class PreparedDuplicates {
         try{
             MessageDigest hash=MessageDigest.getInstance("SHA-256");
             String[] fields={song.source,song.id,song.url,song.revision,song.title,song.artist,
-                    Song.albumLabel(song.album),song.identityFilename(),song.driveId,
+                    Song.albumLabel(song.album),song.identityFilename(),song.driveId,song.botIdentity,
                     song.md5.toLowerCase(Locale.ROOT),song.observedMd5.toLowerCase(Locale.ROOT),
                     Long.toString(song.catalogSize()),Long.toString(song.matchingDuration()),Long.toString(song.date),Long.toString(song.dateEnd),song.dateKind};
             // Length-prefixed UTF-8 has identical bytes on Android and the build JVM.

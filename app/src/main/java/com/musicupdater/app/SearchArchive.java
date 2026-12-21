@@ -443,8 +443,8 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 try {
                                     Song song=Song.fromJson(new JSONObject(rows.getString(0)));
                                     if(!CatalogAnalysis.publicSource(song.source)||song.id.isEmpty()||CatalogRecordPolicy.excluded(song))continue;
-                                    if("bot".equals(song.source)&&validBotDriveId(song.driveId)){
-                                        String canonical=packagedBotIds.get(song.driveId);
+                                    if("bot".equals(song.source)&&validBotDriveId(song.botKey())){
+                                        String canonical=packagedBotIds.get(song.botKey());
                                         if(canonical!=null&&!canonical.isEmpty()&&!canonical.equals(song.id)){
                                             retainBotSerialAlias(next,song,canonical);
                                             continue;
@@ -593,7 +593,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         try(Cursor c=db.rawQuery("SELECT d.item FROM previous."+CatalogLocalDelta.TABLE+" d LEFT JOIN main.items n ON n.source=d.source AND n.id=d.id WHERE d.source='bot' AND n.id IS NULL",null)){
             while(c.moveToNext()){
                 checkReplacement(cancelled);
-                String id=new JSONObject(c.getString(0)).optString("driveId");
+                String id=Song.fromJson(new JSONObject(c.getString(0))).botKey();
                 if(validBotDriveId(id))wanted.add(id);
             }
         }
@@ -611,7 +611,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                     if(r.moveToFirst())seed=Song.fromJson(new JSONObject(r.getString(0)));
                 }
                 if(seed==null){
-                    String canonical=aliases.get(local.driveId);
+                    String canonical=aliases.get(local.botKey());
                     if("bot".equals(local.source)&&canonical!=null&&!canonical.isEmpty()&&!canonical.equals(local.id))
                         retainBotSerialAlias(db,local,canonical);
                     else put(db,local.source,local,false);
@@ -648,13 +648,13 @@ final class SearchArchive extends SQLiteOpenHelper {
     private static boolean validBotDriveId(String id){
         return id!=null&&BOT_DRIVE_ID.matcher(id).matches();
     }
-    private static final java.util.regex.Pattern BOT_DRIVE_FIELD=java.util.regex.Pattern.compile("\"driveId\"\\s*:\\s*\"([A-Za-z0-9_-]{10,200})\"");
+    private static final java.util.regex.Pattern BOT_DRIVE_FIELD=java.util.regex.Pattern.compile("\"(?:botArchiveKey|botIdentity|driveId)\"\\s*:\\s*\"([A-Za-z0-9_-]{10,200})\"");
     private static java.util.Set<String> oldOnlyBotDriveIds(SQLiteDatabase db) throws org.json.JSONException {
         java.util.Set<String> wanted=new java.util.HashSet<>();
         try(Cursor rows=db.rawQuery("SELECT o.item FROM previous.items o LEFT JOIN items n ON n.source=o.source AND n.id=o.id WHERE o.source='bot' AND n.id IS NULL",null)){
             while(rows.moveToNext()){
                 try{
-                    String drive=new JSONObject(rows.getString(0)).optString("driveId");
+                    String drive=Song.fromJson(new JSONObject(rows.getString(0))).botKey();
                     if(validBotDriveId(drive))wanted.add(drive);
                 }catch(org.json.JSONException malformed){
                     android.util.Log.w("MusicUpdater","Malformed old-only Bot record");
@@ -686,8 +686,10 @@ final class SearchArchive extends SQLiteOpenHelper {
             while(rows.moveToNext()){
                 String item=rows.getString(1);
                 matcher.reset(item);
-                if(!matcher.find()||!wanted.contains(matcher.group(1)))continue;
-                String drive=new JSONObject(item).optString("driveId");
+                boolean candidate=false;
+                while(matcher.find())if(wanted.contains(matcher.group(1))){candidate=true;break;}
+                if(!candidate)continue;
+                String drive=Song.fromJson(new JSONObject(item)).botKey();
                 if(!wanted.contains(drive))continue;
                 if(result.containsKey(drive))result.put(drive,"");
                 else result.put(drive,rows.getString(0));
@@ -706,9 +708,9 @@ final class SearchArchive extends SQLiteOpenHelper {
             if(!row.moveToFirst())throw new IllegalStateException("Missing packaged Bot identity");
             current=Song.fromJson(new JSONObject(row.getString(0)));
         }
-        if(!current.driveId.equals(old.driveId))throw new IllegalStateException("Mismatched Bot alias identity");
+        if(!current.botKey().equals(old.botKey()))throw new IllegalStateException("Mismatched Bot alias identity");
         db.execSQL("CREATE TABLE IF NOT EXISTS catalog_bot_serial_aliases(old_id TEXT NOT NULL,drive_id TEXT NOT NULL,canonical_id TEXT NOT NULL,PRIMARY KEY(old_id,drive_id))");
-        db.execSQL("INSERT OR REPLACE INTO catalog_bot_serial_aliases VALUES(?,?,?)",new Object[]{old.id,old.driveId,canonical});
+        db.execSQL("INSERT OR REPLACE INTO catalog_bot_serial_aliases VALUES(?,?,?)",new Object[]{old.id,old.botKey(),canonical});
         if(current.url.isEmpty()||!current.url.equals(old.url)||!current.revision.equals(old.revision))return;
         if(table(db,"previous","catalog_file_info")){
             boolean duration=column(db,"previous","catalog_file_info","duration_ms");
@@ -848,7 +850,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                         old.retainDriveDate(incoming);
                         if(old.durationMs<=0)old.durationMs=incoming.durationMs;
                         if(old.size<=0){old.size=incoming.size;old.sizeCheckedAt=incoming.sizeCheckedAt;}
-                        if(old.sizeEstimate<=0)old.sizeEstimate=incoming.sizeEstimate;
+                        old.inheritSizeEstimate(incoming);
                         old.retainEvidence(incoming.fileEvidence);
                         song=old;
                     } else {
@@ -864,7 +866,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 && (song.size<=0||old.size<=0||song.size==old.size)
                                 && (song.observedMd5.isEmpty()||old.observedMd5.isEmpty()||song.observedMd5.equalsIgnoreCase(old.observedMd5))) {
                             if(song.size<=0 && old.size>0){song.size=old.size;song.sizeCheckedAt=old.sizeCheckedAt;}
-                            if(song.sizeEstimate<=0)song.sizeEstimate=old.sizeEstimate;
+                            song.inheritSizeEstimate(old);
                             if(song.durationMs<=0)song.durationMs=old.durationMs;
                             if(song.artist.isEmpty())song.artist=old.artist;
                             if(song.title.isEmpty()){song.title=old.title;song.sourceTitle=old.sourceTitle;}
@@ -913,7 +915,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(conflict){
             if(!preferObservation||checked<=song.sizeCheckedAt)return;
             // File bytes changed. Never attach the old recording's duration or checksum.
-            song.durationMs=0;song.bitrateKbps=0;song.sampleRateHz=0;song.channels=0;song.codec="";song.fileEvidence=null;song.observedMd5="";song.sizeEstimate=0;
+            song.durationMs=0;song.bitrateKbps=0;song.sampleRateHz=0;song.channels=0;song.codec="";song.fileEvidence=null;song.observedMd5="";song.sizeEstimate=0;song.calculatedSize=false;
         }
         if(size>0&&(song.size<=0||preferObservation&&checked>song.sizeCheckedAt)){
             song.size=size;song.sizeCheckedAt=checked;song.fileInfoMethod=method;
@@ -1079,6 +1081,13 @@ final class SearchArchive extends SQLiteOpenHelper {
         try {
             if(from<=0 || to<from) return false;
             long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
+            // A verified full snapshot also covers past calendar dates,
+            // even if the monthly range table stops at an earlier boundary.
+            if("shmil".equals(source)||"bot".equals(source)){
+                try(Cursor c=getReadableDatabase().rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
+                    if(c.moveToFirst()&&c.getLong(0)>=Math.max(to,cutoff))return true;
+                }
+            }
             try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
                     new String[]{source,Long.toString(from),Long.toString(to),Long.toString(cutoff)})) {
                 long next=from;

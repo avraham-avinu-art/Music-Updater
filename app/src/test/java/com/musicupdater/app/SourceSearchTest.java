@@ -16,6 +16,20 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.*;
 
 public final class SourceSearchTest {
+    @Test public void independentSearchWindowKeepsManualNetworkThroughCopies() throws Exception {
+        AppSettings settings=new AppSettings();
+        settings.continuousUpdates=true;settings.chargingOnly=true;settings.wifiOnly=true;
+        SourceRepository source=repository(settings,(url,headers,limit,cancel)->"");
+        String key=SongSearch.parseRequest(object("mode","dates","dateFrom","2026-11-30","dateTo","2026-11-30"));
+        AppSettings searched=source.searchSettings(key);
+        assertTrue(searched.manualNetwork);assertFalse(searched.continuousUpdates);
+        assertEquals("2026-11-30",searched.dateTo);
+        assertTrue(settings.continuousUpdates);assertFalse(settings.manualNetwork);
+        assertFalse(source.copySettings().manualNetwork);
+        settings.manualNetwork=true;
+        assertTrue(source.copySettings().manualNetwork);
+        assertFalse(settings.toJson().has("manualNetwork"));
+    }
     @Test public void configuredOrderControlsRequestsAndStatuses() throws Exception {
         AppSettings settings = new AppSettings(); settings.sourceOrder = Arrays.asList("bot", "shmil", "drive", "news", "nigun");
         List<String> calls = new ArrayList<>();
@@ -55,6 +69,14 @@ public final class SourceSearchTest {
         assertEquals(5502, status(result, "bot").getInt("scanned"));
     }
 
+    @Test public void secondFeedEnrichesFirstMatchingAliasWithoutReplacingIt() throws Exception {
+        String recent=new JSONArray().put(object("serial","one","name","Matching song","driveId","sameFixtureFile01")).toString();
+        String older=new JSONArray().put(object("serial","two","name","Different description","driveId","sameFixtureFile01",
+                "size",8000000,"durationMs",210000)).toString();
+        SourceRepository.Result result=repository(only("bot"),(url,headers,limit,cancel)->url.contains("new_songs")?recent:older).search("matching");
+        assertEquals(1,result.songs.size()); Song song=result.songs.get(0);
+        assertEquals("s:one",song.id);assertEquals(8000000,song.size);assertEquals(210000,song.durationMs);
+    }
     @Test public void botAliasesAreMatchedBeforeDriveFileDeduplication() throws Exception {
         JSONArray all = new JSONArray().put(object("serial", "old", "name", "Matching alias", "driveId", "sameFixtureFile01"))
                 .put(object("serial", "new", "name", "Different description", "driveId", "sameFixtureFile01"));

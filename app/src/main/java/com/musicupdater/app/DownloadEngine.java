@@ -139,7 +139,7 @@ public final class DownloadEngine {
             String type = connection.getContentType();
             if (type != null && type.trim().toLowerCase(Locale.ROOT).startsWith("video/"))
                 throw new UserMessage.Technical("media_type", AppText.download_engine_check_6);
-            if (!song.driveId.isEmpty() && type != null && type.toLowerCase(Locale.ROOT).contains("text/html")) {
+            if (NetClient.driveMediaHost(connection.getURL()) && type != null && type.toLowerCase(Locale.ROOT).contains("text/html")) {
                 try (TransferReader body = new TransferReader(NetClient.responseBody(connection), transferBudget,
                         connection.getContentLengthLong(), AppText.download_engine_check_11, 4096)) {
                     byte[] prefix = new byte[8192];
@@ -156,7 +156,10 @@ public final class DownloadEngine {
             }
             if (type != null && (type.toLowerCase(Locale.ROOT).contains("text/html") || type.toLowerCase(Locale.ROOT).contains("json")))
                 throw new UserMessage.Technical("media_type", AppText.download_engine_check_7);
+            if(type!=null && type.toLowerCase(Locale.ROOT).matches("(?:text/.*|application/(?:xhtml|xml|problem).*|image/.*)"))
+                throw new UserMessage.Technical("media_type",AppText.download_engine_check_7);
             long length=connection.getContentLengthLong();
+            if(length==0)throw new UserMessage.Technical("empty_audio",AppText.download_engine_quota_exception_2);
             long expected=resumed?prior.validator.total:length>0?length:song.size;
             if(parallelExpected>0&&(length<=0||expected!=parallelExpected))throw new SerialFallback();
             if(enforceSize&&expected>settings.maxFileBytes())throw new SizeBlockedException(expected,length>0||song.size>0);
@@ -190,6 +193,8 @@ public final class DownloadEngine {
                     if (saveLimit != Long.MAX_VALUE) request = (int)Math.min(request, saveLimit - received + 1);
                     int n = reader.read(buffer, request);
                     if (n < 0) break;
+                    if(received==0 && n>0 && errorDocument(buffer,n))
+                        throw new UserMessage.Technical("media_type",AppText.download_engine_check_7);
                     received += n;
                     if (received > saveLimit) throw new QuotaException(AppText.download_engine_check_12);
                     if (enforceSize && received > settings.maxFileBytes()) throw new SizeBlockedException(received, length > 0);
@@ -219,7 +224,7 @@ public final class DownloadEngine {
             if (length >= 0 && length != received-initial || resumed&&received!=expected)
                 throw new DownloadFailurePolicy.NetworkException(AppText.download_engine_quota_exception, new java.io.EOFException("Response ended before Content-Length"));
             if (received == 0) throw new UserMessage.Technical("empty_audio", AppText.download_engine_quota_exception_2);
-            if (song.size > 0 && song.source.equals("drive") && song.size != received)
+            if (song.size > 0 && NetClient.driveMediaHost(connection.getURL()) && song.source.equals("drive") && song.size != received)
                 throw new UserMessage.Technical("changed_source", AppText.download_engine_quota_exception_3);
             checkpoint.discard();
             progress.update(received, expected); completed = true; return file;
@@ -236,6 +241,12 @@ public final class DownloadEngine {
                 throw new PausedTransferException();
             throw interruptedTransfer;
         } finally { HttpURLConnection connection = active; active = null; if (connection != null) {connection.disconnect();NetClient.releaseTracked(connection);} if (!completed) discardStagedFile(store,file); }
+    }
+    static boolean errorDocument(byte[] bytes,int count){
+        String start=new String(bytes,0,Math.min(count,256),java.nio.charset.StandardCharsets.UTF_8)
+                .replace("\uFEFF","").trim().toLowerCase(Locale.ROOT);
+        return start.startsWith("<")||start.startsWith("{")||start.startsWith("[{")
+                ||start.startsWith("access denied")||start.startsWith("quota exceeded");
     }
     private static void preserveResume(ResumeCheckpoint checkpoint,File file,ResumePolicy.Validator validator,long written,
                                        java.security.MessageDigest digest){

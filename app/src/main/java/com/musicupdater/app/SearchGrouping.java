@@ -6,7 +6,7 @@ import android.database.sqlite.SQLiteStatement;
 import org.json.JSONObject;
 import org.json.JSONException;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,21 +16,11 @@ import java.util.HashSet;
 /**
  * One representative per strongly matching recording, across the complete
  * search membership. The old exact group_key missed different spellings and
- * source aliases. The scratch index keeps IDs/keys on disk and only a small
- * cache of decoded anchors in RAM. No network or audio reads are performed.
+ * source aliases. Only the current candidate component needs decoded rows in memory. No network or audio reads are performed.
  */
 final class SearchGrouping {
-    private static final String KEYS="native_search_match_scratch";
-    private static final String CLUSTERS="native_search_cluster_scratch";
     private static final String ORDER="native_search_order_scratch";
-    private static final int CACHE_LIMIT=16;
     private SearchGrouping(){}
-    private static final class Anchor {
-        final MusicIdentity.Profile profile;
-        final Song song;
-        Anchor(Song song,MusicIdentity.Profile profile){this.profile=profile;this.song=song;}
-    }
-    private static String slots(int count){return String.join(",",Collections.nCopies(count,"?"));}
     private static String sourceOrder(AppSettings settings){
         StringBuilder sql=new StringBuilder("CASE s.source");
         int rank=0;
@@ -79,58 +69,6 @@ final class SearchGrouping {
         android.util.Log.i("MusicUpdater","SEARCH_DUPLICATES prepared-only hidden="+count);
         return count;
     }
-    private static String exactAnchor(SQLiteDatabase db,List<String> keys){
-        if(keys.isEmpty())return "";
-        try(Cursor c=db.rawQuery("SELECT anchor FROM "+KEYS+" WHERE match_key IN ("+slots(keys.size())+") ORDER BY ordinal,anchor LIMIT 1",keys.toArray(new String[0]))){
-            return c.moveToFirst()?c.getString(0):"";
-        }
-    }
-    private static String metadataAnchor(SQLiteDatabase db,Set<String> artistKeys,Set<String> titleKeys,MusicIdentity.Profile profile,Song incoming,Map<String,Anchor> cache){
-        if(artistKeys.isEmpty()||titleKeys.isEmpty())return "";
-        int best=-1;String selected="";
-        List<String> args=new ArrayList<>(artistKeys);
-        args.addAll(titleKeys);
-        // Match the anchor, not an arbitrary member. This prevents transitive
-        // chains of approximate titles from hiding a genuinely different song.
-        // Intersect artist and title hints on disk. Without this condition a
-        // search for a prolific artist repeatedly decodes every earlier title.
-        // Full pairwise comparisons below decide membership.
-        try(Cursor c=db.rawQuery("SELECT k.anchor,r.json FROM "+KEYS+" k JOIN search_results r ON r.id=k.anchor WHERE k.match_key IN ("+slots(artistKeys.size())+")"
-                +" AND EXISTS (SELECT 1 FROM "+KEYS+" t WHERE t.anchor=k.anchor AND t.match_key IN ("+slots(titleKeys.size())+"))"
-                +" GROUP BY k.anchor ORDER BY MIN(k.ordinal),k.anchor",args.toArray(new String[0]))){
-            while(c.moveToNext()){
-                String id=c.getString(0);Anchor anchor=cache.get(id);
-                if(anchor==null)try{
-                    Song song=Song.fromJson(new JSONObject(c.getString(1)));
-                    anchor=new Anchor(song,CatalogAnalysis.profile(song));cache.put(id,anchor);
-                }catch(JSONException malformed){continue;}
-                int value=scoreMembers(db,id,profile,incoming,anchor);
-                if(value>best){best=value;selected=id;}
-            }
-        }
-        return selected;
-    }
-    private static int scoreMembers(SQLiteDatabase db,String anchor,MusicIdentity.Profile profile,Song incoming,Anchor first){
-        boolean matches=CatalogDuplicateMatch.compatible(incoming,profile,first.song,first.profile);
-        List<Song> members=new ArrayList<>();
-        members.add(first.song);
-        try(Cursor c=db.rawQuery("SELECT r.json FROM "+CLUSTERS+" g JOIN search_results r ON r.id=g.id WHERE g.anchor=? AND g.id<>?",new String[]{anchor,anchor})){
-            while(c.moveToNext())try{
-                Song song=Song.fromJson(new JSONObject(c.getString(0)));
-                members.add(song);
-            }catch(JSONException malformed){return -1;}
-        }
-        if(!matches&&!CatalogDuplicateMatch.literalAlias(incoming,profile,first.song,members))return -1;
-        for(int i=1;i<members.size();i++){
-            Song song=members.get(i);
-            if(!CatalogDuplicateMatch.compatible(incoming,profile,song,CatalogAnalysis.profile(song))
-                    &&!CatalogDuplicateMatch.literalAlias(incoming,profile,song,members))return -1;
-        }
-        return CatalogDuplicateMatch.bestEvidence(incoming,members);
-    }
-    private static void putKey(SQLiteStatement put,String key,String anchor,int ordinal){
-        put.clearBindings();put.bindString(1,key);put.bindString(2,anchor);put.bindLong(3,ordinal);put.executeInsert();
-    }
     static int build(SQLiteDatabase db,String query,AppSettings settings,String destination){
         if(query.isEmpty())return 0;
         String prefix=PreparedDuplicates.prefix();
@@ -153,115 +91,90 @@ final class SearchGrouping {
             unresolved=c.moveToFirst();
         }
         if(!unresolved&&!PreparedDuplicates.generation().isEmpty())return preparedOnly(db,query,settings,destination,prefix,exactOnly);
-        // Use the same strongest-first resolver as the compiler for bounded
-        // mixed searches. Larger queries retain the disk-backed path.
-        if(!exactOnly){
-            try(Cursor count=db.rawQuery("SELECT COUNT(*) FROM search_results WHERE query=?",new String[]{query})){
-                if(count.moveToFirst()&&count.getInt(0)<=512)return ranked(db,query,settings,destination);
+        return ranked(db,query,settings,destination,exactOnly);
+    }
+    // Partition only by necessary candidate evidence. Hash collisions may put
+    // extra rows in a partition but never decide recording identity.
+    private static final class Partitions {
+        final Map<String,Integer> exact=new HashMap<>();
+        final Map<Integer,List<Integer>> artists=new HashMap<>(),titles=new HashMap<>();
+        final List<Integer> parent=new ArrayList<>();
+        int root(int n){
+            while(parent.get(n)!=n){
+                parent.set(n,parent.get(parent.get(n)));
+                n=parent.get(n);
             }
+            return n;
         }
-        // Scratch tables are rebuilt atomically inside Store's transaction.
-        db.execSQL("DROP TABLE IF EXISTS "+KEYS);
-        db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);
-        db.execSQL("CREATE TABLE "+KEYS+" (match_key TEXT NOT NULL,anchor TEXT NOT NULL,ordinal INTEGER NOT NULL,PRIMARY KEY(match_key,anchor)) WITHOUT ROWID");
-        db.execSQL("CREATE INDEX native_search_match_anchor ON "+KEYS+"(anchor,match_key)");
-        db.execSQL("CREATE TABLE "+CLUSTERS+" (id TEXT PRIMARY KEY,anchor TEXT NOT NULL,ordinal INTEGER NOT NULL)");
-        db.execSQL("CREATE INDEX native_search_cluster_anchor ON "+CLUSTERS+"(anchor,ordinal)");
-        Map<String,Anchor> cache=new LinkedHashMap<String,Anchor>(CACHE_LIMIT,0.75f,true){
-            @Override protected boolean removeEldestEntry(Map.Entry<String,Anchor> entry){return size()>CACHE_LIMIT;}
-        };
-        int count=0;
-        try{
-            // Known groups are installed first; only unresolved rows can
-            // trigger comparisons against the prepared candidate groups.
-            Map<String,String> preparedAnchors=new java.util.HashMap<>();
-            try(Cursor candidates=orderedRows(db,"SELECT r.id,r.group_key FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=? ORDER BY CASE WHEN r.group_key LIKE ? THEN 0 ELSE 1 END,"+sourceOrder(settings)+",r.sort_date DESC,r.id",new String[]{query,prefix+"%"});
-                SQLiteStatement put=db.compileStatement("INSERT OR IGNORE INTO "+KEYS+"(match_key,anchor,ordinal) VALUES(?,?,?)");
-                SQLiteStatement member=db.compileStatement("INSERT INTO "+CLUSTERS+"(id,anchor,ordinal) VALUES(?,?,?)")){
-                int ordinal=0;
-                while(candidates.moveToNext()){
-                    PageRead.checkpoint();
-                    Song song;
-                    try{song=Song.fromJson(new JSONObject(candidates.getString(1)));}catch(JSONException malformed){continue;}
-                    if(!candidates.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
-                    int order=ordinal++;
-                    List<String> exact=UpdateQueue.exactKeys(song);
-                    String ready=PreparedDuplicates.groupFromKey(candidates.getString(2),exactOnly);
-                    String anchor=ready.isEmpty()?"":preparedAnchors.getOrDefault(ready,"");
-                    // The exact same file can arrive under a new source identity
-                    // after the packaged index was prepared. Exact evidence
-                    // remains authoritative even for a previously stamped row.
-                    if(anchor.isEmpty())anchor=exactAnchor(db,exact);
-                    if(!ready.isEmpty()&&!anchor.isEmpty())preparedAnchors.put(ready,anchor);
-                    MusicIdentity.Profile profile=null;Set<String> artistKeys=Collections.emptySet(),titleKeys=Collections.emptySet();
-                    if(anchor.isEmpty()&&!exactOnly&&!CompressedFile.is(song)){
-                        profile=CatalogAnalysis.profile(song);artistKeys=CatalogDuplicateMatch.artistKeys(song,profile);
-                        titleKeys=CatalogDuplicateMatch.titleKeys(song,profile);
-                        if(ready.isEmpty())anchor=metadataAnchor(db,artistKeys,titleKeys,profile,song,cache);
-                    }
-                    if(anchor.isEmpty()){
-                        anchor=song.id;
-                        if(!ready.isEmpty())preparedAnchors.put(ready,anchor);
-                        if(profile!=null)cache.put(anchor,new Anchor(song,profile));
-                    }
-                    // Only mixed membership queries reach this path. Retain
-                    // all aliases of an existing group for indexed lookups.
-                    if(!exactOnly&&!CompressedFile.is(song)){
-                        if(profile==null){
-                            profile=CatalogAnalysis.profile(song);
-                            artistKeys=CatalogDuplicateMatch.artistKeys(song,profile);
-                            titleKeys=CatalogDuplicateMatch.titleKeys(song,profile);
-                        }
-                        for(String key:artistKeys)putKey(put,key,anchor,order);
-                        for(String key:titleKeys)putKey(put,key,anchor,order);
-                    }
-                    for(String key:exact)putKey(put,key,anchor,order);
-                    member.clearBindings();member.bindString(1,song.id);member.bindString(2,anchor);member.bindLong(3,order);member.executeInsert();
-                }
+        void join(int a,int b){
+            int x=root(a),y=root(b);
+            parent.set(Math.max(x,y),Math.min(x,y));
+        }
+        void add(Song song,String stamp,boolean exactOnly){
+            int index=parent.size();parent.add(index);
+            List<String> keys=UpdateQueue.exactKeys(song);
+            if(!stamp.isEmpty())keys.add("stamp:"+stamp);
+            for(String key:keys){
+                Integer earlier=exact.putIfAbsent(key,index);
+                if(earlier!=null)join(index,earlier);
             }
-            cache.clear();preparedAnchors.clear();
-            try(Cursor rows=orderedRows(db,"SELECT c.id,c.anchor FROM "+CLUSTERS+" c JOIN search_results r ON r.id=c.id JOIN songs s ON s.id=r.id WHERE c.anchor IN (SELECT anchor FROM "+CLUSTERS+" GROUP BY anchor HAVING COUNT(*)>1) ORDER BY c.anchor,"+sourceOrder(settings)+",r.sort_date DESC,r.id",new String[0]);
-                SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
-                String anchor=null;List<Song> group=new ArrayList<>();
-                while(rows.moveToNext()){
-                    PageRead.checkpoint();
-                    String next=rows.getString(2);
-                    if(!next.equals(anchor)){count+=persist(group,settings,insert);group.clear();anchor=next;}
-                    try{group.add(Song.fromJson(new JSONObject(rows.getString(1))));}catch(JSONException malformed){}
-                }
-                count+=persist(group,settings,insert);
+            if(exactOnly||CompressedFile.is(song))return;
+            MusicIdentity.Profile profile=CatalogAnalysis.profile(song);
+            Set<Integer> possible=new HashSet<>();
+            for(String key:CatalogDuplicateMatch.artistKeys(song,profile)){
+                List<Integer> ids=artists.computeIfAbsent(key.hashCode(),unused->new ArrayList<>());
+                possible.addAll(ids);ids.add(index);
             }
-            android.util.Log.i("MusicUpdater","SEARCH_DUPLICATES unresolved-fallback hidden="+count);
-            return count;
-        }finally{
-            clearOrder(db);
-            db.execSQL("DROP TABLE IF EXISTS "+CLUSTERS);
-            db.execSQL("DROP TABLE IF EXISTS "+KEYS);
+            for(String key:CatalogDuplicateMatch.titleKeys(song,profile)){
+                List<Integer> ids=titles.computeIfAbsent(key.hashCode(),unused->new ArrayList<>());
+                for(int id:ids)if(possible.contains(id))join(index,id);
+                ids.add(index);
+            }
         }
     }
-    private static int ranked(SQLiteDatabase db,String query,AppSettings settings,String destination){
-        List<Song> songs=new ArrayList<>();
-        Map<String,String> ready=new java.util.HashMap<>();
-        try(Cursor rows=db.rawQuery("SELECT r.id,r.json,r.group_key FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? ORDER BY "
-                +sourceOrder(settings)+",r.sort_date DESC,r.id",new String[]{query})){
-            while(rows.moveToNext()){
-                PageRead.checkpoint();
-                Song song;
-                try{song=Song.fromJson(new JSONObject(rows.getString(1)));}catch(JSONException malformed){continue;}
-                if(!rows.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
-                songs.add(song);
-                String key=PreparedDuplicates.groupFromKey(rows.getString(2),false);
-                if(!key.isEmpty())ready.put(song.id,key);
-            }
-        }
-        Map<Integer,List<Song>> groups=new LinkedHashMap<>();
-        for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready))
-            groups.computeIfAbsent(m.smart,k->new ArrayList<>()).add(m.song);
+    private static int ranked(SQLiteDatabase db,String query,AppSettings settings,String destination,boolean exactOnly){
+        String sql="SELECT r.id,r.group_key FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? ORDER BY "
+                +sourceOrder(settings)+",r.sort_date DESC,r.id";
+        Partitions parts=new Partitions();
+        List<String> ids=new ArrayList<>();
         int count=0;
-        try(SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
-            for(List<Song> group:groups.values())count+=persist(group,settings,insert);
-        }
-        return count;
+        try{
+            try(Cursor rows=orderedRows(db,sql,new String[]{query})){
+                while(rows.moveToNext()){
+                    PageRead.checkpoint();
+                    Song song;
+                    try{song=Song.fromJson(new JSONObject(rows.getString(1)));}catch(JSONException malformed){continue;}
+                    if(!rows.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
+                    ids.add(song.id);
+                    parts.add(song,PreparedDuplicates.groupFromKey(rows.getString(2),exactOnly),exactOnly);
+                }
+            }
+            parts.exact.clear();parts.artists.clear();parts.titles.clear();
+            Map<Integer,List<String>> batches=new LinkedHashMap<>();
+            for(int i=0;i<ids.size();i++)batches.computeIfAbsent(parts.root(i),k->new ArrayList<>()).add(ids.get(i));
+            try(SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
+                for(List<String> batch:batches.values()){
+                    if(batch.size()<2)continue;
+                    List<Song> songs=new ArrayList<>();
+                    Map<String,String> ready=new HashMap<>();
+                    for(String id:batch){
+                        PageRead.checkpoint();
+                        try(Cursor row=db.rawQuery("SELECT json,group_key FROM search_results WHERE id=?",new String[]{id})){
+                            if(!row.moveToFirst())continue;
+                            try{songs.add(Song.fromJson(new JSONObject(row.getString(0))));}catch(JSONException malformed){continue;}
+                            String key=PreparedDuplicates.groupFromKey(row.getString(1),exactOnly);
+                            if(!key.isEmpty())ready.put(id,key);
+                        }
+                    }
+                    if(exactOnly){count+=persist(songs,settings,insert);continue;}
+                    Map<Integer,List<Song>> groups=new LinkedHashMap<>();
+                    for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready))
+                        groups.computeIfAbsent(m.smart,k->new ArrayList<>()).add(m.song);
+                    for(List<Song> group:groups.values())count+=persist(group,settings,insert);
+                }
+            }
+            return count;
+        }finally{clearOrder(db);}
     }
     private static int persist(List<Song> group,AppSettings settings,SQLiteStatement insert){
         if(group.size()<2)return 0;

@@ -3,7 +3,7 @@ on:
   push:
     # Normal development branches need no per-branch registration.
     # Keep catalog/scan/audit/QA maintenance branches independent.
-    branches: [main, 'fix/**', 'feature/**', 'release/**', 'hotfix/**', 'preview/**']
+    branches: [main, 'qa/music-schmil-70-review', 'fix/**', 'feature/**', 'release/**', 'hotfix/**', 'preview/**']
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '!scripts/drive-player.py', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
     inputs:
@@ -16,7 +16,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: native-runtime-${{ github.ref }}
+  group: native-runtime-${{ github.ref_name == 'qa/music-schmil-70-review' && github.sha || github.ref }}
   cancel-in-progress: true
 jobs:
   build:
@@ -102,7 +102,7 @@ jobs:
           keytool -genkeypair -storetype PKCS12 -keystore "$MUSIC_UPDATER_KEYSTORE" -alias native -storepass:env MUSIC_UPDATER_STORE_PASSWORD -keypass:env MUSIC_UPDATER_KEY_PASSWORD -keyalg RSA -keysize 3072 -validity 3650 -dname 'CN=Music Updater Native Preview'
           # Build the compatibility fixture only for this requested Gesher QA.
           tasks=(testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest assembleRelease)
-          if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ]; then tasks+=(assembleCompatibility); fi
+          if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ] || [ "$GITHUB_REF_NAME" = "qa/music-schmil-70-review" ]; then tasks+=(assembleCompatibility); fi
           # Retry only an identified transient dependency-fetch error.
           for attempt in 1 2 3; do
             if ./gradlew --no-daemon "${tasks[@]}" > "$RUNNER_TEMP/native-build.log" 2>&1; then
@@ -119,7 +119,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
-          if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ]; then cp app/build/outputs/apk/compatibility/app-compatibility.apk deliver/compatibility.apk; fi
+          if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ] || [ "$GITHUB_REF_NAME" = "qa/music-schmil-70-review" ]; then cp app/build/outputs/apk/compatibility/app-compatibility.apk deliver/compatibility.apk; fi
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
           for apk in deliver/*.apk; do
             unzip -tq "$apk"
@@ -135,6 +135,22 @@ jobs:
           python3 scripts/qa/download-verified-artifact.py --self-test
           python3 scripts/verify-catalog-publication.py --snapshot deliver/catalog-inputs/verified-live.json.gz --report deliver/catalog-inputs/catalog-refresh-report.json
           sha256sum deliver/*.apk deliver/catalog-coverage.json deliver/commit.txt deliver/query.txt > deliver/sha256.txt
+          if [ "$GITHUB_REF_NAME" = "qa/music-schmil-70-review" ]; then
+            mkdir qa-gesher
+            cp deliver/{compatibility.apk,query.txt,commit.txt} qa-gesher/
+            cp deliver/Music-Updater-native-preview.apk qa-gesher/production.apk
+            curl -fsSL --retry 3 https://github.com/avraham-avinu-art/Music-Updater/releases/download/v1.0.164-native-preview/Music-Updater-1.0.164-native-preview.apk -o "$RUNNER_TEMP/previous.apk"
+            echo "39f7a9ea1ab83f520b0e9857bc43a6264c342b4ccbf609d2e29f3d18fc84b656  $RUNNER_TEMP/previous.apk" | sha256sum -c -
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$MUSIC_UPDATER_KEYSTORE" --ks-pass env:MUSIC_UPDATER_STORE_PASSWORD --ks-key-alias native --out qa-gesher/previous.apk "$RUNNER_TEMP/previous.apk"
+            (cd qa-gesher && sha256sum *.apk query.txt commit.txt > SHA256SUMS)
+          fi
+      - uses: actions/upload-artifact@v4
+        if: github.ref_name == 'qa/music-schmil-70-review'
+        with:
+          name: gesher-ephemeral-test
+          path: qa-gesher/
+          if-no-files-found: error
+          retention-days: 2
       - name: Check for verified identical responsive QA inputs
         id: responsive-inputs
         env:
@@ -167,17 +183,17 @@ jobs:
       # fails; the independently required live-source job still blocks release.
       - name: Verify actual current Nigun source with production parser
         id: live-source-check
-        if: github.ref_name == 'fix/dec14-reported-regressions'
+        if: (github.ref_name == 'fix/dec14-reported-regressions' || github.ref_name == 'qa/music-schmil-70-review')
         continue-on-error: true
         run: ./gradlew --no-daemon :app:verifyLiveNigun
       - uses: actions/upload-artifact@v4
-        if: always() && github.ref_name == 'fix/dec14-reported-regressions'
+        if: always() && (github.ref_name == 'fix/dec14-reported-regressions' || github.ref_name == 'qa/music-schmil-70-review')
         with:
           name: live-nigun-evidence
           path: app/build/reports/live-nigun.json
           if-no-files-found: warn
   live-source:
-    if: github.ref_name == 'fix/dec14-reported-regressions'
+    if: (github.ref_name == 'fix/dec14-reported-regressions' || github.ref_name == 'qa/music-schmil-70-review')
     needs: build
     runs-on: ubuntu-24.04
     steps:
@@ -601,6 +617,73 @@ jobs:
           path: gesher/
           if-no-files-found: error
           compression-level: 0
+  gesher-qa:
+    if: github.ref_name == 'qa/music-schmil-70-review'
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [screens, scroll, interactive, appearance, upgrade, download, memory]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/gesher-native-smoke.ps1
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gesher-ephemeral-test
+          path: deliver
+      - name: Verify exact candidate and previous APK signed with same temporary key
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          if((Get-Content deliver/commit.txt -Raw).Trim() -cne $env:GITHUB_SHA){throw 'Wrong source commit.'}
+          foreach($line in Get-Content deliver/SHA256SUMS){
+            if($line -notmatch '^([0-9a-f]{64})  ([A-Za-z0-9_.-]+)$'){throw 'Malformed artifact manifest.'}
+            $expected=$Matches[1];$file=$Matches[2]
+            if((Get-FileHash "deliver/$file" -Algorithm SHA256).Hash.ToLowerInvariant() -cne $expected){throw "Wrong artifact: $file"}
+          }
+          Copy-Item deliver/previous.apk previous.apk
+          $signer = $null
+          $tools=Join-Path $env:ANDROID_HOME 'build-tools/35.0.0'
+          if(-not(Test-Path (Join-Path $tools 'apksigner.bat'))){
+            & (Join-Path $env:ANDROID_HOME 'cmdline-tools/latest/bin/sdkmanager.bat') 'build-tools;35.0.0'
+            if($LASTEXITCODE -ne 0){throw 'SDK signing tools unavailable.'}
+          }
+          foreach($apk in @('deliver/production.apk','previous.apk')){
+            $out=& (Join-Path $tools 'apksigner.bat') verify --min-sdk-version 23 --verbose --print-certs $apk
+            if($LASTEXITCODE -ne 0){throw 'Invalid APK signature.'}
+            $out | Set-Content ($apk+'.signing.txt')
+            $txt=$out -join "`n"
+            if($txt -notmatch 'Signer #1 certificate SHA-256 digest:\s*([a-f0-9]{64})'){throw 'Missing signer'}
+            if($signer -and $signer -cne $Matches[1]){throw 'Different test keys'}
+            $signer=$Matches[1]
+            foreach($scheme in @('v1','v2','v3')){if($txt -notmatch "Verified using $scheme scheme.*: true"){throw "Missing $scheme signature"}}
+          }
+      - name: Execute real Windows Gesher
+        shell: powershell
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $tokens=$null;$errors=$null
+          $null=[System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD 'scripts/gesher-native-smoke.ps1'),[ref]$tokens,[ref]$errors)
+          if($errors.Count -ne 0){$errors|Format-List;throw 'Invalid PowerShell script.'}
+          $hash=(Get-FileHash deliver/production.apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          $query=(Get-Content deliver/query.txt -Raw).Trim()
+          & ./scripts/gesher-native-smoke.ps1 -ProductionApk deliver/production.apk -PreviousApk previous.apk -EvidenceDirectory evidence -Mode $env:MODE -CompatibilityApk deliver/compatibility.apk -ProductionHash $hash -PreviousHash (Get-FileHash previous.apk -Algorithm SHA256).Hash.ToLowerInvariant() -ProductionVersion '1.0.182-native-preview' -PreviousVersion '1.0.164-native-preview' -CatalogQuery $query -DarkOnly
+          if($LASTEXITCODE -ne 0){exit $LASTEXITCODE}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gesher-qa-${{ matrix.mode }}
+          path: |
+            evidence/
+            deliver/*.signing.txt
+            previous.apk.signing.txt
+          if-no-files-found: error
   gesher:
     if: github.ref_name == 'fix/dec14-reported-regressions'
     needs: gesher-prepare
@@ -688,7 +771,7 @@ jobs:
     needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher, merge-verified]
     # All successful ordinary builds publish; manual diagnostic builds can
     # explicitly opt out. No per-branch release allowlist is required.
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+    if: ${{ github.ref_name != 'qa/music-schmil-70-review' && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
     permissions:
       contents: write
       actions: read

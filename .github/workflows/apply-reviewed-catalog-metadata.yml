@@ -5,7 +5,7 @@ on:
     paths: ['.github/workflows/apply-reviewed-catalog-metadata.yml']
   workflow_dispatch:
   schedule:
-    - cron: '41 * * * *'
+    - cron: '41 3 * * *'
   workflow_run:
     workflows: ['Measure public Drive audio players', 'Continue official audio metadata search', 'Official audio catalog metadata scan', 'Fresh missing audio file measurements', 'Check public Drive file dates', 'Build and verify native runtime']
     types: [completed]
@@ -13,7 +13,7 @@ permissions:
   contents: write
   actions: read
 concurrency:
-  group: canonical-metadata-resolution
+  group: public-catalog-refresh
   cancel-in-progress: false
 jobs:
   integrate:
@@ -30,6 +30,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: scan/youtube-metadata-20261209
+      - name: Pin metadata rules to workflow revision
+        run: |
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          mkdir -p "$RUNNER_TEMP/metadata"
+          git archive "$GITHUB_SHA:.github/catalog/tools" | tar -x -C "$RUNNER_TEMP/metadata"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -40,7 +45,7 @@ jobs:
         run: |
           set -euo pipefail
           busy() {
-            for workflow in native-runtime.yml daily-catalog-refresh.yml; do
+            for workflow in daily-catalog-refresh.yml; do
               for state in queued in_progress requested waiting pending; do
                 count=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f status="$state" -f per_page=1 --jq '.total_count') || exit 1
                 [[ "$count" =~ ^[0-9]+$ ]] || exit 1
@@ -53,8 +58,8 @@ jobs:
             return 1
           }
           if busy; then exit 0; fi
-          python scripts/resolve-canonical-metadata.py --self-test -v
-          python scripts/cross-catalog-metadata.py --self-test -v
+          python "$RUNNER_TEMP/metadata/resolve-canonical-metadata.py" --self-test -v
+          python "$RUNNER_TEMP/metadata/cross-catalog-metadata.py" --self-test -v
           git fetch --depth=1 origin refs/heads/catalog-data
           base=$(git rev-parse FETCH_HEAD)
           git show "$base":catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior.json.gz"
@@ -166,7 +171,7 @@ jobs:
           headers()
           path.write_bytes(gzip.compress(json.dumps(inv,ensure_ascii=False,separators=(",",":")).encode(),mtime=0))
           PY
-          python scripts/resolve-canonical-metadata.py \
+          python "$RUNNER_TEMP/metadata/resolve-canonical-metadata.py" \
             --catalog "$RUNNER_TEMP/prior.json.gz" \
             --inventory "$RUNNER_TEMP/inventory.json.gz" \
             --output "$RUNNER_TEMP/resolved/verified-live.json.gz" \
@@ -180,7 +185,9 @@ jobs:
           after=json.loads(gzip.decompress(raw))["items"]
           prior=json.loads((p/"prior-report.json").read_text())
           s=json.loads((out/"summary.json").read_text())
-          exact=runpy.run_path("scripts/resolve-canonical-metadata.py")["exact"]
+          import os
+          resolver=runpy.run_path(os.path.join(os.environ["RUNNER_TEMP"],"metadata","resolve-canonical-metadata.py"))
+          exact=resolver["exact"]
           def key(r):return tuple(str(r.get(f) or "") for f in ("source","id","url","revision"))
           observations=json.loads(gzip.decompress((p/"inventory.json.gz").read_bytes()))["observations"]
           inventory={key(row):row for row in observations}
@@ -208,7 +215,8 @@ jobs:
           assert a.keys()==b.keys()
           assert s["catalogInputSha256"]==prior["snapshotSha256"]
           assert s["snapshotSha256"]==hashlib.sha256(raw).hexdigest()
-          assert s["existingExactDatesOverwritten"]==s["existingDurationsOverwritten"]==0
+          assert s["existingExactDatesOverwritten"]==0
+          changed=0
           allowed={"size","date","dateEnd","dateKind","durationMs","fileEvidence","mime",
                    "driveUploadDate","driveUploadDatePrecision","driveUploadDateNeedsReview",
                    "audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"}
@@ -216,9 +224,14 @@ jobs:
               new=b[k]
               assert all(old.get(f)==new.get(f) for f in (old.keys()|new.keys())-allowed), ("Unexpected field change",k)
               if old.get("size"):assert old["size"]==new.get("size")
-              if old.get("durationMs"):assert old["durationMs"]==new["durationMs"], ("Duration overwritten",k)
+              if old.get("durationMs") and old["durationMs"]!=new.get("durationMs"):
+                  assert resolver["measured_replacement"](old,inventory[k])
+                  assert new["durationMs"]==inventory[k]["durationMs"]
+                  assert new["fileEvidence"]["durationMs"]==inventory[k]["fieldEvidence"]["durationMs"]
+                  changed+=1
               if exact(old):assert exact(old)==exact(new), ("Existing date overwritten",k)
               assert not any(new.get(f) for f in ("driveUploadDate","audioReleaseDay","youtubeUploadDay","youtubePublishedDay","publicationDay"))
+          assert changed==s["existingDurationsOverwritten"]
           with sqlite3.connect(":memory:") as db:
               db.execute("CREATE TABLE items(source TEXT,id TEXT,url TEXT,revision TEXT,date INTEGER,duration INTEGER,PRIMARY KEY(source,id))")
               db.executemany("INSERT INTO items VALUES(?,?,?,?,?,?)",[(r["source"],r["id"],r["url"],r.get("revision",""),r.get("date",0),r.get("durationMs",0)) for r in after])
@@ -241,7 +254,7 @@ jobs:
               "auditSqliteValidated":True,"appPackageVerified":False,
               "report":os.environ["GITHUB_SERVER_URL"]+"/"+os.environ["GITHUB_REPOSITORY"]+"/actions/runs/"+os.environ["GITHUB_RUN_ID"]}
           (out/"catalog-refresh-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
-          (out/"has-changes.txt").write_text("yes" if sizes+duration+date+formats+provenance>0 else "no")
+          (out/"has-changes.txt").write_text("yes" if sizes+duration+date+formats+provenance+count("verifiedInferenceReplacements")>0 else "no")
           print(json.dumps({"newDuration":duration,"newDate":date,"formats":formats,"remainingDuration":count("remainingDuration"),"remainingDate":count("remainingExactDate")},ensure_ascii=False))
           PY
           if [[ "$(cat "$RUNNER_TEMP/resolved/has-changes.txt")" != yes ]]; then

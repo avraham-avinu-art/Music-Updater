@@ -521,9 +521,15 @@ public final class MusicIdentity {
         boolean matches(String right) {
             if(left.isEmpty()||right.isEmpty())return false;
             if(left.equals(right)||compact.equals(right.replace(" ","")))return true;
+            int rs=script(right);
+            if(ls==rs){
+                int words=1;
+                for(int i=0;i<right.length();i++)if(right.charAt(i)==' ')words++;
+                if(words!=lw.length||Math.abs(compact.length()-(right.length()-words+1))>3*words)return false;
+                if(words==1&&ls!=1&&left.charAt(0)!=right.charAt(0))return false;
+            }
             String[] rw=right.split(" ");
             if(lw.length>1&&lw.length==rw.length&&sorted.equals(sortedWords(rw)))return true;
-            int rs=script(right);
             if(ls!=rs) {
                 if(ls*rs!=2)return false;
                 if(leftPhonetic==null)leftPhonetic=new Field(left,true,true);

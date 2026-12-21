@@ -1,8 +1,11 @@
 """Recover missing fields on recent public releases before packaging."""
-import gzip, acoustic
+import gzip, acoustic, runpy
 import email.utils, http.client, json, os, pathlib, re, subprocess, tempfile, time
 from urllib import request, parse, error
 
+HEADER_BYTES = 128 * 1024
+audio_duration = runpy.run_path(str(pathlib.Path(__file__).resolve().parents[2] /
+                                     'scripts/enrich-catalog-file-info.py'))['audio_duration']
 DAY = 86400000
 MAX_FILE = 32 * 1024**2
 HOSTS = dict(news='archive.org', bot='shir-bot.ze-kal.top',
@@ -14,7 +17,7 @@ def eligible(row, now):
     month = row.get('dateKind') == 'archive-month' and row['source'] == 'bot'
     recent = max(stamp, row.get('firstSeenAt', 0), row.get('dateEnd', 0) if month else 0)
     return (recent >= now - 10*DAY and stamp <= now and
-            (month or not row.get('durationMs') or not (row.get('size') or row.get('sizeEstimate'))))
+            (month or not row.get('durationMs') or not (row.get('size') or (row.get('sizeEstimate') and not row.get('calculatedSize')))))
 
 
 def archive(row, load):
@@ -40,12 +43,23 @@ def media(row, load, fetch, audio=None, force=False):
             raise ValueError('binding changed')
         url='https://media.shir-bot.ze-kal.top/download/'+token+'.mp3'
     full = force or not row.get('durationMs')
-    with fetch(url, {} if full else {'Range':'bytes=0-1023'}) as response:
+    large = full and (row.get('size') or 0)>MAX_FILE
+    headers = {'Range':f'bytes=0-{HEADER_BYTES-1}'} if large else {} if full else {'Range':'bytes=0-1023'}
+    with fetch(url, headers) as response:
         if response.headers.get_content_type()!='audio/mpeg':
             raise ValueError('non-MP3')
         modified = response.headers.get('Last-Modified')
         stamp = int(email.utils.parsedate_to_datetime(modified).timestamp()*1000) if modified else 0
         size = int(response.headers.get('Content-Length',0))
+        if response.headers.get("Content-Encoding","identity").lower()!="identity":
+            raise ValueError("encoded audio")
+        if large and response.status==206:
+            if response.headers.get("Content-Range")!=f"bytes 0-{HEADER_BYTES-1}/{row['size']}" or size not in (0,HEADER_BYTES):
+                raise ValueError("incorrect range")
+            data=response.read(HEADER_BYTES)
+            if len(data)!=HEADER_BYTES:
+                raise ValueError("incomplete header")
+            return row["size"],audio_duration(data),stamp,"verified-audio-header"
         if response.status==206 and not full:
             match=re.fullmatch('bytes 0-1023/([0-9]+)',response.headers.get('Content-Range',''))
             if not match or len(response.read(1024))!=1024:
@@ -53,7 +67,13 @@ def media(row, load, fetch, audio=None, force=False):
             return int(match[1]),0,stamp,'audio-content-range'
         if response.status!=200 or size<=0:
             raise ValueError('missing length')
-        if not full or size>MAX_FILE:
+        if full and size>MAX_FILE:
+            # A server ignoring Range must not cause an unbounded transfer.
+            data=response.read(HEADER_BYTES)
+            if len(data)!=HEADER_BYTES:
+                raise ValueError("incomplete header")
+            return size,audio_duration(data),stamp,"verified-audio-header"
+        if not full:
             return size,0,stamp,'audio-content-length'
         data=response.read(size+1)
         if len(data)!=size:
@@ -80,8 +100,9 @@ def apply(row, result, now):
     if size<10000 or row.get('size') and row['size']!=size:
         raise ValueError('length conflict')
     changed=[]
-    if not (row.get('size') or row.get('sizeEstimate')):
+    if not (row.get('size') or (row.get('sizeEstimate') and not row.get('calculatedSize'))):
         row.update(size=size,sizeCheckedAt=now)
+        row.pop("calculatedSize",None)
         row.setdefault('fileEvidence',{})['size']=[size,'full-file-bytes' if method=='full-decoded-audio' else method,now]
         changed.append('size')
     if 0<duration<DAY and not row.get('durationMs'):
@@ -121,6 +142,7 @@ def main():
     now=int(time.time()*1000)
     pauses=json.loads(os.getenv('CATALOG_PROVIDER_PAUSES') or '{}')
     only=os.getenv('CATALOG_REFRESH_ONLY')
+    recovery=os.getenv('CATALOG_RECOVER_SOURCES','')
     opener=request.build_opener(Direct)
     cache={}
     def fetch(url,headers):
@@ -139,6 +161,8 @@ def main():
     for row in sorted(doc['items'],key=lambda r:r.get('date',0),reverse=True):
         src=row['source']
         if len(attempts)>=48 or time.monotonic()>deadline:break
+        if src=="nigun":continue  # no secondary audio transfers during the daily refresh
+        if recovery and src not in recovery.split(","):continue
         if src not in HOSTS or only and only!=src or not eligible(row,now):continue
         audit=doc.get('weeklyAudit',{}).get(src,{})
         # A blocked blog month does not block the independent archive.org
@@ -159,12 +183,13 @@ def main():
     # Metadata has first claim on the run budget. Never rescan the baseline.
     extra=0
     for k in sorted(list(audio.pending),key=lambda k:audio.pending[k][1]):
-        if only or extra>=6 or len(attempts)+extra>=48 or time.monotonic()>deadline:
+        if only or recovery or extra>=6 or len(attempts)+extra>=48 or time.monotonic()>deadline:
             break
         row=audio.rows.get(k)
         if not row or row['id'] in attempts and row['source']!='news':
             continue
         src=row['source']
+        if src=="nigun":continue
         tries,due=audio.pending[k]
         if src not in HOSTS or max(due,int(pauses.get(src,0)),int(media_pauses.get(src,0)),
                 int(doc.get('weeklyAudit',{}).get(src,{}).get('retryAt',0)))>now:
