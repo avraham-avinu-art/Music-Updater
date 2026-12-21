@@ -34,6 +34,7 @@ public final class App extends Application {
             NotificationChannel channel = new NotificationChannel(CHANNEL, getString(R.string.sync_channel), NotificationManager.IMPORTANCE_LOW);
             channel.setDescription(getString(R.string.sync_channel_description)); manager.createNotificationChannel(channel);
         }
+        AppSettings.retirePrivateDestination(this);
         Scheduler.restore(this);
     }
     /** A process started solely for a system scheduling check does not open

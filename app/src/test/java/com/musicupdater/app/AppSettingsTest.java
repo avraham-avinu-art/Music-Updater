@@ -8,6 +8,23 @@ import java.util.ArrayList;
 import static org.junit.Assert.*;
 
 public final class AppSettingsTest {
+    @Test public void pausedDriveKeySurvivesSettingsRoundTrip() throws Exception {
+        AppSettings settings=new AppSettings();
+        settings.apply(new JSONObject().put("driveApiKey","example").put("driveApiPaused",true));
+        AppSettings restored=copy(settings);
+        assertTrue(restored.driveApiPaused);
+        assertEquals("example",restored.driveApiKey);
+        restored.apply(new JSONObject().put("driveApiPaused",false));
+        assertFalse(restored.sameDriveConfiguration(settings));
+    }
+
+    @Test public void automaticReorderingDoesNotInvalidatePreparedManualResults() throws Exception {
+        AppSettings settings=new AppSettings();
+        String prepared=settings.catalogPreparationKey();
+        settings.apply(new JSONObject().put("freshUpdatesPolicy","continue"));
+        assertEquals(prepared,settings.catalogPreparationKey());
+    }
+
     @Test public void displayPreferencesPersistIndependentlyAndRepairInvalidStoredValues() throws Exception {
         AppSettings s = new AppSettings();
         assertEquals("100",s.textScale); assertEquals("100",s.displayScale); assertEquals("normal",s.listDensity);

@@ -1059,45 +1059,37 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     /** Start of the first interval not established by complete source observations. */
     long firstMissing(String source,long from,long to) {
-        access.readLock().lock();
-        try {
-            if(from<=0 || to<from)return from;
-            try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? ORDER BY start",
-                    new String[]{source,Long.toString(from),Long.toString(to)})) {
-                long next=from;
-                while(rows.moveToNext()) {
-                    if(rows.getLong(0)>next)break;
-                    if(rows.getLong(1)>=to)return to;
-                    next=Math.max(next,rows.getLong(1)+1);
-                }
-                return next;
-            }
-        } finally { access.readLock().unlock(); }
+        if(from<=0||to<from)return from;
+        long end=coveredThrough(source,from,to,0);
+        return end>=to?to:end+1;
     }
 
     boolean covers(String source,long from,long to) { return covers(source,from,to,false); }
     boolean covers(String source,long from,long to,boolean fresh) {
+        if(from<=0||to<from)return false;
+        return coveredThrough(source,from,to,fresh?System.currentTimeMillis()-REFRESH_MS:0)>=to;
+    }
+
+    // A verified snapshot and subsequent date intervals form one timeline.
+    // The same boundary must drive both offline status and live fetches.
+    private long coveredThrough(String source,long from,long to,long cutoff) {
         access.readLock().lock();
         try {
-            if(from<=0 || to<from) return false;
-            long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
-            // A verified full snapshot also covers past calendar dates,
-            // even if the monthly range table stops at an earlier boundary.
-            if("shmil".equals(source)||"bot".equals(source)){
-                try(Cursor c=getReadableDatabase().rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
-                    if(c.moveToFirst()&&c.getLong(0)>=Math.max(to,cutoff))return true;
+            SQLiteDatabase db=getReadableDatabase();
+            long end=from-1;
+            try(Cursor c=db.rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
+                if(c.moveToFirst()&&c.getLong(0)>=cutoff)end=Math.max(end,c.getLong(0));
+            }
+            if(end>=to)return end;
+            try(Cursor rows=db.rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
+                    new String[]{source,Long.toString(end+1),Long.toString(to),Long.toString(cutoff)})){
+                while(rows.moveToNext()){
+                    if(rows.getLong(0)>end+1)break;
+                    end=Math.max(end,rows.getLong(1));
+                    if(end>=to)break;
                 }
             }
-            try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
-                    new String[]{source,Long.toString(from),Long.toString(to),Long.toString(cutoff)})) {
-                long next=from;
-                while(rows.moveToNext()) {
-                    if(rows.getLong(0)>next) break;
-                    if(rows.getLong(1)>=to) return true;
-                    next=Math.max(next,rows.getLong(1)+1);
-                }
-                return false;
-            }
+            return end;
         } finally { access.readLock().unlock(); }
     }
 
@@ -1177,43 +1169,11 @@ final class SearchArchive extends SQLiteOpenHelper {
                     if(exact.length()>0)exact.append(" AND ");
                     exact.append("instr(i.words,?)>0");args.add(token);
                 }
-                // Publish literal hits immediately. A second, disjoint streaming
-                // pass applies the shared spelling matcher to prebuilt name fields.
-                // Nonmatching rows never deserialize song/profile JSON.
-                readRows(base+" AND ("+exact+")",args,matcher,cancelled,accept,full);
-                if(!full.getAsBoolean()) {
-                    // Read the compact name documents first, not the entire JSON
-                    // payload for every miss. Fetch matching identities in batches.
-                    String sql="SELECT i.id,i.words,CASE WHEN substr(i.words,1,1)<>char(10) THEN i.item ELSE NULL END FROM items i WHERE i.source=? AND NOT ("+exact+")";
-                    String[] tokens=matcher.exactTokens();
-                    if(tokens.length==1 && tokens[0].length()<4) {
-                        // Short single tokens can only match by literal or space-folded
-                        // substring. Legacy rows still require the original Java matcher.
-                        sql+=" AND (substr(i.words,1,1)<>char(10) OR instr(replace(i.words,' ',''),?)>0)";
-                        args.add(tokens[0]);
-                    }
-                    sql+=" ORDER BY i.start DESC,i.id";
-                    List<String> ids=new ArrayList<>();
-                    try(Cursor candidates=getReadableDatabase().rawQuery(sql,args.toArray(new String[0]))) {
-                        while(!full.getAsBoolean()&&candidates.moveToNext()) {
-                            NetClient.checkCancelled(cancelled);
-                            String names=candidates.getString(1);
-                            boolean match=SongSearch.preparedDocument(names)?matcher.matchesDocument(names):
-                                    matcher.matches(Song.fromJson(new JSONObject(candidates.getString(2))));
-                            if(match)ids.add(candidates.getString(0));
-                            if(ids.size()>=32){readMatches(base,source,ids,cancelled,accept,full);ids.clear();}
-                        }
-                    }
-                    if(!ids.isEmpty()&&!full.getAsBoolean())readMatches(base,source,ids,cancelled,accept,full);
-                }
+                // Only legacy rows lack normalized aliases and need reconstruction.
+                readRows(base+" AND (substr(i.words,1,1)<>char(10) OR ("+exact+"))",
+                        args,matcher,cancelled,accept,full);
             }
         } finally { foregroundReads.decrementAndGet();access.readLock().unlock(); }
-    }
-
-    private void readMatches(String base,String source,List<String> ids,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
-        List<String> args=new ArrayList<>();args.add(source);args.addAll(ids);
-        String placeholders=String.join(",",java.util.Collections.nCopies(ids.size(),"?"));
-        readRows(base+" AND i.id IN ("+placeholders+")",args,null,cancelled,accept,full);
     }
 
     private void readRows(String sql,List<String> args,SongSearch.Query matcher,

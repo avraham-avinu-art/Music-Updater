@@ -412,6 +412,7 @@ public final class SourceRepository {
             }
             Batch batch=newBatch(id);batch.streamedIds=new HashSet<>();
             String status="disabled",message=AppText.sources_disabled;
+            boolean dateGap=false;
             if(settings.sourceEnabled(id)) {
                 progress.update(Collections.emptyList(),result.statuses,label);
                 if("drive".equals(id)) {
@@ -424,8 +425,9 @@ public final class SourceRepository {
                         boolean covered=!batch.partial&&(nameSearch()?archive.coversName(id,searchKey,false)
                                 :archive.covers(id,queryStart(id,true),queryEnd(id),false));
                         status=covered?"ok":"partial";
+                        dateGap=!covered&&!batch.partial&&publicDateSearch(id);
                         message=batch.partial?(batch.note.isEmpty()?AppText.search_local_archive_unavailable:batch.note)
-                                :covered?AppText.search_local_archive:AppText.format(AppText.search_local_archive_only,blocked);
+                                :covered?AppText.search_local_archive:dateGap?AppText.search_date_coverage_gap:AppText.format(AppText.search_local_archive_only,blocked);
                     } catch(Exception unavailable) {
                         NetClient.checkCancelled(cancelled);
                         status="partial";message=AppText.search_local_archive_unavailable;
@@ -435,6 +437,7 @@ public final class SourceRepository {
             }
             JSONObject state=new JSONObject().put("id",id).put("label",label).put("status",status)
                     .put("message",message).put("count",batch.count()).put("lastSuccess",lastSuccess(id)).put("scanned",batch.scanned);
+            if(dateGap)state.put("dateCoverageGap",true);
             if("drive".equals(id))state.put("folders",batch.folders);
             result.statuses.put(state);
             NetClient.checkCancelled(cancelled);
@@ -464,7 +467,7 @@ public final class SourceRepository {
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
         long lastSuccess = lastSuccess(id);
-        boolean attemptedLive=false;
+        boolean attemptedLive=false,dateGap=false;
         if (enabled) {
             String checkpoint = "continuous-scan:" + settings.newSince + ":" + settings.dateMode + ":"
                     + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
@@ -513,6 +516,10 @@ public final class SourceRepository {
                     batch.recordSuccess = false;
                     if ((!covered&&!recentName) || local.partial) batch.partial = true;
                     if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
+                    else if(offline&&!covered&&publicDateSearch(id)){
+                        dateGap=true;
+                        batch.note=AppText.search_date_coverage_gap;
+                    }
                     else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
                     else if(recentName)batch.note=AppText.search_recent_observation;
                     else batch.note = AppText.search_local_archive;
@@ -592,6 +599,7 @@ public final class SourceRepository {
         JSONObject state = new JSONObject();
         state.put("id", id).put("label", label).put("status", status).put("message", message)
                 .put("count", batch.count()).put("lastSuccess", lastSuccess);
+        if(dateGap)state.put("dateCoverageGap",true);
         if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
         if ("drive".equals(id)) state.put("folders", batch.folders);
         long elapsedMs=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-sourceStarted);
@@ -1370,7 +1378,7 @@ public final class SourceRepository {
                 enabled++;
                 own.streamedIds = new HashSet<>();
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
-                if (settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
+                if (settings.driveApiPaused || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
                 else {
                     loadDriveApi(root, source, driveResults, own);

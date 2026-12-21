@@ -12,7 +12,7 @@ public final class AppSettings {
     public boolean autoEnabled = false, wifiOnly = false, chargingOnly = false;
     public boolean autoEverEnabled;
     public boolean sourceNigun = true, sourceNews = true, sourceBot = true, sourceShmil = true;
-    public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
+    public boolean driveApiPaused = false, driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "new", folderMode = "hebrew";
@@ -108,6 +108,24 @@ public final class AppSettings {
         ZoneId zone = ZoneId.systemDefault();
         return Math.max(earliestDate(), CoreRules.startOfDay(
                 java.time.Instant.ofEpochMilli(fetchSince).atZone(zone).toLocalDate().toString(), zone));
+    }
+
+    // Before restoring scheduled work, clear only the old private destination.
+    // Leave existing downloads, grants and all other preferences untouched.
+    static void retirePrivateDestination(Context ctx) {
+        synchronized(App.SETTINGS_LOCK) {
+            SharedPreferences prefs=ctx.getSharedPreferences("settings",Context.MODE_PRIVATE);
+            try {
+                JSONObject json=new JSONObject(prefs.getString("json","{}"));
+                String uri=json.optString("treeUri","");
+                if(!uri.startsWith("file:"))return;
+                try { ManagedMusicDirectory.requireFile(ctx,android.net.Uri.parse(uri),true); }
+                catch(java.io.IOException outsidePrivateStorage){return;}
+                if(json.optBoolean("autoEnabled"))json.put("autoEverEnabled",true);
+                json.put("treeUri","").put("treeName","").put("autoEnabled",false);
+                prefs.edit().putString("json",json.toString()).apply();
+            } catch(org.json.JSONException invalid){ /* load handles damaged preferences */ }
+        }
     }
 
     public static AppSettings load(Context ctx) {
@@ -272,6 +290,7 @@ public final class AppSettings {
         sourceNigun = j.optBoolean("sourceNigun", sourceNigun); sourceNews = j.optBoolean("sourceNews", sourceNews);
         sourceBot = j.optBoolean("sourceBot", sourceBot); sourceShmil = j.optBoolean("sourceShmil", sourceShmil);
         driveEnabled = j.optBoolean("driveEnabled", driveEnabled);
+        driveApiPaused = j.optBoolean("driveApiPaused",driveApiPaused);
         driveRecursive = j.optBoolean("driveRecursive", driveRecursive); includeUndated = j.optBoolean("includeUndated", includeUndated);
         driveAlbums = j.optBoolean("driveAlbums", driveAlbums);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
@@ -387,7 +406,7 @@ public final class AppSettings {
             j.put("autoEnabled", autoEnabled).put("wifiOnly", wifiOnly).put("chargingOnly", chargingOnly)
                     .put("autoEverEnabled", autoEverEnabled)
                     .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot).put("sourceShmil", sourceShmil)
-                    .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
+                    .put("driveApiPaused",driveApiPaused).put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
                     .put("driveAlbums", driveAlbums)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
                     .put("dateFrom", dateFrom).put("dateTo", dateTo).put("dateCalendar", dateCalendar).put("folderMode", folderMode)
@@ -424,7 +443,7 @@ public final class AppSettings {
      */
     String catalogPreparationKey() {
         JSONObject value = toJson();
-        for(String key:new String[]{"parallelDownloads","autoEnabled","autoEverEnabled","wifiOnly","chargingOnly",
+        for(String key:new String[]{"parallelDownloads","freshUpdatesPolicy","autoEnabled","autoEverEnabled","wifiOnly","chargingOnly",
                 "updateDays","windowStart","windowEnd","scanIntervalMinutes","driveAlbums","folderMode",
                 "quotaMode","monthlyLimitMb","quotaResetDay","dailyLimitMb","generalQuotaMode",
                 "generalMonthlyLimitMb","generalQuotaResetDay","fallbackDownload"})value.remove(key);
@@ -516,7 +535,7 @@ public final class AppSettings {
                 : java.util.Collections.singletonList(new DriveSource(driveFolderUrl, "", true));
     }
     public boolean sameDriveConfiguration(AppSettings other) {
-        if (other == null || driveRecursive != other.driveRecursive) return false;
+        if (other == null || driveApiPaused != other.driveApiPaused || driveRecursive != other.driveRecursive) return false;
         java.util.List<DriveSource> current = effectiveDriveSources(), previous = other.effectiveDriveSources();
         if (current.size() != previous.size()) return false;
         for (int i = 0; i < current.size(); i++)
