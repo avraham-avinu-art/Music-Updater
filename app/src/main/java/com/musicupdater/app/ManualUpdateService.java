@@ -197,7 +197,7 @@ public final class ManualUpdateService extends Service {
                 SearchSizeResolver.cancelCurrent();
                 Store.get(context).finishSearch(request.songId,"cancelled",AppText.search_cancelled);
             }else if("searchSelected".equals(request.mode))SyncSession.writeSearchDownloadState(context,request.songId,"stopped",AppText.sync_stopped,0,false,0,request.selectedIds.size());
-            else if(SyncSession.localIndexMode(request.mode))SyncSession.writeIndexState(Store.get(context),request.mode,"stopped","הסריקה נעצרה.",false);
+            else if(SyncSession.localIndexMode(request.mode))SyncSession.writeIndexState(Store.get(context),request.mode,"stopped",AppText.scan_stopped,false);
         }
         ManualUpdateService service = request.service;
         if (service != null) service.finish(request);

@@ -259,7 +259,7 @@ public final class MainActivity extends Activity {
                     }
                 }else execute(action,payload);
             } catch(Exception e) {
-                if(dismissWaiting){android.util.Log.e("MusicUpdater","Local waiting cancellation failed",e);message("לא ניתן היה לשמור את ביטול ההמתנה. נסה שוב.",true);}
+                if(dismissWaiting){android.util.Log.e("MusicUpdater","Local waiting cancellation failed",e);message(AppText.waiting_cancel_failed,true);}
                 else message(SyncWorker.friendly(e),true);
             }
             finally { publish(); }
@@ -457,7 +457,7 @@ public final class MainActivity extends Activity {
                 enqueue("referenceIndex","");break;
             }
             case "stopReferenceScan":
-                if(ManualUpdateService.cancelReferenceIndex(this))message("סריקת התיקייה נעצרה.",false);
+                if(ManualUpdateService.cancelReferenceIndex(this))message(AppText.reference_stopped,false);
                 publish();break;
             case "resetReferenceIndex": runOnUiThread(this::confirmReferenceReset);break;
             case "indexFolder": enqueue("index", ""); break;
@@ -769,8 +769,8 @@ public final class MainActivity extends Activity {
         if(sharedOnly&&!RuntimePlatform.isDesktopRuntime())return;
         if (!SharedMusicDirectory.hasAccess(this)) {
             String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
-            NativeDialogs.builder(this).setTitle("הרשאה לעיון בתיקיות המכשיר")
-                    .setMessage("כדי להציג את התיקיות במכשיר ולשמור שירים בתיקייה שתבחרו, יש לאפשר לאפליקציה ״"+permission+"״. ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שנבחרה.\n\nלאחר האישור חזרו לאפליקציה לבחירת התיקייה.")
+            NativeDialogs.builder(this).setTitle(AppText.storage_permission_title)
+                    .setMessage(AppText.format(AppText.storage_permission_details,permission))
                     .setPositiveButton(AppText.main_activity_browse_folders_5,(d,w)->requestStorageAccess(sharedOnly?2:1))
                     .setNegativeButton(AppText.cancel,(d,w)->cancelDestination())
                     .setOnCancelListener(d->cancelDestination()).show();

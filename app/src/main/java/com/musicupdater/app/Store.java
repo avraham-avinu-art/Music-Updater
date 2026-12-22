@@ -1396,7 +1396,7 @@ public final class Store extends SQLiteOpenHelper {
                         if (!enabled) continue;
                     }
                     boolean size = settings.sizeBlocked(song);
-                    String word = size ? settings.maxFileMb + " MB" : TitleFilter.matchedWord(song.title, settings.excludedTitleWords);
+                    String word = size ? settings.maxFileMb + " " + AppText.unit_mb : TitleFilter.matchedWord(song.title, settings.excludedTitleWords);
                     if (word.isEmpty()) continue;
                     matching++; // Count prior unresolved matches too, so large repeated updates do not churn the journal.
                     String reason = size ? AppText.format(AppText.journal_filtered_size_reason, word) : AppText.format(AppText.journal_filtered_word_reason, word);
@@ -1414,7 +1414,7 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     public synchronized void recordSizeFiltered(Song song, AppSettings settings, String origin) {
-        String limit = settings.maxFileMb + " MB";
+        String limit = settings.maxFileMb + " " + AppText.unit_mb;
         SQLiteDatabase db = getWritableDatabase();
         ContentValues event = new ContentValues(); event.put("song_json", song.toJson().toString()); event.put("song_id", song.id);
         event.put("created_at", System.currentTimeMillis()); event.put("word", limit); event.put("normalized_word", limit);

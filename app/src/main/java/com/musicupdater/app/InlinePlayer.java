@@ -31,7 +31,7 @@ final class InlinePlayer implements AutoCloseable {
         try {
             activity.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,Uri.parse(viewer)));
         } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(activity,"אין יישום זמין לפתיחת הקישור",Toast.LENGTH_LONG).show();
+            Toast.makeText(activity,AppText.player_no_browser,Toast.LENGTH_LONG).show();
         }
     }
     private MediaPlayer media;
@@ -81,7 +81,7 @@ final class InlinePlayer implements AutoCloseable {
         LinearLayout.LayoutParams playSlot=new LinearLayout.LayoutParams(-1,-2);playSlot.topMargin=Math.round(6*density);layout.addView(toggle,playSlot);
         if(url!=null&&!SourceRepository.driveViewer(url).isEmpty()){
             driveButton=new Button(activity);
-            driveButton.setText("פתיחה בדפדפן");
+            driveButton.setText(AppText.open_browser);
             driveButton.setAllCaps(false);driveButton.setMinWidth(0);driveButton.setMinimumWidth(0);
             driveButton.setMinHeight(Math.round(44*density));driveButton.setMinimumHeight(Math.round(44*density));
             driveButton.setStateListAnimator(null);driveButton.setElevation(0);driveButton.setBackgroundTintList(null);
@@ -150,7 +150,7 @@ final class InlinePlayer implements AutoCloseable {
                 if (!dragging) seek.setProgress(position);
                 toggle.setEnabled(true); toggle.setText(playing ? AppText.inline_player_show_2 : AppText.inline_player_publish);
                 status.setTextDirection(View.TEXT_DIRECTION_LTR);
-                status.setText(time(position) + " / " + time(duration));
+                status.setText(AppText.format(AppText.player_time_progress, time(position), time(duration)));
             });
         } catch (RuntimeException ignored) {}
     }
@@ -172,12 +172,12 @@ final class InlinePlayer implements AutoCloseable {
     private static String time(int millis) { int seconds = millis / 1000; return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60); }
     private String playbackFailure(int what,int extra){
         QuotaPreviewSource source=remote;if(source!=null&&!source.failureReason().isEmpty())return source.failureReason();
-        if(extra==MediaPlayer.MEDIA_ERROR_IO)return "קריאת נתוני השמע נכשלה.";
-        if(extra==MediaPlayer.MEDIA_ERROR_MALFORMED)return "נתוני השמע אינם תקינים.";
-        if(extra==MediaPlayer.MEDIA_ERROR_UNSUPPORTED)return "פורמט השמע אינו נתמך בנגן.";
-        if(extra==MediaPlayer.MEDIA_ERROR_TIMED_OUT)return "תם הזמן המוקצב לטעינת השמע.";
-        if(what==MediaPlayer.MEDIA_ERROR_SERVER_DIED)return "שירות ההשמעה של Android הופסק.";
-        return "ההשמעה נכשלה; הנגן לא סיפק סיבה מדויקת (קוד "+what+"/"+extra+").";
+        if(extra==MediaPlayer.MEDIA_ERROR_IO)return AppText.player_read_failed;
+        if(extra==MediaPlayer.MEDIA_ERROR_MALFORMED)return AppText.player_invalid_audio;
+        if(extra==MediaPlayer.MEDIA_ERROR_UNSUPPORTED)return AppText.player_unsupported_audio;
+        if(extra==MediaPlayer.MEDIA_ERROR_TIMED_OUT)return AppText.player_timeout;
+        if(what==MediaPlayer.MEDIA_ERROR_SERVER_DIED)return AppText.player_service_stopped;
+        return AppText.format(AppText.player_unknown_error,what,extra);
     }
     private void error(String message) { ready = false; main.post(() -> { if (!closed) { status.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);status.setText(message); if(driveButton!=null)driveButton.setVisibility(View.VISIBLE); seek.setEnabled(false); toggle.setEnabled(false);
         Runnable retry=onSourceFailure;

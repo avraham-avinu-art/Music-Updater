@@ -41,7 +41,7 @@ public final class DownloadSelection {
     /** Internal DB-resolved selection, not an untrusted payload. */
     static List<String> validateCatalogSelection(List<String> ids){
         if(ids==null||ids.isEmpty())throw invalid();
-        if(ids.size()>MAX_CATALOG_IDS)throw new UserMessage.Input("מספר תוצאות החיפוש חורג ממגבלת המאגר.");
+        if(ids.size()>MAX_CATALOG_IDS)throw new UserMessage.Input(AppText.search_catalog_limit);
         return validatedIds(ids);
     }
     private static List<String> validatedIds(List<String> ids) {

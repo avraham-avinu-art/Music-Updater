@@ -257,7 +257,7 @@ public final class SourceRepository {
     }
 
     private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
-    static final String DATE_LIMIT="החיפוש במכשיר הסתיים. ייתכן שחסרים שירים בחלק מהטווח.";
+    static final String DATE_LIMIT=AppText.search_device_date_limit;
     private boolean publicDateSearch(String source) {
         return appContext != null && !"drive".equals(source) && SongSearch.isDateRequest(searchKey);
     }
@@ -1356,7 +1356,7 @@ public final class SourceRepository {
         JSONArray catalog = MusicShmil.parseCatalog(page, cancelled,rejected);
         if(rejected[0]>0){
             if(rejected[0]==catalog.length())throw new IOException("No valid catalog records");
-            batch.warn("רשומות לא תקינות במקור: "+rejected[0]);
+            batch.warn(AppText.format(AppText.source_invalid_rows,rejected[0]));
         }
         Set<String> files = new HashSet<>();
         List<Song> observations = new ArrayList<>();
