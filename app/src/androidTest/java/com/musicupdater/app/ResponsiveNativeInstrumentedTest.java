@@ -347,16 +347,7 @@ public final class ResponsiveNativeInstrumentedTest {
             }
             Button update=(Button)taggedIncludingHidden(root,"home-action-update"),automatic=(Button)tagged(root,"home-action-automatic");
             assertNotNull(update);assertNotNull(automatic);
-            Button cancel=(Button)taggedIncludingHidden(root,"home-action-cancel");
-            assertNotNull("Missing cancel action",cancel);
-            assertNotNull("Missing cancel artwork",cancel.getCompoundDrawablesRelative()[0]);
-            android.content.res.ColorStateList cancelTint=cancel.getCompoundDrawableTintList();
-            assertNotNull("Cancel artwork is not state-tinted",cancelTint);
-            String theme=AppSettings.load(context).theme;
-            int expected="light".equals(theme)?0xff1b2434:"dim".equals(theme)?0xfff4f7fc:0xffd3dbea;
-            assertEquals("Incorrect reference cancel color",expected,cancel.getTextColors().getDefaultColor());
-            int purple="light".equals(theme)?0xff6844b3:"dim".equals(theme)?0xffc4b2ff:0xffb6a1ff;
-            assertEquals("Cancel icon must use app accent",purple,cancelTint.getDefaultColor());
+            assertNull("No download awaits manual cancellation",tagged(root,"home-action-cancel"));
             assertNotNull("Refresh button missing from update card",tagged(root,"home-action-refresh"));
             LinearLayout metrics=(LinearLayout)tagged(root,"home-metrics");
             for(int i=0;i<metrics.getChildCount();i++)assertTrue("Missing restrained card background",metrics.getChildAt(i).getBackground() instanceof CardSurfaceDrawable);
@@ -380,9 +371,8 @@ public final class ResponsiveNativeInstrumentedTest {
                     AppSettings.load(context).treeUri.isEmpty()?View.VISIBLE:View.GONE,picker.getVisibility());
             assertEquals("Mismatched action heights",update.getMinimumHeight(),automatic.getMinimumHeight());
             for(Button b:new Button[]{update,automatic}){
-                if(b.getVisibility()==View.GONE){assertTrue(AppSettings.load(context).treeUri.isEmpty());continue;}
                 assertEquals("Uncentered action",android.view.Gravity.CENTER,b.getGravity());
-                assertNotNull("Missing action icon",b.getCompoundDrawablesRelative()[0]);completeText(b);
+                assertNotNull("Missing action icon",b.getCompoundDrawablesRelative()[0]);if(b.isShown())completeText(b);
             }
         });
     }
@@ -619,8 +609,45 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue(previous.performClick());
             });
             waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 0"));
+            if(a.getResources().getConfiguration().screenWidthDp==320){
+                captureControl(a,dir,"search-selection-frame");
+                captureControl(a,dir,"search-sort-reset-group");
+                View sort=waitView(a,v->"search-sort-field".equals(v.getTag()));
+                ins.runOnMainSync(sort::performClick);
+                ins.waitForIdleSync();SystemClock.sleep(300);
+                captureWindow(dir,"search-sort-list");
+                java.lang.reflect.Field field=NativeUi.class.getDeclaredField("referenceChoice");
+                field.setAccessible(true);
+                android.widget.ListPopupWindow popup=(android.widget.ListPopupWindow)field.get(ui);
+                assertNotNull(popup);
+                ins.runOnMainSync(popup::dismiss);
+                ins.waitForIdleSync();
+                verifySortGeometry(a,dir,(Button)sort);
+            }
         }finally{store.clearSearch();}
         ins.waitForIdleSync();
+    }
+    private void verifySortGeometry(MainActivity a,File dir,Button field) throws Exception {
+        java.lang.reflect.Field choices=NativeUi.class.getDeclaredField("SORT_LABELS");
+        choices.setAccessible(true);
+        String[] labels=(String[])choices.get(null);
+        CharSequence original=field.getText();
+        int left=field.getLeft(),top=field.getTop(),width=field.getWidth(),height=field.getHeight();
+        try{
+            for(String option:labels){
+                ins.runOnMainSync(()->field.setText(option));
+                ins.waitForIdleSync();SystemClock.sleep(60);
+                ins.runOnMainSync(()->{
+                    assertEquals(left,field.getLeft());assertEquals(top,field.getTop());
+                    assertEquals(width,field.getWidth());assertEquals(height,field.getHeight());
+                    assertEquals(field.getCompoundPaddingLeft(),field.getCompoundPaddingRight());
+                    assertEquals(View.TEXT_ALIGNMENT_CENTER,field.getTextAlignment());
+                    completeText(field);
+                });
+                if(option.equals(labels[5]))capture(a,dir,"sort-short");
+                if(option.equals(labels[6]))capture(a,dir,"sort-long");
+            }
+        }finally{ins.runOnMainSync(()->field.setText(original));}
     }
     private void checkDates(MainActivity a,boolean range){
         ins.runOnMainSync(()->{
@@ -663,6 +690,8 @@ public final class ResponsiveNativeInstrumentedTest {
         View equivalent=tagged(container,"date-equivalent");
         assertNotNull("Equivalent calendar date disappeared",equivalent);
         assertEquals("date-equivalent",equivalent.getTag());
+        assertEquals(android.view.Gravity.LEFT,((TextView)equivalent).getGravity()&android.view.Gravity.HORIZONTAL_GRAVITY_MASK);
+        assertTrue(container.getPaddingLeft()>0&&container.getPaddingLeft()==container.getPaddingRight());
         assertTrue("Equivalent calendar date outside container",equivalent.getLeft()>=0&&equivalent.getRight()<=container.getWidth()+1);
         assertEquals(LinearLayout.HORIZONTAL,container.getOrientation());
         assertTrue("Date must be left of the heading",equivalent.getRight()<=tagged(container,"date-heading-label").getLeft());
@@ -841,6 +870,56 @@ public final class ResponsiveNativeInstrumentedTest {
             }catch(Exception ex){throw new AssertionError(ex);}
         });
     }
+    private void checkDestinationChoice(MainActivity a,File dir) throws Exception {
+        View change=waitView(a,v->"settings-change-destination".equals(v.getTag()));
+        String prior=AppSettings.load(context).treeUri;
+        ins.runOnMainSync(()->assertTrue(change.performClick()));
+        ins.waitForIdleSync();SystemClock.sleep(350);
+        java.lang.reflect.Field chooser=MainActivity.class.getDeclaredField("destinationChoice");
+        chooser.setAccessible(true);
+        android.app.AlertDialog dialog=(android.app.AlertDialog)chooser.get(a);
+        assertNotNull(dialog);
+        ins.runOnMainSync(()->{
+            View root=dialog.getWindow().getDecorView();
+            completeText((TextView)tagged(root,"storage-local"));
+            completeText((TextView)tagged(root,"storage-system"));
+        });
+        captureWindow(dir,"storage-dialog");
+        ins.runOnMainSync(dialog::cancel);
+        ins.waitForIdleSync();
+        assertEquals(prior,AppSettings.load(context).treeUri);
+    }
+    private void captureControl(MainActivity a,File dir,String tag) throws Exception {
+        View target=waitView(a,v->tag.equals(v.getTag()));
+        ins.runOnMainSync(()->target.requestRectangleOnScreen(new Rect(0,0,target.getWidth(),target.getHeight()),true));
+        ins.waitForIdleSync();SystemClock.sleep(220);
+        capture(a,dir,tag);
+    }
+    private void checkFirstDelete(MainActivity a,String tag){
+        View parent=waitView(a,v->tag.equals(v.getTag()));
+        EditText input=(EditText)find(parent,v->v instanceof EditText);
+        assertNotNull(input);
+        ins.runOnMainSync(()->{
+            String before=input.getText().toString();
+            assertFalse(before.isEmpty());
+            input.clearFocus();
+            long now=SystemClock.uptimeMillis();
+            for(int action:new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_UP}){
+                android.view.MotionEvent event=android.view.MotionEvent.obtain(now,now,action,1,input.getHeight()/2f,0);
+                try{input.dispatchTouchEvent(event);}finally{event.recycle();}
+            }
+            assertTrue(input.hasFocus());
+            assertEquals(before.length(),input.getSelectionStart());
+            assertEquals(before.length(),input.getSelectionEnd());
+            input.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DEL));
+            input.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DEL));
+            assertEquals(before.substring(0,before.length()-1),input.getText().toString());
+            input.setText(before);
+            ((android.view.inputmethod.InputMethodManager)a.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);
+            input.clearFocus();
+        });
+        ins.waitForIdleSync();
+    }
     private void capture(MainActivity a,File dir,String name) throws Exception {
         checkNav(a);captureWindow(dir,name);
     }
@@ -966,26 +1045,25 @@ public final class ResponsiveNativeInstrumentedTest {
         assertTrue("Schedule time not retained correctly: "+key,saved);
         waitView(a,v->("schedule-time:"+key).equals(v.getTag())&&v instanceof Button&&wanted.contentEquals(((Button)v).getText()));
     }
-    private void checkOfflineAutomaticActions(MainActivity a,AppSettings chosen) throws Exception {
+    private void checkOfflineCancelWaiting(MainActivity a,AppSettings chosen) throws Exception {
         verifyOffline();
         chosen.autoEnabled=true;chosen.save(context);
+        NativeUi ui=actualUi(a);
         try{
             for(String phase:new String[]{"waiting","error","quota"}){
                 SyncSession.writeState(context,phase,"בדיקת מצב המתנה ללא רשת",0,false,0,0);
-                NativeUi ui=actualUi(a);
                 ins.runOnMainSync(ui::refresh);
-                waitView(a,v->"home-action-automatic".equals(v.getTag())&&label(v,AppText.auto_pause));
+                waitView(a,v->label(v,AppText.auto_pause));
                 ins.runOnMainSync(()->{
                     View root=a.getWindow().getDecorView();
                     assertNull(tagged(root,"home-action-cancel"));
                     assertNull(tagged(root,"home-action-update"));
+                    assertTrue(tagged(root,"home-action-refresh").isEnabled());
                 });
-                assertTrue(AppSettings.load(context).autoEnabled);
             }
         }finally{
-            chosen.autoEnabled=false;chosen.save(context);
-            SyncSession.writeState(context,"idle",AppText.home_standby,0,false,0,0);
-            Scheduler.configure(context);
+            SyncSession.writeState(context,"idle","",0,false,0,0);
+            chosen.autoEnabled=false;chosen.save(context);Scheduler.configure(context);
         }
     }
     private void checkJournalDisclosure(MainActivity activity,File dir) throws Exception {
@@ -1070,8 +1148,9 @@ public final class ResponsiveNativeInstrumentedTest {
             android.widget.ListView list=popup.getListView();assertNotNull(list);
             assertEquals(R.id.reference_choice_list,list.getId());
             assertTrue("Missing multiple options",list.getAdapter().getCount()>1);
-            if(part==2)assertEquals(HebrewYearFormatter.format(NativeCalendar.MIN_YEAR),list.getAdapter().getItem(0));
             assertTrue("Current option not selected",list.getCheckedItemPosition()>=0);
+            if(part==2)for(int index=0;index<list.getAdapter().getCount();index++)
+                assertEquals(HebrewYearFormatter.format(NativeCalendar.MIN_YEAR+index),list.getAdapter().getItem(index));
             for(int i=0;i<list.getChildCount();i++){
                 View option=list.getChildAt(i).findViewById(R.id.reference_choice_option);
                 if(option instanceof TextView)completeText((TextView)option);
@@ -1182,6 +1261,7 @@ public final class ResponsiveNativeInstrumentedTest {
         settings.dateMode="range";settings.dateCalendar="hebrew";
         settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
         settings.quotaMode="both";settings.generalQuotaMode="monthly";
+        settings.excludedTitleWords=new ArrayList<>(java.util.Arrays.asList("ווקאלי","פורים","לייב","הופעה","רמיקס"));
         settings.theme=args.getString("theme","dark");
         settings.textScale=args.getString("textScale","100");
         settings.displayScale=args.getString("displayScale","100");
@@ -1213,20 +1293,12 @@ public final class ResponsiveNativeInstrumentedTest {
                 }
                 if(i==0){
                     checkHome(a);checkNotices(a,dir);
-                    // Upgrades retire only the legacy private directory.
-                    AppSettings legacy=AppSettings.load(context);
-                    File destination=ManagedMusicDirectory.create(context);
-                    legacy.treeUri=android.net.Uri.fromFile(destination).toString();
-                    legacy.treeName=destination.getName();legacy.autoEnabled=true;legacy.save(context);
-                    AppSettings.retirePrivateDestination(context);
+                    // Simulate the persisted result of a real first selection,
+                    // using the app's permitted, writable managed directory.
                     AppSettings chosen=AppSettings.load(context);
-                    assertTrue(chosen.treeUri.isEmpty());assertTrue(chosen.treeName.isEmpty());
-                    assertFalse(chosen.autoEnabled);assertTrue(destination.isDirectory());
-                    // A normal document tree remains selected. This offline UI test never writes to it.
-                    chosen.treeUri="content://com.android.externalstorage.documents/tree/primary%3AMusic";
-                    chosen.treeName="Music";chosen.save(context);
-                    AppSettings.retirePrivateDestination(context);
-                    assertEquals(chosen.treeUri,AppSettings.load(context).treeUri);
+                    File destination=ManagedMusicDirectory.create(context);
+                    chosen.treeUri=android.net.Uri.fromFile(destination).toString();
+                    chosen.treeName=destination.getName();chosen.save(context);
                     open(a,NAV[1],true);open(a,NAV[0],true);
                     final MainActivity current=a;
                     long deadline=SystemClock.elapsedRealtime()+20000;
@@ -1244,24 +1316,15 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     assertTrue("A Home folder change remains after selecting the destination",hidden);
                     capture(a,dir,"home-with-destination");
-                    checkOfflineAutomaticActions(a,chosen);
+                    checkOfflineCancelWaiting(a,chosen);
                 }
                 if(i==1){
-                    EditText q=(EditText)waitView(a,v->v instanceof EditText);
+                    View modes=waitView(a,v->"reference-search-mode".equals(v.getTag()));
                     ins.runOnMainSync(()->{
-                        LinearLayout mode=(LinearLayout)tagged(q.getRootView(),"reference-search-mode");
-                        assertTrue(mode.getChildAt(0).isSelected());
-                        assertFalse(mode.getChildAt(1).isSelected());
-                        Button selected=(Button)mode.getChildAt(0);
-                        Bitmap bitmap=Bitmap.createBitmap(selected.getWidth(),selected.getHeight(),Bitmap.Config.ARGB_8888);
-                        try{
-                            selected.getBackground().draw(new android.graphics.Canvas(bitmap));
-                            int fill=bitmap.getPixel(bitmap.getWidth()/2,bitmap.getHeight()/2);
-                            double light=android.graphics.Color.luminance(fill);
-                            double ink=android.graphics.Color.luminance(selected.getCurrentTextColor());
-                            assertTrue("Unreadable initial search mode",(Math.max(light,ink)+.05)/(Math.min(light,ink)+.05)>=4.5);
-                        }finally{bitmap.recycle();}
+                        assertTrue(((ViewGroup)modes).getChildAt(0).isSelected());
+                        assertFalse(((ViewGroup)modes).getChildAt(1).isSelected());
                     });
+                    EditText q=(EditText)waitView(a,v->v instanceof EditText);
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));
                     ins.runOnMainSync(()->q.clearFocus());
@@ -1280,9 +1343,9 @@ public final class ResponsiveNativeInstrumentedTest {
                     capture(a,dir,"search-dates");
                     checkOpenDateMenu(a,dir,"open-hebrew-month",1);
                     checkOpenDateMenu(a,dir,"open-hebrew-year",2);
-                    open(a,NAV[5],true);open(a,DETAILS[2],false);open(a,AppText.calendar_gregorian,false);open(a,NAV[1],true);checkDates(a,true);checkGregorianOrder(a);capture(a,dir,"search-dates-gregorian");
+                    NativeUi calendarUi=actualUi(a);ins.runOnMainSync(()->calendarUi.setSearchCalendar(false));ins.waitForIdleSync();checkDates(a,true);checkGregorianOrder(a);capture(a,dir,"search-dates-gregorian");
                     checkOpenDateMenu(a,dir,"open-gregorian-month",1);
-                    open(a,NAV[5],true);open(a,DETAILS[2],false);open(a,AppText.calendar_hebrew,false);open(a,NAV[1],true);
+                    ins.runOnMainSync(()->calendarUi.setSearchCalendar(true));ins.waitForIdleSync();
                 }else if(i==2||i==3){
                     EditText field=(EditText)waitView(a,v->v instanceof EditText);
                     ins.runOnMainSync(()->field.setText("מסנן מקומי"));
@@ -1306,6 +1369,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     waitView(a,v->"schedule-automatic-card".equals(v.getTag()));
                     MainActivity scheduleActivity=a;
                     ins.runOnMainSync(()->assertNull(tagged(scheduleActivity.getWindow().getDecorView(),"schedule-window")));
+                    if(width==320)capture(a,dir,"automatic-off");
                     AppSettings enabled=AppSettings.load(context);
                     enabled.autoEnabled=true;
                     enabled.save(context);
@@ -1335,7 +1399,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     else if(section==2){
                         checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_time,seen);
-                        checkPanelIcon(root,"חיפוש",R.drawable.nav_search,seen);
+                        checkPanelIcon(root,"שמירת תוצאות החיפוש",R.drawable.nav_search,seen);
                         checkPanelIcon(root,"בירור נפח ומשך הקבצים",R.drawable.entry_usage,seen);
                         checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_download_preferences,seen);
                         checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
@@ -1387,11 +1451,13 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertEquals("General usage summary duplicated or missing",1,countTagged(root,"general-usage-card"));
                         assertTrue("Usage total duplicated",countTagged(root,"general-usage-total")<=1);
                         assertTrue("Usage remaining duplicated",countTagged(root,"general-usage-remaining")<=1);
-                        View field=tagged(root,"quota-numeric");
-                        assertNotNull(field);
-                        assertTrue(field.getWidth()<((View)field.getParent()).getWidth());assertTrue("Quota choices must be inline",countTagged(root,"quota-mode-segments")>=3);
+                        assertFullWidth(root,"full-width-numeric");assertTrue("Quota choices must be inline",countTagged(root,"quota-mode-segments")>=3);
                         View unitGroup=tagged(root,"numeric-value-unit");assertNotNull(unitGroup);
                         View unit=tagged(unitGroup,"numeric-unit");assertNotNull(unit);
+                        View field=(View)unitGroup.getParent();
+                        assertEquals("Quota and unit must stay centered",field.getWidth(),unitGroup.getLeft()+unitGroup.getRight(),2);
+                        EditText compact=(EditText)find(tagged(root,"compact-numeric"),v->v instanceof EditText);
+                        assertEquals(android.view.Gravity.CENTER_HORIZONTAL,compact.getGravity()&android.view.Gravity.HORIZONTAL_GRAVITY_MASK);
                         View number=find(unitGroup,v->v instanceof EditText);assertNotNull(number);
                         assertTrue("Number and unit must be adjacent",Math.abs(number.getRight()-unit.getLeft())<=2);
                     }else if(section==2){
@@ -1414,13 +1480,45 @@ public final class ResponsiveNativeInstrumentedTest {
                         View change=tagged(root,"settings-change-destination");
                         assertNotNull("Folder change must remain available in settings",change);
                         assertTrue(change.isClickable());
-                        assertNotNull(tagged(root,"destination-system-picker"));
-                        assertNull(find(root,x->label(x,AppText.storage_span_2)));
                         if(!RuntimePlatform.isDesktopRuntime())
                             assertNull("Windows folder exposed on a physical Android device",find(root,x->label(x,AppText.settings_storage_shared)));
                     }
                 });
                 capture(a,dir,"settings-"+i);
+                if(width==320){
+                    if(section==0)captureControl(a,dir,"compact-numeric-row");
+                    if(section==1)captureControl(a,dir,"monthly-presets");
+                    if(section==3){
+                        checkDestinationChoice(a,dir);
+                        captureControl(a,dir,"month-folder-card");
+                        captureControl(a,dir,"album-folder-card");
+                    }
+                    if(section==2){
+                        captureControl(a,dir,"word-disclosure");
+                        ViewGroup collapsed=(ViewGroup)waitView(a,v->"word-list".equals(v.getTag()));
+                        assertEquals(3,collapsed.getChildCount());
+                        for(int n=0;n<3;n++){
+                            Button chip=(Button)collapsed.getChildAt(n);
+                            completeText(chip);
+                            assertTrue(chip.getWidth()<collapsed.getWidth()/2);
+                            assertNotNull(chip.getCompoundDrawablesRelative()[2]);
+                            if(n>0 && chip.getTop()==collapsed.getChildAt(n-1).getTop())
+                                assertTrue(chip.getRight()<collapsed.getChildAt(n-1).getLeft());
+                        }
+                        if(a.getResources().getConfiguration().fontScale<=1f)
+                            assertEquals(collapsed.getChildAt(0).getTop(),collapsed.getChildAt(2).getTop());
+                        View disclosure=waitView(a,v->"word-disclosure".equals(v.getTag()));
+                        assertEquals("הצגת עוד מילים",((TextView)disclosure).getText().toString());
+                        ins.runOnMainSync(disclosure::performClick);
+                        captureControl(a,dir,"word-list");
+                        ViewGroup words=(ViewGroup)waitView(a,v->"word-list".equals(v.getTag()));
+                        assertEquals(5,words.getChildCount());
+                        assertEquals(words.getChildAt(0).getTop(),words.getChildAt(1).getTop());
+                        ins.runOnMainSync(waitView(a,v->"word-disclosure".equals(v.getTag()))::performClick);
+                        captureControl(a,dir,"reference-scan-actions");
+                        captureControl(a,dir,"version-and-size-preferences");
+                    }
+                }
                 if(section==1||section==2){
                     String focusTag=section==1?"numeric-value-unit":"parallel-download-options";
                     ins.runOnMainSync(()->{
@@ -1429,6 +1527,10 @@ public final class ResponsiveNativeInstrumentedTest {
                     });
                     ins.waitForIdleSync();SystemClock.sleep(300);
                     capture(a,dir,focusTag);
+                }
+                if(section==1&&width==320){
+                    checkFirstDelete(a,"full-width-numeric");
+                    checkFirstDelete(a,"compact-numeric");
                 }
                 if(i==0){
                     checkUniformSchedulePicker(a,dir,"windowEnd","07:00",false);

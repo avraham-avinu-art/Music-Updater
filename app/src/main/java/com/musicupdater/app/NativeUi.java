@@ -167,7 +167,7 @@ final class NativeUi {
     private boolean sourceOrderOpen;
     private String trafficPeriod="cycle";
     private TextView summary, pageLabel, searchStatus, selectedLabel;
-    private Button previous, next, searchStart, searchDownload, updateStart, updateStop, refreshHome, cancelWaiting;
+    private Button previous, next, searchStart, searchDownload, updateStart, updateStop, refreshHome;
     private EditText queryField;
     private AlertDialog alternativesDialog;
     private TimePickerDialog schedulePicker;
@@ -188,7 +188,7 @@ final class NativeUi {
 
     NativeUi(MainActivity host,AppSettings settings,Bundle saved){
         this.host=host; this.settings=settings;
-        hebrew=host.getSharedPreferences("native_search",0).getBoolean("hebrew",true);
+        hebrew=host.getSharedPreferences("native_search",0).getBoolean("useHebrewDates",true);
         sort=host.getSharedPreferences("native_search",0).getString("sort","relevance");
         if(!Arrays.asList(SORTS).contains(sort))sort="relevance";
         LocalDate now=LocalDate.now();
@@ -379,32 +379,34 @@ final class NativeUi {
         return t;
     }
     private TextView caption(String label){TextView t=text(label,14,false);t.setTextColor(muted);t.setLineSpacing(dp(3),1.13f);return t;}
-    private void destinationActions(LinearLayout panel,boolean change,Runnable local,Runnable system){
-        Button folder=button(change?"החלפת תיקיית השמירה":AppText.home_folder_select,local);
-        folder.setTag("settings-change-destination");
-        styleButton(folder,accent,primaryInk,false);
-        folder.setTypeface(Typeface.DEFAULT_BOLD);folder.setGravity(Gravity.CENTER);
-        folder.setMinimumHeight(dp(50));lineGap(panel,folder,4);
-        Button link=button("בחירה באמצעות סייר הקבצים של המכשיר",system);
-        link.setTag("destination-system-picker");link.setBackgroundColor(Color.TRANSPARENT);
-        link.setTextSize(sp(13));link.setTextColor(foreground);link.setGravity(Gravity.CENTER);
-        link.setPaintFlags(link.getPaintFlags()|android.graphics.Paint.UNDERLINE_TEXT_FLAG);
-        link.setMinimumHeight(dp(48));lineGap(panel,link,0);
-    }
-    void destinationDialog(boolean automatic,Runnable local,Runnable system,Runnable cancel){
-        LinearLayout panel=new LinearLayout(host);panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(16),dp(12),dp(16),0);
-        lineGap(panel,caption(automatic
-                ?"כדי להוריד שירים ברקע צריך לבחור תיקיית שמירה. העדכון האוטומטי יופעל רק אחרי הבחירה ויוכל להתחיל מיד אם תנאי התזמון מאפשרים זאת."
-                :"בחרו היכן לשמור את השירים שיורדו."),12);
-        android.widget.ScrollView scroll=new android.widget.ScrollView(host);scroll.addView(panel);
-        android.app.AlertDialog dialog=NativeDialogs.builder(host)
-                .setTitle(automatic?"בחירת תיקייה לעדכון אוטומטי":"תיקיית שמירה")
+    AlertDialog destinationDialog(boolean automatic,Runnable browse,Runnable system,Runnable cancel){
+        LinearLayout panel=column();
+        panel.setPadding(dp(18),dp(6),dp(18),dp(4));
+        if(automatic){
+            TextView why=text("כדי להפעיל עדכון אוטומטי צריך לבחור היכן יישמרו השירים. העדכון יופעל רק לאחר אישור התיקייה.",15,false);
+            lineGap(panel,why,14);
+        }
+        ScrollView scroll=new DesktopScrollView(host);
+        scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle("בחירת תיקיית שמירה")
                 .setView(scroll).setNegativeButton(AppText.cancel,(d,w)->cancel.run())
                 .setOnCancelListener(d->cancel.run()).create();
-        destinationActions(panel,false,()->{dialog.dismiss();local.run();},()->{dialog.dismiss();system.run();});
-        dialog.show();
+        Button local=button(AppText.storage_span,()->{dialog.dismiss();browse.run();});
+        local.setTag("storage-local");lineGap(panel,local,5);
+        String permission=android.os.Build.VERSION.SDK_INT>=30?AppText.storage_access:AppText.main_activity_browse_folders;
+        lineGap(panel,caption("נדרשת הרשאת "+permission+" המאפשרת גישה גם לקבצים מחוץ לתיקייה שתבחרו."),12);
+        divider(panel,0,12);
+        Button external=button("בחירה בסייר המכשיר",()->{dialog.dismiss();system.run();});
+        external.setTag("storage-system");lineGap(panel,external,5);
+        lineGap(panel,caption("הסייר מאפשר לאשר גישה רק לתיקייה שתבחרו ולתיקיות שבתוכה."),0);
+        return dialog;
     }
+    Button folderNavigation(String label,Runnable action){
+        Button navigation=button(label,action);
+        navigation.setTextSize(sp(14));
+        return navigation;
+    }
+    android.graphics.drawable.Drawable folderGlyph(){return tintedIcon(R.drawable.entry_folder,accent,18);}
     private Button button(String label,Runnable action){
         Button b=new Button(host);b.setText(label);b.setTextSize(sp(15));b.setLetterSpacing(0);b.setAllCaps(false);b.setTextColor(foreground);
         b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));
@@ -900,10 +902,12 @@ final class NativeUi {
         boolean changed=connected!=online;
         connected=online;
         updateConnectionDescription();
-        if(updateStart!=null)updateStart.setEnabled(homeRunning||(!busy&&connected));
-        bindSearchDownloads();
+        if(changed&&updateStart!=null){if(!homeRunning)updateStart.setEnabled(false);refresh();}
+        updateBulkActions();
         if(changed&&adapter!=null)adapter.refreshIfChanged();
-        if(changed&&("home".equals(screen)||"search".equals(screen)))refresh();
+    }
+    private boolean manualAvailable(){
+        return settings.showManualUpdate(online(),java.time.LocalDateTime.now());
     }
     private String networkLabel(){return connected?"חיבור לרשת זמין":"אין חיבור לרשת";}
     private void updateConnectionDescription(){
@@ -974,7 +978,7 @@ final class NativeUi {
         header.setPadding(0,0,0,0);
         renderTitle();
         list=null;adapter=null;summary=null;pageLabel=null;searchStatus=null;selectedLabel=null;previous=null;next=null;
-        searchStart=null;searchDownload=null;updateStart=null;updateStop=null;refreshHome=null;cancelWaiting=null;queryField=null;detailsPanel=null;
+        searchStart=null;searchDownload=null;updateStart=null;updateStop=null;refreshHome=null;queryField=null;detailsPanel=null;
         switch(screen){
             case "home":buildHome();break;
             case "search":buildSearch();break;
@@ -1085,31 +1089,20 @@ final class NativeUi {
         updateProgress.setVisibility(View.GONE);
         updateStart=button(AppText.home_update_now,()->{
             if(homeRunning)command("stop");
-            else if(!busy&&settings.treeUri.isEmpty())command("chooseDestination");
-            else if(!busy&&connected)command("sync");
+            else if(!busy&&manualAvailable())command("sync");
+            else refresh();
         });
+        updateStart.setVisibility(View.GONE);
         styleButton(updateStart,accent,primaryInk,false);
         heroAction(updateStart,R.drawable.entry_download,primaryInk);updateStart.setTag("home-action-update");
         lineGap(panel,updateStart,compact?4:8);
-        cancelWaiting=button(AppText.home_cancel_waiting,()->{cancelWaiting.setEnabled(false);command("cancelWaiting");});
-        // 1.0.38 secondary-button uses #d3dbea in dark mode and --text
-        // in the other themes. Its SVG inherits the button's currentColor.
-        int cancelInk=light||dim?foreground:0xffd3dbea;
-        styleButton(cancelWaiting,control,cancelInk,true);
-        heroAction(cancelWaiting,R.drawable.action_clear,accent);
-        // Keep the artwork in sync with the actual text ColorStateList,
-        // including disabled states and after rebuilding for another theme.
-        cancelWaiting.setCompoundDrawableTintList(ColorStateList.valueOf(accent));
-        cancelWaiting.setTag("home-action-cancel");
-        cancelWaiting.setVisibility(View.GONE);
-        lineGap(panel,cancelWaiting,compact?4:8);
         homeAutomatic=button(AppText.auto_enable,()->host.nativeCommand("toggleAutomatic",obj("enabled",!settings.autoEnabled)));
         heroAction(homeAutomatic,R.drawable.entry_time,accent);homeAutomatic.setTag("home-action-automatic");
         lineGap(panel,homeAutomatic,compact?4:8);
         homePickDestination=button(AppText.home_folder_select,()->{
             // A folder can only be selected on Home when there is no saved
             // destination. Check persisted state as well as the visible state.
-            if(AppSettings.load(host).treeUri.isEmpty())command("chooseDestination");
+            if(AppSettings.load(host).treeUri.isEmpty())host.chooseDestination(false);
             else{homePickDestination.setVisibility(View.GONE);refresh();}
         });
         heroAction(homePickDestination,R.drawable.entry_folder,accent);homePickDestination.setTag("home-pick-destination");
@@ -1146,7 +1139,7 @@ final class NativeUi {
         mode.setContentDescription(AppText.search_mode);mode.setPadding(dp(4),dp(4),dp(4),dp(4));
         Button names=button(AppText.search_mode_name,()->switchDateMode(false));
         Button datesTab=button(AppText.search_mode_dates,()->switchDateMode(true));
-        segmentItem(mode,names);segmentItem(mode,datesTab);
+        segment(names,!dateMode);segment(datesTab,dateMode);segmentItem(mode,names);segmentItem(mode,datesTab);
         lineGap(panel,mode,compact?8:shortPhone()?12:20);
         searchStart=button(AppText.search_start,()->{
             if(!canStopSearch){startSearch();return;}
@@ -1195,8 +1188,8 @@ final class NativeUi {
         searchResultActions=column();searchResultActions.setTag("search-result-actions");
         searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->{});
         searchSortButton.setOnClickListener(v->openReferenceChoice(v,SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),this::selectSearchSort));
-        searchSortButton.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         searchSortButton.setTag("search-sort-field");
+        searchSortButton.setMinHeight(dp(42));searchSortButton.setMinimumHeight(dp(42));
         searchSortButton.setSingleLine(false);searchSortButton.setHorizontallyScrolling(false);
         searchSortButton.setEllipsize(null);
         clearResults=button(AppText.search_reset_results,()->confirm("לנקות את רשימת התוצאות?",()->{
@@ -1207,28 +1200,76 @@ final class NativeUi {
         clearResults.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         lineGap(resultPanel,clearResults,4);
         TextView sortLabel=text("מיון תוצאות",15,true);
-        LinearLayout sortRow=row();sortRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);sortRow.setTag("search-sort-reset-group");
-        sortRow.addView(sortLabel);
-        searchSortButton.setGravity(Gravity.CENTER);
-        searchSortButton.setMinLines(1);searchSortButton.setMinHeight(dp(42));
-        searchSortButton.setMinimumHeight(dp(42));searchSortButton.setMaxWidth(dp(200));
-        searchSortButton.setTextSize(sp(14));
-        searchSortButton.setPadding(dp(6),dp(6),dp(6),dp(6));
-        LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(-2,-2);
-        sortSlot.setMarginStart(dp(8));sortRow.addView(searchSortButton,sortSlot);
+        Button sortField=searchSortButton;
+        sortField.setGravity(Gravity.CENTER);
+        sortField.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        sortField.setTextSize(sp(14));
+        sortField.setPadding(dp(4),dp(3),dp(4),dp(3));
+        sortField.setCompoundDrawablePadding(dp(2));
+        android.graphics.drawable.ColorDrawable spacer=new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+        spacer.setBounds(0,0,dp(16),dp(16));
+        sortField.setCompoundDrawablesRelative(spacer,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
+        LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(0,dp(42),1);
+        sortSlot.setMarginStart(dp(18));
+        // Measure the complete set once per available width. The selected
+        // value never participates in sizing the field or placing the label.
+        LinearLayout sortRow=new LinearLayout(host){
+            int lastWidth=-1;
+            @Override protected void onMeasure(int width,int height){
+                int available=MeasureSpec.getSize(width);
+                if(available!=lastWidth&&available>0){
+                    lastWidth=available;
+                    int space=available-sortSlot.getMarginStart();
+                    int reserve=Math.min(desiredTextWidth(sortLabel),Math.max(0,space*2/5));
+                    sortLabel.setMaxWidth(reserve);
+                    super.onMeasure(width,height);
+                    // Use the Android Button layout with the resolved width, including
+                    // fallback font metrics and system text scaling on this device.
+                    Button probe=button("",()->{});
+                    probe.setLayoutParams(new LinearLayout.LayoutParams(sortField.getMeasuredWidth(),ViewGroup.LayoutParams.WRAP_CONTENT));
+                    probe.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,sortField.getTextSize());
+                    probe.setTextDirection(sortField.getTextDirection());
+                    probe.setLayoutDirection(sortField.getLayoutDirection());
+                    probe.setMinHeight(dp(42));probe.setMinimumHeight(dp(42));
+                    probe.setPadding(sortField.getCompoundPaddingLeft(),sortField.getPaddingTop(),
+                            sortField.getCompoundPaddingRight(),sortField.getPaddingBottom());
+                    int exact=MeasureSpec.makeMeasureSpec(sortField.getMeasuredWidth(),MeasureSpec.EXACTLY);
+                    int tallest=dp(42);
+                    for(String option:SORT_LABELS){
+                        probe.setText(option);
+                        probe.measure(exact,MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                        tallest=Math.max(tallest,probe.getMeasuredHeight());
+                    }
+                    if(sortSlot.height==tallest)return;
+                    sortSlot.height=tallest;
+                    sortField.forceLayout();
+                }
+                super.onMeasure(width,height);
+            }
+        };
+        sortRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        sortRow.setOrientation(LinearLayout.HORIZONTAL);
+        sortRow.setTag("search-sort-reset-group");
+        sortRow.setGravity(Gravity.CENTER_VERTICAL);
+        sortRow.addView(sortLabel,new LinearLayout.LayoutParams(-2,-2));
+        sortRow.addView(sortField,sortSlot);
         lineGap(searchResultActions,sortRow,4);
-        searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(compact?3:8),dp(10),dp(compact?3:8));
+        searchSelection=column();searchSelection.setTag("search-selection-frame");searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(4),dp(10),dp(10));
         selectedLabel=caption(AppText.search_selection);selectedLabel.setTag("search-selection-label");
         selectVisible=button(AppText.search_select_visible,()->{if(selected.isEmpty())selectDisplayedResults();else clearSearchSelection();});selectVisible.setTag("search-select-visible");
         styleButton(selectVisible,Color.TRANSPARENT,accent,false);
-        LinearLayout selectionToolbar=adaptivePair(selectedLabel,selectVisible,false,6,300,"search-selection-toolbar");
-        lineAtStart(searchSelection,selectionToolbar,2);
+        LinearLayout selectionToolbar=row();selectionToolbar.setTag("search-selection-toolbar");
+        selectionToolbar.setGravity(Gravity.CENTER_VERTICAL);
+        selectionToolbar.addView(selectedLabel,new LinearLayout.LayoutParams(0,-2,1));
+        selectVisible.setPadding(dp(6),0,dp(6),0);
+        selectionToolbar.addView(selectVisible);
+        lineGap(searchSelection,selectionToolbar,4);
         searchDownloadArea=column();searchDownload=button("הורדת הפריטים שנבחרו",this::downloadSelected);
         styleButton(searchDownload,accent,primaryInk,false);searchDownload.setCompoundDrawablesRelative(tintedIcon(R.drawable.entry_download,primaryInk,18),null,null,null);searchDownload.setCompoundDrawablePadding(dp(8));centerCompoundButton(searchDownload,18,8);
-        lineGap(searchDownloadArea,searchDownload,2);searchSelection.addView(searchDownloadArea);
+        lineGap(searchDownloadArea,searchDownload,8);searchSelection.addView(searchDownloadArea);
         downloadAllResults=button("הורדת כל תוצאות החיפוש",this::downloadAllSearch);
-        downloadAllResults.setTag("search-download-all");styleButton(downloadAllResults,accent,primaryInk,false);
-        lineGap(searchSelection,downloadAllResults,8);lineGap(resultPanel,searchSelection,8);
+        downloadAllResults.setTag("search-download-all");styleButton(downloadAllResults,control,accent,true);
+        lineGap(searchSelection,downloadAllResults,0);lineGap(resultPanel,searchSelection,8);
         lineGap(resultPanel,searchResultActions,compact?3:6);
         buildList(resultPanel);
         applyRows();
@@ -1240,18 +1281,15 @@ final class NativeUi {
         LinearLayout panel=searchFormFields;panel.removeAllViews();queryField=null;
         if(searchFormMode!=null&&searchFormMode.getChildCount()==2){
             for(int i=0;i<2;i++){
-                Button option=(Button)searchFormMode.getChildAt(i);
+                Button tab=(Button)searchFormMode.getChildAt(i);
                 boolean chosen=(i==1)==dateMode;
-                // Bind the fill directly. A nested state list can initially
-                // draw its disabled background before the first touch.
-                int fill=chosen?accent:control;
-                option.setBackground(new android.graphics.drawable.RippleDrawable(
-                        ColorStateList.valueOf((foreground&0xffffff)|0x22000000),
-                        gradient(fill,fill,0,8),null));
-                option.setTextColor(chosen?primaryInk:foreground);
-                option.setTypeface(Typeface.DEFAULT,chosen?Typeface.BOLD:Typeface.NORMAL);
-                option.setPadding(dp(5),dp(5),dp(5),dp(5));
-                option.setSelected(chosen);
+                tab.setSelected(chosen);
+                tab.setTypeface(Typeface.DEFAULT,chosen?Typeface.BOLD:Typeface.NORMAL);
+                tab.setTextColor(chosen?accent:muted);
+                int fill=chosen?accentSoft:Color.TRANSPARENT;
+                tab.setBackground(new android.graphics.drawable.RippleDrawable(
+                        ColorStateList.valueOf((accent&0xffffff)|0x22000000),
+                        gradient(fill,fill,chosen?accent:0,7),null));
             }
         }
         if(!dateMode){
@@ -1296,6 +1334,13 @@ final class NativeUi {
     }
     /** One calendar selector applies to the entire date range. Match the
      * other two-option controls and give each option an equal, readable area. */
+    void setSearchCalendar(boolean value){
+        if(hebrew==value)return;
+        hebrew=value;
+        host.getSharedPreferences("native_search",0).edit().putBoolean("useHebrewDates",value).apply();
+        if("settings".equals(screen))renderSettings();
+        else if("search".equals(screen))rebuildPreservingScroll();
+    }
     private LinearLayout calendarChoice(boolean heb,String description,Consumer<Boolean> change){
         LinearLayout group=new AlignedPair("calendar-choice");
         group.setContentDescription(description);
@@ -1328,7 +1373,7 @@ final class NativeUi {
         if(changeCalendar!=null)
             lineGap(box,calendarChoice(useHebrew,AppText.schedule_date_range_fields_aria_label,changeCalendar),10);
         TextView heading=text(label,18,true);heading.setTag("date-heading-label");
-        LinearLayout title=row();title.setPadding(dp(4),0,dp(4),0);title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        LinearLayout title=row();title.setPaddingRelative(dp(4),0,dp(4),0);title.setTag("date-heading:"+label);title.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         title.addView(heading,new LinearLayout.LayoutParams(-2,-2));
         lineGap(box,title,6);
         LinearLayout fields=new AlignedPair("date-parts");fields.setGravity(Gravity.CENTER_VERTICAL);
@@ -1439,18 +1484,8 @@ final class NativeUi {
         searchSourcesExpanded=!searchSourcesExpanded;
         renderSearchSourceDetails();
     }
-    private static boolean onlyDateCoverageGaps(JSONArray sources){
-        boolean gap=false;
-        for(int i=0;i<sources.length();i++){
-            JSONObject source=sources.optJSONObject(i);
-            if(source==null)return false;
-            String status=source.optString("status");
-            if("ok".equals(status)||"disabled".equals(status))continue;
-            if(!"partial".equals(status)||!source.optBoolean("dateCoverageGap"))return false;
-            gap=true;
-        }
-        return gap;
-    }
+    /** Restore the original inline source disclosure, without opening
+     * another dialog or constructing rows when the disclosure is closed. */
     private void renderSearchSourceDetails(){
         if(sourceDetailsButton==null||searchSourcePanel==null)return;
         ArrayList<JSONObject> visible=new ArrayList<>();
@@ -1472,7 +1507,7 @@ final class NativeUi {
             heading.addView(text(source.optString("label",sourceLabel(source.optString("id"))),15,true),new LinearLayout.LayoutParams(0,-2,1));
             if(source.has("count"))heading.addView(caption(source.optInt("count")+" שירים"));
             lineGap(entry,heading,4);
-            String status=recordedStatus(source,false);
+            String status=SourceRepository.DATE_LIMIT.equals(source.optString("message"))?SourceRepository.DATE_LIMIT:recordedStatus(source,false);
             if(!status.isEmpty()&&!AppText.sources_available.equals(status))help(entry,status);
             lineGap(searchSourcePanel,entry,6);
         }
@@ -2008,15 +2043,21 @@ final class NativeUi {
         selectVisible.setEnabled(rows.length()>0||!selected.isEmpty());textIfChanged(selectVisible,selected.isEmpty()?AppText.search_select_visible:AppText.search_clear_selection);
         searchDownloadArea.setVisibility(selected.isEmpty()?View.GONE:View.VISIBLE);
         textIfChanged(searchDownload,"הורדת הפריטים שנבחרו");
-        bindSearchDownloads();
+        updateBulkActions();
     }
-    private void bindSearchDownloads(){
+    private void updateBulkActions(){
         if(searchDownload==null||downloadAllResults==null)return;
         boolean available=connected&&!busy&&total>0&&!requestKey.isEmpty();
         searchDownload.setEnabled(available&&!selected.isEmpty());
         downloadAllResults.setEnabled(available);
-        searchDownload.setAlpha(searchDownload.isEnabled()?1f:.5f);
-        downloadAllResults.setAlpha(available?1f:.5f);
+        searchDownload.setCompoundDrawableTintList(ColorStateList.valueOf(available?primaryInk:muted));
+        for(Button b:new Button[]{searchDownload,downloadAllResults}){
+            b.setAlpha(b.isEnabled()?1f:0.55f);
+            if(!b.isEnabled())b.setBackground(gradient(control,control,border,12));
+            else if(b==downloadAllResults)styleButton(b,control,accent,true);
+            else styleButton(b,accent,primaryInk,false);
+        }
+        searchDownload.setCompoundDrawableTintList(ColorStateList.valueOf(available?primaryInk:muted));
     }
     private void beginReplacementPage(){
         pageLoading=true;loadingReplacementPage=true;
@@ -2624,21 +2665,18 @@ final class NativeUi {
         }
         if("storage".equals(settingsPage)){
             p=settingsGroup(p,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder);p.setTag("storage-destination-card");
-            if(!settings.treeUri.isEmpty()){
-                TextView location=caption("תיקיית השמירה שנבחרה • "+settings.treeName);
-                location.setGravity(Gravity.CENTER);lineGap(p,location,8);
-            }
-            destinationActions(p,!settings.treeUri.isEmpty(),()->command("browseFolders"),()->command("pickFolder"));
-            if(RuntimePlatform.isDesktopRuntime()){
-                LinearLayout shared=disclosure(p,AppText.settings_storage_shared);help(shared,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);help(shared,AppText.storage_shared_folder_status);line(shared,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));
-            }
-            p=settingsGroup(detailsPanel,"סידור הקבצים",R.drawable.entry_folder_tree);
+            boolean selectedFolder=!settings.treeUri.isEmpty();
+            Button folder=button(selectedFolder?"החלפת תיקיית השמירה":AppText.settings_storage_select,()->host.chooseDestination(false));
+            styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");lineGap(p,folder,6);
+            TextView location=caption(selectedFolder?"תיקיית השמירה: "+settings.treeName:AppText.storage_settings_folder);
+            location.setGravity(Gravity.CENTER);lineGap(p,location,8);
+            p=settingsGroup(detailsPanel,"סידור הקבצים",R.drawable.entry_folder_tree);p.setTag("month-folder-card");
             choice(p,AppText.storage_folder_mode,"folderMode",settings.folderMode,new String[]{"hebrew","gregorian","none"},new String[]{AppText.storage_folder_mode_hebrew,AppText.storage_folder_mode_gregorian,AppText.storage_folder_mode_none});
             String sample=Storage.monthFolder(settings.folderMode,System.currentTimeMillis(),ZoneId.systemDefault());
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));lineGap(p,example,8);
-            if(!"none".equals(settings.folderMode))lineGap(p,caption(AppText.storage_p_2),6);
-            p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);
-            toggleWithHelp(p,AppText.storage_strong,"האפליקציה מקבצת שירים לפי שם האלבום ופרטי האמן שבקובץ או במקור. ב־Google Drive גם שם תת־תיקייה כמו ״אמן - אלבום״ יכול לזהות אלבום. שם השיר לבדו ושמות כלליים כמו ״סינגלים״ אינם מספיקים. בלי זיהוי השיר נשמר כרגיל.",settings.driveAlbums,v->save("driveAlbums",v));
+            help(p,AppText.storage_p_2);
+            p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);p.setTag("album-folder-card");
+            toggleWithHelp(p,AppText.storage_strong,"ב־Drive תישמר תיקיית משנה ייעודית עם כמה שירים. באתרים תיווצר תיקייה בשם הפרסום רק אם הוא מסומן כאלבום וכל רצועותיו נבחרו להורדה.",settings.driveAlbums,v->save("driveAlbums",v));
         }
         if("appearance".equals(settingsPage)){
             p=settingsGroup(p,AppText.settings_appearance,R.drawable.entry_theme);
@@ -2654,22 +2692,21 @@ final class NativeUi {
         if("schedule".equals(settingsPage)){
             p=settingsGroup(p,AppText.schedule_strong,R.drawable.entry_time);
             p.setTag("schedule-automatic-card");
-            toggleWithHelp(p,AppText.auto_toggle_label,settings.autoEnabled?AppText.auto_enabled:settings.autoEverEnabled?AppText.auto_paused:AppText.auto_disabled,settings.autoEnabled,v->{
-                // Keep the persisted state visible until confirmation or picker completion.
-                renderSettings();
-                host.nativeCommand("toggleAutomatic",obj("enabled",v));
-            });
+            toggleWithHelp(p,AppText.auto_toggle_label,
+                    settings.autoEnabled?AppText.auto_enabled:
+                            "לאחר ההפעלה, האפליקציה תבדוק ותוריד שירים חדשים באופן אוטומטי בימים, בשעות ובתנאים שתבחרו.",settings.autoEnabled,
+                    enabled->host.nativeCommand("toggleAutomatic",obj("enabled",enabled)));
             if(settings.autoEnabled){
                 weekdayPicker(p);
                 LinearLayout hours=row();hours.setTag("schedule-window");hours.setGravity(Gravity.TOP);
                 weighted(hours,scheduleTime(AppText.schedule_window_start,"windowStart",settings.windowStart));
                 weighted(hours,scheduleTime(AppText.schedule_window_end,"windowEnd",settings.windowEnd));lineGap(p,hours,12);
                 choose(p,AppText.auto_interval,new String[]{AppText.auto_interval_30,AppText.auto_interval_60,AppText.auto_interval_120,AppText.auto_interval_240,AppText.auto_interval_daily},Arrays.asList(30,60,120,240,1440).indexOf(settings.scanIntervalMinutes),i->save("scanIntervalMinutes",new int[]{30,60,120,240,1440}[i]));
-                }
-            lineGap(p,caption(AppText.schedule_p+" "+AppText.schedule_p_2),8);
+                help(p,AppText.schedule_p);help(p,AppText.schedule_p_2);
+            }
             p=settingsGroup(detailsPanel,AppText.schedule_h2_2,R.drawable.entry_date);
             p.setTag("schedule-date-card");
-            updateDateControls(p);
+            hint(p,"תאריך הפרסום באתר או בתיקיית המקור קובע אילו שירים ייכללו בעדכון.");updateDateControls(p);
             p=settingsGroup(detailsPanel,AppText.auto_conditions,R.drawable.entry_connection_power);p.setTag("schedule-conditions-card");
             toggleWithHelp(p,"עדכון ברשת Wi-Fi או בכבל בלבד","מניעת עדכונים אוטומטיים דרך גלישה סלולרית.",settings.wifiOnly,v->save("wifiOnly",v));divider(p,4,8);
             toggleWithHelp(p,"עדכון בזמן טעינה בלבד","העדכון האוטומטי יפעל רק כשהמכשיר מחובר למטען.",settings.chargingOnly,v->save("chargingOnly",v));
@@ -2692,7 +2729,7 @@ final class NativeUi {
             if(Arrays.asList("monthly","both").contains(settings.quotaMode)){
                 LinearLayout monthly=quotaPanel(p,AppText.settings_quota_monthly,R.drawable.entry_quota_month);
 
-                addQuotaPresets(monthly,true);
+                monthly.setTag("monthly-presets");addQuotaPresets(monthly,true);
                 gigabytes(monthly,"מכסה חודשית מותאמת אישית","monthlyLimitMb",settings.monthlyLimitMb);
                 number(monthly,AppText.quotas_quota_reset_day,"quotaResetDay",settings.quotaResetDay,1,31);
                 help(monthly,AppText.quotas_monthly_quota_fields+" "+AppText.quotas_quota_renewal_help+("both".equals(settings.quotaMode)?" "+AppText.quotas_quota_combined_help:""));
@@ -2711,10 +2748,10 @@ final class NativeUi {
         }
         if("filter".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);
-            lineGap(p,text("סדר השירים בעדכון אוטומטי",16,true),8);
+            lineGap(p,text(AppText.schedule_fresh_updates_policy,15,false),8);
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));
             for(String key:new String[]{"newFirst","continue"}){Button choice=button("newFirst".equals(key)?AppText.schedule_fresh_updates_policy_new_first:AppText.schedule_fresh_updates_policy_continue,()->save("freshUpdatesPolicy",key));segment(choice,key.equals(settings.freshUpdatesPolicy));choice.setPadding(dp(2),dp(4),dp(2),dp(4));fitMetric(choice,14);segmentItem(priority,choice);}lineGap(p,priority,8);
-            lineGap(p,caption(AppText.schedule_p_5),8);
+            help(p,"ההעדפה חלה רק בעדכון אוטומטי. האפליקציה בודקת בין קבצים אם נוספו שירים לפי תדירות הבדיקה שנבחרה בתזמון. היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח התאריכים ולמגבלת הנפח.");
             lineGap(p,text("מספר הורדות במקביל",16,true),6);
             LinearLayout transfers=new AlignedPair("parallel-download-options");
             transfers.setBackground(gradient(control,control,controlLine,12));
@@ -2724,25 +2761,21 @@ final class NativeUi {
                 segment(option,settings.parallelDownloads==count);segmentItem(transfers,option);
             }
             lineGap(p,transfers,4);
-            help(p,"הורדה אחת חוסכת עומס על הרשת. שתי הורדות מאפשרות להוריד שני שירים בו־זמנית. כשגודל הקובץ אינו ידוע או שהמכסה אינה מספיקה לשניהם, ההורדה תימשך שיר אחד בכל פעם.");
+            help(p,"אפשר להוריד שני שירים באותו זמן. אם גודל הקובץ אינו ידוע או שייתכן שהשיר כבר קיים, האפליקציה תוריד שיר אחד בכל פעם.");
             p=settingsGroup(detailsPanel,"מעבר למקור חלופי",R.drawable.entry_download_preferences);
             toggle(p,"אם ההורדה נכשלת",settings.fallbackDownload,v->save("fallbackDownload",v));
             toggle(p,"אם ההשמעה נכשלת",settings.fallbackPlayback,v->save("fallbackPlayback",v));
             help(p,"כשיש עותק מזוהה של אותה הקלטה, האפליקציה תנסה מקור אחר באופן אוטומטי. ניסיון נוסף עשוי לצרוך נתונים ונכלל במכסה.");
-            p=settingsGroup(detailsPanel,"חיפוש",R.drawable.nav_search);
-            lineGap(p,text("לוח שנה לחיפוש לפי תאריך",16,true),6);
-            lineGap(p,calendarChoice(hebrew,"לוח שנה לחיפוש",value->{
-                hebrew=value;
-                host.getSharedPreferences("native_search",0).edit().putBoolean("hebrew",value).apply();
-                renderSettings();
-            }),6);
+            p=settingsGroup(detailsPanel,"שמירת תוצאות החיפוש",R.drawable.nav_search);
+            lineGap(p,text("לוח שנה לחיפוש לפי תאריך",15,true),6);
+            lineGap(p,calendarChoice(hebrew,"לוח שנה לחיפוש",this::setSearchCalendar),12);
             choice(p,AppText.search_retention,"searchRetention",settings.searchRetention,new String[]{"keep","screen","close"},new String[]{AppText.search_retention_keep,AppText.search_retention_screen,AppText.search_retention_close});
             help(p,AppText.search_retention_help);
             p=settingsGroup(detailsPanel,"בירור נפח ומשך הקבצים",R.drawable.entry_usage);
             toggle(p,AppText.lookup_search_sizes,settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
-
+            divider(p,6,10);
             toggle(p,AppText.lookup_update_details,settings.lookupUpdateDetails,v->save("lookupUpdateDetails",v));
-            help(p,"כשחסרים גודל הקובץ או משך השיר, האפליקציה תנסה לקבל את הפרטים מהמקור עבור הרשימות שבחרתם. הבדיקה דורשת חיבור לרשת וצורכת נתונים.");
+            help(p,"אם חסרים גודל הקובץ או אורך השיר, האפליקציה תנסה להשלים אותם דרך האינטרנט. תוכלו לבחור מתי לבצע את הבדיקה. מידע שכבר קיים יוצג תמיד.");
             p=settingsGroup(detailsPanel,AppText.schedule_h3,R.drawable.entry_download_preferences);
             p.setTag("version-and-size-preferences");
             toggle(p,AppText.schedule_strong_4,settings.preferSmaller,v->save("preferSmaller",v));
@@ -2777,19 +2810,19 @@ final class NativeUi {
                 hint(p,name+" • "+songCount(entry.optLong("count"))+
                         (entry.optBoolean("legacy")?" — מועד סריקה לא שמור":entry.optBoolean("complete")?"":" — סריקה חלקית"));
             }
-            divider(p,12,16);
-            TextView currentFolder=text(hasFolder?"תיקייה נוכחית: "+folder:AppText.reference_no_folder,15,true);currentFolder.setTag("reference-current-folder");lineGap(p,currentFolder,6);
+            divider(p,14,16);
+            TextView currentFolder=text(hasFolder?"תיקייה נוכחית: "+folder:AppText.reference_no_folder,15,true);currentFolder.setTag("reference-current-folder");lineGap(p,currentFolder,14);
             String result=reference.optString("lastResult");
-            if(!referenceScanning&&!result.isEmpty())hint(p,"תוצאת הסריקה האחרונה: "+result);
+            if(!result.isEmpty())hint(p,"תוצאת הסריקה האחרונה: "+result);
             JSONObject scan=reference.optJSONObject("scan");if(scan!=null&&(referenceScanning||Arrays.asList("error","stopped").contains(scan.optString("phase"))))hint(p,scan.optString("message"));
-            LinearLayout actions=column();actions.setTag("reference-scan-actions");actions.setPadding(0,dp(10),0,dp(10));
+            LinearLayout actions=column();actions.setTag("reference-scan-actions");
             if(hasFolder){
                 Button scanReference=button(referenceScanning?"עצירת הסריקה":reference.optBoolean("currentScanned")?"סריקה מחדש":AppText.reference_scan,()->command(referenceScanning?"stopReferenceScan":"scanReferenceFolder"));
                 styleButton(scanReference,accent,primaryInk,false);scanReference.setTag("reference-scan-button");scanReference.setEnabled(referenceScanning||!busy);lineGap(actions,scanReference,8);
             }
             if(!referenceScanning){
                 Button referenceFolder=button(hasFolder||hasScanned?"בחירת תיקייה נוספת":AppText.reference_choose,()->command("pickReferenceFolder"));
-                referenceFolder.setGravity(Gravity.CENTER);referenceFolder.setSingleLine(false);referenceFolder.setHorizontallyScrolling(false);referenceFolder.setTag("reference-folder-button");referenceFolder.setEnabled(!busy);lineGap(actions,referenceFolder,0);
+                referenceFolder.setGravity(Gravity.CENTER);referenceFolder.setSingleLine(false);referenceFolder.setHorizontallyScrolling(false);referenceFolder.setTag("reference-folder-button");referenceFolder.setEnabled(!busy);lineGap(actions,referenceFolder,6);
             }
             lineGap(p,actions,8);
             if(hasScanned&&!referenceScanning){
@@ -2861,7 +2894,7 @@ final class NativeUi {
                 rail(usageBreakdown,mint,AppText.graphic_traffic_ratio).setProgress(comparison(amount,totalBytes));
             }
         }else help(usage,"טרם התקבלו נתוני שימוש לתקופה זו.");
-        lineGap(panel,caption(AppText.traffic_measurement_help),12);
+        lineGap(panel,caption(AppText.traffic_measurement_help),8);
     }
     /** Keep tablet reference order, but balance incomplete desktop rows. */
     private void equalizeSettingsTiles(LinearLayout parent){
@@ -2939,7 +2972,7 @@ final class NativeUi {
         }
     }
     private void binaryChoice(LinearLayout parent,String label,boolean enabled,Consumer<Boolean> change){
-        lineGap(parent,text(label,16,true),5);LinearLayout options=row();options.setTag("quota-mode-segments");options.setBackground(gradient(control,control,controlLine,12));options.setPadding(dp(3),dp(3),dp(3),dp(3));
+        lineGap(parent,text(label,"הגבלת שימוש חודשית".equals(label)?16:15,true),5);LinearLayout options=row();options.setTag("quota-mode-segments");options.setBackground(gradient(control,control,controlLine,12));options.setPadding(dp(3),dp(3),dp(3),dp(3));
         Button unlimited=button("ללא הגבלה",()->change.accept(false)),limited=button("עם מכסה",()->change.accept(true));segment(unlimited,!enabled);segment(limited,enabled);segmentItem(options,unlimited);segmentItem(options,limited);lineGap(parent,options,10);
     }
     private void quotaMode(LinearLayout parent,String label,String mode,boolean current){
@@ -2956,7 +2989,7 @@ final class NativeUi {
         String[] labels=monthly?new String[]{"1 GB","5 GB","10 GB","20 GB"}:new String[]{"500 MB","100 MB","2 GB","1 GB"};
         LinearLayout presets=null;
         for(int i=0;i<limits.length;i++){
-            if(i%2==0){presets=row();presets.setContentDescription(monthly?AppText.settings_quota_monthly:AppText.quotas_daily_quota_fields_aria_label);lineGap(parent,presets,4);}
+            if(i%2==0){presets=row();presets.setContentDescription(monthly?"מכסה חודשית":AppText.quotas_daily_quota_fields_aria_label);lineGap(parent,presets,4);}
             int value=limits[i];
             Button preset=button(labels[i],()->save(monthly?"monthlyLimitMb":"dailyLimitMb",value));
             if((monthly?settings.monthlyLimitMb:settings.dailyLimitMb)==value)styleButton(preset,accentSoft,accent,true);
@@ -3081,16 +3114,16 @@ final class NativeUi {
         toggle(drive,AppText.storage_strong_2,settings.driveRecursive,v->save("driveRecursive",v));
         help(drive,AppText.storage_small_2);
 
-        LinearLayout api=column();
-        boolean apiActive=!settings.driveApiPaused&&!settings.driveApiKey.isEmpty();
-        api.setVisibility(apiActive?View.VISIBLE:View.GONE);
-        toggle(drive,"הוספת מפתח Google Drive API",apiActive,on->{
-            api.setVisibility(on?View.VISIBLE:View.GONE);
-            if(!settings.driveApiKey.isEmpty())save("driveApiPaused",!on);
+        LinearLayout keyDetails=column();
+        boolean enabled=settings.useDriveKey;
+        toggle(drive,"הוספת מפתח Google Drive API",enabled,on->{
+            keyDetails.setVisibility(on?View.VISIBLE:View.GONE);
+            save("useDriveKey",on);
         });
-        line(drive,api);
-        line(api,settingButton(settings.driveApiKey.isEmpty()?"הזנת מפתח":"החלפת מפתח",()->textEdit(AppText.sources_drive_api_key,settings.driveApiKey,true,v->host.nativeCommand("saveSettings",obj("driveApiKey",v,"driveApiPaused",false)))));
-        help(api,"כיבוי המתג מפסיק את השימוש במפתח. למחיקה, שמרו שדה ריק. מפתח API הוא קוד שמאפשר לאפליקציה לפנות לשירות הרשמי של Google Drive ולקבל רשימת קבצים ופרטי קבצים בתיקייה ציבורית, כאשר הקישור הרגיל אינו מספק את כל המידע. בדרך כלל אין צורך במפתח. אם רשימת הקבצים חלקית או לא נטענת, אפשר ליצור מפתח בפרויקט Google Cloud שבו הופעל Drive API ולהזין אותו כאן. המפתח נשמר במכשיר ואינו מאפשר גישה לתיקיות פרטיות.");
+        drive.addView(keyDetails);
+        keyDetails.setVisibility(enabled?View.VISIBLE:View.GONE);
+        line(keyDetails,settingButton(settings.driveApiKey.isEmpty()?"הזנת מפתח":"עריכת המפתח",()->textEdit("מפתח API",settings.driveApiKey,true,v->save("driveApiKey",v))));
+        help(keyDetails,"מפתח API הוא קוד שמאפשר לאפליקציה לפנות לשירות הרשמי של Google Drive ולקבל רשימת קבצים ופרטי קבצים בתיקייה ציבורית, כאשר הקישור הרגיל אינו מספק את כל המידע. בדרך כלל אין צורך במפתח. אם רשימת הקבצים חלקית או לא נטענת, אפשר ליצור מפתח בפרויקט Google Cloud שבו הופעל Drive API ולהזין אותו כאן. המפתח נשמר במכשיר ואינו מאפשר גישה לתיקיות פרטיות.");
     }
     private void sourceCard(LinearLayout parent,String source,boolean enabled,Consumer<Boolean> change){
         LinearLayout cardBody=column();
@@ -3224,7 +3257,7 @@ final class NativeUi {
         EditText name=edit(old==null?"":old.name,false),url=edit(old==null?"":old.url,false);
         name.setSingleLine(true);name.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(80)});
         url.setSingleLine(true);url.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        url.setTextDirection(View.TEXT_DIRECTION_LTR);url.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        url.setTextDirection(View.TEXT_DIRECTION_LTR);url.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         url.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(4096)});
         name.setHint(AppText.sources_drive_editor_2);url.setHint(AppText.sources_drive_editor);
         line(p,text(AppText.sources_drive_editor_label,16,true));
@@ -3298,14 +3331,17 @@ final class NativeUi {
         segmentItem(options,onlyNew);segmentItem(options,earlier);lineGap(parent,options,12);
         // A cancelled archive confirmation or failed save must restore the actual persisted choice.
         datePolicyControls=options;
-        help(parent,historical?"בחרו תאריך התחלה או הזינו כמה ימים לחזור לאחור. הטווח כולל את תאריך ההתחלה ואת היום.":AppText.schedule_new_updates_help);
+        help(parent,historical?AppText.schedule_date_range_fields:AppText.schedule_new_updates_help);
         if(!historical)return;
         boolean heb="hebrew".equals(settings.dateCalendar);
         dateEndpoint(parent,AppText.calendar_start,start.toString(),heb,chosen->{LocalDate from=LocalDate.parse(chosen);if(from.isAfter(today)){message(AppText.native_calendar_error,true);return;}host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",chosen,"lookbackDays",Math.max(1,(int)java.time.temporal.ChronoUnit.DAYS.between(from,today)+1)));},useHebrew->save("dateCalendar",useHebrew?"hebrew":"gregorian"));
-
-        int days=(int)Math.max(0,Math.min(36499,java.time.temporal.ChronoUnit.DAYS.between(start,today)));
-        numericField(parent,AppText.range_days_label,Integer.toString(days),false,"",raw->{int n=Integer.parseInt(raw);if(n<0||n>36499)throw new IllegalArgumentException();host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",today.minusDays(n).toString(),"lookbackDays",n+1));});
-        help(parent,"0 = היום בלבד, 1 = מאתמול ועד היום.");
+        int priorDays=(int)java.time.temporal.ChronoUnit.DAYS.between(start,today);
+        numericField(parent,AppText.range_days_label,Integer.toString(priorDays),false,"",raw->{
+            int days=Integer.parseInt(raw);
+            if(days<0||days>36499)throw new IllegalArgumentException();
+            host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",today.minusDays(days).toString(),"lookbackDays",days+1));
+        });
+        lineGap(parent,caption("0 מתחיל מהיום, 1 מאתמול. שינוי המספר מעדכן את התאריך."),6);
     }
     private void wordFilters(LinearLayout panel){
         line(panel,text(AppText.quotas_excluded_word_input,16,true));
@@ -3327,31 +3363,51 @@ final class NativeUi {
         input.setMinHeight(dp(48));Button addWord=button(AppText.quotas_excluded_word_add,add);addWord.setMinHeight(dp(48));
         LinearLayout.LayoutParams addSlot=new LinearLayout.LayoutParams(-2,-2);addSlot.setMarginStart(dp(8));entry.addView(addWord,addSlot);
         line(panel,entry);
-        LinearLayout words=column();words.setContentDescription(AppText.quotas_excluded_word_list_aria_label);panel.addView(words);
-        int wordIndex=0;
-        LinearLayout chips=null;
+        WordList words=new WordList(host,dp(6));words.setTag("word-list");
+        words.setContentDescription(AppText.quotas_excluded_word_list_aria_label);
+        panel.addView(words,new LinearLayout.LayoutParams(-1,-2));
         for(String word:settings.excludedTitleWords){
-            if(!wordFiltersExpanded&&wordIndex>=6)break;
-            if(wordIndex++%2==0){chips=row();lineGap(words,chips,5);}
-            LinearLayout item=row();
-            item.setBackground(bg(control,true));item.setPaddingRelative(dp(8),0,0,0);
-            item.addView(text(word,14,false),new LinearLayout.LayoutParams(0,-2,1));
-            ImageButton remove=new ImageButton(host,null,0);
-            remove.setImageDrawable(tintedIcon(R.drawable.action_clear,accent,14));
-            remove.setBackground(bg(control,true));remove.setPadding(0,0,0,0);
-            remove.setScaleType(ImageView.ScaleType.CENTER);
-            remove.setContentDescription(AppText.format(AppText.filter_remove_word_accessibility,word));
-            remove.setOnClickListener(v->{
+            if(!wordFiltersExpanded&&words.getChildCount()>=3)break;
+            Button chip=button(word,()->{
                 List<String> remaining=new ArrayList<>(settings.excludedTitleWords);
                 remaining.remove(word);save("excludedTitleWords",new JSONArray(remaining));
             });
-            item.addView(remove,new LinearLayout.LayoutParams(dp(44),dp(44)));
-            LinearLayout.LayoutParams chip=new LinearLayout.LayoutParams(0,-2,1);chip.setMarginEnd(dp(5));chips.addView(item,chip);
+            chip.setTextSize(sp(14));chip.setMinHeight(dp(36));chip.setMinimumHeight(dp(36));
+            chip.setPadding(dp(9),dp(4),dp(9),dp(4));chip.setCompoundDrawablePadding(dp(6));
+            chip.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.action_clear,accent,14),null);
+            chip.setContentDescription(AppText.format(AppText.filter_remove_word_accessibility,word));
+            words.addView(chip,new ViewGroup.LayoutParams(-2,-2));
         }
-        if(settings.excludedTitleWords.size()>6){Button more=resultLink(wordFiltersExpanded?"הצגת פחות מילים":"הצגת עוד מילים",()->{wordFiltersExpanded=!wordFiltersExpanded;renderSettings();});plainDisclosureState(more,wordFiltersExpanded);more.setTextSize(sp(14));lineGap(panel,more,0);}
+        if(settings.excludedTitleWords.size()>3){
+            Button more=resultLink(wordFiltersExpanded?"הצגת שלוש מילים בלבד":"הצגת עוד מילים",()->{
+                wordFiltersExpanded=!wordFiltersExpanded;renderSettings();
+            });
+            more.setTag("word-disclosure");plainDisclosureState(more,wordFiltersExpanded);more.setTextSize(sp(14));lineGap(panel,more,0);
+        }
         if(settings.excludedTitleWords.isEmpty())help(panel,AppText.quotas_excluded_words_empty);
-
-        // The existing dynamic word count already includes the maximum.
+    }
+    private static final class WordList extends ViewGroup {
+        private final int gap;
+        WordList(Context context,int gap){super(context);this.gap=gap;}
+        @Override protected void onMeasure(int width,int height){
+            int limit=MeasureSpec.getSize(width);
+            for(int i=0;i<getChildCount();i++)getChildAt(i).measure(
+                    MeasureSpec.makeMeasureSpec(limit,MeasureSpec.AT_MOST),
+                    MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+            setMeasuredDimension(limit,resolveSize(arrange(limit,false),height));
+        }
+        @Override protected void onLayout(boolean changed,int l,int t,int r,int b){arrange(r-l,true);}
+        private int arrange(int width,boolean layout){
+            int right=width,y=0,lineHeight=0;
+            for(int i=0;i<getChildCount();i++){
+                View child=getChildAt(i);
+                int w=child.getMeasuredWidth(),h=child.getMeasuredHeight();
+                if(right<w){right=width;y+=lineHeight+gap;lineHeight=0;}
+                if(layout)child.layout(right-w,y,right,y+h);
+                right-=w+gap;lineHeight=Math.max(lineHeight,h);
+            }
+            return y+lineHeight;
+        }
     }
     private void closeSchedulePicker(){
         TimePickerDialog picker=schedulePicker;schedulePicker=null;
@@ -3412,7 +3468,10 @@ final class NativeUi {
     }
     private void toggleWithHelp(LinearLayout parent,String label,String note,boolean value,Consumer<Boolean> change){
         LinearLayout group=boundedRow(360,"compact-toggle-row"),copy=column();group.setContentDescription(label);lineGap(copy,text(label,17,true),5);TextView explanation=caption(note);explanation.setTextSize(sp(13));copy.addView(explanation);group.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
-        Switch button=settingSwitch("",value);button.setContentDescription(label);button.setOnCheckedChangeListener((v,checked)->change.accept(checked));group.addView(button,new LinearLayout.LayoutParams(dp(52),dp(44)));lineAtStart(parent,group,12);
+        Switch button=settingSwitch("",value);button.setContentDescription(label);button.setOnCheckedChangeListener((v,checked)->{
+            if(AppText.auto_toggle_label.equals(label)&&checked&&settings.treeUri.isEmpty())v.setChecked(false);
+            change.accept(checked);
+        });group.addView(button,new LinearLayout.LayoutParams(dp(52),dp(44)));lineAtStart(parent,group,12);
         copy.setOnClickListener(v->button.setChecked(!button.isChecked()));
     }
     private void choice(LinearLayout p,String label,String key,String value,String[] values,String[] labels){choose(p,label,labels,Arrays.asList(values).indexOf(value),i->save(key,values[i]));}
@@ -3463,7 +3522,7 @@ final class NativeUi {
         final float optionTextSize=anchor instanceof TextView?((TextView)anchor).getTextSize():sp(16)*host.getResources().getDisplayMetrics().scaledDensity;
         if("search-sort-field".equals(anchor.getTag())){
             android.graphics.Paint paint=new android.graphics.Paint();paint.setTextSize(optionTextSize);paint.setTypeface(Typeface.DEFAULT_BOLD);desiredWidth=dp(140);
-            for(String label:labels)desiredWidth=Math.max(desiredWidth,(int)Math.ceil(paint.measureText(label))+dp(68));
+            for(String label:labels)desiredWidth=Math.max(desiredWidth,(int)Math.ceil(paint.measureText(label))+dp(76));
         }else if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){
             // A compact field need not force longer options into an unreadable
             // popup. Widen only to the text's measured natural width, capped
@@ -3547,19 +3606,14 @@ final class NativeUi {
                         if(referenceChoice==popup)closeReferenceChoice();
                     });
             });
-            if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);if("search-sort-field".equals(anchor.getTag())&&selected==0)list.setSelectionFromTop(0,0);
-                if("date-part-choice".equals(anchor.getTag())&&labels.length>100){
-                    list.post(()->{
-                        if(referenceChoice==popup&&list.isShown())
-                            list.setSelectionFromTop(selected,Math.max(0,(list.getHeight()-dp(44))/2));
-                    });
-                }
-            }
+            if(selected>=0&&selected<labels.length){list.setItemChecked(selected,true);popup.setSelection(selected);
+                if(labels.length>100)list.setSelectionFromTop(selected,Math.max(0,(popupHeight-dp(48))/2));
+                if("search-sort-field".equals(anchor.getTag())&&selected==0)list.setSelectionFromTop(0,0);}
         }
     }
     private void choose(LinearLayout parent,String label,String[] labels,int index,java.util.function.IntConsumer chosen){
         boolean compact="settings".equals(screen)&&"appearance".equals(settingsPage);
-        if(!compact)lineGap(parent,text(label,15,true),8);
+        if(!compact)lineGap(parent,text(label,16,true),8);
         Button field=settingButton(index>=0&&index<labels.length?labels[index]:"בחרו אפשרות",()->{});
         field.setOnClickListener(v->openReferenceChoice(v,labels,index,chosen));
         field.setContentDescription(label+" — "+field.getText());
@@ -3591,13 +3645,14 @@ final class NativeUi {
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){
         boolean compact=AppText.range_days_label.equals(label)||(AppText.quotas_max_file_mb+" (MB)").equals(label)||"דחייה לסוף התור מעל (MB)".equals(label)||AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
-        if(!compact)lineGap(parent,text(label,15,true),8);
-        LinearLayout field=row();field.setTag(compact?"compact-numeric":"quota-numeric");field.setBackground(bg(control,true));field.setPadding(dp(compact?3:10),0,dp(compact?3:10),0);
+        if(!compact)lineGap(parent,text(label,"מכסה חודשית מותאמת אישית".equals(label)&&!"monthly-presets".equals(parent.getTag())?15:16,true),8);
+        LinearLayout field=row();field.setTag(compact?"compact-numeric":"full-width-numeric");field.setBackground(bg(control,true));field.setPadding(dp(compact?3:10),0,dp(compact?3:10),0);
         EditText input=edit(shown,false);input.setBackgroundColor(Color.TRANSPARENT);input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER|(decimal?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
-        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);input.setTextDirection(View.TEXT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setMinimumHeight(dp(40));input.setMinHeight(dp(40));input.setSelection(input.length());input.setContentDescription(label);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);input.setTextDirection(View.TEXT_DIRECTION_LTR);input.setGravity(Gravity.CENTER);input.setMinHeight(dp(48));input.setContentDescription(label);
         if(compact){
-            input.setPadding(dp(2),dp(5),dp(2),dp(5));input.setTextSize(sp(14));
+            input.setMinHeight(dp(36));input.setMinimumHeight(dp(36));
+            input.setPadding(dp(2),dp(3),dp(2),dp(3));input.setTextSize(sp(14));
             input.setShowSoftInputOnFocus(true);
             View.OnClickListener openKeyboard=v->{
                 input.requestFocus();
@@ -3620,7 +3675,7 @@ final class NativeUi {
             // Let WRAP_CONTENT follow the actual digits. An em is wider than
             // a digit, so reserving one em per character separated the period.
             input.setPadding(0,dp(7),dp(2),dp(7));
-            input.setMinWidth(dp(38));input.setMinimumWidth(dp(38));
+            input.setMinWidth(dp(8));input.setMinimumWidth(dp(8));
             input.setMaxWidth(dp(110));
             String[] unitParts=unit.split(" ",2);
             LinearLayout amount=row();amount.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);amount.addView(input,new LinearLayout.LayoutParams(-2,-2));
@@ -3632,18 +3687,20 @@ final class NativeUi {
         }
         Runnable apply=()->{String raw=input.getText().toString().trim();if(raw.equals(shown))return;try{commit.accept(raw);input.setError(null);}catch(Exception e){input.setError("ערך מחוץ לטווח");}};
         input.setOnEditorActionListener((v,id,event)->{boolean enter=event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER;if(id!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE&&!enter)return false;if(!enter||event.getAction()==android.view.KeyEvent.ACTION_DOWN){apply.run();((android.view.inputmethod.InputMethodManager)host.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);}return true;});
-        input.setOnFocusChangeListener((v,focused)->{field.setBackground(gradient(control,control,focused?accent:controlLine,12));if(focused)input.setSelection(input.length());else if(input.isAttachedToWindow())apply.run();});
+        input.setOnFocusChangeListener((v,focused)->{field.setBackground(gradient(control,control,focused?accent:controlLine,12));if(!focused){if(input.isAttachedToWindow())apply.run();}});
         if(compact){
             LinearLayout pair=boundedRow(360,"compact-numeric-row");pair.setContentDescription(label);
             boolean renewal=AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
-            String compactLabel=renewal?"יום חידוש בחודש הלועזי":AppText.range_days_label.equals(label)?"ימים אחורה":label;
-            int fieldDp=renewal?46:60;
+            String compactLabel=renewal?"יום חידוש בחודש הלועזי":AppText.range_days_label.equals(label)?"ימים עד תחילת הטווח":label;
+            int digits=renewal?2:AppText.range_days_label.equals(label)?5:4;
+            int fieldDp=renewal?42:digits==5?54:52;
+            int fieldWidth=Math.max(dp(fieldDp),(int)Math.ceil(input.getPaint().measureText("00000",0,digits))+dp(14));
             TextView numericLabel=text(compactLabel,15,true);
             fitMetric(numericLabel,15);
             pair.addView(numericLabel,new LinearLayout.LayoutParams(-2,-2));
-            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(dp(fieldDp),-2);slot.setMarginStart(dp(8));pair.addView(field,slot);
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(fieldWidth,-2);slot.setMarginStart(dp(8));pair.addView(field,slot);
             lineAtStart(parent,pair,12);
-        }else lineAtStart(parent,field,8);
+        }else lineGap(parent,field,12);
     }
     private void number(LinearLayout p,String label,String key,int value,int min,int max){
         numericField(p,label,Integer.toString(value),false,"",raw->{int n=Integer.parseInt(raw);if(n<min||n>max)throw new IllegalArgumentException();save(key,n);});
@@ -3652,16 +3709,31 @@ final class NativeUi {
         String shown=java.math.BigDecimal.valueOf(value).divide(java.math.BigDecimal.valueOf(1024)).stripTrailingZeros().toPlainString();
         numericField(p,label,shown,true,"GB לחודש",raw->{int mb=new java.math.BigDecimal(raw.replace(',','.')).multiply(java.math.BigDecimal.valueOf(1024)).setScale(0,java.math.RoundingMode.HALF_UP).intValueExact();if(mb<1||mb>1024000)throw new IllegalArgumentException();save(key,mb);});
     }
-    private EditText edit(String value,boolean secret){EditText e=new EditText(host);e.setBackground(bg(background,true));e.setPadding(dp(12),dp(7),dp(12),dp(7));e.setText(value);e.setSelection(e.length());e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setMinHeight(dp(52));e.setMinimumHeight(dp(52));if(secret){e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);e.setTypeface(Typeface.DEFAULT);}return e;}
+    private EditText edit(String value,boolean secret){EditText e=new EditText(host){
+        @Override protected void onFocusChanged(boolean focused,int direction,android.graphics.Rect old){
+            super.onFocusChanged(focused,direction,old);
+            if(focused)setSelection(length());
+        }
+        private boolean firstTap;
+        @Override public boolean onTouchEvent(android.view.MotionEvent event){
+            int action=event.getActionMasked();
+            if(action==android.view.MotionEvent.ACTION_DOWN)firstTap=!hasFocus();
+            boolean handled=super.onTouchEvent(event);
+            // TextView may apply the tap offset after focus has already changed.
+            if(firstTap&&action==android.view.MotionEvent.ACTION_UP&&hasFocus())setSelection(length());
+            if(action==android.view.MotionEvent.ACTION_CANCEL||action==android.view.MotionEvent.ACTION_UP)firstTap=false;
+            return handled;
+        }
+    };e.setBackground(bg(background,true));e.setPadding(dp(12),dp(7),dp(12),dp(7));e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setMinHeight(dp(52));e.setMinimumHeight(dp(52));if(secret){e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);e.setTypeface(Typeface.DEFAULT);}return e;}
     private void textEdit(String label,String value,boolean secret,Consumer<String> save){
         EditText e=edit(value,secret);
         LinearLayout panel=column();panel.setTag("dialog-text-content");
         panel.setPadding(dp(20),dp(12),dp(20),dp(8));
         e.setMinHeight(dp(52));e.setSingleLine(true);
         e.setContentDescription(label);e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
-        if(AppText.sources_drive_api_key.equals(label)){
-            e.setHint("הדביקו כאן את הקוד");
-            e.setTextDirection(View.TEXT_DIRECTION_LTR);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        if(secret){
+            e.setHint(AppText.sources_drive_api_key_placeholder);
+            e.setTextDirection(View.TEXT_DIRECTION_LTR);e.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         }
         panel.addView(e,new LinearLayout.LayoutParams(-1,-2));
         AlertDialog dialog=NativeDialogs.builder(host).setTitle(label).setView(panel)
@@ -3703,7 +3775,7 @@ final class NativeUi {
     private static final class Data{
         AppSettings settings;JSONArray rows=new JSONArray(),sources=new JSONArray();JSONObject info=new JSONObject(),sync=new JSONObject(),review=new JSONObject(),sizes=new JSONObject(),traffic=new JSONObject(),reference=new JSONObject();
         Set<String> handled=new HashSet<>();Map<String,Long> selectionBaseline=Collections.emptyMap();
-        long today,month,library,monthCount,revision=-1;boolean busy,searching,searchDownloading,metadata,prepared,referenceScanning,libraryScanning,homeRunning;String schedulerError="";
+        long today,month,library,monthCount,revision=-1;boolean busy,searching,searchDownloading,metadata,downloadQueued,prepared,referenceScanning,libraryScanning,homeRunning;String schedulerError="";
     }
     private static String idlePageKey(String tab,String journal,String sort,String filter,int offset,int limit){return tab+"|"+("journal".equals(tab)?journal:"")+"|"+("search".equals(tab)?sort:"")+"|"+filter+"|"+offset+"|"+limit;}
     void refresh(){
@@ -3717,7 +3789,7 @@ final class NativeUi {
             try{
                 App.prepareData(host.getApplicationContext());
                 Data out=new Data();out.settings=AppSettings.load(host);Store store=Store.get(host);long revision=Store.uiRevision();
-                out.busy=App.running||ManualUpdateService.isRequested();out.searching=ManualUpdateService.isSearchRequested();out.referenceScanning=ManualUpdateService.isReferenceIndexRequested();out.libraryScanning=ManualUpdateService.isLibraryIndexRequested();out.homeRunning=ManualUpdateService.isHomeUpdateRequested()||UpdatePause.homeUpdateActive();out.searchDownloading=ManualUpdateService.isSearchDownloadRequested();out.metadata=ManualUpdateService.isPreparedMetadata();
+                out.busy=App.running||ManualUpdateService.isRequested();out.searching=ManualUpdateService.isSearchRequested();out.referenceScanning=ManualUpdateService.isReferenceIndexRequested();out.libraryScanning=ManualUpdateService.isLibraryIndexRequested();out.homeRunning=ManualUpdateService.isHomeUpdateRequested()||UpdatePause.homeUpdateActive();out.searchDownloading=ManualUpdateService.isSearchDownloadRequested();out.metadata=ManualUpdateService.isPreparedMetadata();out.downloadQueued=ManualUpdateService.preparedDownloadQueued();
                 out.schedulerError=Scheduler.error(host);out.review=DuplicateReview.snapshot();
                 PageRead.checkpoint();
                 store.releaseInactiveUiPages(tab,kind);
@@ -3819,33 +3891,39 @@ final class NativeUi {
             allSongsBar.setProgress(comparison(d.library,d.library));
             libraryComparison.setProgress(comparison(d.monthCount,d.library));
             bindDriveFallback(d.sync);
-            String phase=d.sync.optString("phase");
             String status=d.sync.optString("homeMessage",d.sync.optString("message",""));
-            if(!d.busy){
-                boolean idle=status.isEmpty()||AppText.home_standby.equals(status)||AppText.sync_idle.equals(status)
-                        ||AppText.home_summary_13.equals(status);
-                boolean offlineList="waiting".equals(phase)&&d.prepared&&!status.contains(AppText.sync_session_state_6);
-                if(settings.treeUri.isEmpty()&&!"error".equals(phase)){
-                    phase="idle";
-                    status=AppText.home_hero_message+(connected?"":" להורדה נדרש גם חיבור לרשת.");
-                }else if(settings.autoEnabled&&(idle||offlineList)){
-                    status=connected?"הבדיקה וההורדה יתחילו אוטומטית לפי השעות והתנאים שהוגדרו."
-                            :"העדכון האוטומטי יפעל כשיהיה חיבור מתאים ובשעות שהוגדרו.";
-                }else if(!settings.autoEnabled){
-                    if("waiting".equals(phase))phase="idle";
-                    if((offlineList||idle)&&d.prepared&&total>0)status=connected?"הרשימה מוכנה. אפשר להתחיל בהורדה."
-                            :"הרשימה נשמרה במכשיר. לאחר החיבור לרשת לחצו על הורדת השירים שנמצאו.";
-                    else if(idle||offlineList)status=connected?AppText.home_summary_13
-                            :"אפשר לרענן את הרשימה מהמידע שבמכשיר. להורדה נדרש חיבור לרשת.";
-                }
+            String phase=d.sync.optString("phase");
+            boolean running=d.homeRunning;
+            boolean refreshing=running&&(ManualUpdateService.isRefreshRequested()||UpdatePause.refreshing());
+            handler.removeCallbacks(refreshLater);
+            if(settings.autoEnabled)handler.postDelayed(refreshLater,60050-System.currentTimeMillis()%60000);
+            boolean autoWindow=settings.autoEnabled&&settings.automaticAllowed(java.time.LocalDateTime.now());
+            boolean missing=settings.treeUri.isEmpty();
+            boolean showManual=settings.showManualUpdate(connected,java.time.LocalDateTime.now());
+            boolean blocked="waiting".equals(phase);
+            boolean waiting=settings.autoEnabled&&!missing&&(blocked||"queued".equals(phase));
+            if(!running){
+                if("idle".equals(phase)||blocked||AppText.home_standby.equals(status)||AppText.sync_idle.equals(status)
+                        ||AppText.home_summary_13.equals(status))status="";
+                String note="";
+                if(missing)note=AppText.home_hero_message;
+                if(!connected){
+                    note+=(missing?" ":"")+"אין חיבור לרשת. אפשר לרענן את הרשימה מהמידע שבמכשיר.";
+                    if(!missing)note+=settings.autoEnabled?" העדכון יופעל אוטומטית כשיהיה חיבור בשעות שהוגדרו.":" להורדה יש ללחוץ שוב לאחר החיבור לרשת.";
+                }else if(!missing&&settings.autoEnabled){
+                    note=autoWindow?"הבדיקה וההורדה מתבצעות אוטומטית לפי התזמון שנבחר.":"העדכון האוטומטי הבא יתחיל בשעות שהוגדרו.";
+                }else if(!missing&&status.isEmpty())note=d.prepared&&total>0?"רשימת השירים מוכנה להורדה.":AppText.home_summary_13;
+                if(blocked&&connected&&!missing&&!d.prepared)status=d.sync.optString("message","");
+                if(blocked&&!connected&&!missing&&d.prepared&&total>0)status=total==1?"ברשימה המקומית נמצא שיר אחד להורדה.":"ברשימה המקומית נמצאו "+total+" שירים להורדה.";
+                if(!note.isEmpty())status+=(status.isEmpty()?"":"\n")+note;
             }
             if(!d.schedulerError.isEmpty()&&!status.contains(d.schedulerError))status+=(status.isEmpty()?"":"\n")+d.schedulerError;
             textIfChanged(summary,status);summary.setVisibility(status.isEmpty()?View.GONE:View.VISIBLE);
-            boolean running=d.homeRunning;
-            heroTitle.setText(running?(ManualUpdateService.isRefreshRequested()?"רענון רשימת השירים":("starting".equals(phase)?AppText.home_summary_9:AppText.home_summary_11)):
-                    "waiting".equals(phase)?AppText.home_waiting_title:"error".equals(phase)?AppText.home_error_title:
-                    settings.treeUri.isEmpty()?AppText.home_folder_required:AppText.home_updates_check);
-            String operation=running?(ManualUpdateService.isRefreshRequested()?"מרענן רשימת שירים":AppText.home_summary_8):("waiting".equals(phase)||"quota".equals(phase)||"queued".equals(phase))?"ממתין":"error".equals(phase)?AppText.home_status_stopped:AppText.home_standby;
+            heroTitle.setText(running?(refreshing?"רענון רשימת השירים":("starting".equals(phase)?AppText.home_summary_9:AppText.home_summary_11)):
+                    "error".equals(phase)?AppText.home_error_title:missing?AppText.home_folder_required:
+                    waiting?AppText.home_waiting_title:AppText.home_updates_check);
+            String operation=running?(refreshing?"מרענן רשימת שירים":AppText.home_summary_8):
+                    waiting?"ממתין":"error".equals(phase)?AppText.home_status_stopped:AppText.home_standby;
             homeMode.setText((settings.autoEnabled?AppText.home_update_auto_on:AppText.home_update_manual)+" • "+operation);
             updateConnectionDescription();
             homePickDestination.setVisibility(settings.treeUri.isEmpty()?View.VISIBLE:View.GONE);
@@ -3856,32 +3934,26 @@ final class NativeUi {
                             java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm",Locale.ROOT))));
             updateProgress.setProgress(Math.max(0,Math.min(100,d.sync.optInt("progress")))*10);
             updateProgress.setVisibility(running?View.VISIBLE:View.GONE);
-            boolean refreshing=running&&ManualUpdateService.isRefreshRequested();
             textIfChanged(updateStart,running?(refreshing?"עצירת הרענון":"עצירת העדכון"):
-                    d.prepared&&total>0?AppText.home_download_prepared:AppText.home_update_now);
-            updateStart.setVisibility(running||(!settings.autoEnabled&&!settings.treeUri.isEmpty())?View.VISIBLE:View.GONE);
-            updateStart.setEnabled(running||(!d.busy&&connected));
+                    !settings.autoEnabled&&d.prepared&&total>0?AppText.home_download_prepared:AppText.home_update_now);
+            updateStart.setVisibility(running||showManual?View.VISIBLE:View.GONE);
+            updateStart.setEnabled(running||showManual&&!d.busy);
             boolean stopAction=running;
             if(updateStart.isSelected()!=stopAction){updateStart.setSelected(stopAction);android.graphics.drawable.Drawable actionGlyph=tintedIcon(stopAction?R.drawable.action_stop:R.drawable.entry_download,primaryInk,20);android.graphics.drawable.Drawable spacer=new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);spacer.setBounds(0,0,dp(20),dp(20));updateStart.setCompoundDrawablesRelative(actionGlyph,null,spacer,null);}refreshHome.setEnabled(!d.busy);
-            cancelWaiting.setText("סגירת הודעת העדכון");
-            cancelWaiting.setEnabled(!d.busy);
-            cancelWaiting.setVisibility(!d.busy&&!settings.autoEnabled&&Arrays.asList("error","stopped","partial").contains(phase)?View.VISIBLE:View.GONE);
         }else if("search".equals(screen)){
             String newKey=d.info.optString("requestKey");
             if(!newKey.equals(requestKey)){selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey=newKey;}
             if(!restoredSearch&&!requestKey.isEmpty()){
                 restoredSearch=true;
                 if(SongSearch.isDateRequest(requestKey)){dateMode=true;dateFrom=SongSearch.dateFrom(requestKey);dateTo=SongSearch.dateTo(requestKey);rebuildPreservingScroll();}
-                else if(searchText.isEmpty()){searchText=requestKey;if(queryField!=null){queryField.setText(searchText);queryField.setSelection(queryField.length());}}
+                else if(searchText.isEmpty()){searchText=requestKey;if(queryField!=null)queryField.setText(searchText);}
             }
             for(String id:d.handled)if(Objects.equals(selected.get(id),d.selectionBaseline.get(id))){selected.remove(id);String representative=null;for(Map.Entry<String,String> choice:alternateChoices.entrySet())if(id.equals(choice.getValue())){representative=choice.getKey();break;}if(representative!=null){alternateChoices.remove(representative);alternateLabels.remove(representative);alternateSequences.remove(representative);}}
             String status=d.info.optString("message","");
             if(!requestKey.isEmpty()){
                 if(d.searching)status="מחפש במקורות… "+songCount(total)+" נמצאו עד כה.";
-                else if("partial".equals(d.info.optString("status")))status="נמצאו "+songCount(total)
-                        +(onlyDateCoverageGaps(d.sources)?". החיפוש במכשיר הושלם. ייתכן שחסרים שירים בחלק מהתאריכים."
-                        :". לא ניתן היה להשלים את הבדיקה בכל המקורות.");
-                else if("complete".equals(d.info.optString("status")))status="נמצאו "+songCount(total)+(connected?". אפשר לבחור מה להוריד.":". להורדה נדרש חיבור לרשת.");
+                else if("partial".equals(d.info.optString("status")))status="נמצאו "+songCount(total)+". לא ניתן היה להשלים את הבדיקה בכל המקורות.";
+                else if("complete".equals(d.info.optString("status")))status="נמצאו "+songCount(total)+". אפשר לבחור מה להוריד.";
                 else if(status.isEmpty())status="תוצאות החיפוש השמורות במכשיר";
             }
             if(connected&&d.sizes.optBoolean("active"))status+="\nבדיקת נפח ומשך מתבצעת: "+d.sizes.optInt("checked")+" / "+d.sizes.optInt("total");

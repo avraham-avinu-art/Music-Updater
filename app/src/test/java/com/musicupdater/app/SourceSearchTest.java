@@ -140,7 +140,7 @@ public final class SourceSearchTest {
     }
 
     @Test public void driveSearchFiltersBeforeItsResultCapAndRetainsFolderContext() throws Exception {
-        AppSettings settings = only("drive"); settings.driveApiKey = "fixture-key";
+        AppSettings settings = only("drive"); settings.useDriveKey = true; settings.driveApiKey = "fixture-key";
         settings.driveSources = Arrays.asList(new DriveSource("fixtureFolder01", "Fixture folder", true)); settings.driveAlbums = false;
         AtomicInteger calls = new AtomicInteger();
         SourceRepository.Result result = repository(settings, (url, headers, limit, cancel) -> {

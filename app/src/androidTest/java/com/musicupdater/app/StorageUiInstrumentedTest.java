@@ -267,12 +267,16 @@ public final class StorageUiInstrumentedTest {
 
             // The app's own rationale button resumes its native browser after approval.
             invoke("browseFolders", boolean.class, false);
+            awaitNode("folder permission explanation",node->text(node,"פתיחת ההרשאה"));
+            capture("native-folder-permission");
             clickText("פתיחת ההרשאה");
             toggleAccess();
             waitFor("real user all-files approval", () -> SharedMusicDirectory.hasAccess(context));
             back();
             String rootPath = Environment.getExternalStorageDirectory().getAbsolutePath();
-            click(awaitNode("shared storage root", node -> node.getText() != null && node.getText().toString().contains(rootPath)));
+            awaitNode("primary storage opened directly",node->text(node,rootPath));
+            awaitNode("folder actions visible",node->text(node,"תיקייה חדשה")&&node.isEnabled());
+            capture("native-folder-primary");
             clickText("תיקייה חדשה");
             String name = "MusicUpdaterCI-" + UUID.randomUUID().toString().substring(0, 8);
             AccessibilityNodeInfo input = awaitNode("new folder text field", node -> node.getClassName() != null

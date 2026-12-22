@@ -257,6 +257,7 @@ public final class SourceRepository {
     }
 
     private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
+    static final String DATE_LIMIT="החיפוש במכשיר הסתיים. ייתכן שחסרים שירים בחלק מהטווח.";
     private boolean publicDateSearch(String source) {
         return appContext != null && !"drive".equals(source) && SongSearch.isDateRequest(searchKey);
     }
@@ -412,7 +413,6 @@ public final class SourceRepository {
             }
             Batch batch=newBatch(id);batch.streamedIds=new HashSet<>();
             String status="disabled",message=AppText.sources_disabled;
-            boolean dateGap=false;
             if(settings.sourceEnabled(id)) {
                 progress.update(Collections.emptyList(),result.statuses,label);
                 if("drive".equals(id)) {
@@ -424,10 +424,10 @@ public final class SourceRepository {
                         SearchArchive archive=archive(id);
                         boolean covered=!batch.partial&&(nameSearch()?archive.coversName(id,searchKey,false)
                                 :archive.covers(id,queryStart(id,true),queryEnd(id),false));
-                        status=covered?"ok":"partial";
-                        dateGap=!covered&&!batch.partial&&publicDateSearch(id);
+                        boolean localDates=publicDateSearch(id)&&!batch.partial;
+                        status=covered||localDates?"ok":"partial";
                         message=batch.partial?(batch.note.isEmpty()?AppText.search_local_archive_unavailable:batch.note)
-                                :covered?AppText.search_local_archive:dateGap?AppText.search_date_coverage_gap:AppText.format(AppText.search_local_archive_only,blocked);
+                                :covered?AppText.search_local_archive:localDates?DATE_LIMIT:AppText.format(AppText.search_local_archive_only,blocked);
                     } catch(Exception unavailable) {
                         NetClient.checkCancelled(cancelled);
                         status="partial";message=AppText.search_local_archive_unavailable;
@@ -437,7 +437,6 @@ public final class SourceRepository {
             }
             JSONObject state=new JSONObject().put("id",id).put("label",label).put("status",status)
                     .put("message",message).put("count",batch.count()).put("lastSuccess",lastSuccess(id)).put("scanned",batch.scanned);
-            if(dateGap)state.put("dateCoverageGap",true);
             if("drive".equals(id))state.put("folders",batch.folders);
             result.statuses.put(state);
             NetClient.checkCancelled(cancelled);
@@ -467,7 +466,7 @@ public final class SourceRepository {
         String status = enabled ? "ok" : "disabled";
         String message = enabled ? AppText.sources_available : AppText.sources_disabled;
         long lastSuccess = lastSuccess(id);
-        boolean attemptedLive=false,dateGap=false;
+        boolean attemptedLive=false;
         if (enabled) {
             String checkpoint = "continuous-scan:" + settings.newSince + ":" + settings.dateMode + ":"
                     + settings.dateFrom + ":" + settings.dateTo + ":" + settings.lookbackDays + ":" + id;
@@ -514,12 +513,10 @@ public final class SourceRepository {
                 } else if ((search || localHistory) && (covered || offline || recentName) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
-                    if ((!covered&&!recentName) || local.partial) batch.partial = true;
+                    boolean localDates=offline&&publicDateSearch(id)&&!local.partial;
+                    if ((!covered&&!recentName&&!localDates) || local.partial) batch.partial = true;
                     if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
-                    else if(offline&&!covered&&publicDateSearch(id)){
-                        dateGap=true;
-                        batch.note=AppText.search_date_coverage_gap;
-                    }
+                    else if(localDates&&!covered)batch.note=DATE_LIMIT;
                     else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
                     else if(recentName)batch.note=AppText.search_recent_observation;
                     else batch.note = AppText.search_local_archive;
@@ -599,7 +596,6 @@ public final class SourceRepository {
         JSONObject state = new JSONObject();
         state.put("id", id).put("label", label).put("status", status).put("message", message)
                 .put("count", batch.count()).put("lastSuccess", lastSuccess);
-        if(dateGap)state.put("dateCoverageGap",true);
         if (!searchKey.isEmpty()) state.put("scanned", batch.scanned);
         if ("drive".equals(id)) state.put("folders", batch.folders);
         long elapsedMs=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-sourceStarted);
@@ -844,7 +840,32 @@ public final class SourceRepository {
         return parseNigun(Jsoup.parse(html, baseUrl));
     }
 
+    // Only the publisher can declare an album. Never inspect file names,
+    // embedded tags, or track titles to establish release membership.
+    private static final Pattern RELEASE_LABEL=Pattern.compile(
+            "(?iu)(?<![\\p{L}\\p{N}])(?:אלבום|האלבום|album|ep)(?![\\p{L}\\p{N}])");
+    private static void markRelease(Element publication,String heading,List<Song> tracks){
+        if(tracks.size()<2)return;
+        String title=publication.attr("data-album").trim();
+        if(title.isEmpty())title=heading.trim();
+        if(title.isEmpty())return;
+        boolean declared=!publication.attr("data-album-id").trim().isEmpty()||!publication.attr("data-album").trim().isEmpty()
+                ||publication.attr("itemtype").endsWith("/MusicAlbum")
+                ||RELEASE_LABEL.matcher(heading).find();
+        if(!declared||Song.albumLabel(title).isEmpty()||heading.matches("(?iu).*(?:מתוך (?:ה)?אלבום|טעימה מ|דוגמיות|album sampler|album preview).*"))return;
+        java.util.SortedSet<String> ids=new java.util.TreeSet<>();
+        for(Song song:tracks)if(!CompressedFile.is(song))ids.add(song.id);
+        int count=ids.size();
+        if(count<2)return;
+        if(publication.hasAttr("data-track-count")&&!Integer.toString(count).equals(publication.attr("data-track-count").trim()))return;
+        String key=shortHash(tracks.get(0).source+"\n"+title+"\n"+String.join("\n",ids));
+        for(Song song:tracks)if(!CompressedFile.is(song)){
+            song.releaseId=key;song.releaseTitle=title;song.releaseTracks=count;
+        }
+    }
+
     private static List<Song> parseNigun(Document document) {
+        Map<Element,List<Song>> releases=new java.util.IdentityHashMap<>();
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (Element button : document.select("button.pp[data-pid]")) {
             Element card = button.closest("article.song");
@@ -900,8 +921,10 @@ public final class SourceRepository {
             }
             fillArtist(song);
             if(!CatalogRecordPolicy.excluded(song))output.putIfAbsent(song.id, song);
+            if(links.size()>1)releases.computeIfAbsent(card,k->new ArrayList<>()).add(song);
             }
         }
+        releases.forEach((card,tracks)->markRelease(card,card.attr("data-title"),tracks));
         return new ArrayList<>(output.values());
     }
 
@@ -1047,6 +1070,7 @@ public final class SourceRepository {
             Element image = post.selectFirst(".post-body img[src]");
             String cover = image == null ? "" : image.absUrl("src");
             if (!publicHttps(cover)) cover = "";
+            List<Song> release=new ArrayList<>();
             for (Map.Entry<String, Element> entry : audio.entrySet()) {
                 Song song = new Song();
                 song.source = "news"; song.title = postTitle; song.url = entry.getKey();
@@ -1099,7 +1123,9 @@ public final class SourceRepository {
                     }
                 }
                 output.putIfAbsent(song.id, song);
+                release.add(song);
             }
+            markRelease(post,postTitle,release);
         }
         return new ArrayList<>(output.values());
     }
@@ -1378,7 +1404,7 @@ public final class SourceRepository {
                 enabled++;
                 own.streamedIds = new HashSet<>();
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
-                if (settings.driveApiPaused || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
+                if (!settings.useDriveKey || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
                 else {
                     loadDriveApi(root, source, driveResults, own);
@@ -1435,7 +1461,27 @@ public final class SourceRepository {
     private static final class DriveResults {
         final Batch all;
         DriveResults(Batch all) { this.all = all; }
+        private Song first;
+        private boolean multiple;
+        // Keep the first track until a second distinct track confirms the
+        // subfolder. Count before filtering, across pagination and previews.
         void add(Batch own, Song song) {
+            if(song.parentFolderDepth>0&&!CompressedFile.is(song)){
+                if(!multiple){
+                    if(first==null){first=song;return;}
+                    if(first.id.equals(song.id))return;
+                    multiple=true;first.multiTrackFolder=true;
+                    emit(own,first);first=null;
+                }
+                song.multiTrackFolder=true;
+            }
+            emit(own,song);
+        }
+        void finishFolder(Batch own){
+            if(first!=null)emit(own,first);
+            first=null;multiple=false;
+        }
+        private void emit(Batch own,Song song){
             own.scanned++; all.scanned++;
             if (!all.matches(song)) return;
             own.streamedIds.add(song.id);
@@ -1510,6 +1556,7 @@ public final class SourceRepository {
                     if (!token.isEmpty() && !tokens.add(token)) throw new UserMessage.Io(AppText.source_repository_attach_drive_context_2);
                 } while (!token.isEmpty());
             } catch (Exception failure) { driveFailure(batch, failure); }
+            finally { driveResults.finishFolder(batch); }
         }
         if (batch.note.isEmpty()) batch.note = AppText.source_repository_load_drive_api;
     }
@@ -1600,6 +1647,7 @@ public final class SourceRepository {
                     extendPublicFolder(folder, source, driveResults, batch, folders, scheduled, seen);
                 }
             } catch (Exception failure) { driveFailure(batch, failure); }
+            finally { driveResults.finishFolder(batch); }
         }
         if (!extended && batch.note.isEmpty()) batch.warn(AppText.source_repository_attach_drive_context_4);
     }

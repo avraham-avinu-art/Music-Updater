@@ -26,6 +26,7 @@ import java.util.function.Consumer;
 public final class Storage {
     private final Context ctx; private final Store store; private final AppSettings settings;
     private final boolean searchDownload;
+    final AlbumGrouping.Plan albums=new AlbumGrouping.Plan();
     public static final String SEARCH_FOLDER = AppText.storage_search_folder;
     public Storage(Context ctx, Store store, AppSettings settings) { this(ctx, store, settings, false); }
     public Storage(Context ctx, Store store, AppSettings settings, boolean searchDownload) {
@@ -311,7 +312,7 @@ public final class Storage {
         boolean direct="file".equals(folder.getUri().getScheme())&&source.getName().startsWith(".mu-")
                 &&source.getName().endsWith(".part")&&source.getCanonicalFile().getParentFile().equals(localFile(folder.getUri(),true));
         if (searchDownload) folder = directory(folder, SEARCH_FOLDER, AppText.storage_save);
-        AlbumGrouping.Group album = settings.driveAlbums ? AlbumGrouping.identify(song, metadata) : new AlbumGrouping.Group("", "");
+        AlbumGrouping.Group album = settings.driveAlbums ? albums.identify(song) : new AlbumGrouping.Group("", "");
         String albumScope = settings.treeUri + (searchDownload ? "\u0000search" : "");
         String albumKey = album.present() ? AlbumGrouping.stateKey(albumScope, album) : "", albumName = album.name;
         if (album.present()) {

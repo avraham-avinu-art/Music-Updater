@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 /** A real directory browser that does not depend on DocumentsUI or an external file manager. */
 final class LocalFolderPicker {
     private final Activity activity;
+    private final NativeUi ui;
     private final boolean sharedOnly;
     private final Consumer<File> selected;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
@@ -34,18 +35,19 @@ final class LocalFolderPicker {
     private AlertDialog dialog, createDialog;
     private TextView path, status;
     private Button locations, up;
+    private LinearLayout navigation;
     private ListView list;
     private File current;
     private boolean closed, busy;
-    private int generation, maxListHeight;
+    private int generation;
 
-    static LocalFolderPicker show(Activity activity, boolean sharedOnly, Consumer<File> selected) {
-        LocalFolderPicker picker = new LocalFolderPicker(activity, sharedOnly, selected);
+    static LocalFolderPicker show(Activity activity, NativeUi ui, boolean sharedOnly, Consumer<File> selected) {
+        LocalFolderPicker picker = new LocalFolderPicker(activity, ui, sharedOnly, selected);
         picker.show(); return picker;
     }
 
-    private LocalFolderPicker(Activity activity, boolean sharedOnly, Consumer<File> selected) {
-        this.activity = activity; this.sharedOnly = sharedOnly; this.selected = selected;
+    private LocalFolderPicker(Activity activity, NativeUi ui, boolean sharedOnly, Consumer<File> selected) {
+        this.activity = activity;this.ui=ui; this.sharedOnly = sharedOnly; this.selected = selected;
     }
 
     private int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
@@ -60,37 +62,43 @@ final class LocalFolderPicker {
     private void show() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(14), dp(2), dp(14), dp(4));
+        content.setPadding(dp(20), dp(4), dp(20), dp(4));
         content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         TextView hint = label(15);
         hint.setText(sharedOnly ? (RuntimePlatform.isGesher() ? AppText.local_folder_picker_show : AppText.local_folder_picker_show_2) : AppText.local_folder_picker_show_3);
-        content.addView(hint);
+        if(sharedOnly)content.addView(hint);
         path = label(13); path.setTextDirection(View.TEXT_DIRECTION_LTR);
-        path.setGravity(Gravity.START); path.setMaxLines(2); path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+        path.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); path.setMaxLines(2); path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         path.setTextIsSelectable(true);
         content.addView(path);
 
-        LinearLayout navigation = new LinearLayout(activity);
+        navigation = new LinearLayout(activity);
         navigation.setOrientation(LinearLayout.HORIZONTAL);
-        navigation.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        locations = new Button(activity); locations.setText(AppText.local_folder_picker_show_4); locations.setTextSize(14);
-        up = new Button(activity); up.setText(AppText.local_folder_picker_show_5); up.setTextSize(14);
-        LinearLayout.LayoutParams locationsSlot=new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1);
-        locationsSlot.setMarginEnd(dp(6));
-        navigation.addView(locations,locationsSlot);
-        navigation.addView(up, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        content.addView(navigation);
-        locations.setOnClickListener(view -> load(null));
-        up.setOnClickListener(view -> goUp());
+        locations = ui.folderNavigation(AppText.local_folder_picker_show_4,()->load(null));
+        up = ui.folderNavigation(AppText.local_folder_picker_show_5,this::goUp);
+        navigation.addView(locations, new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0,-2,1);
+        second.setMarginStart(dp(8));
+        navigation.addView(up,second);
+        navigation.setVisibility(View.GONE);
+        navigation.setPadding(0,dp(8),0,0);
 
-        list = new ListView(activity);DesktopScrollView.installListWheel(list);
-        list.setDividerHeight(dp(1));
         int screenHeight = activity.getResources().getConfiguration().screenHeightDp;
-        maxListHeight = dp(Math.max(90, Math.min(290, screenHeight - 330)));
-        content.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int listHeight = dp(Math.max(110, Math.min(340, screenHeight - 360)));
+        list = new ListView(activity){
+            @Override protected void onMeasure(int width,int height){
+                int limit=MeasureSpec.getMode(height)==MeasureSpec.UNSPECIFIED?listHeight:
+                        Math.min(listHeight,MeasureSpec.getSize(height));
+                super.onMeasure(width,MeasureSpec.makeMeasureSpec(limit,MeasureSpec.AT_MOST));
+            }
+        };
+        DesktopScrollView.installListWheel(list);
+        list.setDividerHeight(dp(1));
+        content.addView(list, new LinearLayout.LayoutParams(-1,-2));
         status = label(14); status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
+        content.addView(navigation);
         list.setOnItemClickListener((parent, view, position, id) -> {
             if (!busy && position >= 0 && position < entries.size()) load(entries.get(position));
         });
@@ -106,8 +114,8 @@ final class LocalFolderPicker {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> select());
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> newDirectory());
             int available = activity.getResources().getDisplayMetrics().widthPixels - dp(24);
-            if (dialog.getWindow() != null) dialog.getWindow().setLayout(Math.min(available, dp(520)), ViewGroup.LayoutParams.WRAP_CONTENT);
-            load(null);
+            if (dialog.getWindow() != null) dialog.getWindow().setLayout(Math.min(available, dp(680)), ViewGroup.LayoutParams.WRAP_CONTENT);
+            load(sharedOnly?null:Environment.getExternalStorageDirectory());
         });
         dialog.show();
     }
@@ -118,7 +126,6 @@ final class LocalFolderPicker {
     }
 
     private void setBusy(boolean value) {
-        if(value)status.setVisibility(View.VISIBLE);
         busy = value; list.setEnabled(!value); locations.setEnabled(!value); up.setEnabled(!value && current != null);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(!value && current != null);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(!value && current != null);
@@ -126,7 +133,7 @@ final class LocalFolderPicker {
 
     private void load(File directory) {
         if (closed || busy) return;
-        setBusy(true); status.setText(AppText.local_folder_picker_set_busy);
+        setBusy(true); status.setVisibility(View.VISIBLE);status.setText(AppText.local_folder_picker_set_busy);
         final int request = ++generation;
         io.execute(() -> {
             List<File> found = new ArrayList<>();
@@ -155,7 +162,11 @@ final class LocalFolderPicker {
             activity.runOnUiThread(() -> {
                 if (closed || request != generation || activity.isFinishing()) return;
                 setBusy(false);
-                if (failure != null) { status.setText(failure); return; }
+                if (failure != null) {
+                    // A restricted device can expose a removable volume only.
+                    if(directory!=null&&current==null){load(null);return;}
+                    status.setText(failure); return;
+                }
                 current = result; entries.clear(); entries.addAll(found);
                 ArrayAdapter<String> adapter = new ArrayAdapter<String>(activity, android.R.layout.simple_list_item_1, names) {
                     @Override public View getView(int position, View convertView, ViewGroup parent) {
@@ -164,27 +175,21 @@ final class LocalFolderPicker {
                         row.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
                         row.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
                         row.setTextSize(16); row.setSingleLine(false); row.setMaxLines(3);
-                        row.setMinHeight(dp(46)); row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-                        row.setPadding(dp(8), dp(5), dp(8), dp(5));
+                        row.setMinHeight(dp(44));row.setMinimumHeight(dp(44));
+                        row.setCompoundDrawablesRelative(ui.folderGlyph(),null,null,null);
+                        row.setCompoundDrawablePadding(dp(8)); row.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                        row.setPadding(dp(4), dp(5), dp(4), dp(5));
                         return row;
                     }
                 };
                 list.setAdapter(adapter);
-                // Measure only the visible rows. Long folder names can wrap,
-                // and a single storage location should not reserve a full page.
-                int width=Math.max(dp(120),list.getWidth()-list.getPaddingLeft()-list.getPaddingRight());
-                int height=list.getPaddingTop()+list.getPaddingBottom();
-                for(int i=0;i<adapter.getCount()&&height<maxListHeight;i++){
-                    View row=adapter.getView(i,null,list);
-                    row.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),
-                            View.MeasureSpec.makeMeasureSpec(0,View.MeasureSpec.UNSPECIFIED));
-                    height+=row.getMeasuredHeight()+list.getDividerHeight();
-                }
-                ViewGroup.LayoutParams slot=list.getLayoutParams();
-                slot.height=Math.min(height,maxListHeight);
-                list.setLayoutParams(slot);
-                path.setText(current == null ? (sharedOnly ? (RuntimePlatform.isGesher() ? AppText.local_folder_picker_set_busy_4 : AppText.local_folder_picker_set_busy_5) : AppText.local_folder_picker_set_busy_6) : displayPath(current));
+                list.setVisibility(found.isEmpty()?View.GONE:View.VISIBLE);
+                navigation.setVisibility(current==null?View.GONE:View.VISIBLE);
+                path.setVisibility(View.VISIBLE);
                 status.setVisibility(found.isEmpty()?View.VISIBLE:View.GONE);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setVisibility(current==null?View.GONE:View.VISIBLE);
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(current==null?View.GONE:View.VISIBLE);
+                path.setText(current == null ? (sharedOnly ? (RuntimePlatform.isGesher() ? AppText.local_folder_picker_set_busy_4 : AppText.local_folder_picker_set_busy_5) : AppText.local_folder_picker_set_busy_6) : displayPath(current));
                 status.setText(found.isEmpty() ? (current == null ? AppText.local_folder_picker_set_busy_7 : AppText.local_folder_picker_set_busy_8) : "");
                 setBusy(false);
             });
@@ -227,7 +232,7 @@ final class LocalFolderPicker {
 
     private void select() {
         if (closed || busy || current == null) return;
-        File destination = current; setBusy(true); status.setText(AppText.local_folder_picker_select);
+        File destination = current; setBusy(true); status.setVisibility(View.VISIBLE);status.setText(AppText.local_folder_picker_select);
         io.execute(() -> {
             try {
                 File allowed = SharedMusicDirectory.select(activity, destination);
@@ -243,12 +248,12 @@ final class LocalFolderPicker {
 
     private void newDirectory() {
         if (closed || busy || current == null) return;
-        EditText name = new EditText(activity); name.setSingleLine(true); name.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL); name.setTextSize(16); name.setHint(AppText.local_folder_picker_new_directory);
+        EditText name = new EditText(activity); name.setSingleLine(true); name.setTextSize(16); name.setHint(AppText.local_folder_picker_new_directory);
         name.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         name.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        LinearLayout box = new LinearLayout(activity); box.setPadding(dp(14), dp(2), dp(14), 0);
+        LinearLayout box = new LinearLayout(activity); box.setPadding(dp(20), dp(4), dp(20), 0);
         box.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         AlertDialog create = NativeDialogs.builder(activity).setTitle(AppText.local_folder_picker_show_7).setView(box)
                 .setPositiveButton(AppText.local_folder_picker_new_directory_2, null).setNegativeButton(AppText.cancel, null).create();

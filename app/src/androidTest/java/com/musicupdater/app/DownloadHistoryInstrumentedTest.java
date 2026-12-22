@@ -104,10 +104,8 @@ public final class DownloadHistoryInstrumentedTest {
             store.clearLibraryListing(); assertEquals(0, store.songPage(true, settings, "").rows.length());
             assertEquals(snapshot, store.historyRecord(ref).snapshotSong().toJson().toString());
             File saved = ManagedMusicDirectory.requireFile(context, Uri.parse(uri), false);
-            // A Nigun album now gets its own folder even without month folders.
-            File albumDirectory = saved.getParentFile();
-            assertEquals(root.getCanonicalFile(), albumDirectory.getCanonicalFile().getParentFile());
-            assertEquals(AlbumGrouping.identify(original, historical.metadata).name, albumDirectory.getName());
+            // A tag on one track is insufficient evidence of an album release.
+            assertEquals(root.getCanonicalFile(),saved.getParentFile().getCanonicalFile());
             File moved = new File(root, "moved-" + UUID.randomUUID() + ".wav"); Files.move(saved.toPath(), moved.toPath());
             assertEquals(0, storage.index(() -> false, ignored -> { }, true).failed);
             org.json.JSONArray available = store.songPage(true, settings, "").rows;
@@ -115,8 +113,6 @@ public final class DownloadHistoryInstrumentedTest {
                 assertNotEquals(uri, available.getJSONObject(i).getString("localUri"));
             assertEquals(ref, store.historicalDuplicateUri(hashes)); assertEquals(1, store.downloadedAudioHistory().size());
             assertTrue(moved.delete()); assertTrue(foreign.delete());
-            assertEquals(0, albumDirectory.listFiles().length);
-            assertTrue(albumDirectory.delete());
             store.forgetUnavailableFile(Uri.fromFile(moved).toString()); store.forgetUnavailableFile(Uri.fromFile(foreign).toString());
             store.clearLibraryListing();
 
