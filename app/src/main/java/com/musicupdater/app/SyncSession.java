@@ -197,12 +197,15 @@ public final class SyncSession {
                 journalSong = event.snapshotSong(); origin = event.origin;
             }
             if (journalSong != null) { store.ensureRetrySong(journalSong); store.resetTechnicalFailures(journalSong.id); }
+            boolean nameSearchDownload = "nameSearch".equals(origin);
+            Storage storage = new Storage(ctx, store, settings, nameSearchDownload);
             List<String> acceptedSelection = new ArrayList<>();
             // Freeze the admitted IDs in small chunks, rather than keeping a
             // full second catalog of Song objects in RAM for a large selection.
             for(int from=0;from<selectedIds.size();from+=256){
                 check();
                 for(Song song:selectionCandidates(selectedIds.subList(from,Math.min(from+256,selectedIds.size())))){
+                    storage.albums.include(song);
                     acceptedSelection.add(song.id);store.resetTechnicalFailures(song.id);
                 }
             }
@@ -210,8 +213,6 @@ public final class SyncSession {
             // A queued/downloading row must not enter this request merely because recovery reset it.
             store.recoverInterrupted();
             DownloadEngine.cleanInterrupted(ctx);
-            boolean nameSearchDownload = "nameSearch".equals(origin);
-            Storage storage = new Storage(ctx, store, settings, nameSearchDownload);
             if ("referenceIndex".equals(mode)) {
                 state("indexing",AppText.reference_scan_title,0,true);
                 Storage.IndexResult result=storage.indexReference(store.readState("referenceTreeUri",""),this::cancelled,
@@ -447,6 +448,7 @@ public final class SyncSession {
                     : selectedIds.isEmpty() ? store.candidates(settings, songId) : Collections.emptyList();
             total = selectedIds.isEmpty()?queue.size():acceptedSelection.size();
             UpdateQueue updates = selectedIds.isEmpty() && journalSong == null ? new UpdateQueue(queue, settings) : null;
+            if(updates!=null)updates.includeAlbums(storage.albums);
             java.util.Iterator<Song> selection = queue.iterator();
             java.util.ListIterator<String> selectedIterator=acceptedSelection.listIterator();
             boolean checkFresh = scheduled && updates != null && !reusePrepared
@@ -482,6 +484,7 @@ public final class SyncSession {
                         check();
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                         updates.refresh(store.candidates(settings, ""));
+                        updates.includeAlbums(storage.albums);
                     }
                     for (int i = 0; i < recent.statuses.length(); i++) {
                         String status = recent.statuses.getJSONObject(i).optString("status");

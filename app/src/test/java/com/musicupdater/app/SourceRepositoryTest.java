@@ -287,6 +287,19 @@ public class SourceRepositoryTest {
         assertEquals(headers, same);
     }
 
+    @Test public void driveRequiresMultipleDistinctTracksInOneChildFolder() throws Exception {
+        AppSettings settings=driveSettings(true,new DriveSource("rootFolder0001","Root",true));
+        Map<String,String> pages=new HashMap<>();
+        pages.put("rootFolder0001",page(audio("rootSong00001"),folder("albumFolder001","שם מקורי"),folder("albumFolder002","עוד תיקייה")));
+        pages.put("albumFolder001",page(audio("albumFile0001"),audio("albumFile0002")));
+        pages.put("albumFolder002",page(audio("singleFile001"),audio("singleFile001")));
+        SourceRepository.Result found=repository(settings,(url,headers,limit,cancelled)->pages.get(requestedFolder(url))).load();
+        AlbumGrouping.Plan plan=new AlbumGrouping.Plan();
+        for(String id:new String[]{"albumFile0001","albumFile0002"})
+            assertEquals("שם מקורי",plan.identify(Song.fromJson(findSong(found,id).toJson())).name);
+        for(String id:new String[]{"rootSong00001","singleFile001"})assertFalse(plan.identify(findSong(found,id)).present());
+    }
+
     @Test public void multipleApiRootsDeduplicateFilesAndPreserveAlbumContext() throws Exception {
         AppSettings settings = driveSettings(true,
                 new DriveSource("rootFolder0001", "First collection", true),

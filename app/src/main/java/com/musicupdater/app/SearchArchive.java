@@ -875,6 +875,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             if(song.channels==0)song.channels=old.channels;
                             if(song.codec.isEmpty())song.codec=old.codec;
                             if(song.md5.isEmpty())song.md5=old.md5;
+                            song.retainRelease(old);
                             song.retainEvidence(old.fileEvidence);
                             if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
                             if(song.observedMd5.isEmpty())song.observedMd5=old.observedMd5;

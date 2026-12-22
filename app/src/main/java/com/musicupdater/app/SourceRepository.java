@@ -840,7 +840,32 @@ public final class SourceRepository {
         return parseNigun(Jsoup.parse(html, baseUrl));
     }
 
+    // Only the publisher can declare an album. Never inspect file names,
+    // embedded tags, or track titles to establish release membership.
+    private static final Pattern RELEASE_LABEL=Pattern.compile(
+            "(?iu)(?<![\\p{L}\\p{N}])(?:אלבום|האלבום|album|ep)(?![\\p{L}\\p{N}])");
+    private static void markRelease(Element publication,String heading,List<Song> tracks){
+        if(tracks.size()<2)return;
+        String title=publication.attr("data-album").trim();
+        if(title.isEmpty())title=heading.trim();
+        if(title.isEmpty())return;
+        boolean declared=!publication.attr("data-album-id").trim().isEmpty()||!publication.attr("data-album").trim().isEmpty()
+                ||publication.attr("itemtype").endsWith("/MusicAlbum")
+                ||RELEASE_LABEL.matcher(heading).find();
+        if(!declared||Song.albumLabel(title).isEmpty()||heading.matches("(?iu).*(?:מתוך (?:ה)?אלבום|טעימה מ|דוגמיות|album sampler|album preview).*"))return;
+        java.util.SortedSet<String> ids=new java.util.TreeSet<>();
+        for(Song song:tracks)if(!CompressedFile.is(song))ids.add(song.id);
+        int count=ids.size();
+        if(count<2)return;
+        if(publication.hasAttr("data-track-count")&&!Integer.toString(count).equals(publication.attr("data-track-count").trim()))return;
+        String key=shortHash(tracks.get(0).source+"\n"+title+"\n"+String.join("\n",ids));
+        for(Song song:tracks)if(!CompressedFile.is(song)){
+            song.releaseId=key;song.releaseTitle=title;song.releaseTracks=count;
+        }
+    }
+
     private static List<Song> parseNigun(Document document) {
+        Map<Element,List<Song>> releases=new java.util.IdentityHashMap<>();
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (Element button : document.select("button.pp[data-pid]")) {
             Element card = button.closest("article.song");
@@ -896,8 +921,10 @@ public final class SourceRepository {
             }
             fillArtist(song);
             if(!CatalogRecordPolicy.excluded(song))output.putIfAbsent(song.id, song);
+            if(links.size()>1)releases.computeIfAbsent(card,k->new ArrayList<>()).add(song);
             }
         }
+        releases.forEach((card,tracks)->markRelease(card,card.attr("data-title"),tracks));
         return new ArrayList<>(output.values());
     }
 
@@ -1043,6 +1070,7 @@ public final class SourceRepository {
             Element image = post.selectFirst(".post-body img[src]");
             String cover = image == null ? "" : image.absUrl("src");
             if (!publicHttps(cover)) cover = "";
+            List<Song> release=new ArrayList<>();
             for (Map.Entry<String, Element> entry : audio.entrySet()) {
                 Song song = new Song();
                 song.source = "news"; song.title = postTitle; song.url = entry.getKey();
@@ -1095,7 +1123,9 @@ public final class SourceRepository {
                     }
                 }
                 output.putIfAbsent(song.id, song);
+                release.add(song);
             }
+            markRelease(post,postTitle,release);
         }
         return new ArrayList<>(output.values());
     }
@@ -1431,7 +1461,27 @@ public final class SourceRepository {
     private static final class DriveResults {
         final Batch all;
         DriveResults(Batch all) { this.all = all; }
+        private Song first;
+        private boolean multiple;
+        // Keep the first track until a second distinct track confirms the
+        // subfolder. Count before filtering, across pagination and previews.
         void add(Batch own, Song song) {
+            if(song.parentFolderDepth>0&&!CompressedFile.is(song)){
+                if(!multiple){
+                    if(first==null){first=song;return;}
+                    if(first.id.equals(song.id))return;
+                    multiple=true;first.multiTrackFolder=true;
+                    emit(own,first);first=null;
+                }
+                song.multiTrackFolder=true;
+            }
+            emit(own,song);
+        }
+        void finishFolder(Batch own){
+            if(first!=null)emit(own,first);
+            first=null;multiple=false;
+        }
+        private void emit(Batch own,Song song){
             own.scanned++; all.scanned++;
             if (!all.matches(song)) return;
             own.streamedIds.add(song.id);
@@ -1506,6 +1556,7 @@ public final class SourceRepository {
                     if (!token.isEmpty() && !tokens.add(token)) throw new UserMessage.Io(AppText.source_repository_attach_drive_context_2);
                 } while (!token.isEmpty());
             } catch (Exception failure) { driveFailure(batch, failure); }
+            finally { driveResults.finishFolder(batch); }
         }
         if (batch.note.isEmpty()) batch.note = AppText.source_repository_load_drive_api;
     }
@@ -1596,6 +1647,7 @@ public final class SourceRepository {
                     extendPublicFolder(folder, source, driveResults, batch, folders, scheduled, seen);
                 }
             } catch (Exception failure) { driveFailure(batch, failure); }
+            finally { driveResults.finishFolder(batch); }
         }
         if (!extended && batch.note.isEmpty()) batch.warn(AppText.source_repository_attach_drive_context_4);
     }

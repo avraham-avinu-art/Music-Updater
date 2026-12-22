@@ -714,6 +714,7 @@ public final class Store extends SQLiteOpenHelper {
                     song.inheritSizeEstimate(old);
                     if(song.durationMs==0)song.durationMs=old.durationMs;
                     song.durationCheckedAt=Math.max(song.durationCheckedAt,old.durationCheckedAt);
+                    song.retainRelease(old);
                     song.retainEvidence(old.fileEvidence);
                     if(song.observedMd5.isEmpty())song.observedMd5=old.observedMd5;
                     if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=old.fileInfoMethod;

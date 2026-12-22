@@ -1495,6 +1495,15 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     if(section==2){
                         captureControl(a,dir,"word-list");
+                        captureControl(a,dir,"word-disclosure");
+                        View disclosure=waitView(a,v->"word-disclosure".equals(v.getTag()));
+                        assertEquals("הצגת עוד מילים",((TextView)disclosure).getText().toString());
+                        ins.runOnMainSync(disclosure::performClick);
+                        captureControl(a,dir,"word-list");
+                        ViewGroup words=(ViewGroup)waitView(a,v->"word-list".equals(v.getTag()));
+                        assertEquals(5,words.getChildCount());
+                        assertEquals(words.getChildAt(0).getTop(),words.getChildAt(1).getTop());
+                        ins.runOnMainSync(waitView(a,v->"word-disclosure".equals(v.getTag()))::performClick);
                         captureControl(a,dir,"reference-scan-actions");
                         captureControl(a,dir,"version-and-size-preferences");
                     }

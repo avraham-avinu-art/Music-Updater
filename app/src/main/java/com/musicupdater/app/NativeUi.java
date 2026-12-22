@@ -1222,16 +1222,26 @@ final class NativeUi {
                     int space=available-sortSlot.getMarginStart();
                     int reserve=Math.min(desiredTextWidth(sortLabel),Math.max(0,space*2/5));
                     sortLabel.setMaxWidth(reserve);
-                    int textWidth=Math.max(1,space-reserve-sortField.getCompoundPaddingLeft()-sortField.getCompoundPaddingRight());
-                    int tallest=0;
+                    super.onMeasure(width,height);
+                    // Use the Android Button layout with the resolved width, including
+                    // fallback font metrics and system text scaling on this device.
+                    Button probe=button("",()->{});
+                    probe.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,sortField.getTextSize());
+                    probe.setTextDirection(sortField.getTextDirection());
+                    probe.setLayoutDirection(sortField.getLayoutDirection());
+                    probe.setMinHeight(dp(42));probe.setMinimumHeight(dp(42));
+                    probe.setPadding(sortField.getCompoundPaddingLeft(),sortField.getPaddingTop(),
+                            sortField.getCompoundPaddingRight(),sortField.getPaddingBottom());
+                    int exact=MeasureSpec.makeMeasureSpec(sortField.getMeasuredWidth(),MeasureSpec.EXACTLY);
+                    int tallest=dp(42);
                     for(String option:SORT_LABELS){
-                        android.text.StaticLayout layout=android.text.StaticLayout.Builder
-                                .obtain(option,0,option.length(),sortField.getPaint(),textWidth)
-                                .setIncludePad(false).setBreakStrategy(sortField.getBreakStrategy())
-                                .setHyphenationFrequency(sortField.getHyphenationFrequency()).build();
-                        tallest=Math.max(tallest,layout.getHeight());
+                        probe.setText(option);
+                        probe.measure(exact,MeasureSpec.makeMeasureSpec(0,MeasureSpec.UNSPECIFIED));
+                        tallest=Math.max(tallest,probe.getMeasuredHeight());
                     }
-                    sortSlot.height=Math.max(dp(42),tallest+sortField.getPaddingTop()+sortField.getPaddingBottom());
+                    if(sortSlot.height==tallest)return;
+                    sortSlot.height=tallest;
+                    sortField.forceLayout();
                 }
                 super.onMeasure(width,height);
             }
@@ -2665,7 +2675,7 @@ final class NativeUi {
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));lineGap(p,example,8);
             help(p,AppText.storage_p_2);
             p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);p.setTag("album-folder-card");
-            toggleWithHelp(p,AppText.storage_strong,"שם האלבום מזוהה בפרטי השיר או בשם תיקיית משנה ב־Google Drive. שירים מאותו אלבום יישמרו יחד בתיקיית ״אמן - אלבום״.",settings.driveAlbums,v->save("driveAlbums",v));
+            toggleWithHelp(p,AppText.storage_strong,"ב־Drive תישמר תיקיית משנה ייעודית עם כמה שירים. באתרים תיווצר תיקייה בשם הפרסום רק אם הוא מסומן כאלבום וכל רצועותיו נבחרו להורדה.",settings.driveAlbums,v->save("driveAlbums",v));
         }
         if("appearance".equals(settingsPage)){
             p=settingsGroup(p,AppText.settings_appearance,R.drawable.entry_theme);
@@ -3371,7 +3381,7 @@ final class NativeUi {
             Button more=resultLink(wordFiltersExpanded?"הצגת שלוש מילים בלבד":"הצגת עוד מילים",()->{
                 wordFiltersExpanded=!wordFiltersExpanded;renderSettings();
             });
-            plainDisclosureState(more,wordFiltersExpanded);more.setTextSize(sp(14));lineGap(panel,more,0);
+            more.setTag("word-disclosure");plainDisclosureState(more,wordFiltersExpanded);more.setTextSize(sp(14));lineGap(panel,more,0);
         }
         if(settings.excludedTitleWords.isEmpty())help(panel,AppText.quotas_excluded_words_empty);
     }

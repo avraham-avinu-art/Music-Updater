@@ -112,7 +112,7 @@ public final class StorageIntegrationTest {
         String identity = "album-qa-" + UUID.randomUUID();
         Song first = song(identity + "-one"), later = song(identity + "-two"), single = song(identity + "-single");
         for (Song item : new Song[]{first, later}) {
-            item.source = "drive"; item.parentFolderDepth = 1; item.parentFolderId = identity;
+            item.source = "drive"; item.parentFolderDepth = 1; item.multiTrackFolder=true; item.parentFolderId = identity;
             item.parentFolderName = "QA Artist - " + identity; item.driveSourceId = "drive:qa";
         }
         later.date = LocalDate.of(2042, 2, 15).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();

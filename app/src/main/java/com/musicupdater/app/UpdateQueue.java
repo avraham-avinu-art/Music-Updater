@@ -190,6 +190,7 @@ final class UpdateQueue {
     }
 
     int size() { return pending.size(); }
+    void includeAlbums(AlbumGrouping.Plan plan){for(Song item:pending)plan.include(item);}
     Song peek() { return pending.peekFirst(); }
     Song takeAlternative(Song original,SourceFallback chain){
         List<String> file=SourceFallback.mirrorKey(original);
