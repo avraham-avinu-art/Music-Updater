@@ -690,6 +690,8 @@ public final class ResponsiveNativeInstrumentedTest {
         View equivalent=tagged(container,"date-equivalent");
         assertNotNull("Equivalent calendar date disappeared",equivalent);
         assertEquals("date-equivalent",equivalent.getTag());
+        assertEquals(android.view.Gravity.LEFT,((TextView)equivalent).getGravity()&android.view.Gravity.HORIZONTAL_GRAVITY_MASK);
+        assertTrue(container.getPaddingLeft()>0&&container.getPaddingLeft()==container.getPaddingRight());
         assertTrue("Equivalent calendar date outside container",equivalent.getLeft()>=0&&equivalent.getRight()<=container.getWidth()+1);
         assertEquals(LinearLayout.HORIZONTAL,container.getOrientation());
         assertTrue("Date must be left of the heading",equivalent.getRight()<=tagged(container,"date-heading-label").getLeft());
@@ -1433,6 +1435,10 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertFullWidth(root,"full-width-numeric");assertTrue("Quota choices must be inline",countTagged(root,"quota-mode-segments")>=3);
                         View unitGroup=tagged(root,"numeric-value-unit");assertNotNull(unitGroup);
                         View unit=tagged(unitGroup,"numeric-unit");assertNotNull(unit);
+                        View field=(View)unitGroup.getParent();
+                        assertEquals("Quota and unit must stay centered",field.getWidth(),unitGroup.getLeft()+unitGroup.getRight(),2);
+                        EditText compact=(EditText)find(tagged(root,"compact-numeric"),v->v instanceof EditText);
+                        assertEquals(android.view.Gravity.CENTER_HORIZONTAL,compact.getGravity()&android.view.Gravity.HORIZONTAL_GRAVITY_MASK);
                         View number=find(unitGroup,v->v instanceof EditText);assertNotNull(number);
                         assertTrue("Number and unit must be adjacent",Math.abs(number.getRight()-unit.getLeft())<=2);
                     }else if(section==2){

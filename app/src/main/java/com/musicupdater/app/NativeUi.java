@@ -1371,7 +1371,7 @@ final class NativeUi {
         fields.setMinimumWidth(preferredFields);
         TextView equivalentDate=caption(equivalent);
         equivalentDate.setTag("date-equivalent");
-        equivalentDate.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        equivalentDate.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         equivalentDate.setTextSize(sp(15));
         LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);
         slot.setMarginStart(dp(6));title.addView(equivalentDate,slot);
@@ -2634,7 +2634,7 @@ final class NativeUi {
             p=settingsGroup(p,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder);p.setTag("storage-destination-card");
             boolean selectedFolder=!settings.treeUri.isEmpty();
             Button folder=button(selectedFolder?"החלפת תיקיית השמירה":AppText.settings_storage_select,()->command("browseFolders"));
-            styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");lineGap(p,folder,8);
+            styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");lineGap(p,folder,6);
             TextView location=caption(selectedFolder?"תיקיית השמירה: "+settings.treeName:AppText.storage_settings_folder);
             location.setGravity(Gravity.CENTER);lineGap(p,location,8);
             Button explorer=resultLink("בחירה באמצעות סייר הקבצים של המכשיר",()->command("pickFolder"));
@@ -3705,7 +3705,7 @@ final class NativeUi {
         e.setContentDescription(label);e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         if(secret){
             e.setHint(AppText.sources_drive_api_key_placeholder);
-            e.setTextDirection(View.TEXT_DIRECTION_LTR);e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            e.setTextDirection(View.TEXT_DIRECTION_LTR);e.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
         }
         panel.addView(e,new LinearLayout.LayoutParams(-1,-2));
         AlertDialog dialog=NativeDialogs.builder(host).setTitle(label).setView(panel)
