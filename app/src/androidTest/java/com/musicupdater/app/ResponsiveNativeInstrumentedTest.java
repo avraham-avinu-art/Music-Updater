@@ -345,18 +345,9 @@ public final class ResponsiveNativeInstrumentedTest {
                 if(tag.endsWith("bytes")&&!((TextView)view).getText().toString().equals("…"))
                     assertTrue("Separated or reversed numeric unit",((TextView)view).getText().toString().matches("\\u2066[0-9,.]+\\u00a0(MB|GB)\\u2069"));
             }
-            Button update=(Button)tagged(root,"home-action-update"),automatic=(Button)tagged(root,"home-action-automatic");
+            Button update=(Button)taggedIncludingHidden(root,"home-action-update"),automatic=(Button)tagged(root,"home-action-automatic");
             assertNotNull(update);assertNotNull(automatic);
-            Button cancel=(Button)taggedIncludingHidden(root,"home-action-cancel");
-            assertNotNull("Missing cancel action",cancel);
-            assertNotNull("Missing cancel artwork",cancel.getCompoundDrawablesRelative()[0]);
-            android.content.res.ColorStateList cancelTint=cancel.getCompoundDrawableTintList();
-            assertNotNull("Cancel artwork is not state-tinted",cancelTint);
-            String theme=AppSettings.load(context).theme;
-            int expected="light".equals(theme)?0xff1b2434:"dim".equals(theme)?0xfff4f7fc:0xffd3dbea;
-            assertEquals("Incorrect reference cancel color",expected,cancel.getTextColors().getDefaultColor());
-            int purple="light".equals(theme)?0xff6844b3:"dim".equals(theme)?0xffc4b2ff:0xffb6a1ff;
-            assertEquals("Cancel icon must use app accent",purple,cancelTint.getDefaultColor());
+            assertNull("No download awaits manual cancellation",tagged(root,"home-action-cancel"));
             assertNotNull("Refresh button missing from update card",tagged(root,"home-action-refresh"));
             LinearLayout metrics=(LinearLayout)tagged(root,"home-metrics");
             for(int i=0;i<metrics.getChildCount();i++)assertTrue("Missing restrained card background",metrics.getChildAt(i).getBackground() instanceof CardSurfaceDrawable);
@@ -381,7 +372,7 @@ public final class ResponsiveNativeInstrumentedTest {
             assertEquals("Mismatched action heights",update.getMinimumHeight(),automatic.getMinimumHeight());
             for(Button b:new Button[]{update,automatic}){
                 assertEquals("Uncentered action",android.view.Gravity.CENTER,b.getGravity());
-                assertNotNull("Missing action icon",b.getCompoundDrawablesRelative()[0]);completeText(b);
+                assertNotNull("Missing action icon",b.getCompoundDrawablesRelative()[0]);if(b.isShown())completeText(b);
             }
         });
     }
@@ -623,7 +614,7 @@ public final class ResponsiveNativeInstrumentedTest {
     }
     private void checkDates(MainActivity a,boolean range){
         ins.runOnMainSync(()->{
-            View root=a.getWindow().getDecorView();checkCalendarChoice(root);
+            View root=a.getWindow().getDecorView();assertNull(tagged(root,"calendar-choice"));
             checkDateFields(root,AppText.calendar_start);
             if(range)checkDateFields(root,AppText.calendar_end);
         });
@@ -968,20 +959,23 @@ public final class ResponsiveNativeInstrumentedTest {
     private void checkOfflineCancelWaiting(MainActivity a,AppSettings chosen) throws Exception {
         verifyOffline();
         chosen.autoEnabled=true;chosen.save(context);
-        Store store=Store.get(context);long generation=App.CANCEL_GENERATION.get();
+        NativeUi ui=actualUi(a);
         try{
             for(String phase:new String[]{"waiting","error","quota"}){
                 SyncSession.writeState(context,phase,"בדיקת מצב המתנה ללא רשת",0,false,0,0);
-                View cancel=waitView(a,v->"home-action-cancel".equals(v.getTag())&&v.isEnabled());
-                ins.runOnMainSync(()->assertTrue(cancel.performClick()));
-                long until=SystemClock.elapsedRealtime()+15000;boolean idle=false;
-                do{if("idle".equals(new org.json.JSONObject(store.readState("sync","{}")).optString("phase"))){idle=true;break;}SystemClock.sleep(100);}while(SystemClock.elapsedRealtime()<until);
-                assertTrue("Offline waiting cancellation did not return to idle: "+phase,idle);
-                assertTrue("Automatic preference changed by cancel",AppSettings.load(context).autoEnabled);
-                ins.waitForIdleSync();ins.runOnMainSync(()->assertNull("Cancel emitted an unrelated error notice",tagged(a.getWindow().getDecorView(),"reference-notice")));
+                ins.runOnMainSync(ui::refresh);
+                waitView(a,v->label(v,AppText.auto_pause));
+                ins.runOnMainSync(()->{
+                    View root=a.getWindow().getDecorView();
+                    assertNull(tagged(root,"home-action-cancel"));
+                    assertNull(tagged(root,"home-action-update"));
+                    assertTrue(tagged(root,"home-action-refresh").isEnabled());
+                });
             }
-            assertTrue("Cancellation generation not advanced",App.CANCEL_GENERATION.get()>generation);
-        }finally{chosen.autoEnabled=false;chosen.save(context);Scheduler.configure(context);}
+        }finally{
+            SyncSession.writeState(context,"idle","",0,false,0,0);
+            chosen.autoEnabled=false;chosen.save(context);Scheduler.configure(context);
+        }
     }
     private void checkJournalDisclosure(MainActivity activity,File dir) throws Exception {
         // Use the actual three journal filters and test the collapsed and
@@ -1066,6 +1060,8 @@ public final class ResponsiveNativeInstrumentedTest {
             assertEquals(R.id.reference_choice_list,list.getId());
             assertTrue("Missing multiple options",list.getAdapter().getCount()>1);
             assertTrue("Current option not selected",list.getCheckedItemPosition()>=0);
+            if(part==2)for(int index=0;index<list.getAdapter().getCount();index++)
+                assertEquals(HebrewYearFormatter.format(NativeCalendar.MIN_YEAR+index),list.getAdapter().getItem(index));
             for(int i=0;i<list.getChildCount();i++){
                 View option=list.getChildAt(i).findViewById(R.id.reference_choice_option);
                 if(option instanceof TextView)completeText((TextView)option);
@@ -1252,9 +1248,9 @@ public final class ResponsiveNativeInstrumentedTest {
                     capture(a,dir,"search-dates");
                     checkOpenDateMenu(a,dir,"open-hebrew-month",1);
                     checkOpenDateMenu(a,dir,"open-hebrew-year",2);
-                    open(a,AppText.calendar_gregorian,false);checkDates(a,true);checkGregorianOrder(a);capture(a,dir,"search-dates-gregorian");
+                    NativeUi calendarUi=actualUi(a);ins.runOnMainSync(()->calendarUi.setSearchCalendar(false));ins.waitForIdleSync();checkDates(a,true);checkGregorianOrder(a);capture(a,dir,"search-dates-gregorian");
                     checkOpenDateMenu(a,dir,"open-gregorian-month",1);
-                    open(a,AppText.calendar_hebrew,false);
+                    ins.runOnMainSync(()->calendarUi.setSearchCalendar(true));ins.waitForIdleSync();
                 }else if(i==2||i==3){
                     EditText field=(EditText)waitView(a,v->v instanceof EditText);
                     ins.runOnMainSync(()->field.setText("מסנן מקומי"));

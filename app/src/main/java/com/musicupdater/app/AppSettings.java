@@ -22,6 +22,7 @@ public final class AppSettings {
     public String freshUpdatesPolicy = "newFirst", quotaMode = "daily";
     public java.util.List<String> excludedTitleWords = new java.util.ArrayList<>();
     public String dateFrom = LocalDate.now().minusDays(29).toString(), dateTo = LocalDate.now().toString();
+    public boolean useDriveKey;
     public String treeUri = "", treeName = "", driveFolderUrl = "", driveApiKey = "";
     /** Transient read-repair notice; never accepted from UI input or persisted as a setting. */
     public String repairWarning = "";
@@ -163,6 +164,7 @@ public final class AppSettings {
             if ("range".equals(s.dateMode)) s.dateTo = s.anchorDate(LocalDate.now(), ZoneId.systemDefault()).toString();
         }
         try { s.driveApiKey = Secrets.decrypt(p.getString("driveKey", "")); } catch (Exception ignored) { s.driveApiKey = ""; }
+        if(!p.contains("driveKeyToggleSaved")&&!s.driveApiKey.isEmpty())s.useDriveKey=true;
         return s;
     }
 
@@ -309,6 +311,7 @@ public final class AppSettings {
         monthlyLimitMb = j.optInt("monthlyLimitMb", monthlyLimitMb);
         quotaResetDay = j.optInt("quotaResetDay", quotaResetDay);
         dailyLimitMb = j.optInt("dailyLimitMb", dailyLimitMb); lookbackDays = j.optInt("lookbackDays", lookbackDays);
+        useDriveKey=j.optBoolean("useDriveKey",useDriveKey);
         driveFolderUrl = j.optString("driveFolderUrl", driveFolderUrl).trim(); driveApiKey = j.optString("driveApiKey", driveApiKey).trim();
         if (j.has("driveSources")) {
             org.json.JSONArray sources = j.optJSONArray("driveSources");
@@ -403,7 +406,7 @@ public final class AppSettings {
                     .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
-                    .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey)
+                    .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey).put("useDriveKey",useDriveKey)
                     .put("repairWarning", repairWarning);
             org.json.JSONArray sources = new org.json.JSONArray();
             for (DriveSource source : effectiveDriveSources()) sources.put(source.toJson());
@@ -415,7 +418,7 @@ public final class AppSettings {
     public void save(Context ctx) throws Exception {
         validate(); JSONObject j = toJson(); j.remove("driveApiKey"); j.remove("repairWarning");
         if (!ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
-                .putString("json", j.toString()).putString("driveKey", Secrets.encrypt(driveApiKey)).commit()) {
+                .putString("json", j.toString()).putBoolean("driveKeyToggleSaved",true).putString("driveKey", Secrets.encrypt(driveApiKey)).commit()) {
             throw new UserMessage.Io(AppText.app_settings_validate_4);
         }
     }
@@ -516,7 +519,7 @@ public final class AppSettings {
                 : java.util.Collections.singletonList(new DriveSource(driveFolderUrl, "", true));
     }
     public boolean sameDriveConfiguration(AppSettings other) {
-        if (other == null || driveRecursive != other.driveRecursive) return false;
+        if (other == null || useDriveKey!=other.useDriveKey || driveRecursive != other.driveRecursive) return false;
         java.util.List<DriveSource> current = effectiveDriveSources(), previous = other.effectiveDriveSources();
         if (current.size() != previous.size()) return false;
         for (int i = 0; i < current.size(); i++)

@@ -670,7 +670,7 @@ public class SourceRepositoryTest {
         AppSettings settings = new AppSettings();
         settings.sourceNigun = settings.sourceNews = settings.sourceBot = settings.sourceShmil = false;
         settings.driveEnabled = true;
-        settings.driveApiKey = api ? "fixture-api-key" : "";
+        settings.useDriveKey = api; settings.driveApiKey = api ? "fixture-api-key" : "";
         settings.driveSources = new ArrayList<>(Arrays.asList(sources));
         return settings;
     }

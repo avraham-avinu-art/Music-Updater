@@ -15,6 +15,7 @@ public final class UpdatePause extends BroadcastReceiver {
     private static PendingIntent cancel;
     private static boolean paused, enabled;
     private static String activeMode="";
+    static synchronized boolean refreshing(){return token!=0&&"refresh".equals(activeMode);}
     static synchronized boolean homeUpdateActive(){return token!=0&&!SyncSession.localIndexMode(activeMode)&&!"search".equals(activeMode)&&!"searchSelected".equals(activeMode);}
     static synchronized void begin(String mode) {
         token = ++counter; serial = 0; paused = false;activeMode=mode;

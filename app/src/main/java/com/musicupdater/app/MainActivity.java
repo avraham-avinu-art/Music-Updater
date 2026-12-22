@@ -70,12 +70,12 @@ public final class MainActivity extends Activity {
     private InlinePlayer inlinePlayer;
     private boolean duplicateRetryDialogOpen;
     private int pendingBrowse;
-    private volatile boolean pendingLibraryScan;
+    private volatile boolean pendingLibraryScan,activateAfterSelection;
     @Override protected void onCreate(Bundle state) {
         AppSettings appearance = AppSettings.load(this);
         setTheme(themeResource(appearance.theme));
         super.onCreate(state);
-        if (state != null) { pendingBrowse = state.getInt("pendingBrowse", 0); pendingLibraryScan=state.getBoolean("pendingLibraryScan"); }
+        if (state != null) { activateAfterSelection=state.getBoolean("activateAfterSelection"); pendingBrowse = state.getInt("pendingBrowse", 0); pendingLibraryScan=state.getBoolean("pendingLibraryScan"); }
         content = new FrameLayout(this);
         applyNativeTheme(appearance.theme);
         nativeUi = new NativeUi(this, appearance, state);
@@ -153,7 +153,7 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
     @Override protected void onSaveInstanceState(Bundle state) {
-        state.putInt("pendingBrowse", pendingBrowse);state.putBoolean("pendingLibraryScan",pendingLibraryScan);
+        state.putBoolean("activateAfterSelection",activateAfterSelection);state.putInt("pendingBrowse", pendingBrowse);state.putBoolean("pendingLibraryScan",pendingLibraryScan);
         if (nativeUi != null) nativeUi.saveState(state);
         super.onSaveInstanceState(state);
     }
@@ -277,12 +277,16 @@ public final class MainActivity extends Activity {
                 synchronized (App.SETTINGS_LOCK) {
                     AppSettings settings = AppSettings.load(this);
                     if(enabled && settings.updateDays==0) throw new UserMessage.Input(AppText.auto_no_days);
+                    if(enabled&&settings.treeUri.isEmpty()){
+                        runOnUiThread(()->chooseDestination(true));
+                        return;
+                    }
                     settings.autoEnabled = enabled;
                     settings.autoEverEnabled |= enabled;
                     settings.validate();
                     settings.save(this);
                 }
-                Scheduler.configure(this);
+                Scheduler.configure(this,enabled);
                 publish();
                 break;
             }
@@ -368,17 +372,17 @@ public final class MainActivity extends Activity {
                 if (interrupted) message(AppText.main_activity_publish, false);
                 break;
             }
-            case "pickFolder": pendingLibraryScan=false; runOnUiThread(this::pickFolder); break;
-            case "pickWindowsFolder": pendingLibraryScan=false; runOnUiThread(this::pickFolder); break;
-            case "browseFolders": pendingLibraryScan=false; runOnUiThread(() -> browseFolders(false)); break;
-            case "browseSharedFolders": pendingLibraryScan=false; runOnUiThread(() -> browseFolders(true)); break;
+            case "pickFolder": activateAfterSelection=false; pendingLibraryScan=false; runOnUiThread(this::pickFolder); break;
+            case "pickWindowsFolder": activateAfterSelection=false; pendingLibraryScan=false; runOnUiThread(this::pickFolder); break;
+            case "browseFolders": activateAfterSelection=false; pendingLibraryScan=false; runOnUiThread(() -> browseFolders(false)); break;
+            case "browseSharedFolders": activateAfterSelection=false; pendingLibraryScan=false; runOnUiThread(() -> browseFolders(true)); break;
             case "requestStorageAccess": runOnUiThread(() -> requestStorageAccess(0)); break;
             case "previewTheme": {
                 String theme = payload.optString("theme");
                 if (!theme.equals("dark") && !theme.equals("dim") && !theme.equals("light")) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_10);
                 runOnUiThread(() -> applyNativeTheme(theme)); break;
             }
-            case "useAppFolder": pendingLibraryScan=false; runOnUiThread(this::showManagedFolderChoice); break;
+
             case "refresh": enqueue("refresh", ""); break;
             case "sync": enqueue("sync", ""); break;
             case "download": {
@@ -424,7 +428,7 @@ public final class MainActivity extends Activity {
                 String query=SongSearch.validateRequestKey(payload.optString("requestKey"));
                 if(!query.equals(store.searchQuery()))throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception);
                 AppSettings current=AppSettings.load(this);
-                if(current.treeUri.isEmpty()){runOnUiThread(this::pickFolder);break;}
+                if(current.treeUri.isEmpty()){runOnUiThread(()->chooseDestination(false));break;}
                 if(App.running||ManualUpdateService.isRequested()){message(AppText.main_activity_enqueue,false);break;}
                 java.util.List<String> ids=store.nativeAllSearchIds(current,query,payload.optJSONArray("alternatives"));
                 if(ids.isEmpty())throw new UserMessage.Input(AppText.main_activity_illegal_argument_exception_4);
@@ -596,7 +600,7 @@ public final class MainActivity extends Activity {
     private interface CheckedAction { void run() throws Exception; }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
-        if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { pendingLibraryScan="index".equals(mode);runOnUiThread(this::pickFolder); return; }
+        if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { pendingLibraryScan="index".equals(mode);runOnUiThread(()->chooseDestination(false)); return; }
         if("sync".equals(mode)&&ManualUpdateService.requestPreparedDownload()){Store.uiChanged();publish();return;}
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
@@ -610,7 +614,7 @@ public final class MainActivity extends Activity {
     }
     private void enqueueSelected(java.util.List<String> ids, boolean fromSearch, String requestKey) throws Exception {
         AppSettings settings = AppSettings.load(this); Store store = Store.get(this);
-        if (settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if (settings.treeUri.isEmpty()) { runOnUiThread(()->chooseDestination(false)); return; }
         if (App.running || ManualUpdateService.isRequested()) {
             message(AppText.main_activity_enqueue, false); return;
         }
@@ -669,7 +673,7 @@ public final class MainActivity extends Activity {
             blocked = event.retryBlockedReason(settings);
         }
         if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
-        if (settings.treeUri.isEmpty()) { runOnUiThread(this::pickFolder); return; }
+        if (settings.treeUri.isEmpty()) { runOnUiThread(()->chooseDestination(false)); return; }
         if (App.running || ManualUpdateService.isRequested()) {
             message(AppText.main_activity_enqueue, false); return;
         }
@@ -696,7 +700,7 @@ public final class MainActivity extends Activity {
     private void browseReferenceFolder(){
         if(!SharedMusicDirectory.hasAccess(this)){requestStorageAccess(3);return;}
         if(localPicker!=null)localPicker.close();
-        localPicker=LocalFolderPicker.show(this,false,directory->commands.execute(()->{
+        localPicker=LocalFolderPicker.show(this,nativeUi,false,directory->commands.execute(()->{
             try{saveReferenceFolder(Uri.fromFile(directory),directory.getName());}
             catch(Exception error){message(SyncWorker.friendly(error),true);}
         }));
@@ -708,6 +712,7 @@ public final class MainActivity extends Activity {
             Store store=Store.get(this);store.state("referenceTreeUri",uri.toString());store.state("referenceTreeName",name);
             publish();
         }finally{App.SYNC_LOCK.unlock();}
+        enqueue("referenceIndex","");
     }
     private void confirmReferenceReset(){
         if(App.running||ManualUpdateService.isRequested()){message(AppText.main_activity_message_2,true);return;}
@@ -726,44 +731,38 @@ public final class MainActivity extends Activity {
         Uri initial = previous.isEmpty() ? null : Uri.parse(previous);
         if (!FolderPicker.launch(intent -> startActivityForResult(intent, PICK_FOLDER), initial)) showPickerAlternatives();
     }
-    private void showPickerAlternatives() {
-        if (destroyed || isFinishing()) return;
-        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
-        java.util.ArrayList<Runnable> actions=new java.util.ArrayList<>();
-        labels.add(AppText.storage_span);actions.add(()->browseFolders(false));
-        if(RuntimePlatform.isDesktopRuntime()){
-            labels.add(RuntimePlatform.isGesher()?AppText.main_activity_show_picker_alternatives_2:AppText.settings_storage_shared);actions.add(()->browseFolders(true));
-        }
-        labels.add(AppText.storage_span_2);actions.add(this::showManagedFolderChoice);
-        labels.add(RuntimePlatform.isGesher()?AppText.main_activity_show_picker_alternatives_3:AppText.main_activity_show_picker_alternatives_4);actions.add(this::pickFolder);
-        AlertDialog dialog = NativeDialogs.builder(this).setTitle(AppText.main_activity_show_picker_alternatives)
-                .setItems(labels.toArray(new String[0]),(view,which)->actions.get(which).run()).setNegativeButton(AppText.cancel,(d,w)->pendingLibraryScan=false).show();
-        dialog.setOnCancelListener(d->pendingLibraryScan=false);
-        if (dialog.getListView() != null) {
-            dialog.getListView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            dialog.getListView().setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
-            dialog.getListView().setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        }
+    private void showPickerAlternatives(){
+        if(destroyed||isFinishing())return;
+        NativeDialogs.builder(this).setTitle("סייר הקבצים אינו זמין")
+                .setMessage("אפשר לבחור תיקייה ישירות מתוך האפליקציה.")
+                .setPositiveButton("בחירת תיקייה",(d,w)->browseFolders(false))
+                .setNegativeButton(AppText.cancel,(d,w)->cancelDestination())
+                .setOnCancelListener(d->cancelDestination()).show();
     }
-    private void showManagedFolderChoice() {
-        if (destroyed || isFinishing()) return;
-        String explanation = AppText.main_activity_explanation;
-        NativeDialogs.builder(this)
-                .setTitle(AppText.main_activity_show_managed_folder_choice)
-                .setMessage(explanation + AppText.main_activity_show_managed_folder_choice_2)
-                .setPositiveButton(AppText.main_activity_show_managed_folder_choice, (view, which) -> selectManagedFolder())
-                .setNegativeButton(AppText.cancel,(d,w)->pendingLibraryScan=false).setOnCancelListener(d->pendingLibraryScan=false).show();
+    private void cancelDestination(){
+        activateAfterSelection=false;pendingLibraryScan=false;
+    }
+    private void chooseDestination(boolean automatic){
+        if(destroyed||isFinishing())return;
+        activateAfterSelection=automatic;
+        if(automatic)pendingLibraryScan=false;
+        String note=automatic?"כדי להוריד שירים גם כשהאפליקציה סגורה צריך לבחור תיקיית שמירה. העדכון האוטומטי יופעל רק לאחר אישור התיקייה.":"לפני ההורדה הראשונה בחרו היכן לשמור את השירים.";
+        NativeDialogs.builder(this).setTitle("בחירת תיקיית שמירה").setMessage(note)
+                .setPositiveButton("בחירת תיקייה",(d,w)->browseFolders(false))
+                .setNeutralButton("סייר המכשיר",(d,w)->pickFolder())
+                .setNegativeButton(AppText.cancel,(d,w)->cancelDestination())
+                .setOnCancelListener(d->cancelDestination()).show();
     }
     private void browseFolders(boolean sharedOnly) {
         if (destroyed || isFinishing()) return;
         if(sharedOnly&&!RuntimePlatform.isDesktopRuntime())return;
         if (!SharedMusicDirectory.hasAccess(this)) {
             String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
-            NativeDialogs.builder(this).setTitle(AppText.main_activity_browse_folders_2)
-                    .setMessage(AppText.format(AppText.folder_picker_permission_prompt, permission)+"\n\nאפשר גם לשמור בתיקיית האפליקציה ללא הרשאת עיון בתיקיות אחרות.")
-                    .setPositiveButton(AppText.main_activity_browse_folders_5, (dialog, which) -> requestStorageAccess(sharedOnly ? 2 : 1))
-                    .setNeutralButton("תיקיית האפליקציה",(dialog,which)->showManagedFolderChoice())
-                    .setNegativeButton(AppText.cancel, null).show();
+            NativeDialogs.builder(this).setTitle("הרשאה לעיון בתיקיות המכשיר")
+                    .setMessage("בחירת תיקייה מתוך האפליקציה דורשת הרשאת "+permission+". ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שתבחרו. כדי לאפשר גישה לתיקייה אחת בלבד, בחרו בסייר המכשיר.")
+                    .setPositiveButton("פתיחת ההרשאות",(d,w)->requestStorageAccess(sharedOnly?2:1))
+                    .setNegativeButton("סייר המכשיר",(d,w)->pickFolder())
+                    .setOnCancelListener(d->cancelDestination()).show();
             return;
         }
         if (sharedOnly && SharedMusicDirectory.sharedRoots(this).isEmpty()) {
@@ -777,7 +776,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (localPicker != null) localPicker.close();
-        localPicker = LocalFolderPicker.show(this, sharedOnly, directory -> {
+        localPicker = LocalFolderPicker.show(this,nativeUi, sharedOnly, directory -> {
             if (destroyed) return;
             commands.execute(() -> {
                 try { saveDestination(Uri.fromFile(directory), directory.getName()); }
@@ -816,29 +815,26 @@ public final class MainActivity extends Activity {
         if (SharedMusicDirectory.hasAccess(this)) {
             if(resume==3)browseReferenceFolder();else if (resume != 0) browseFolders(resume == 2);
             else message(AppText.main_activity_message_14, false);
-        } else if (resume != 0) message(AppText.main_activity_message_15, true);
+        } else if (resume != 0) { cancelDestination();message(AppText.main_activity_message_15,true); }
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == STORAGE_PERMISSION && !destroyed) storagePermissionReturned();
     }
-    private void selectManagedFolder() {
-        if (destroyed) return;
-        commands.execute(() -> {
-            try {
-                java.io.File directory = ManagedMusicDirectory.create(this);
-                saveDestination(Uri.fromFile(directory), AppText.main_activity_save_destination);
-            } catch (Exception error) { message(SyncWorker.friendly(error), true); }
-        });
-    }
     private void saveDestination(Uri uri, String name) throws Exception {
+        boolean activate=activateAfterSelection;
+        activateAfterSelection=false;
         synchronized (App.SETTINGS_LOCK) {
             AppSettings settings = AppSettings.load(this);
+            if(activate){
+                if(settings.updateDays==0)throw new UserMessage.Input(AppText.auto_no_days);
+                settings.autoEnabled=true;settings.autoEverEnabled=true;
+            }
             if (!settings.treeUri.equals(uri.toString())
                     && (App.running || ManualUpdateService.isRequested() || App.SYNC_LOCK.isLocked())) Scheduler.stop(this);
             settings.treeUri = uri.toString(); settings.treeName = name; settings.save(this);
         }
-        Scheduler.configure(this); publish();
+        Scheduler.configure(this,activate); publish();
         message(AppText.main_activity_message_16, false);
         boolean scan=pendingLibraryScan;pendingLibraryScan=false;
         if(scan)enqueue("index","");
@@ -857,7 +853,7 @@ public final class MainActivity extends Activity {
         }
         // Back/cancel is a normal user decision: keep the previous destination and show no fallback.
         if (requestCode != PICK_FOLDER || destroyed) return;
-        if(resultCode!=RESULT_OK){pendingLibraryScan=false;return;}
+        if(resultCode!=RESULT_OK){cancelDestination();return;}
         if (data == null || data.getData() == null) { showPickerAlternatives(); return; }
         Uri uri = data.getData(); int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         commands.execute(() -> {

@@ -1081,16 +1081,16 @@ final class SearchArchive extends SQLiteOpenHelper {
         try {
             if(from<=0 || to<from) return false;
             long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
-            // A verified full snapshot also covers past calendar dates,
-            // even if the monthly range table stops at an earlier boundary.
-            if("shmil".equals(source)||"bot".equals(source)){
-                try(Cursor c=getReadableDatabase().rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
-                    if(c.moveToFirst()&&c.getLong(0)>=Math.max(to,cutoff))return true;
+            long next=from;
+            try(Cursor mark=getReadableDatabase().rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
+                if(mark.moveToFirst()&&mark.getLong(0)>=cutoff){
+                    long verified=mark.getLong(0);
+                    if(verified>=to)return true;
+                    next=Math.max(from,verified+1);
                 }
             }
             try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
                     new String[]{source,Long.toString(from),Long.toString(to),Long.toString(cutoff)})) {
-                long next=from;
                 while(rows.moveToNext()) {
                     if(rows.getLong(0)>next) break;
                     if(rows.getLong(1)>=to) return true;
@@ -1172,40 +1172,19 @@ final class SearchArchive extends SQLiteOpenHelper {
                 readRows(base+range,args,null,cancelled,accept,full);
             } else {
                 SongSearch.Query matcher=new SongSearch.Query(query);
-                StringBuilder exact=new StringBuilder();
-                for(String token:matcher.exactTokens()) {
-                    if(exact.length()>0)exact.append(" AND ");
-                    exact.append("instr(i.words,?)>0");args.add(token);
-                }
-                // Publish literal hits immediately. A second, disjoint streaming
-                // pass applies the shared spelling matcher to prebuilt name fields.
-                // Nonmatching rows never deserialize song/profile JSON.
-                readRows(base+" AND ("+exact+")",args,matcher,cancelled,accept,full);
-                if(!full.getAsBoolean()) {
-                    // Read the compact name documents first, not the entire JSON
-                    // payload for every miss. Fetch matching identities in batches.
-                    String sql="SELECT i.id,i.words,CASE WHEN substr(i.words,1,1)<>char(10) THEN i.item ELSE NULL END FROM items i WHERE i.source=? AND NOT ("+exact+")";
-                    String[] tokens=matcher.exactTokens();
-                    if(tokens.length==1 && tokens[0].length()<4) {
-                        // Short single tokens can only match by literal or space-folded
-                        // substring. Legacy rows still require the original Java matcher.
-                        sql+=" AND (substr(i.words,1,1)<>char(10) OR instr(replace(i.words,' ',''),?)>0)";
-                        args.add(tokens[0]);
+                // Scan the small name documents once. Only materialize matched songs.
+                String sql="SELECT id,words,CASE WHEN substr(words,1,1)<>char(10) THEN item END FROM items WHERE source=? ORDER BY start DESC,id";
+                List<String> hits=new ArrayList<>(32);
+                try(Cursor rows=getReadableDatabase().rawQuery(sql,new String[]{source})){
+                    while(!full.getAsBoolean()&&rows.moveToNext()){
+                        NetClient.checkCancelled(cancelled);
+                        String text=rows.getString(1);
+                        if(SongSearch.preparedDocument(text)?matcher.matchesDocument(text):
+                                matcher.matches(Song.fromJson(new JSONObject(rows.getString(2)))))hits.add(rows.getString(0));
+                        if(hits.size()==32){readMatches(base,source,hits,cancelled,accept,full);hits.clear();}
                     }
-                    sql+=" ORDER BY i.start DESC,i.id";
-                    List<String> ids=new ArrayList<>();
-                    try(Cursor candidates=getReadableDatabase().rawQuery(sql,args.toArray(new String[0]))) {
-                        while(!full.getAsBoolean()&&candidates.moveToNext()) {
-                            NetClient.checkCancelled(cancelled);
-                            String names=candidates.getString(1);
-                            boolean match=SongSearch.preparedDocument(names)?matcher.matchesDocument(names):
-                                    matcher.matches(Song.fromJson(new JSONObject(candidates.getString(2))));
-                            if(match)ids.add(candidates.getString(0));
-                            if(ids.size()>=32){readMatches(base,source,ids,cancelled,accept,full);ids.clear();}
-                        }
-                    }
-                    if(!ids.isEmpty()&&!full.getAsBoolean())readMatches(base,source,ids,cancelled,accept,full);
                 }
+                if(!hits.isEmpty()&&!full.getAsBoolean())readMatches(base,source,hits,cancelled,accept,full);
             }
         } finally { foregroundReads.decrementAndGet();access.readLock().unlock(); }
     }

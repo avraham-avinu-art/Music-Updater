@@ -103,123 +103,50 @@ public final class SongSearch {
     }
 
     static final class Query {
-        private static final String[] EMPTY=new String[0];
-        private final String[] tokens;
-        // Request-local memoization of repeated name windows. No full catalog
-        // is kept in RAM and memory usage is bounded even for broad searches.
-        private final java.util.Map<String,Boolean> variants=new java.util.LinkedHashMap<String,Boolean>(256,.75f,true) {
-            @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Boolean> e) {return size()>2048;}
-        };
-        Query(String query) { tokens = SEARCH_SPACES.split(searchText(validateQuery(query))); }
-        private final java.util.Map<String,MusicIdentity.SearchVariant> phrases=new java.util.LinkedHashMap<String,MusicIdentity.SearchVariant>(32,.75f,true) {
-            @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,MusicIdentity.SearchVariant> e){return size()>128;}
-        };
-        private boolean variant(String left,String right) {
-            if(left.length()+right.length()>256)return MusicIdentity.searchVariant(left,right);
-            String key=left+"\n"+right;
-            Boolean old=variants.get(key);if(old!=null)return old;
-            boolean matched=phrases.computeIfAbsent(left,MusicIdentity.SearchVariant::new).matches(right);
-            variants.put(key,matched);return matched;
-        }
-        String[] exactTokens() { return tokens.clone(); }
-        boolean matches(String title, String artist) {
-            Song song=new Song();song.title=title;song.artist=artist;return matches(song);
-        }
-        boolean matches(Song song) {
-            return exact(searchText(song.title+" "+song.artist)) || matchesDocument(document(song));
-        }
-        // An alias often occurs in many documents. Memoize both outcomes for
-        // a single-word query without retaining items or changing its matcher.
-        private final java.util.Map<String,Boolean> aliasMatches =
-                new java.util.LinkedHashMap<String,Boolean>(128,.75f,true) {
-                    @Override protected boolean removeEldestEntry(java.util.Map.Entry<String,Boolean> e) {
-                        return size()>1024;
-                    }
-                };
+        private final java.util.List<Set<String>> terms=new java.util.ArrayList<>();
 
-        private boolean matchesSingle(String document) {
-            String token=tokens[0];
-            if(document.replace(" ","").contains(token))return true;
-            if(token.length()<4)return false;
-            for(String field:document.split("\n")) {
-                if(field.isEmpty())continue;
-                Boolean found=aliasMatches.get(field);
-                if(found==null) {
-                    found=false;
-                    String[] words=SEARCH_SPACES.split(field);
-                    for(int n=0;n<words.length;n++) {
-                        if(variant(token,words[n]) ||
-                                n+1<words.length && variant(token,words[n]+" "+words[n+1])) {
-                            found=true;
-                            break;
+        Query(String query) {
+            for(String word:SEARCH_SPACES.split(searchText(validateQuery(query)))) {
+                Set<String> forms=new LinkedHashSet<>();
+                forms.add(word);
+                // One internal mater lectionis in a full Hebrew word. Never
+                // join neighbouring words or delete consonants to force a hit.
+                if(word.matches("[א-ת]{4,}")){
+                    for(int i=1;i<word.length();i++){
+                        String left=word.substring(0,i),right=word.substring(i);
+                        if(word.length()>4&&"וי".indexOf(word.charAt(i))>=0)
+                            forms.add(left+right.substring(1));
+                        forms.add(left+"ו"+right);
+                        forms.add(left+"י"+right);
+                    }
+                }
+                if(word.endsWith("מוזיקה"))forms.add(word.replace("מוזיקה","מוסיקה"));
+                if(word.endsWith("מוסיקה"))forms.add(word.replace("מוסיקה","מוזיקה"));
+                terms.add(forms);
+            }
+        }
+        boolean matches(String title,String artist){
+            Song song=new Song();song.title=title;song.artist=artist;
+            return matches(song);
+        }
+        boolean matches(Song song){
+            return matchesDocument(searchText(song.title+" "+song.artist))||matchesDocument(document(song));
+        }
+        boolean matchesDocument(String text){
+            for(Set<String> forms:terms){
+                boolean found=false;
+                for(String form:forms){
+                    for(int at=text.indexOf(form);at>=0;at=text.indexOf(form,at+1)){
+                        int end=at+form.length();
+                        if((at==0||text.charAt(at-1)<=' ')&&(end==text.length()||text.charAt(end)<=' ')){
+                            found=true;break;
                         }
                     }
-                    if(field.length()<=256)aliasMatches.put(field,found);
+                    if(found)break;
                 }
-                if(found)return true;
+                if(!found)return false;
             }
-            return false;
-        }
-
-        private boolean exact(String text) {
-            for(String token:tokens)if(!text.contains(token))return false;
             return true;
-        }
-        // Compile overlapping phrases once per query. Avoid allocating a
-        // builder and joined text for every rejected catalog document.
-        private final java.util.Map<Integer,String> windows=new java.util.HashMap<>();
-        private String phrase(int start,int end){
-            int key=start*12+end-start;
-            String value=windows.get(key);
-            if(value==null){
-                value=String.join(" ",java.util.Arrays.copyOfRange(tokens,start,end+1));
-                windows.put(key,value);
-            }
-            return value;
-        }
-        boolean matchesDocument(String text) {
-            if(exact(text))return true;
-            if(tokens.length==1)return matchesSingle(text);
-            String compact=text.replace(" ","");
-            if(compact.contains(String.join("",tokens)))return true;
-            String[] lines=text.split("\n");
-            String[][] fields=new String[lines.length][];
-            for(int k=0;k<lines.length;k++)fields[k]=lines[k].isEmpty()?EMPTY:SEARCH_SPACES.split(lines[k]);
-            // Each input word must be accounted for. Permit a consecutive
-            // phrase to match one alias/window (important for transliteration,
-            // reordered names and spacing), or separate words across fields.
-            boolean[] reachable=new boolean[tokens.length+1];reachable[0]=true;
-            for(int i=0;i<tokens.length;i++) {
-                if(!reachable[i])continue;
-                if(text.contains(tokens[i]))reachable[i+1]=true;
-                for(int end=i;end<tokens.length&&end<i+12;end++) {
-                    if(reachable[end+1])continue;
-                    String input=phrase(i,end);
-                    // Compact exact identity permits arbitrary spacing.
-                    if(compact.contains(input.replace(" ",""))){reachable[end+1]=true;continue;}
-                    if(input.length()<4)continue;
-                    int count=end-i+1;
-                    boolean found=false;
-                    for(String[] field:fields) {
-                        for(int start=0;start<field.length&&!found;start++) {
-                            if(field.length-start<count-1)break;
-                            if(count==1 && variant(input,field[start])){found=true;break;}
-                            if(field.length-start==1&&count==1)continue;
-                            StringBuilder window=new StringBuilder();
-                            for(int n=1;n<=Math.min(count+1,field.length-start);n++) {
-                                if(n>1)window.append(' ');
-                                window.append(field[start+n-1]);
-                                if(n<Math.max(1,count-1)||count==1&&n==1)continue;
-                                if(variant(input,window.toString())) {found=true;break;}
-                            }
-                        }
-                        if(found)break;
-                    }
-                    if(found)reachable[end+1]=true;
-                }
-                if(reachable[tokens.length])return true;
-            }
-            return reachable[tokens.length];
         }
     }
 }

@@ -257,6 +257,7 @@ public final class SourceRepository {
     }
 
     private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
+    static final String DATE_LIMIT="החיפוש במכשיר הסתיים. ייתכן שחסרים שירים בחלק מהטווח.";
     private boolean publicDateSearch(String source) {
         return appContext != null && !"drive".equals(source) && SongSearch.isDateRequest(searchKey);
     }
@@ -423,9 +424,10 @@ public final class SourceRepository {
                         SearchArchive archive=archive(id);
                         boolean covered=!batch.partial&&(nameSearch()?archive.coversName(id,searchKey,false)
                                 :archive.covers(id,queryStart(id,true),queryEnd(id),false));
-                        status=covered?"ok":"partial";
+                        boolean localDates=publicDateSearch(id)&&!batch.partial;
+                        status=covered||localDates?"ok":"partial";
                         message=batch.partial?(batch.note.isEmpty()?AppText.search_local_archive_unavailable:batch.note)
-                                :covered?AppText.search_local_archive:AppText.format(AppText.search_local_archive_only,blocked);
+                                :covered?AppText.search_local_archive:localDates?DATE_LIMIT:AppText.format(AppText.search_local_archive_only,blocked);
                     } catch(Exception unavailable) {
                         NetClient.checkCancelled(cancelled);
                         status="partial";message=AppText.search_local_archive_unavailable;
@@ -511,8 +513,10 @@ public final class SourceRepository {
                 } else if ((search || localHistory) && (covered || offline || recentName) && archive != null) {
                     for (Song saved : local.songs.values()) batch.insert(saved,false);
                     batch.recordSuccess = false;
-                    if ((!covered&&!recentName) || local.partial) batch.partial = true;
+                    boolean localDates=offline&&publicDateSearch(id)&&!local.partial;
+                    if ((!covered&&!recentName&&!localDates) || local.partial) batch.partial = true;
                     if(local.partial) batch.note = local.note.isEmpty()?AppText.search_local_archive_unavailable:local.note;
+                    else if(localDates&&!covered)batch.note=DATE_LIMIT;
                     else if(offline && (!covered || !search)) batch.note = AppText.format(AppText.search_local_archive_only,onlineBlock);
                     else if(recentName)batch.note=AppText.search_recent_observation;
                     else batch.note = AppText.search_local_archive;
@@ -1370,7 +1374,7 @@ public final class SourceRepository {
                 enabled++;
                 own.streamedIds = new HashSet<>();
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
-                if (settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
+                if (!settings.useDriveKey || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
                 else {
                     loadDriveApi(root, source, driveResults, own);

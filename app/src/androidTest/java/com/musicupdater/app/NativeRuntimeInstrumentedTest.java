@@ -171,7 +171,7 @@ public final class NativeRuntimeInstrumentedTest {
     private void click(MainActivity a,String label) {
         long deadline=SystemClock.elapsedRealtime()+15000;
         do{
-            View v=view(a,x->x instanceof Button && ((Button)x).getText().toString().equals(label) && x.isEnabled() && x.isShown());
+            View v=view(a,x->x instanceof Button && (label.equals(((Button)x).getText().toString())||label.equals(x.getContentDescription())) && x.isEnabled() && x.isShown());
             if(v!=null){ins.runOnMainSync(v::performClick);return;}
             SystemClock.sleep(100);
         }while(SystemClock.elapsedRealtime()<deadline);
@@ -226,7 +226,7 @@ public final class NativeRuntimeInstrumentedTest {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
             String priorRefresh=store.readState("lastRefresh","0");
             long start=SystemClock.elapsedRealtime();
-            click(activity,AppText.home_update_now);
+            click(activity,AppText.home_refresh_accessibility);
             long end=start+90000;
             boolean done=false;
             while(SystemClock.elapsedRealtime()<end){
