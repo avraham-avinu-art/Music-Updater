@@ -379,6 +379,28 @@ final class NativeUi {
         return t;
     }
     private TextView caption(String label){TextView t=text(label,14,false);t.setTextColor(muted);t.setLineSpacing(dp(3),1.13f);return t;}
+    AlertDialog destinationDialog(boolean automatic,Runnable browse,Runnable system,Runnable cancel){
+        LinearLayout panel=column();
+        panel.setPadding(dp(18),dp(6),dp(18),dp(4));
+        if(automatic){
+            TextView why=text("כדי להפעיל עדכון אוטומטי צריך לבחור היכן יישמרו השירים. העדכון יופעל רק לאחר אישור התיקייה.",15,false);
+            lineGap(panel,why,14);
+        }
+        ScrollView scroll=new DesktopScrollView(host);
+        scroll.addView(panel,new ScrollView.LayoutParams(-1,-2));
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle("בחירת תיקיית שמירה")
+                .setView(scroll).setNegativeButton(AppText.cancel,(d,w)->cancel.run())
+                .setOnCancelListener(d->cancel.run()).create();
+        Button local=button(AppText.storage_span,()->{dialog.dismiss();browse.run();});
+        local.setTag("storage-local");lineGap(panel,local,5);
+        String permission=android.os.Build.VERSION.SDK_INT>=30?AppText.storage_access:AppText.main_activity_browse_folders;
+        lineGap(panel,caption("נדרשת הרשאת "+permission+" המאפשרת גישה גם לקבצים מחוץ לתיקייה שתבחרו."),12);
+        divider(panel,0,12);
+        Button external=button("בחירה בסייר המכשיר",()->{dialog.dismiss();system.run();});
+        external.setTag("storage-system");lineGap(panel,external,5);
+        lineGap(panel,caption("הסייר מאפשר לאשר גישה רק לתיקייה שתבחרו ולתיקיות שבתוכה."),0);
+        return dialog;
+    }
     Button folderNavigation(String label,Runnable action){
         Button navigation=button(label,action);
         navigation.setTextSize(sp(14));
@@ -1080,7 +1102,7 @@ final class NativeUi {
         homePickDestination=button(AppText.home_folder_select,()->{
             // A folder can only be selected on Home when there is no saved
             // destination. Check persisted state as well as the visible state.
-            if(AppSettings.load(host).treeUri.isEmpty())command("browseFolders");
+            if(AppSettings.load(host).treeUri.isEmpty())host.chooseDestination(false);
             else{homePickDestination.setVisibility(View.GONE);refresh();}
         });
         heroAction(homePickDestination,R.drawable.entry_folder,accent);homePickDestination.setTag("home-pick-destination");
@@ -2633,21 +2655,16 @@ final class NativeUi {
         if("storage".equals(settingsPage)){
             p=settingsGroup(p,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder);p.setTag("storage-destination-card");
             boolean selectedFolder=!settings.treeUri.isEmpty();
-            Button folder=button(selectedFolder?"החלפת תיקיית השמירה":AppText.settings_storage_select,()->command("browseFolders"));
+            Button folder=button(selectedFolder?"החלפת תיקיית השמירה":AppText.settings_storage_select,()->host.chooseDestination(false));
             styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");lineGap(p,folder,6);
             TextView location=caption(selectedFolder?"תיקיית השמירה: "+settings.treeName:AppText.storage_settings_folder);
             location.setGravity(Gravity.CENTER);lineGap(p,location,8);
-            Button explorer=resultLink("בחירה באמצעות סייר הקבצים של המכשיר",()->command("pickFolder"));
-            explorer.setTextSize(sp(14));lineGap(p,explorer,0);
-            if(RuntimePlatform.isDesktopRuntime()){
-                LinearLayout shared=disclosure(p,AppText.settings_storage_shared);help(shared,RuntimePlatform.isGesher()?AppText.storage_access_8:AppText.storage_shared_folder_help);help(shared,AppText.storage_shared_folder_status);line(shared,button(AppText.storage_shared_folder_action_label,()->command("browseSharedFolders")));
-            }
-            p=settingsGroup(detailsPanel,"סידור הקבצים",R.drawable.entry_folder_tree);
+            p=settingsGroup(detailsPanel,"סידור הקבצים",R.drawable.entry_folder_tree);p.setTag("month-folder-card");
             choice(p,AppText.storage_folder_mode,"folderMode",settings.folderMode,new String[]{"hebrew","gregorian","none"},new String[]{AppText.storage_folder_mode_hebrew,AppText.storage_folder_mode_gregorian,AppText.storage_folder_mode_none});
             String sample=Storage.monthFolder(settings.folderMode,System.currentTimeMillis(),ZoneId.systemDefault());
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));lineGap(p,example,8);
-            help(p,"בחלוקה לחודשים, תאריך הפרסום של השיר קובע באיזו תיקייה יישמר. למשל, שירים מאותו חודש לועזי עשויים להתחלק בין שני חודשים עבריים. שירים בלי תאריך יישמרו בתיקיית ״ללא תאריך״.");
-            p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);
+            help(p,"החלוקה נקבעת לפי תאריך הפרסום במקור. לדוגמה, שיר שפורסם ב־1 בינואר 2026 יישמר בתיקיית ינואר 2026 או טבת תשפ״ו, לפי הלוח שבחרתם. בחלוקה לחודשים שיר ללא תאריך יישמר בתיקיית ״ללא תאריך״. הורדות מחיפוש לפי שם נשמרות בנפרד בתיקיית ״שירים מחיפוש״.");
+            p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);p.setTag("album-folder-card");
             toggleWithHelp(p,AppText.storage_strong,"שם האלבום נלקח מפרטי הקובץ או מהמקור. ב־Google Drive גם שם תיקיית משנה יכול לזהות אלבום, למעט תאריך או שם כללי כמו ״שירים״. כבר מהשיר הראשון נוצרת תיקייה בשם ״אמן - אלבום״. שירים נוספים מאותו אלבום יישמרו בה גם בחודש אחר. שיר בלי זיהוי אלבום יישמר כרגיל.",settings.driveAlbums,v->save("driveAlbums",v));
         }
         if("appearance".equals(settingsPage)){

@@ -870,6 +870,25 @@ public final class ResponsiveNativeInstrumentedTest {
             }catch(Exception ex){throw new AssertionError(ex);}
         });
     }
+    private void checkDestinationChoice(MainActivity a,File dir) throws Exception {
+        View change=waitView(a,v->"settings-change-destination".equals(v.getTag()));
+        String prior=AppSettings.load(context).treeUri;
+        ins.runOnMainSync(()->assertTrue(change.performClick()));
+        ins.waitForIdleSync();SystemClock.sleep(350);
+        java.lang.reflect.Field chooser=MainActivity.class.getDeclaredField("destinationChoice");
+        chooser.setAccessible(true);
+        android.app.AlertDialog dialog=(android.app.AlertDialog)chooser.get(a);
+        assertNotNull(dialog);
+        ins.runOnMainSync(()->{
+            View root=dialog.getWindow().getDecorView();
+            completeText((TextView)tagged(root,"storage-local"));
+            completeText((TextView)tagged(root,"storage-system"));
+        });
+        captureWindow(dir,"storage-dialog");
+        ins.runOnMainSync(dialog::cancel);
+        ins.waitForIdleSync();
+        assertEquals(prior,AppSettings.load(context).treeUri);
+    }
     private void captureControl(MainActivity a,File dir,String tag) throws Exception {
         View target=waitView(a,v->tag.equals(v.getTag()));
         ins.runOnMainSync(()->target.requestRectangleOnScreen(new Rect(0,0,target.getWidth(),target.getHeight()),true));
@@ -1469,6 +1488,11 @@ public final class ResponsiveNativeInstrumentedTest {
                 if(width==320){
                     if(section==0)captureControl(a,dir,"compact-numeric-row");
                     if(section==1)captureControl(a,dir,"monthly-presets");
+                    if(section==3){
+                        checkDestinationChoice(a,dir);
+                        captureControl(a,dir,"month-folder-card");
+                        captureControl(a,dir,"album-folder-card");
+                    }
                     if(section==2){
                         captureControl(a,dir,"word-list");
                         captureControl(a,dir,"reference-scan-actions");

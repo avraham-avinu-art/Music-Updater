@@ -159,6 +159,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         destroyed = true; commands.shutdown(); urgent.shutdown();
+        if(destinationChoice!=null)destinationChoice.dismiss();
         if (nativeUi != null) { nativeUi.destroy(); nativeUi = null; }
         if (inlinePlayer != null) inlinePlayer.close();
         if (localPicker != null) localPicker.close();
@@ -600,7 +601,7 @@ public final class MainActivity extends Activity {
     private interface CheckedAction { void run() throws Exception; }
     private void enqueue(String mode, String id) throws Exception {
         AppSettings settings = AppSettings.load(this);
-        if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { pendingLibraryScan="index".equals(mode);runOnUiThread(()->chooseDestination(false)); return; }
+        if (!mode.equals("referenceIndex") && !mode.equals("refresh") && !mode.equals("search") && settings.treeUri.isEmpty()) { runOnUiThread(()->chooseDestination(false,"index".equals(mode))); return; }
         if("sync".equals(mode)&&ManualUpdateService.requestPreparedDownload()){Store.uiChanged();publish();return;}
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
@@ -752,16 +753,16 @@ public final class MainActivity extends Activity {
     private void cancelDestination(){
         activateAfterSelection=false;pendingLibraryScan=false;
     }
-    private void chooseDestination(boolean automatic){
+    private AlertDialog destinationChoice;
+    void chooseDestination(boolean automatic){chooseDestination(automatic,false);}
+    private void chooseDestination(boolean automatic,boolean scan){
         if(destroyed||isFinishing())return;
         activateAfterSelection=automatic;
-        if(automatic)pendingLibraryScan=false;
-        String note=automatic?"כדי להוריד שירים גם כשהאפליקציה סגורה צריך לבחור תיקיית שמירה. העדכון האוטומטי יופעל רק לאחר אישור התיקייה.":"לפני ההורדה הראשונה בחרו היכן לשמור את השירים.";
-        NativeDialogs.builder(this).setTitle("בחירת תיקיית שמירה").setMessage(note)
-                .setPositiveButton("בחירת תיקייה",(d,w)->browseFolders(false))
-                .setNeutralButton("סייר המכשיר",(d,w)->pickFolder())
-                .setNegativeButton(AppText.cancel,(d,w)->cancelDestination())
-                .setOnCancelListener(d->cancelDestination()).show();
+        pendingLibraryScan=scan;
+        if(destinationChoice!=null)destinationChoice.dismiss();
+        destinationChoice=nativeUi.destinationDialog(automatic,()->browseFolders(false),this::pickFolder,this::cancelDestination);
+        destinationChoice.setOnDismissListener(d->{if(destinationChoice==d)destinationChoice=null;});
+        destinationChoice.show();
     }
     private void browseFolders(boolean sharedOnly) {
         if (destroyed || isFinishing()) return;
