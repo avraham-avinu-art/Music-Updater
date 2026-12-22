@@ -41,6 +41,11 @@ final class RecordingGroups {
     // Keep validated memberships atomic while comparing new files. A new
     // observation cannot bridge two separate reviewed or prepared groups.
     static List<Membership> compile(List<Song> input,Map<String,String> ready){
+        return compile(input,ready,Collections.emptyMap());
+    }
+    // Historical groups start together, but can still join compatible peers.
+    // Device stamps, unlike these anchors, already include explicit separations.
+    static List<Membership> compile(List<Song> input,Map<String,String> ready,Map<String,String> anchors){
         List<Member> records=new ArrayList<>(input.size());
         int n=0;
         for(Song song:input)records.add(new Member(song,++n));
@@ -74,14 +79,28 @@ final class RecordingGroups {
             Group group=exactFor.get(m);
             String stamp=ready.get(m.song.id);
             if(stamp==null)continue;
-            Group root=prepared.get(stamp);
-            if(root==null){
-                root=new Group(group.id);
-                root.prepared=true;
-                prepared.put(stamp,root);
-            }
+            Group root=prepared.computeIfAbsent(stamp,key->new Group(group.id));
+            root.prepared=true;
             for(Member copy:group.members)if(!smartFor.containsKey(copy)){
                 root.members.add(copy);smartFor.put(copy,root);
+            }
+        }
+        if(!anchors.isEmpty()){
+            Map<String,Member> first=new HashMap<>();
+            for(Member m:records){
+                String stamp=anchors.get(PreparedDuplicates.basis(m.song));
+                if(stamp==null)continue;
+                Member other=first.putIfAbsent(stamp,m);
+                Group a=smartFor.computeIfAbsent(m,k->new Group(exactFor.get(k).id));
+                if(a.members.isEmpty()){
+                    a.members.addAll(exactFor.get(m).members);
+                    for(Member copy:a.members)smartFor.put(copy,a);
+                }
+                if(other==null)continue;
+                Group b=smartFor.get(other);
+                if(a==b)continue;
+                b.members.addAll(a.members);
+                for(Member copy:a.members)smartFor.put(copy,b);
             }
         }
         // Rank pair evidence independently of source order. Only keep plausible

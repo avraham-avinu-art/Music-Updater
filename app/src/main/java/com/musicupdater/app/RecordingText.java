@@ -54,9 +54,12 @@ final class RecordingText {
         if(raw==null||raw.indexOf('.')<0)return raw;
         return DOMAIN.matcher(raw).replaceAll(" ").replaceAll("\\[\\s*\\]|\\(\\s*\\)"," ").trim();
     }
+    static String withoutAudioExtension(String raw){
+        return MusicIdentity.batchMatcher(AUDIO,raw).replaceFirst("");
+    }
     static String filename(String raw){
         raw=withoutSite(raw);
-        String text=MusicIdentity.batchMatcher(AUDIO,raw).replaceFirst("");
+        String text=withoutAudioExtension(raw);
         String base=MusicIdentity.batchMatcher(COPY_WORD,text).replaceFirst("");
         if(!base.equals(text)&&MusicIdentity.nonGenericTitle(base))text=base;
         text=MusicIdentity.batchMatcher(METADATA,text).replaceFirst("");
