@@ -731,13 +731,23 @@ public final class MainActivity extends Activity {
         Uri initial = previous.isEmpty() ? null : Uri.parse(previous);
         if (!FolderPicker.launch(intent -> startActivityForResult(intent, PICK_FOLDER), initial)) showPickerAlternatives();
     }
-    private void showPickerAlternatives(){
-        if(destroyed||isFinishing())return;
-        NativeDialogs.builder(this).setTitle("סייר הקבצים אינו זמין")
-                .setMessage("אפשר לבחור תיקייה ישירות מתוך האפליקציה.")
-                .setPositiveButton("בחירת תיקייה",(d,w)->browseFolders(false))
-                .setNegativeButton(AppText.cancel,(d,w)->cancelDestination())
-                .setOnCancelListener(d->cancelDestination()).show();
+    private void showPickerAlternatives() {
+        if (destroyed || isFinishing()) return;
+        java.util.ArrayList<String> labels=new java.util.ArrayList<>();
+        java.util.ArrayList<Runnable> actions=new java.util.ArrayList<>();
+        labels.add(AppText.storage_span);actions.add(()->browseFolders(false));
+        if(RuntimePlatform.isDesktopRuntime()){
+            labels.add(RuntimePlatform.isGesher()?AppText.main_activity_show_picker_alternatives_2:AppText.settings_storage_shared);actions.add(()->browseFolders(true));
+        }
+        labels.add(RuntimePlatform.isGesher()?AppText.main_activity_show_picker_alternatives_3:AppText.main_activity_show_picker_alternatives_4);actions.add(this::pickFolder);
+        AlertDialog dialog = NativeDialogs.builder(this).setTitle(AppText.main_activity_show_picker_alternatives)
+                .setItems(labels.toArray(new String[0]),(view,which)->actions.get(which).run()).setNegativeButton(AppText.cancel,(d,w)->cancelDestination()).show();
+        dialog.setOnCancelListener(d->cancelDestination());
+        if (dialog.getListView() != null) {
+            dialog.getListView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            dialog.getListView().setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+            dialog.getListView().setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        }
     }
     private void cancelDestination(){
         activateAfterSelection=false;pendingLibraryScan=false;
@@ -760,8 +770,8 @@ public final class MainActivity extends Activity {
             String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
             NativeDialogs.builder(this).setTitle("הרשאה לעיון בתיקיות המכשיר")
                     .setMessage("בחירת תיקייה מתוך האפליקציה דורשת הרשאת "+permission+". ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שתבחרו. כדי לאפשר גישה לתיקייה אחת בלבד, בחרו בסייר המכשיר.")
-                    .setPositiveButton("פתיחת ההרשאות",(d,w)->requestStorageAccess(sharedOnly?2:1))
-                    .setNegativeButton("סייר המכשיר",(d,w)->pickFolder())
+                    .setPositiveButton(AppText.main_activity_browse_folders_5,(d,w)->requestStorageAccess(sharedOnly?2:1))
+                    .setNegativeButton(AppText.cancel,(d,w)->cancelDestination())
                     .setOnCancelListener(d->cancelDestination()).show();
             return;
         }

@@ -982,7 +982,7 @@
     <string name="storage_save_4">לא הצלחנו ליצור קובץ בתיקיית השמירה</string>
     <string name="storage_save_5">לא הצלחנו לכתוב לתיקיית השמירה</string>
     <string name="storage_save_6">הקובץ לא נשמר במלואו. ייתכן שאין די מקום פנוי</string>
-    <string name="storage_ioexception_2">לא הצלחנו להשלים את שמירת הקובץ. בחרו תיקייה שניתן לכתוב אליה</string>
+    <string name="storage_ioexception_2">לא הצלחנו להשלים את שמירת הקובץ. בחרו תיקייה מקומית</string>
     <!-- הודעות עם ערכים שמתווספים בעת ההצגה -->
     <string name="sync_index_complete">הסריקה הסתיימה: נקראו {0} קבצים; בספרייה מוצגים {1} שירים.</string>
     <string name="sync_index_unreadable">. {0} קבצים לא נפתחו לבדיקה</string>
@@ -1116,7 +1116,7 @@
     <string name="home_cancel_waiting">ביטול ההמתנה</string>
     <string name="home_waiting_cancelled">במנוחה</string>
     <string name="reference_scan_title">סריקה למניעת כפילויות</string>
-    <string name="reference_help">כל תיקייה שתבחרו תיסרק מיד. אחרי הוספת שירים לתיקייה אפשר לסרוק אותה שוב. הנתונים נשמרים בזיכרון נפרד למניעת כפילויות בלבד ואינם מתווספים לספרייה. ניתן לסרוק תיקיות נוספות.</string>
+    <string name="reference_help">אפשר לבחור תיקיות מוזיקה קיימות. כל תיקייה תיסרק מיד עם בחירתה. הנתונים נשמרים בזיכרון נפרד למניעת כפילויות בלבד ואינם מתווספים לספרייה. ניתן לסרוק תיקיות נוספות.</string>
     <string name="reference_count_label">שירים שנשמרו בזיכרון הסריקה</string>
     <string name="reference_no_folder">טרם נבחרה תיקייה לסריקה</string>
     <string name="reference_selected">תיקייה שנבחרה: {0}</string>

@@ -2608,13 +2608,10 @@ final class NativeUi {
         if("storage".equals(settingsPage)){
             p=settingsGroup(p,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder);p.setTag("storage-destination-card");
             boolean selectedFolder=!settings.treeUri.isEmpty();
-            if(selectedFolder){
-                TextView path=caption("תיקיית השמירה: "+settings.treeName);
-                path.setGravity(Gravity.CENTER);lineGap(p,path,10);
-            }
-            Button folder=button(selectedFolder?"החלפת תיקיית השמירה":"בחירת תיקיית שמירה",()->command("browseFolders"));
-            styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");
-            lineGap(p,folder,2);
+            Button folder=button(selectedFolder?"החלפת תיקיית השמירה":AppText.settings_storage_select,()->command("browseFolders"));
+            styleButton(folder,accent,primaryInk,false);folder.setTag("settings-change-destination");lineGap(p,folder,8);
+            TextView location=caption(selectedFolder?"תיקיית השמירה: "+settings.treeName:AppText.storage_settings_folder);
+            location.setGravity(Gravity.CENTER);lineGap(p,location,8);
             Button explorer=resultLink("בחירה באמצעות סייר הקבצים של המכשיר",()->command("pickFolder"));
             explorer.setTextSize(sp(14));lineGap(p,explorer,0);
             if(RuntimePlatform.isDesktopRuntime()){
@@ -2643,7 +2640,7 @@ final class NativeUi {
             p=settingsGroup(p,AppText.schedule_strong,R.drawable.entry_time);
             p.setTag("schedule-automatic-card");
             toggleWithHelp(p,AppText.auto_toggle_label,
-                    settings.autoEnabled?"האפליקציה בודקת ומורידה שירים חדשים באופן אוטומטי בימים, בשעות ובתנאים שבחרתם.":
+                    settings.autoEnabled?AppText.auto_enabled:
                             "לאחר ההפעלה, האפליקציה תבדוק ותוריד שירים חדשים באופן אוטומטי בימים, בשעות ובתנאים שתבחרו.",settings.autoEnabled,
                     enabled->host.nativeCommand("toggleAutomatic",obj("enabled",enabled)));
             if(settings.autoEnabled){
@@ -2652,11 +2649,11 @@ final class NativeUi {
                 weighted(hours,scheduleTime(AppText.schedule_window_start,"windowStart",settings.windowStart));
                 weighted(hours,scheduleTime(AppText.schedule_window_end,"windowEnd",settings.windowEnd));lineGap(p,hours,12);
                 choose(p,AppText.auto_interval,new String[]{AppText.auto_interval_30,AppText.auto_interval_60,AppText.auto_interval_120,AppText.auto_interval_240,AppText.auto_interval_daily},Arrays.asList(30,60,120,240,1440).indexOf(settings.scanIntervalMinutes),i->save("scanIntervalMinutes",new int[]{30,60,120,240,1440}[i]));
-                help(p,"אפשר לבחור טווח שחוצה את חצות. שעות זהות מאפשרות עדכון לאורך כל היום בימים שסומנו.");
+                help(p,AppText.schedule_p);help(p,AppText.schedule_p_2);
             }
             p=settingsGroup(detailsPanel,AppText.schedule_h2_2,R.drawable.entry_date);
             p.setTag("schedule-date-card");
-            updateDateControls(p);
+            hint(p,"תאריך הפרסום באתר או בתיקיית המקור קובע אילו שירים ייכללו בעדכון.");updateDateControls(p);
             p=settingsGroup(detailsPanel,AppText.auto_conditions,R.drawable.entry_connection_power);p.setTag("schedule-conditions-card");
             toggleWithHelp(p,"עדכון ברשת Wi-Fi או בכבל בלבד","מניעת עדכונים אוטומטיים דרך גלישה סלולרית.",settings.wifiOnly,v->save("wifiOnly",v));divider(p,4,8);
             toggleWithHelp(p,"עדכון בזמן טעינה בלבד","העדכון האוטומטי יפעל רק כשהמכשיר מחובר למטען.",settings.chargingOnly,v->save("chargingOnly",v));
@@ -2698,10 +2695,10 @@ final class NativeUi {
         }
         if("filter".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);
-            lineGap(p,text("שירים חדשים במהלך עדכון אוטומטי",15,false),8);
+            lineGap(p,text(AppText.schedule_fresh_updates_policy,15,false),8);
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));
             for(String key:new String[]{"newFirst","continue"}){Button choice=button("newFirst".equals(key)?AppText.schedule_fresh_updates_policy_new_first:AppText.schedule_fresh_updates_policy_continue,()->save("freshUpdatesPolicy",key));segment(choice,key.equals(settings.freshUpdatesPolicy));choice.setPadding(dp(2),dp(4),dp(2),dp(4));fitMetric(choice,14);segmentItem(priority,choice);}lineGap(p,priority,8);
-            help(p,"בהעדפת שירים חדשים, האפליקציה בודקת בין הורדות אם הגיע מועד הסריקה שנקבע בתזמון. שירים חדשים ייכנסו לראש התור. בהמשך התור הנוכחי ובעדכון ידני לא מתבצעת סריקה נוספת בזמן ההורדה.");
+            help(p,"ההעדפה חלה רק בעדכון אוטומטי. האפליקציה בודקת בין קבצים אם נוספו שירים לפי תדירות הבדיקה שנבחרה בתזמון. היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח התאריכים ולמגבלת הנפח.");
             lineGap(p,text("מספר הורדות במקביל",16,true),6);
             LinearLayout transfers=new AlignedPair("parallel-download-options");
             transfers.setBackground(gradient(control,control,controlLine,12));
@@ -3281,7 +3278,7 @@ final class NativeUi {
         segmentItem(options,onlyNew);segmentItem(options,earlier);lineGap(parent,options,12);
         // A cancelled archive confirmation or failed save must restore the actual persisted choice.
         datePolicyControls=options;
-        lineGap(parent,caption(historical?"העדכון יכלול שירים מתאריך ההתחלה שנבחר וגם שירים שיתפרסמו אחריו.":"העדכון יכלול שירים שפורסמו מהיום שבו הפעלתם את האפשרות, גם אם דילגתם על כמה ימי עדכון."),10);
+        help(parent,historical?AppText.schedule_date_range_fields:AppText.schedule_new_updates_help);
         if(!historical)return;
         boolean heb="hebrew".equals(settings.dateCalendar);
         dateEndpoint(parent,AppText.calendar_start,start.toString(),heb,chosen->{LocalDate from=LocalDate.parse(chosen);if(from.isAfter(today)){message(AppText.native_calendar_error,true);return;}host.nativeCommand("saveSettings",obj("dateMode","range","dateFrom",chosen,"lookbackDays",Math.max(1,(int)java.time.temporal.ChronoUnit.DAYS.between(from,today)+1)));},useHebrew->save("dateCalendar",useHebrew?"hebrew":"gregorian"));
@@ -3329,7 +3326,7 @@ final class NativeUi {
             words.addView(chip,new ViewGroup.LayoutParams(-2,-2));
         }
         if(settings.excludedTitleWords.size()>3){
-            Button more=resultLink(wordFiltersExpanded?"הצגת פחות מילים":"הצגת עוד מילים",()->{
+            Button more=resultLink(wordFiltersExpanded?"הצגת שלוש מילים בלבד":"הצגת עוד מילים",()->{
                 wordFiltersExpanded=!wordFiltersExpanded;renderSettings();
             });
             plainDisclosureState(more,wordFiltersExpanded);more.setTextSize(sp(14));lineGap(panel,more,0);
@@ -3856,7 +3853,7 @@ final class NativeUi {
                 if("idle".equals(phase)||blocked||AppText.home_standby.equals(status)||AppText.sync_idle.equals(status)
                         ||AppText.home_summary_13.equals(status))status="";
                 String note="";
-                if(missing)note="כדי להוריד שירים יש לבחור תיקיית שמירה.";
+                if(missing)note=AppText.home_hero_message;
                 if(!connected){
                     note+=(missing?" ":"")+"אין חיבור לרשת. אפשר לרענן את הרשימה מהמידע שבמכשיר.";
                     if(!missing)note+=settings.autoEnabled?" העדכון יופעל אוטומטית כשיהיה חיבור בשעות שהוגדרו.":" להורדה יש ללחוץ שוב לאחר החיבור לרשת.";
