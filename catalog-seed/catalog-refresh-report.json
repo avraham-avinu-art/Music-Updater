@@ -1,9 +1,9 @@
 {
-  "added": 16,
+  "added": 0,
   "allSourcesVerified": true,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1797927977911,
+      "lastVerifiedAt": 1797929186727,
       "newRows": 0,
       "refresh": "verified",
       "retainedFields": {
@@ -62,7 +62,7 @@
     },
     "nigun": {
       "lastVerifiedAt": 1797927977911,
-      "newRows": 13,
+      "newRows": 0,
       "refresh": "verified",
       "retainedFields": {
         "artist": {
@@ -91,7 +91,7 @@
     },
     "shmil": {
       "lastVerifiedAt": 1797927977911,
-      "newRows": 3,
+      "newRows": 0,
       "refresh": "verified",
       "retainedFields": {
         "artist": {
@@ -119,8 +119,8 @@
       "rows": 977
     }
   },
-  "checkedAt": 1797927977911,
-  "previousRows": 26223,
+  "checkedAt": 1797929186727,
+  "previousRows": 26239,
   "reviewedCleanupAudit": {
     "after": 26239,
     "before": 26239,
@@ -130,6 +130,6 @@
   },
   "reviewedRemoved": 0,
   "rows": 26239,
-  "snapshotSha256": "7e1ec28f45652878c80e8652592e4265c0df10e7150ea8072f1d448d3e9b428f",
+  "snapshotSha256": "d5b6556c7c63d5afe325562b15084ad9f2d3283588e64e05e09f54cabfc8a2e0",
   "sqliteRows": 26239
 }
