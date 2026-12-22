@@ -1261,7 +1261,7 @@ public final class ResponsiveNativeInstrumentedTest {
         settings.dateMode="range";settings.dateCalendar="hebrew";
         settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
         settings.quotaMode="both";settings.generalQuotaMode="monthly";
-        settings.excludedTitleWords=new ArrayList<>(java.util.Arrays.asList("ווקאלי","הופעה","רמיקס","גרסה","קליפ"));
+        settings.excludedTitleWords=new ArrayList<>(java.util.Arrays.asList("ווקאלי","פורים","לייב","הופעה","רמיקס"));
         settings.theme=args.getString("theme","dark");
         settings.textScale=args.getString("textScale","100");
         settings.displayScale=args.getString("displayScale","100");
@@ -1494,8 +1494,19 @@ public final class ResponsiveNativeInstrumentedTest {
                         captureControl(a,dir,"album-folder-card");
                     }
                     if(section==2){
-                        captureControl(a,dir,"word-list");
                         captureControl(a,dir,"word-disclosure");
+                        ViewGroup collapsed=(ViewGroup)waitView(a,v->"word-list".equals(v.getTag()));
+                        assertEquals(3,collapsed.getChildCount());
+                        for(int n=0;n<3;n++){
+                            Button chip=(Button)collapsed.getChildAt(n);
+                            completeText(chip);
+                            assertTrue(chip.getWidth()<collapsed.getWidth()/2);
+                            assertNotNull(chip.getCompoundDrawablesRelative()[2]);
+                            if(n>0 && chip.getTop()==collapsed.getChildAt(n-1).getTop())
+                                assertTrue(chip.getRight()<collapsed.getChildAt(n-1).getLeft());
+                        }
+                        if(a.getResources().getConfiguration().fontScale<=1f)
+                            assertEquals(collapsed.getChildAt(0).getTop(),collapsed.getChildAt(2).getTop());
                         View disclosure=waitView(a,v->"word-disclosure".equals(v.getTag()));
                         assertEquals("הצגת עוד מילים",((TextView)disclosure).getText().toString());
                         ins.runOnMainSync(disclosure::performClick);
