@@ -17,6 +17,15 @@ public final class Song {
     public String archiveMonthId = "", archiveMonthLabel = "";
     public String driveSourceId = "", driveSourceName = "", parentFolderId = "", parentFolderName = "", albumArtist = "";
     public int parentFolderDepth;
+    // Source inventory only. Audio tags may describe an individual track.
+    boolean multiTrackFolder;
+    String releaseId="", releaseTitle="";
+    int releaseTracks;
+    void retainRelease(Song prior){
+        if(prior==null||!releaseId.isEmpty()||prior.releaseId.isEmpty()||
+                !source.equals(prior.source)||!id.equals(prior.id))return;
+        releaseId=prior.releaseId;releaseTitle=prior.releaseTitle;releaseTracks=prior.releaseTracks;
+    }
     String botIdentity="",botRevision="";
     // The archive historically called both an opaque binding and an index
     // placeholder "driveId". Preserve its observation key independently.
@@ -316,6 +325,8 @@ public final class Song {
                     .put("driveSourceId", driveSourceId).put("driveSourceName", driveSourceName)
                     .put("parentFolderId", parentFolderId).put("parentFolderName", parentFolderName).put("parentFolderDepth", parentFolderDepth)
                     .put("albumArtist", albumArtist);
+            if(multiTrackFolder)value.put("multiTrackFolder",true);
+            if(!releaseId.isEmpty())value.put("releaseId",releaseId).put("releaseTitle",releaseTitle).put("releaseTracks",releaseTracks);
             if(!botIdentity.isEmpty())value.put("botIdentity",botIdentity);
             if(!botArchiveKey.isEmpty())value.put("botArchiveKey",botArchiveKey);
             if(!botRevision.isEmpty())value.put("botRevision",botRevision);
@@ -380,6 +391,9 @@ public final class Song {
         song.parentFolderId = text(value, "parentFolderId"); song.parentFolderName = text(value, "parentFolderName");
         song.parentFolderDepth = Math.max(0, Math.min(100, value.optInt("parentFolderDepth")));
         song.albumArtist = text(value, "albumArtist");
+        song.multiTrackFolder=value.optBoolean("multiTrackFolder");
+        song.releaseId=text(value,"releaseId");song.releaseTitle=text(value,"releaseTitle");
+        song.releaseTracks=value.optInt("releaseTracks");
         song.reconcileBotUploadDate(); // migrate any legacy alternative upload day into the single chosen date
         song.recoverNewsTitle();
         CatalogRecordPolicy.cleanBotCredit(song);

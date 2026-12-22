@@ -875,6 +875,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                             if(song.channels==0)song.channels=old.channels;
                             if(song.codec.isEmpty())song.codec=old.codec;
                             if(song.md5.isEmpty())song.md5=old.md5;
+                            song.retainRelease(old);
                             song.retainEvidence(old.fileEvidence);
                             if(song.catalogAnalysis==null)song.catalogAnalysis=old.catalogAnalysis;
                             if(song.observedMd5.isEmpty())song.observedMd5=old.observedMd5;
@@ -1059,37 +1060,45 @@ final class SearchArchive extends SQLiteOpenHelper {
 
     /** Start of the first interval not established by complete source observations. */
     long firstMissing(String source,long from,long to) {
-        if(from<=0||to<from)return from;
-        long end=coveredThrough(source,from,to,0);
-        return end>=to?to:end+1;
+        access.readLock().lock();
+        try {
+            if(from<=0 || to<from)return from;
+            try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? ORDER BY start",
+                    new String[]{source,Long.toString(from),Long.toString(to)})) {
+                long next=from;
+                while(rows.moveToNext()) {
+                    if(rows.getLong(0)>next)break;
+                    if(rows.getLong(1)>=to)return to;
+                    next=Math.max(next,rows.getLong(1)+1);
+                }
+                return next;
+            }
+        } finally { access.readLock().unlock(); }
     }
 
     boolean covers(String source,long from,long to) { return covers(source,from,to,false); }
     boolean covers(String source,long from,long to,boolean fresh) {
-        if(from<=0||to<from)return false;
-        return coveredThrough(source,from,to,fresh?System.currentTimeMillis()-REFRESH_MS:0)>=to;
-    }
-
-    // A verified snapshot and subsequent date intervals form one timeline.
-    // The same boundary must drive both offline status and live fetches.
-    private long coveredThrough(String source,long from,long to,long cutoff) {
         access.readLock().lock();
         try {
-            SQLiteDatabase db=getReadableDatabase();
-            long end=from-1;
-            try(Cursor c=db.rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
-                if(c.moveToFirst()&&c.getLong(0)>=cutoff)end=Math.max(end,c.getLong(0));
-            }
-            if(end>=to)return end;
-            try(Cursor rows=db.rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
-                    new String[]{source,Long.toString(end+1),Long.toString(to),Long.toString(cutoff)})){
-                while(rows.moveToNext()){
-                    if(rows.getLong(0)>end+1)break;
-                    end=Math.max(end,rows.getLong(1));
-                    if(end>=to)break;
+            if(from<=0 || to<from) return false;
+            long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
+            long next=from;
+            try(Cursor mark=getReadableDatabase().rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
+                if(mark.moveToFirst()&&mark.getLong(0)>=cutoff){
+                    long verified=mark.getLong(0);
+                    if(verified>=to)return true;
+                    next=Math.max(from,verified+1);
                 }
             }
-            return end;
+            try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? AND checked_at>=? ORDER BY start",
+                    new String[]{source,Long.toString(from),Long.toString(to),Long.toString(cutoff)})) {
+                while(rows.moveToNext()) {
+                    if(rows.getLong(0)>next) break;
+                    if(rows.getLong(1)>=to) return true;
+                    next=Math.max(next,rows.getLong(1)+1);
+                }
+                return false;
+            }
         } finally { access.readLock().unlock(); }
     }
 
@@ -1164,16 +1173,27 @@ final class SearchArchive extends SQLiteOpenHelper {
                 readRows(base+range,args,null,cancelled,accept,full);
             } else {
                 SongSearch.Query matcher=new SongSearch.Query(query);
-                StringBuilder exact=new StringBuilder();
-                for(String token:matcher.exactTokens()) {
-                    if(exact.length()>0)exact.append(" AND ");
-                    exact.append("instr(i.words,?)>0");args.add(token);
+                // Scan the small name documents once. Only materialize matched songs.
+                String sql="SELECT id,words,CASE WHEN substr(words,1,1)<>char(10) THEN item END FROM items WHERE source=? ORDER BY start DESC,id";
+                List<String> hits=new ArrayList<>(32);
+                try(Cursor rows=getReadableDatabase().rawQuery(sql,new String[]{source})){
+                    while(!full.getAsBoolean()&&rows.moveToNext()){
+                        NetClient.checkCancelled(cancelled);
+                        String text=rows.getString(1);
+                        if(SongSearch.preparedDocument(text)?matcher.matchesDocument(text):
+                                matcher.matches(Song.fromJson(new JSONObject(rows.getString(2)))))hits.add(rows.getString(0));
+                        if(hits.size()==32){readMatches(base,source,hits,cancelled,accept,full);hits.clear();}
+                    }
                 }
-                // Only legacy rows lack normalized aliases and need reconstruction.
-                readRows(base+" AND (substr(i.words,1,1)<>char(10) OR ("+exact+"))",
-                        args,matcher,cancelled,accept,full);
+                if(!hits.isEmpty()&&!full.getAsBoolean())readMatches(base,source,hits,cancelled,accept,full);
             }
         } finally { foregroundReads.decrementAndGet();access.readLock().unlock(); }
+    }
+
+    private void readMatches(String base,String source,List<String> ids,BooleanSupplier cancelled,Consumer<Song> accept,BooleanSupplier full) throws Exception {
+        List<String> args=new ArrayList<>();args.add(source);args.addAll(ids);
+        String placeholders=String.join(",",java.util.Collections.nCopies(ids.size(),"?"));
+        readRows(base+" AND i.id IN ("+placeholders+")",args,null,cancelled,accept,full);
     }
 
     private void readRows(String sql,List<String> args,SongSearch.Query matcher,

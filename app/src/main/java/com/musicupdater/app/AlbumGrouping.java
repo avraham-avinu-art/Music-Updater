@@ -6,14 +6,12 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
-/** Album placement uses tags and actual Drive folder context; a track title is never an album name. */
+/** Folder routing depends only on source inventory and the active download selection. */
 final class AlbumGrouping {
     private static final Set<String> GENERIC = normalizedSet(
             "", "unknown", "unknown album", "untitled", "album", "music", "audio", "songs", "tracks", "singles", "single",
             "downloads", "new music", "new songs", "artists", "albums", "ללא אלבום", "אלבום לא ידוע", "לא ידוע", "לא ידועה",
             "מוזיקה", "שירים", "סינגלים", "סינגל", "הורדות", "שירים חדשים", "מוזיקה חדשה", "אמנים", "אלבומים");
-    private static final Set<String> UNKNOWN_ARTIST = normalizedSet(
-            "", "unknown", "unknown artist", "artist", "לא ידוע", "לא ידועה", "אמן לא ידוע", "ללא אמן");
     private static final String MONTHS = String.join("|", normalizedSet("ינואר", "פברואר", "מרץ", "אפריל", "מאי", "יוני", "יולי", "אוגוסט", "ספטמבר", "אוקטובר", "נובמבר", "דצמבר",
             "תשרי", "חשוון", "כסלו", "טבת", "שבט", "אדר", "אדר א", "אדר ב", "ניסן", "אייר", "סיוון", "תמוז", "אב", "אלול"));
     static final class Group {
@@ -23,40 +21,31 @@ final class AlbumGrouping {
     }
     private AlbumGrouping() { }
 
-    static Group identify(Song song, AudioMetadata.Value tags) {
-        if (song == null) return new Group("", "");
-        AudioMetadata.Value value = tags == null ? AudioMetadata.empty().fallback(song) : tags.fallback(song);
-        String album = meaningfulAlbum(value.album) ? value.album.trim() : "";
-        String artist = meaningfulArtist(value.albumArtist) ? value.albumArtist.trim()
-                : meaningfulArtist(song.albumArtist) ? song.albumArtist.trim() : "";
-        String trackArtist = meaningfulArtist(value.artist) ? value.artist.trim() : "";
-        String parent = song.parentFolderName.trim();
-        boolean folderAlbum = "drive".equals(song.source) && song.parentFolderDepth > 0 && !song.parentFolderId.isEmpty()
-                && meaningfulAlbum(parent) && !dateContainer(parent);
-        if (folderAlbum) {
-            // Prefer the folder's album artist to a featured performer on an individual track.
-            String[] parts = parent.split("\\s+[-–—]\\s+", 2);
-            if (parts.length == 2 && !same(album, parent) && meaningfulAlbum(parts[0]) && meaningfulAlbum(parts[1])) {
-                String left = parts[0].trim(), right = parts[1].trim();
-                String knownArtist = artist.isEmpty() ? trackArtist : artist;
-                boolean reversed = same(album, left) || (!knownArtist.isEmpty() && same(knownArtist, right));
-                String folderArtist = reversed ? right : left, folderTitle = reversed ? left : right;
-                if (artist.isEmpty() && meaningfulArtist(folderArtist)) artist = folderArtist;
-                if (album.isEmpty()) album = folderTitle;
+    static boolean dedicatedFolder(String name){
+        String normalized=MusicIdentity.normalize(name);
+        return meaningfulAlbum(name)&&!dateContainer(name)&&!MONTH_NAMES.contains(normalized)
+            &&!normalized.matches("(?:ה?אוספ(?:ימ)?|ה?מקבצ|ה?שירימ|ה?סינגלימ|ה?מוזיקה|מוסיקה|הורדות|כל השירימ|collection|collections|my collection|my music|various|mix|playlist|singles|songs|music|downloads)(?: .*|$)");
+    }
+    private static final Set<String> MONTH_NAMES=new HashSet<>(java.util.Arrays.asList(MONTHS.split("[|]")));
+
+    static final class Plan {
+        private final java.util.Map<String,Set<String>> included=new java.util.HashMap<>();
+        void include(Song song){
+            if(song.releaseTracks>1&&!song.releaseId.isEmpty()&&!song.id.isEmpty())
+                included.computeIfAbsent(song.releaseId,k->new HashSet<>()).add(song.id);
+        }
+        Group identify(Song song){
+            if(song==null||CompressedFile.is(song))return new Group("","");
+            if("drive".equals(song.source)){
+                if(!song.multiTrackFolder||song.parentFolderDepth<1||song.parentFolderId.isEmpty()
+                        ||!dedicatedFolder(song.parentFolderName))return new Group("","");
+                return new Group("source-folder:"+song.parentFolderId,label(song.parentFolderName,165));
             }
-            if (album.isEmpty()) album = parent;
+            Set<String> ids=included.get(song.releaseId);
+            if(ids==null||song.releaseTracks<2||ids.size()!=song.releaseTracks||!ids.contains(song.id)
+                    ||song.releaseTitle.trim().isEmpty())return new Group("","");
+            return new Group("source-release:"+song.releaseId,label(song.releaseTitle,165));
         }
-        if (album.isEmpty()) return new Group("", "");
-        if (artist.isEmpty()) artist = trackArtist;
-        if (artist.isEmpty()) {
-            MusicIdentity.Profile profile = MusicIdentity.profile(value.title, value.artist, value.album, song.title);
-            if (profile.meaningfulArtist) artist = profile.displayArtist;
-        }
-        if (artist.isEmpty()) artist = AppText.album_unknown_artist;
-        String key = folderAlbum ? "drive-folder:" + song.parentFolderId
-                : ("drive".equals(song.source) ? "drive-tags:" : "album-tags:") + song.driveSourceId + ":" + song.parentFolderId + ":"
-                    + MusicIdentity.normalize(artist) + ":" + MusicIdentity.normalize(album);
-        return new Group(key, CoreRules.safeName(label(artist, 70) + " - " + label(album, 95)));
     }
 
     /** Destination-scoped stable mapping keeps later tracks in the already created album, including across months. */
@@ -86,13 +75,9 @@ final class AlbumGrouping {
             result = result.substring(0, result.offsetByCodePoints(result.length(), -1));
         return result.trim();
     }
-    private static boolean meaningfulArtist(String value) { return !UNKNOWN_ARTIST.contains(MusicIdentity.normalize(value)); }
     private static Set<String> normalizedSet(String... values) {
         Set<String> set = new HashSet<>();
         for (String value : values) set.add(MusicIdentity.normalize(value));
         return set;
-    }
-    private static boolean same(String left, String right) {
-        return !left.isEmpty() && MusicIdentity.normalize(left).equals(MusicIdentity.normalize(right));
     }
 }

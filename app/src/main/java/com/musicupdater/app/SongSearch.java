@@ -103,30 +103,50 @@ public final class SongSearch {
     }
 
     static final class Query {
-        private final String[] tokens;
-        Query(String query) { tokens = SEARCH_SPACES.split(searchText(validateQuery(query))); }
-        String[] exactTokens() { return tokens.clone(); }
-        boolean matches(String title, String artist) {
-            Song song=new Song();song.title=title;song.artist=artist;return matches(song);
+        private final java.util.List<Set<String>> terms=new java.util.ArrayList<>();
+
+        Query(String query) {
+            for(String word:SEARCH_SPACES.split(searchText(validateQuery(query)))) {
+                Set<String> forms=new LinkedHashSet<>();
+                forms.add(word);
+                // One internal mater lectionis in a full Hebrew word. Never
+                // join neighbouring words or delete consonants to force a hit.
+                if(word.matches("[א-ת]{4,}")){
+                    for(int i=1;i<word.length();i++){
+                        String left=word.substring(0,i),right=word.substring(i);
+                        if(word.length()>4&&"וי".indexOf(word.charAt(i))>=0)
+                            forms.add(left+right.substring(1));
+                        forms.add(left+"ו"+right);
+                        forms.add(left+"י"+right);
+                    }
+                }
+                if(word.endsWith("מוזיקה"))forms.add(word.replace("מוזיקה","מוסיקה"));
+                if(word.endsWith("מוסיקה"))forms.add(word.replace("מוסיקה","מוזיקה"));
+                terms.add(forms);
+            }
         }
-        boolean matches(Song song) {
-            return exact(searchText(song.title+" "+song.artist)) || matchesDocument(document(song));
+        boolean matches(String title,String artist){
+            Song song=new Song();song.title=title;song.artist=artist;
+            return matches(song);
         }
-        // Match whole normalized words, in any order, across title and artist.
-        // A newline separates aliases and is a boundary just like a space.
-        private boolean exact(String text) {
-            for(String token:tokens) {
-                int pos=-1;
-                do {
-                    pos=text.indexOf(token,pos+1);
-                    if(pos<0)return false;
-                    int end=pos+token.length();
-                    if((pos==0||Character.isWhitespace(text.charAt(pos-1)))
-                            &&(end==text.length()||Character.isWhitespace(text.charAt(end))))break;
-                } while(true);
+        boolean matches(Song song){
+            return matchesDocument(searchText(song.title+" "+song.artist))||matchesDocument(document(song));
+        }
+        boolean matchesDocument(String text){
+            for(Set<String> forms:terms){
+                boolean found=false;
+                for(String form:forms){
+                    for(int at=text.indexOf(form);at>=0;at=text.indexOf(form,at+1)){
+                        int end=at+form.length();
+                        if((at==0||text.charAt(at-1)<=' ')&&(end==text.length()||text.charAt(end)<=' ')){
+                            found=true;break;
+                        }
+                    }
+                    if(found)break;
+                }
+                if(!found)return false;
             }
             return true;
         }
-        boolean matchesDocument(String text) { return exact(text); }
     }
 }

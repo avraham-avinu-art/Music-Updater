@@ -30,6 +30,6 @@ public final class SingleAlbumLabelTest {
         Song song=new Song();song.source="drive";song.artist="Artist";song.title="Track";
         song.parentFolderDepth=1;song.parentFolderId="folder1";song.parentFolderName="סינגלים תשפג";
         song.album="סינגלים";
-        assertFalse(AlbumGrouping.identify(song,null).present());
+        assertFalse(new AlbumGrouping.Plan().identify(song).present());
     }
 }

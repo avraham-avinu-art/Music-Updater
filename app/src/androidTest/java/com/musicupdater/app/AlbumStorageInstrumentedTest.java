@@ -92,6 +92,37 @@ public final class AlbumStorageInstrumentedTest {
         }
     }
 
+    @Test public void siteReleaseRequiresEveryTrackInThisDownload() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("site-release-selection")){
+            Context context=storageContext(fixture);
+            Store store=fixture.open();
+            File root=ManagedMusicDirectory.create(context);
+            File input=wave(new File(fixture.directory,"test.wav"));
+            AppSettings settings=new AppSettings();
+            settings.treeUri=Uri.fromFile(root).toString();
+            settings.folderMode="none";
+            java.util.List<Song> tracks=SourceRepository.parseNews(
+                    "<div class='post-outer'><h3 class='post-title'>אלבום מלא - שלום</h3>"
+                    +"<a href='https://archive.org/download/fixture/a.mp3'>1</a>"
+                    +"<a href='https://archive.org/download/fixture/b.mp3'>2</a></div>",
+                    "https://newsmusic.blogspot.com/");
+            assertEquals(2,tracks.size());store.merge(tracks);
+            Song first=store.song(tracks.get(0).id),second=store.song(tracks.get(1).id);
+            AudioMetadata.Value tags=new AudioMetadata.Value("File","Artist","Misleading tag",50);
+            AudioHasher.Hashes hash=AudioHasher.hash(input,()->false);
+            Storage all=new Storage(context,store,settings);
+            all.albums.include(first);all.albums.include(second);
+            for(Song track:new Song[]{first,second}){
+                File saved=asFile(all.save(input,track,hash,()->false,tags,null));
+                assertEquals(new File(root,"אלבום מלא - שלום").getCanonicalFile(),saved.getParentFile().getCanonicalFile());
+            }
+            Storage single=new Storage(context,store,settings);
+            single.albums.include(first);
+            File flat=asFile(single.save(input,first,hash,()->false,tags,null));
+            assertEquals(root.getCanonicalFile(),flat.getParentFile().getCanonicalFile());
+        }
+    }
+
     private static Context storageContext(StoreTestFixture fixture) {
         return new ContextWrapper(fixture.context) {
             @Override public File getFilesDir() { return new File(fixture.directory, "files"); }
@@ -100,7 +131,7 @@ public final class AlbumStorageInstrumentedTest {
     }
     private static Song song(String id, String parent, int month, int depth) {
         Song song = new Song(); song.id = "album-test:" + id; song.source = "drive"; song.title = id;
-        song.parentFolderId = "stable-folder"; song.parentFolderName = parent; song.parentFolderDepth = depth;
+        song.parentFolderId = "stable-folder"; song.parentFolderName = parent; song.parentFolderDepth = depth; song.multiTrackFolder=depth>0;
         song.driveSourceId = "drive:fixture-root";
         song.date = LocalDate.of(2026, month, 15).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         return song;
