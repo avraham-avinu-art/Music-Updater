@@ -1,21 +1,21 @@
 {
   "sources": {
     "shmil": {
-      "rows": 974,
-      "secondaryRequests": 0
+      "rows": 977,
+      "secondaryRequests": 0,
+      "duplicateCandidates": 1,
+      "missingDuration": 3,
+      "publishedSizeKnown": 3
     },
     "nigun": {
-      "rows": 9728,
+      "rows": 9741,
       "secondaryRequests": 0,
-      "duplicateCandidates": 22,
-      "missingAnySize": 66,
+      "duplicateCandidates": 25,
+      "missingAnySize": 79,
       "missingDuration": 1
     },
     "news": {
-      "rows": 5197,
-      "publicPages": 2,
-      "missingDuration": 4,
-      "missingAnySize": 4
+      "rows": 5197
     }
   },
   "nigunUnresolved": [
@@ -613,6 +613,123 @@
       "missing": [
         "size"
       ]
+    },
+    {
+      "id": "n:1oy9ovj",
+      "title": "טאטע",
+      "url": "https://nigun.pages.dev/d/1FSOwsFZJIrCXBqCsk9HWCHnfK6IhML0z/%D7%9E%D7%A0%D7%93%D7%99%20%D7%A8%D7%95%D7%98%20-%20%D7%98%D7%90%D7%98%D7%A2.mp3",
+      "date": 1797865926000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:pm0xgj",
+      "title": "ומבלעדיך",
+      "url": "https://nigun.pages.dev/d/16g8odVtzkIHcCe0JxFLkxMfo2W4vgcDP/%D7%90%D7%9C%D7%97%D7%A0%D7%9F%20%D7%A9%D7%98%D7%99%D7%99%D7%A0%D7%9E%D7%A5%2C%20%D7%90%D7%9C%D7%A2%D7%93%20%D7%90%D7%9C%D7%93%D7%93%20-%20%D7%95%D7%9E%D7%91%D7%9C%D7%A2%D7%93%D7%99%D7%9A.mp3",
+      "date": 1797864398000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1n48l9j",
+      "title": "כל זמן",
+      "url": "https://nigun.pages.dev/d/1EqA6jpw0KzAPY1wAAHtme91eAdnrLdXe/%D7%9E%D7%AA%D7%99%20%D7%A9%D7%A8%D7%99%D7%A7%D7%99%20-%20%D7%9B%D7%9C%20%D7%96%D7%9E%D7%9F.mp3",
+      "date": 1797864263000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:13mbvxm",
+      "title": "מלווה מלכה ברסלב – כינור ופסנתר ללא מילים",
+      "url": "https://nigun.pages.dev/dl/13mbvxm/0/AI%20JEWISH%20MUSIC%20-%20%D7%9E%D7%9C%D7%95%D7%95%D7%94%20%D7%9E%D7%9C%D7%9B%D7%94%20%D7%91%D7%A8%D7%A1%D7%9C%D7%91%20%E2%80%93%20%D7%9B%D7%99%D7%A0%D7%95%D7%A8%20%D7%95%D7%A4%D7%A1%D7%A0%D7%AA%D7%A8%20%D7%9C%D7%9C%D7%90%20%D7%9E%D7%99%D7%9C%D7%99%D7%9D.mp3",
+      "date": 1797859246000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1g9zg29",
+      "title": "מי אם לא אתה",
+      "url": "https://nigun.pages.dev/d/1LTkylzuEfL47N8PxQgbbFMR-yVaSyxGp/%D7%90%D7%95%D7%A8%D7%99%20%D7%90%D7%91%D7%A8%D7%94%D7%9D%20-%20%D7%9E%D7%99%20%D7%90%D7%9D%20%D7%9C%D7%90%20%D7%90%D7%AA%D7%94.mp3",
+      "date": 1797854412000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:epu34l",
+      "title": "Me Again",
+      "url": "https://nigun.pages.dev/dl/epu34l/0/%D7%A9%D7%9C%D7%9E%D7%94%20%D7%9C%D7%99%D7%A4%D7%9E%D7%9F%20-%20Me%20Again.mp3",
+      "date": 1797844654000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:5v889n",
+      "title": "עלינו לשבח",
+      "url": "https://nigun.pages.dev/d/1my7G0hxRIy4Qy0uiyIB_5pGK8MapA157/%D7%A0%D7%99%D7%A6%D7%9F%20%D7%A8%D7%95%D7%99%D7%98%D7%9E%D7%9F%20-%20%D7%A2%D7%9C%D7%99%D7%A0%D7%95%20%D7%9C%D7%A9%D7%91%D7%97.mp3",
+      "date": 1797842086000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:13c6uqn",
+      "title": "שוין צייט",
+      "url": "https://nigun.pages.dev/d/1M17c_7u1wWSrLSfBID3JywgSVvtNX-BC/%D7%97%D7%99%D7%99%D7%9D%20%D7%92%D7%A8%D7%99%D7%9F%20-%20%D7%A9%D7%95%D7%99%D7%9F%20%D7%A6%D7%99%D7%99%D7%98.mp3",
+      "date": 1797841662000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1x1gsz",
+      "title": "לאז עס גיין | Loz Es Gain",
+      "url": "https://nigun.pages.dev/dl/1x1gsz/0/%D7%A9%D7%9C%D7%95%D7%9E%D7%99%20%D7%91%D7%A8%D7%A0%D7%A9%D7%98%D7%99%D7%99%D7%9F%20-%20%D7%9C%D7%90%D7%96%20%D7%A2%D7%A1%20%D7%92%D7%99%D7%99%D7%9F%20%7C%20Loz%20Es%20Gain.mp3",
+      "date": 1797841564000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:wfa72h",
+      "title": "מחרוזת תפילה",
+      "url": "https://nigun.pages.dev/dl/wfa72h/0/%D7%90%D7%99%D7%A6%D7%99%D7%A7%20%D7%90%D7%99%D7%99%D7%96%D7%A0%D7%A9%D7%98%D7%98%2C%20%D7%99%D7%95%D7%90%D7%9C%D7%99%20%D7%93%D7%95%D7%99%D7%93%D7%95%D7%91%D7%99%D7%A5%2C%20%D7%9E%D7%A2%D7%A0%D7%93%D7%99%20%D7%95%D7%95%D7%99%D7%A1%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%AA%D7%A4%D7%99%D7%9C%D7%94.mp3",
+      "date": 1797802565000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1q9yr5y",
+      "title": "ענבי הגפן - רמיקס",
+      "url": "https://nigun.pages.dev/dl/1q9yr5y/0/%D7%93%D7%99%20%D7%92'%D7%99%D7%99%20%D7%A9%D7%99%D7%9E%D7%99%20%D7%90%D7%98%D7%99%D7%90%D7%A1%20-%20%D7%A2%D7%A0%D7%91%D7%99%20%D7%94%D7%92%D7%A4%D7%9F%20-%20%D7%A8%D7%9E%D7%99%D7%A7%D7%A1.mp3",
+      "date": 1797782168000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:uvwzwi",
+      "title": "תעוף גבוה - לייב",
+      "url": "https://nigun.pages.dev/dl/uvwzwi/0/%D7%AA%D7%95%D7%9E%D7%A8%20%D7%9E%D7%AA%D7%A0%D7%94%20-%20%D7%AA%D7%A2%D7%95%D7%A3%20%D7%92%D7%91%D7%95%D7%94%20-%20%D7%9C%D7%99%D7%99%D7%91.mp3",
+      "date": 1797777498000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1kgdzet",
+      "title": "שמע ישראל",
+      "url": "https://nigun.pages.dev/dl/1kgdzet/0/%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%A9%D7%A2%20%D7%9E%D7%99%D7%95%D7%96%D7%99%D7%A7%20-%20%D7%A9%D7%9E%D7%A2%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C.mp3",
+      "date": 1797746221000,
+      "missing": [
+        "size"
+      ]
     }
   ],
   "recentUnresolved": {
@@ -770,43 +887,123 @@
         "missing": [
           "size"
         ]
+      },
+      {
+        "id": "n:1oy9ovj",
+        "date": 1797865926000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:pm0xgj",
+        "date": 1797864398000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1n48l9j",
+        "date": 1797864263000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:13mbvxm",
+        "date": 1797859246000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1g9zg29",
+        "date": 1797854412000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:epu34l",
+        "date": 1797844654000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:5v889n",
+        "date": 1797842086000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:13c6uqn",
+        "date": 1797841662000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1x1gsz",
+        "date": 1797841564000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:wfa72h",
+        "date": 1797802565000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1q9yr5y",
+        "date": 1797782168000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:uvwzwi",
+        "date": 1797777498000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1kgdzet",
+        "date": 1797746221000,
+        "missing": [
+          "size"
+        ]
       }
     ],
-    "news": [
+    "shmil": [
       {
-        "id": "h:059fcf3ab8d5700a7d8c3efc",
-        "date": 1797883943746,
+        "id": "shmil:1178",
+        "date": 1797804000000,
         "missing": [
-          "durationMs",
-          "size"
+          "durationMs"
         ]
       },
       {
-        "id": "h:52ba7ac551e4c7d2033bab23",
-        "date": 1797881766138,
+        "id": "shmil:1177",
+        "date": 1797804000000,
         "missing": [
-          "durationMs",
-          "size"
+          "durationMs"
         ]
       },
       {
-        "id": "h:d39cd69f1871e6abacab0173",
-        "date": 1797879702491,
+        "id": "shmil:1176",
+        "date": 1797804000000,
         "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:ed3df3be1b39b9bb601731b9",
-        "date": 1797877524977,
-        "missing": [
-          "durationMs",
-          "size"
+          "durationMs"
         ]
       }
     ],
-    "shmil": []
+    "news": []
   },
   "duplicateCandidates": [
     {
@@ -1029,6 +1226,16 @@
     },
     {
       "source": "nigun",
+      "id": "n:1mrxayj",
+      "alternatives": [
+        {
+          "source": "news",
+          "id": "h:ed3df3be1b39b9bb601731b9"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
       "id": "n:1oycq9d",
       "alternatives": [
         {
@@ -1036,8 +1243,38 @@
           "id": "s:72834"
         }
       ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1g9zg29",
+      "alternatives": [
+        {
+          "source": "news",
+          "id": "h:059fcf3ab8d5700a7d8c3efc"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:5v889n",
+      "alternatives": [
+        {
+          "source": "news",
+          "id": "h:52ba7ac551e4c7d2033bab23"
+        }
+      ]
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1176",
+      "alternatives": [
+        {
+          "source": "news",
+          "id": "h:ed3df3be1b39b9bb601731b9"
+        }
+      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797909624548
+  "checkedAt": 1797928004010
 }
