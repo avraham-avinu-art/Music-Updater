@@ -51,7 +51,7 @@ public final class App extends Application {
         boolean separatedScans=!"1".equals(store.readState("separateFolderScanStatus",""));
         if(separatedScans){store.state("referenceLastResult","");store.state("referenceLastCount","");store.state("separateFolderScanStatus","1");}
         for(String mode:new String[]{"index","referenceIndex"}){
-            try{if(new org.json.JSONObject(store.readState(SyncSession.indexStateKey(mode),"{}")).optBoolean("running"))SyncSession.writeIndexState(store,mode,"stopped","הסריקה הופסקה.",false);}
+            try{if(new org.json.JSONObject(store.readState(SyncSession.indexStateKey(mode),"{}")).optBoolean("running"))SyncSession.writeIndexState(store,mode,"stopped",AppText.scan_interrupted,false);}
             catch(org.json.JSONException malformed){store.state(SyncSession.indexStateKey(mode),"{}");}
         }
         try {

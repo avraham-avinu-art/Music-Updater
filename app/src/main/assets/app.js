@@ -87,7 +87,7 @@
     search: ["music-search-date-from", "music-search-date-to"],
   };
   const calendarDrafts = {}, calendarInfoCache = new Map();
-  const hebrewDays = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ז׳", "ח׳", "ט׳", "י׳", "י״א", "י״ב", "י״ג", "י״ד", "ט״ו", "ט״ז", "י״ז", "י״ח", "י״ט", "כ׳", "כ״א", "כ״ב", "כ״ג", "כ״ד", "כ״ה", "כ״ו", "כ״ז", "כ״ח", "כ״ט", "ל׳"];
+  const hebrewDays = Array.from({length: 30}, (_, index) => hebrewNumberLabel(index + 1));
   const completionSequences = new Map(), legacyCompletions = new Set();
   let reviewToken = "", reviewPending = false, reviewStopping = false;
   let reviewReturnFocus = null, reviewBodyOverflow = "", lastReviewSignature = "", lastActivitySignature = "";
@@ -885,8 +885,10 @@
     select.value = String(value); refreshSelectControl(id);
   }
   function hebrewYearLabel(year) {
-    let n = year % 1000, out = "";
-    if (!n) return (year === 6000 ? "ו׳" : "ה׳");
+    return year % 1000 ? hebrewNumberLabel(year % 1000) : (year === 6000 ? "ו׳" : "ה׳");
+  }
+  function hebrewNumberLabel(n) {
+    let out = "";
     const vals = [400,300,200,100,90,80,70,60,50,40,30,20,10,9,8,7,6,5,4,3,2,1], letters = "תשרקצפעסנמלכיטחזוהדגבא";
     for (let i=0;i<vals.length;i++) {
       if (n === 15 || n === 16) { out += n === 15 ? "טו" : "טז"; n=0; break; }
@@ -1250,7 +1252,7 @@
   }
   function providerLabel(song) {
     return song.source === "drive" && song.driveSourceName
-      ? "Google Drive · " + song.driveSourceName
+      ? uiText("source_drive_named", song.driveSourceName)
       : sourceLabels[song.source] || uiText("dialog_provider_label");
   }
   function comparisonCard(item, existing) {

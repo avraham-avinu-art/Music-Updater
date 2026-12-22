@@ -305,7 +305,7 @@ public final class AppSettings {
         searchRetention = j.optString("searchRetention", searchRetention);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         if(j.has("parallelDownloads")){
-            if(!ParallelDownloadPolicy.validCount(j.opt("parallelDownloads")))throw new UserMessage.Input("יש לבחור הורדה אחת או שתיים במקביל");
+            if(!ParallelDownloadPolicy.validCount(j.opt("parallelDownloads")))throw new UserMessage.Input(AppText.parallel_invalid);
             parallelDownloads=j.optInt("parallelDownloads",1);
         }
         duplicatePriority = j.optString("duplicatePriority", duplicatePriority);
@@ -335,7 +335,7 @@ public final class AppSettings {
     }
 
     public void validate() {
-        if(!ParallelDownloadPolicy.validCount(parallelDownloads))throw new UserMessage.Input("יש לבחור הורדה אחת או שתיים במקביל");
+        if(!ParallelDownloadPolicy.validCount(parallelDownloads))throw new UserMessage.Input(AppText.parallel_invalid);
         try { LocalTime.parse(windowStart); LocalTime.parse(windowEnd); }
         catch (Exception e) { throw new UserMessage.Input(AppText.app_settings_validate); }
         if (dailyLimitMb < 1 || dailyLimitMb > 1024000) throw new UserMessage.Input(AppText.app_settings_validate_2);

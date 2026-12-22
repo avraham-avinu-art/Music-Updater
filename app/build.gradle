@@ -2,6 +2,12 @@ plugins { id 'com.android.application' }
 
 def generatedTextAssets = layout.buildDirectory.dir('generated/app-text/assets')
 def generatedTextJava = layout.buildDirectory.dir('generated/app-text/java')
+def checkUiStrings = tasks.register('checkUiStrings', Exec) {
+    inputs.file('src/main/text/check_ui_strings.py')
+    inputs.files(fileTree('src/main/java') { include '**/*.java' })
+    commandLine 'python3', file('src/main/text/check_ui_strings.py').absolutePath, file('src/main/java').absolutePath
+}
+
 def generateAppText = tasks.register('generateAppText', Exec) {
     inputs.files('src/main/text/generate.py', 'src/main/text/index.html',
             'src/main/res/values/strings.xml', 'src/main/assets/app.js',
@@ -94,8 +100,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 188
-        versionName '1.0.187-native-preview'
+        versionCode 189
+        versionName '1.0.188-native-preview'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -170,7 +176,7 @@ android {
 // Ordinary debug/release builds never run the generator or consume its output.
 tasks.configureEach {
     if (name.endsWith('JavaRes')) dependsOn(generateCatalogRules)
-    if (name == 'preBuild') dependsOn(generateAppText,generateCatalogRules)
+    if (name == 'preBuild') dependsOn(checkUiStrings,generateAppText,generateCatalogRules)
     if (name.startsWith('merge') && name.endsWith('Assets') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name.toLowerCase(java.util.Locale.ROOT).contains('lint') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name == 'preReleaseBuild') {
