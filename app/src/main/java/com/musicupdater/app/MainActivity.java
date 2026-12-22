@@ -770,7 +770,7 @@ public final class MainActivity extends Activity {
         if (!SharedMusicDirectory.hasAccess(this)) {
             String permission = Build.VERSION.SDK_INT >= 30 ? AppText.storage_access : AppText.main_activity_browse_folders;
             NativeDialogs.builder(this).setTitle("הרשאה לעיון בתיקיות המכשיר")
-                    .setMessage("בחירת תיקייה מתוך האפליקציה דורשת הרשאת "+permission+". ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שתבחרו. כדי לאפשר גישה לתיקייה אחת בלבד, בחרו בסייר המכשיר.")
+                    .setMessage("כדי להציג את התיקיות במכשיר ולשמור שירים בתיקייה שתבחרו, יש לאפשר לאפליקציה ״"+permission+"״. ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שנבחרה.\n\nלאחר האישור חזרו לאפליקציה לבחירת התיקייה.")
                     .setPositiveButton(AppText.main_activity_browse_folders_5,(d,w)->requestStorageAccess(sharedOnly?2:1))
                     .setNegativeButton(AppText.cancel,(d,w)->cancelDestination())
                     .setOnCancelListener(d->cancelDestination()).show();
