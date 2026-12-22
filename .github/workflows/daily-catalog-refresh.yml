@@ -35,6 +35,9 @@ jobs:
           if git cat-file -e FETCH_HEAD:recording-cache.json.gz; then
             git show FETCH_HEAD:recording-cache.json.gz > "$RUNNER_TEMP/recording-cache.json.gz"
           fi
+          if git cat-file -e FETCH_HEAD:catalog-seed/recording-groups.txt; then
+            git show FETCH_HEAD:catalog-seed/recording-groups.txt > catalog-seed/recording-groups.txt
+          fi
           git rev-parse FETCH_HEAD > "$RUNNER_TEMP/catalog-base.txt"
           git show FETCH_HEAD:catalog-seed/verified-live.json.gz > "$RUNNER_TEMP/prior-catalog.json.gz"
           git show FETCH_HEAD:catalog-seed/catalog-refresh-report.json > "$RUNNER_TEMP/prior-catalog-report.json"
@@ -275,6 +278,7 @@ jobs:
           python3 scripts/verify-daily-catalog.py --prior "$RUNNER_TEMP/prior-catalog.json.gz" --snapshot daily-catalog/verified-live.json.gz --db app/build/generated/catalog/assets/catalog-ready-20261203.db --report daily-catalog/catalog-refresh-report.json
           python3 scripts/audit-recording-groups.py app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/recording-review.json
           python3 .github/catalog/recording_review.py app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/recording-evidence.json
+          python3 scripts/export-recording-groups.py app/build/generated/catalog/assets/catalog-ready-20261203.db > daily-catalog/recording-groups.txt
           cp "$RUNNER_TEMP/catalog-base.txt" daily-catalog/base-revision.txt
           cp app/build/generated/catalog/assets/catalog-ready-20261203.db daily-catalog/
           cp app/build/generated/catalog/assets/catalog-version.txt daily-catalog/
@@ -295,7 +299,7 @@ jobs:
           cp daily-catalog/catalog-refresh-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cp daily-catalog/direct-source-report.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           cp "$RUNNER_TEMP/recording-cache.json.gz" "$RUNNER_TEMP/catalog-publish/"
-          cp catalog-seed/recording-links.json "$RUNNER_TEMP/catalog-publish/catalog-seed/"
+          cp catalog-seed/recording-links.json daily-catalog/recording-groups.txt "$RUNNER_TEMP/catalog-publish/catalog-seed/"
           if [ "$NIGHTLY_CATALOG" = true ]; then
             python3 - <<'PY'
           import datetime as dt, gzip, json, os, pathlib, zoneinfo
@@ -319,7 +323,7 @@ jobs:
           fi
           cd "$RUNNER_TEMP/catalog-publish"
           if [ -d bot-observations ]; then git add -f bot-observations; fi
-          git add -f recording-cache.json.gz catalog-seed/recording-links.json
+          git add -f recording-cache.json.gz catalog-seed/recording-links.json catalog-seed/recording-groups.txt
           git add catalog-seed/verified-live.json.gz catalog-seed/catalog-refresh-report.json catalog-seed/direct-source-report.json
           if ! git diff --cached --quiet; then
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain validated recent public catalog and coverage"

@@ -37,9 +37,9 @@ public final class BuildHistoricalArchive {
     private static String snapshotVersion(Path seed) throws Exception {
         java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
         // Matching rules are part of the prepared catalog, even when source data is identical.
-        hash.update("recording-match-20261221-v13-source-albums-v1".getBytes(StandardCharsets.UTF_8));
+        hash.update("recording-match-20261222-v14-source-albums-v1".getBytes(StandardCharsets.UTF_8));
         hash.update((byte)0);
-        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","shirbot-identities.json.gz","shirbot-measurements.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","reviewed-recordings.json","recording-links.json","artist-aliases.json"}) {
+        for(String name:new String[]{"history-index-20261203.db.gz","historical-20261203.zip","bot-search-20261203.db","verified-live.json","recording-baseline.json.gz","shirbot-identities.json.gz","shirbot-measurements.json.gz","file-details-20261203.json.gz","reviewed-catalog-cleanup.json","reviewed-recordings.json","recording-groups.txt","recording-links.json","artist-aliases.json"}) {
             Path input=seed.resolve(name);
             if("verified-live.json".equals(name)&&!Files.isRegularFile(input))input=seed.resolve(name+".gz");
             hash.update(name.getBytes(StandardCharsets.UTF_8));hash.update((byte)0);

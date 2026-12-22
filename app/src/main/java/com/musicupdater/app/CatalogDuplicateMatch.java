@@ -900,7 +900,7 @@ final class CatalogDuplicateMatch {
         long da=a.matchingDuration(),db=b.matchingDuration(),delta=Math.abs(da-db);
         if(da<=0||db<=0||delta>60000||!ap.versions.equals(bp.versions)
                 ||performance(a.title)!=performance(b.title)||!ap.meaningfulArtist||!bp.meaningfulArtist)return false;
-        String x=caption(a.title),y=caption(b.title);
+        String x=caption(RecordingText.withoutAudioExtension(a.title)),y=caption(RecordingText.withoutAudioExtension(b.title));
         if(x.contains("תקציר")!=y.contains("תקציר")||differentSections(a,b))return false;
         if(x.isEmpty()||y.isEmpty()||!editionNumbers(x).equals(editionNumbers(y)))return false;
         String p=caption(a.artist),q=caption(b.artist);

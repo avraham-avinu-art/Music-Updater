@@ -92,6 +92,14 @@ jobs:
           python3 scripts/import-scan-inventory.py --snapshot catalog-seed/verified-live.json.gz --inventory catalog-seed/file-details-20261203.json.gz --scan "$RUNNER_TEMP/daily-file-details.json.gz" --drive-metadata deliver/catalog-inputs/drive-metadata-rescan.json.gz --report deliver/catalog-inputs/merge-report.json
           cp catalog-seed/file-details-20261203.json.gz deliver/catalog-inputs/
           (cd deliver/catalog-inputs && sha256sum *.json.gz *.json *-commit.txt > SHA256SUMS)
+      - name: Preserve unchanged recordings from the last published preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/export-recording-groups.py --latest > deliver/catalog-inputs/recording-groups.txt
+          cp deliver/catalog-inputs/recording-groups.txt catalog-seed/
+          (cd deliver/catalog-inputs && sha256sum recording-groups.txt >> SHA256SUMS)
       - name: Build signed native preview and tests
         run: |
           set -euo pipefail
