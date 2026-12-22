@@ -18,19 +18,31 @@ public final class SongSearchTest {
         assertTrue(new SongSearch.Query("TRACK ARTIST").matches("Track", "Artist"));
     }
 
-    @Test public void allTermsMustMatchWholeWordsWithoutGuessing() {
-        assertTrue(new SongSearch.Query("Daniel Moran").matches("Morning Waves","Moran Daniel"));
+    @Test public void alternateSpellingsUseTheIdentityRulesWithoutSuppressingResults() {
+        assertTrue(new SongSearch.Query("ציפורים קטנות").matches("צפורים קטנות","נועם ארבל"));
+        assertTrue(new SongSearch.Query("אוריאל רוזנברג").matches("צפורים קטנות","אוריאל רזנברג"));
+        assertTrue(new SongSearch.Query("רוזנברג ציפורים").matches("צפורים קטנות","אוריאל רזנברג"));
+        assertTrue(new SongSearch.Query("Morning Lanterns").matches("Morning Lantens","Daniel Moran"));
+        assertTrue(new SongSearch.Query("Daneil Moran").matches("Morning Lanterns","Daniel Moran"));
+        assertTrue(new SongSearch.Query("Kokhav Katan Noam Arbel").matches("כוכב קטן","נועם ארבל"));
+        assertTrue(new SongSearch.Query("כוכב קטן").matches("Kokhav Katan","Noam Arbel"));
         assertTrue(new SongSearch.Query("Noam Arbel").matches("כוכב קטן","נועם ארבל (Noam Arbel)"));
-        assertFalse(new SongSearch.Query("DanielMoran").matches("Morning Waves","Daniel Moran"));
-        assertFalse(new SongSearch.Query("Daniel Mo ran").matches("Morning Waves","DanielMoran"));
-        assertFalse(new SongSearch.Query("ielmor").matches("Morning Waves","Daniel Moran"));
-        assertFalse(new SongSearch.Query("Daneil Moran").matches("Morning Lanterns","Daniel Moran"));
+        assertFalse(new SongSearch.Query("אלון כהן").matches("ציפור קטנה","אילן כהן"));
         assertFalse(new SongSearch.Query("יום חדש").matches("ים חדש","נועם ארבל"));
-        assertFalse(new SongSearch.Query("Morning Waves 2").matches("Morning Waves 23","Daniel Moran"));
+        assertFalse(new SongSearch.Query("Small Star").matches("כוכב קטן","נועם ארבל"));
+        assertFalse(new SongSearch.Query("רוזנברג ציפורים").matches("צפורים קטנות","נועם ארבל"));
+    }
+
+    @Test public void sharedSearchRulesIncludeFilenameAliasesAndSpacing() {
+        assertTrue(new SongSearch.Query("מסלול המוזיקה החדש").matches("מסלול המוסיקה החדש","נועם ארבל"));
+        assertTrue(new SongSearch.Query("Daniel Moran").matches("Morning Waves","Moran Daniel"));
+        assertTrue(new SongSearch.Query("DanielMoran").matches("Morning Waves","Daniel Moran"));
+        assertTrue(new SongSearch.Query("Daniel Mo ran").matches("Morning Waves","DanielMoran"));
         Song song=new Song();song.title="Unrelated label";song.artist="Other Name";
         song.fileName="Daniel Moran - Morning Lanterns.mp3";
-        assertTrue(new SongSearch.Query("Morning Lanterns Daniel Moran").matches(song));
-        assertFalse(new SongSearch.Query("Morning Lantens Daniel Moran").matches(song));
+        assertTrue(new SongSearch.Query("Morning Lantens Daniel Moran").matches(song));
+        assertFalse(new SongSearch.Query("Morning Waves 2").matches("Morning Waves 3","Daniel Moran"));
+        assertFalse(new SongSearch.Query("יום חדש").matches("ים חדש","נועם ארבל"));
     }
 
     @Test public void malformedNameInputNeverStartsABroadSearch() {

@@ -70,15 +70,14 @@ public final class Scheduler {
         cancelLegacyManual(context);
         configure(context);
     }
-    public static void configure(Context context) { configure(context,false); }
-    static void configure(Context context, boolean startNow) {
+    public static void configure(Context context) {
         Context app = context.getApplicationContext();
         AppSettings settings = AppSettings.load(app);
         try {
             WorkManager manager = WorkManager.getInstance(app);
             Operation operation = !enabled(settings) ? manager.cancelUniqueWork(PERIODIC)
                     : manager.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
-                            request(settings, System.currentTimeMillis() + (startNow ? 0 : TimeUnit.MINUTES.toMillis(1))).build());
+                            request(settings, System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(1)).build());
             operation.getResult().addListener(() -> {
                 try {
                     operation.getResult().get();

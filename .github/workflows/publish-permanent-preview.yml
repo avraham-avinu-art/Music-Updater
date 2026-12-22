@@ -167,19 +167,7 @@ jobs:
           else
             echo "::error::Cannot inspect release tag"; exit 1
           fi
-          # The ref can briefly return 404 immediately after a successful POST.
-          # Retry reads only. A conflicting SHA must never be overwritten.
-          for delay in 0 1 2 4 8; do
-            sleep "$delay"
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >"$response" 2>&1; then
-              test "$(jq -r .object.sha "$response")" = "$SOURCE_SHA" || { echo "::error::Unexpected tag target"; exit 1; }
-              break
-            fi
-            if ! grep -q 'HTTP 404' "$response" || [ "$delay" = 8 ]; then
-              cat "$response" >&2
-              exit 1
-            fi
-          done
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$SOURCE_SHA"
           if ! gh release view "$tag" >/dev/null 2>&1; then
             {
               echo 'Native development preview. Not a final or fully visually verified release.'

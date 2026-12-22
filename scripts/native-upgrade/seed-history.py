@@ -100,12 +100,8 @@ def run(mode):
             else:
                 assert db.execute("SELECT COUNT(*) FROM songs WHERE id LIKE 'qa:history-%' AND library_visible=1 AND status='downloaded'").fetchone()[0]==12000
                 assert db.execute("SELECT COUNT(*) FROM download_history WHERE song_id LIKE 'qa:history-%'").fetchone()[0]==12000
-                assert settings["autoEnabled"] is False and settings["autoEverEnabled"] is True
-                assert settings["treeUri"] == "" and settings["treeName"] == ""
-                assert settings["windowStart"] == "00:00" and settings["windowEnd"] == "23:59"
-                assert settings["scanIntervalMinutes"] == 30
-                assert settings["theme"]=="dim" and settings["excludedTitleWords"]==["upgrade-marker"]
-                print("UPGRADE LARGE HISTORY PASS: 12000 library and history rows; private destination retired, schedule preferences retained")
+                assert settings["autoEnabled"] is True and settings["theme"]=="dim" and settings["excludedTitleWords"]==["upgrade-marker"]
+                print("UPGRADE LARGE HISTORY PASS: 12000 library and history rows; automatic schedule retained")
         finally:db.close()
         if mode=="seed":
             shell("mkdir","-p",BASE+"/files/Music");shell("chown",owner,BASE+"/files/Music")

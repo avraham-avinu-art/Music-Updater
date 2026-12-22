@@ -449,7 +449,7 @@ public final class SyncSession {
             UpdateQueue updates = selectedIds.isEmpty() && journalSong == null ? new UpdateQueue(queue, settings) : null;
             java.util.Iterator<Song> selection = queue.iterator();
             java.util.ListIterator<String> selectedIterator=acceptedSelection.listIterator();
-            boolean checkFresh = updates != null && !reusePrepared && "auto".equals(mode)
+            boolean checkFresh = updates != null && !reusePrepared && ("sync".equals(mode) || "auto".equals(mode))
                     && "newFirst".equals(settings.freshUpdatesPolicy);
             if (nextFreshCheck == 0) nextFreshCheck = android.os.SystemClock.elapsedRealtime() + settings.scanIntervalMillis();
             engine = new DownloadEngine(ctx, store, settings, this::cancelled, scheduled);
