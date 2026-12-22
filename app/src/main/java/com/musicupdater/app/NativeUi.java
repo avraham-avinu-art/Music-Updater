@@ -1226,6 +1226,7 @@ final class NativeUi {
                     // Use the Android Button layout with the resolved width, including
                     // fallback font metrics and system text scaling on this device.
                     Button probe=button("",()->{});
+                    probe.setLayoutParams(new LinearLayout.LayoutParams(sortField.getMeasuredWidth(),ViewGroup.LayoutParams.WRAP_CONTENT));
                     probe.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,sortField.getTextSize());
                     probe.setTextDirection(sortField.getTextDirection());
                     probe.setLayoutDirection(sortField.getLayoutDirection());
