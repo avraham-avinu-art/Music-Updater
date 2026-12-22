@@ -1166,7 +1166,6 @@ final class NativeUi {
         searchResultActions=column();searchResultActions.setTag("search-result-actions");
         searchSortButton=settingButton(SORT_LABELS[Math.max(0,Arrays.asList(SORTS).indexOf(sort))],()->{});
         searchSortButton.setOnClickListener(v->openReferenceChoice(v,SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),this::selectSearchSort));
-        searchSortButton.setCompoundDrawablesRelative(null,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         searchSortButton.setTag("search-sort-field");
         searchSortButton.setMinHeight(dp(42));searchSortButton.setMinimumHeight(dp(42));
         searchSortButton.setSingleLine(false);searchSortButton.setHorizontallyScrolling(false);
@@ -1179,22 +1178,48 @@ final class NativeUi {
         clearResults.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         lineGap(resultPanel,clearResults,4);
         TextView sortLabel=text("מיון תוצאות",15,true);
-        // Leave the dropdown free to grow beyond its closed field.
-        LinearLayout sortRow=row();sortRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);sortRow.setTag("search-sort-reset-group");
-        sortRow.addView(sortLabel,new LinearLayout.LayoutParams(0,-2,1));
-        searchSortButton.setGravity(Gravity.CENTER);
-        searchSortButton.setMinLines(1);
-        searchSortButton.setTextSize(sp(14));
-        searchSortButton.setPadding(dp(6),dp(6),dp(6),dp(6));
+        Button sortField=searchSortButton;
+        sortField.setGravity(Gravity.CENTER);
+        sortField.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        sortField.setTextSize(sp(14));
+        sortField.setPadding(dp(4),dp(3),dp(4),dp(3));
+        sortField.setCompoundDrawablePadding(dp(2));
+        android.graphics.drawable.ColorDrawable spacer=new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+        spacer.setBounds(0,0,dp(16),dp(16));
+        sortField.setCompoundDrawablesRelative(spacer,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
+        LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(0,dp(42),1);
+        sortSlot.setMarginStart(dp(18));
+        // Measure the complete set once per available width. The selected
+        // value never participates in sizing the field or placing the label.
+        LinearLayout sortRow=new LinearLayout(host){
+            int lastWidth=-1;
+            @Override protected void onMeasure(int width,int height){
+                int available=MeasureSpec.getSize(width);
+                if(available!=lastWidth&&available>0){
+                    lastWidth=available;
+                    int space=available-sortSlot.getMarginStart();
+                    int reserve=Math.min(desiredTextWidth(sortLabel),Math.max(0,space*2/5));
+                    sortLabel.setMaxWidth(reserve);
+                    int textWidth=Math.max(1,space-reserve-sortField.getCompoundPaddingLeft()-sortField.getCompoundPaddingRight());
+                    int tallest=0;
+                    for(String option:SORT_LABELS){
+                        android.text.StaticLayout layout=android.text.StaticLayout.Builder
+                                .obtain(option,0,option.length(),sortField.getPaint(),textWidth)
+                                .setIncludePad(false).setBreakStrategy(sortField.getBreakStrategy())
+                                .setHyphenationFrequency(sortField.getHyphenationFrequency()).build();
+                        tallest=Math.max(tallest,layout.getHeight());
+                    }
+                    sortSlot.height=Math.max(dp(42),tallest+sortField.getPaddingTop()+sortField.getPaddingBottom());
+                }
+                super.onMeasure(width,height);
+            }
+        };
+        sortRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        sortRow.setOrientation(LinearLayout.HORIZONTAL);
+        sortRow.setTag("search-sort-reset-group");
         sortRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchSortButton.setMaxWidth(dp(208));
-        LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(-2,-2);
-        sortRow.addOnLayoutChangeListener((v,l,t,right,b,ol,ot,or,ob)->{
-            int labelWidth=(int)Math.ceil(sortLabel.getPaint().measureText(sortLabel.getText().toString()));
-            int width=Math.min(dp(208),Math.max(dp(106),right-l-labelWidth-dp(24)));
-            if(sortSlot.width!=width){sortSlot.width=width;searchSortButton.post(searchSortButton::requestLayout);}
-        });
-        sortSlot.setMarginStart(dp(8));sortRow.addView(searchSortButton,sortSlot);
+        sortRow.addView(sortLabel,new LinearLayout.LayoutParams(-2,-2));
+        sortRow.addView(sortField,sortSlot);
         lineGap(searchResultActions,sortRow,4);
         searchSelection=column();searchSelection.setTag("search-selection-frame");searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(4),dp(10),dp(10));
         selectedLabel=caption(AppText.search_selection);selectedLabel.setTag("search-selection-label");

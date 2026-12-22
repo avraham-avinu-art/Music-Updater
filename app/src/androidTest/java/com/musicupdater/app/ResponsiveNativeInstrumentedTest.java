@@ -621,9 +621,33 @@ public final class ResponsiveNativeInstrumentedTest {
                 android.widget.ListPopupWindow popup=(android.widget.ListPopupWindow)field.get(ui);
                 assertNotNull(popup);
                 ins.runOnMainSync(popup::dismiss);
+                ins.waitForIdleSync();
+                verifySortGeometry(a,dir,(Button)sort);
             }
         }finally{store.clearSearch();}
         ins.waitForIdleSync();
+    }
+    private void verifySortGeometry(MainActivity a,File dir,Button field) throws Exception {
+        java.lang.reflect.Field choices=NativeUi.class.getDeclaredField("SORT_LABELS");
+        choices.setAccessible(true);
+        String[] labels=(String[])choices.get(null);
+        CharSequence original=field.getText();
+        int left=field.getLeft(),top=field.getTop(),width=field.getWidth(),height=field.getHeight();
+        try{
+            for(String option:labels){
+                ins.runOnMainSync(()->field.setText(option));
+                ins.waitForIdleSync();SystemClock.sleep(60);
+                ins.runOnMainSync(()->{
+                    assertEquals(left,field.getLeft());assertEquals(top,field.getTop());
+                    assertEquals(width,field.getWidth());assertEquals(height,field.getHeight());
+                    assertEquals(field.getCompoundPaddingLeft(),field.getCompoundPaddingRight());
+                    assertEquals(View.TEXT_ALIGNMENT_CENTER,field.getTextAlignment());
+                    completeText(field);
+                });
+                if(option.equals(labels[5]))capture(a,dir,"sort-short");
+                if(option.equals(labels[6]))capture(a,dir,"sort-long");
+            }
+        }finally{ins.runOnMainSync(()->field.setText(original));}
     }
     private void checkDates(MainActivity a,boolean range){
         ins.runOnMainSync(()->{
