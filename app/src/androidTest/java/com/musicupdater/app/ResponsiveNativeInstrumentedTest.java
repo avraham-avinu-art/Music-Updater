@@ -609,6 +609,19 @@ public final class ResponsiveNativeInstrumentedTest {
                 assertTrue(previous.performClick());
             });
             waitView(a,v->v.getId()==R.id.native_result_title&&v instanceof TextView&&((TextView)v).getText().toString().equals("אברהם כהן - שירת המלך בע״מ 0"));
+            if(a.getResources().getConfiguration().screenWidthDp==320){
+                captureControl(a,dir,"search-selection-frame");
+                captureControl(a,dir,"search-sort-reset-group");
+                View sort=waitView(a,v->"search-sort-field".equals(v.getTag()));
+                ins.runOnMainSync(sort::performClick);
+                ins.waitForIdleSync();SystemClock.sleep(300);
+                captureWindow(dir,"search-sort-list");
+                java.lang.reflect.Field field=NativeUi.class.getDeclaredField("referenceChoice");
+                field.setAccessible(true);
+                android.widget.ListPopupWindow popup=(android.widget.ListPopupWindow)field.get(ui);
+                assertNotNull(popup);
+                ins.runOnMainSync(popup::dismiss);
+            }
         }finally{store.clearSearch();}
         ins.waitForIdleSync();
     }
@@ -830,6 +843,37 @@ public final class ResponsiveNativeInstrumentedTest {
                 }finally{rowsField.set(ui,old);}
             }catch(Exception ex){throw new AssertionError(ex);}
         });
+    }
+    private void captureControl(MainActivity a,File dir,String tag) throws Exception {
+        View target=waitView(a,v->tag.equals(v.getTag()));
+        ins.runOnMainSync(()->target.requestRectangleOnScreen(new Rect(0,0,target.getWidth(),target.getHeight()),true));
+        ins.waitForIdleSync();SystemClock.sleep(220);
+        capture(a,dir,tag);
+    }
+    private void checkFirstDelete(MainActivity a,String tag){
+        View parent=waitView(a,v->tag.equals(v.getTag()));
+        EditText input=(EditText)find(parent,v->v instanceof EditText);
+        assertNotNull(input);
+        ins.runOnMainSync(()->{
+            String before=input.getText().toString();
+            assertFalse(before.isEmpty());
+            input.clearFocus();
+            long now=SystemClock.uptimeMillis();
+            for(int action:new int[]{android.view.MotionEvent.ACTION_DOWN,android.view.MotionEvent.ACTION_UP}){
+                android.view.MotionEvent event=android.view.MotionEvent.obtain(now,now,action,1,input.getHeight()/2f,0);
+                try{input.dispatchTouchEvent(event);}finally{event.recycle();}
+            }
+            assertTrue(input.hasFocus());
+            assertEquals(before.length(),input.getSelectionStart());
+            assertEquals(before.length(),input.getSelectionEnd());
+            input.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN,android.view.KeyEvent.KEYCODE_DEL));
+            input.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP,android.view.KeyEvent.KEYCODE_DEL));
+            assertEquals(before.substring(0,before.length()-1),input.getText().toString());
+            input.setText(before);
+            ((android.view.inputmethod.InputMethodManager)a.getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(input.getWindowToken(),0);
+            input.clearFocus();
+        });
+        ins.waitForIdleSync();
     }
     private void capture(MainActivity a,File dir,String name) throws Exception {
         checkNav(a);captureWindow(dir,name);
@@ -1172,6 +1216,7 @@ public final class ResponsiveNativeInstrumentedTest {
         settings.dateMode="range";settings.dateCalendar="hebrew";
         settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
         settings.quotaMode="both";settings.generalQuotaMode="monthly";
+        settings.excludedTitleWords=new ArrayList<>(java.util.Arrays.asList("ווקאלי","הופעה","רמיקס","גרסה","קליפ"));
         settings.theme=args.getString("theme","dark");
         settings.textScale=args.getString("textScale","100");
         settings.displayScale=args.getString("displayScale","100");
@@ -1229,6 +1274,11 @@ public final class ResponsiveNativeInstrumentedTest {
                     checkOfflineCancelWaiting(a,chosen);
                 }
                 if(i==1){
+                    View modes=waitView(a,v->"reference-search-mode".equals(v.getTag()));
+                    ins.runOnMainSync(()->{
+                        assertTrue(((ViewGroup)modes).getChildAt(0).isSelected());
+                        assertFalse(((ViewGroup)modes).getChildAt(1).isSelected());
+                    });
                     EditText q=(EditText)waitView(a,v->v instanceof EditText);
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));
@@ -1274,6 +1324,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     waitView(a,v->"schedule-automatic-card".equals(v.getTag()));
                     MainActivity scheduleActivity=a;
                     ins.runOnMainSync(()->assertNull(tagged(scheduleActivity.getWindow().getDecorView(),"schedule-window")));
+                    if(width==320)capture(a,dir,"automatic-off");
                     AppSettings enabled=AppSettings.load(context);
                     enabled.autoEnabled=true;
                     enabled.save(context);
@@ -1385,6 +1436,15 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                 });
                 capture(a,dir,"settings-"+i);
+                if(width==320){
+                    if(section==0)captureControl(a,dir,"compact-numeric-row");
+                    if(section==1)captureControl(a,dir,"monthly-presets");
+                    if(section==2){
+                        captureControl(a,dir,"word-list");
+                        captureControl(a,dir,"reference-scan-actions");
+                        captureControl(a,dir,"version-and-size-preferences");
+                    }
+                }
                 if(section==1||section==2){
                     String focusTag=section==1?"numeric-value-unit":"parallel-download-options";
                     ins.runOnMainSync(()->{
@@ -1393,6 +1453,10 @@ public final class ResponsiveNativeInstrumentedTest {
                     });
                     ins.waitForIdleSync();SystemClock.sleep(300);
                     capture(a,dir,focusTag);
+                }
+                if(section==1&&width==320){
+                    checkFirstDelete(a,"full-width-numeric");
+                    checkFirstDelete(a,"compact-numeric");
                 }
                 if(i==0){
                     checkUniformSchedulePicker(a,dir,"windowEnd","07:00",false);

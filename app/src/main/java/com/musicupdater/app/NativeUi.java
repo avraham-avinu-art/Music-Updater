@@ -885,8 +885,7 @@ final class NativeUi {
         if(changed&&adapter!=null)adapter.refreshIfChanged();
     }
     private boolean manualAvailable(){
-        return !settings.treeUri.isEmpty()&&(!settings.autoEnabled||
-                !settings.automaticAllowed(java.time.LocalDateTime.now()));
+        return settings.showManualUpdate(online(),java.time.LocalDateTime.now());
     }
     private String networkLabel(){return connected?"חיבור לרשת זמין":"אין חיבור לרשת";}
     private void updateConnectionDescription(){
@@ -1068,7 +1067,7 @@ final class NativeUi {
         updateProgress.setVisibility(View.GONE);
         updateStart=button(AppText.home_update_now,()->{
             if(homeRunning)command("stop");
-            else if(!busy&&online()&&manualAvailable())command("sync");
+            else if(!busy&&manualAvailable())command("sync");
             else refresh();
         });
         updateStart.setVisibility(View.GONE);
@@ -1197,7 +1196,7 @@ final class NativeUi {
         });
         sortSlot.setMarginStart(dp(8));sortRow.addView(searchSortButton,sortSlot);
         lineGap(searchResultActions,sortRow,4);
-        searchSelection=column();searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(4),dp(10),dp(10));
+        searchSelection=column();searchSelection.setTag("search-selection-frame");searchSelection.setBackground(gradient(surface,surface,border,12));searchSelection.setPadding(dp(10),dp(4),dp(10),dp(10));
         selectedLabel=caption(AppText.search_selection);selectedLabel.setTag("search-selection-label");
         selectVisible=button(AppText.search_select_visible,()->{if(selected.isEmpty())selectDisplayedResults();else clearSearchSelection();});selectVisible.setTag("search-select-visible");
         styleButton(selectVisible,Color.TRANSPARENT,accent,false);
@@ -1993,6 +1992,7 @@ final class NativeUi {
         boolean available=connected&&!busy&&total>0&&!requestKey.isEmpty();
         searchDownload.setEnabled(available&&!selected.isEmpty());
         downloadAllResults.setEnabled(available);
+        searchDownload.setCompoundDrawableTintList(ColorStateList.valueOf(available?primaryInk:muted));
         for(Button b:new Button[]{searchDownload,downloadAllResults}){
             b.setAlpha(b.isEnabled()?1f:0.55f);
             if(!b.isEnabled())b.setBackground(gradient(control,control,border,12));
@@ -2624,9 +2624,9 @@ final class NativeUi {
             choice(p,AppText.storage_folder_mode,"folderMode",settings.folderMode,new String[]{"hebrew","gregorian","none"},new String[]{AppText.storage_folder_mode_hebrew,AppText.storage_folder_mode_gregorian,AppText.storage_folder_mode_none});
             String sample=Storage.monthFolder(settings.folderMode,System.currentTimeMillis(),ZoneId.systemDefault());
             TextView example=caption("none".equals(settings.folderMode)?AppText.storage_folder_example_2:AppText.format(AppText.storage_example_month,sample));lineGap(p,example,8);
-            help(p,"השירים מסודרים לפי תאריך הפרסום במקור. בלוח העברי תיקייה חדשה מתחילה בראש חודש, ובלוח הלועזי ביום הראשון בכל חודש. שירים ללא תאריך נשמרים בתיקייה ״ללא תאריך״.");
+            help(p,"בחלוקה לחודשים, תאריך הפרסום של השיר קובע באיזו תיקייה יישמר. למשל, שירים מאותו חודש לועזי עשויים להתחלק בין שני חודשים עבריים. שירים בלי תאריך יישמרו בתיקיית ״ללא תאריך״.");
             p=settingsGroup(detailsPanel,AppText.storage_h2_2,R.drawable.entry_album_folders);
-            toggleWithHelp(p,AppText.storage_strong,"כשבפרטי הקובץ או במקור מופיע שם אלבום, השירים שלו יישמרו יחד בתיקייה על שם האמן והאלבום. ב־Google Drive ייתכן זיהוי גם לפי שם תיקיית המשנה. שיר ללא אלבום יישמר כרגיל.",settings.driveAlbums,v->save("driveAlbums",v));
+            toggleWithHelp(p,AppText.storage_strong,"שם האלבום נלקח מפרטי הקובץ או מהמקור. ב־Google Drive גם שם תיקיית משנה יכול לזהות אלבום, למעט תאריך או שם כללי כמו ״שירים״. כבר מהשיר הראשון נוצרת תיקייה בשם ״אמן - אלבום״. שירים נוספים מאותו אלבום יישמרו בה גם בחודש אחר. שיר בלי זיהוי אלבום יישמר כרגיל.",settings.driveAlbums,v->save("driveAlbums",v));
         }
         if("appearance".equals(settingsPage)){
             p=settingsGroup(p,AppText.settings_appearance,R.drawable.entry_theme);
@@ -2643,7 +2643,8 @@ final class NativeUi {
             p=settingsGroup(p,AppText.schedule_strong,R.drawable.entry_time);
             p.setTag("schedule-automatic-card");
             toggleWithHelp(p,AppText.auto_toggle_label,
-                    "בדיקה והורדה של שירים חדשים בימים ובשעות שתבחרו.",settings.autoEnabled,
+                    settings.autoEnabled?"האפליקציה בודקת ומורידה שירים חדשים באופן אוטומטי בימים, בשעות ובתנאים שבחרתם.":
+                            "לאחר ההפעלה, האפליקציה תבדוק ותוריד שירים חדשים באופן אוטומטי בימים, בשעות ובתנאים שתבחרו.",settings.autoEnabled,
                     enabled->host.nativeCommand("toggleAutomatic",obj("enabled",enabled)));
             if(settings.autoEnabled){
                 weekdayPicker(p);
@@ -2678,7 +2679,7 @@ final class NativeUi {
             if(Arrays.asList("monthly","both").contains(settings.quotaMode)){
                 LinearLayout monthly=quotaPanel(p,AppText.settings_quota_monthly,R.drawable.entry_quota_month);
 
-                addQuotaPresets(monthly,true);
+                monthly.setTag("monthly-presets");addQuotaPresets(monthly,true);
                 gigabytes(monthly,"מכסה חודשית מותאמת אישית","monthlyLimitMb",settings.monthlyLimitMb);
                 number(monthly,AppText.quotas_quota_reset_day,"quotaResetDay",settings.quotaResetDay,1,31);
                 help(monthly,AppText.quotas_monthly_quota_fields+" "+AppText.quotas_quota_renewal_help+("both".equals(settings.quotaMode)?" "+AppText.quotas_quota_combined_help:""));
@@ -2700,7 +2701,7 @@ final class NativeUi {
             lineGap(p,text("שירים חדשים במהלך עדכון אוטומטי",15,false),8);
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));
             for(String key:new String[]{"newFirst","continue"}){Button choice=button("newFirst".equals(key)?AppText.schedule_fresh_updates_policy_new_first:AppText.schedule_fresh_updates_policy_continue,()->save("freshUpdatesPolicy",key));segment(choice,key.equals(settings.freshUpdatesPolicy));choice.setPadding(dp(2),dp(4),dp(2),dp(4));fitMetric(choice,14);segmentItem(priority,choice);}lineGap(p,priority,8);
-            help(p,"אם הגיע מועד הבדיקה שקבעתם בתזמון, האפליקציה תבדוק בין ההורדות אם נוספו שירים. אפשר להוריד אותם קודם או להמשיך לפי הסדר. בעדכון ידני הסדר נשמר.");
+            help(p,"בהעדפת שירים חדשים, האפליקציה בודקת בין הורדות אם הגיע מועד הסריקה שנקבע בתזמון. שירים חדשים ייכנסו לראש התור. בהמשך התור הנוכחי ובעדכון ידני לא מתבצעת סריקה נוספת בזמן ההורדה.");
             lineGap(p,text("מספר הורדות במקביל",16,true),6);
             LinearLayout transfers=new AlignedPair("parallel-download-options");
             transfers.setBackground(gradient(control,control,controlLine,12));
@@ -2930,7 +2931,7 @@ final class NativeUi {
     private LinearLayout quotaPanel(LinearLayout parent,String label,int icon){
         LinearLayout panel=column();panel.setPadding(dp(14),dp(14),dp(14),dp(14));
         panel.setBackground(cardSurface(raised,raised,14));
-        panel.setTag("quota-panel");panelTitle(panel,label,icon,32,18,17,6);
+        panelTitle(panel,label,icon,32,18,17,6);
         lineGap(parent,panel,12);return panel;
     }
     private void addQuotaPresets(LinearLayout parent,boolean monthly){
@@ -3312,7 +3313,7 @@ final class NativeUi {
         input.setMinHeight(dp(48));Button addWord=button(AppText.quotas_excluded_word_add,add);addWord.setMinHeight(dp(48));
         LinearLayout.LayoutParams addSlot=new LinearLayout.LayoutParams(-2,-2);addSlot.setMarginStart(dp(8));entry.addView(addWord,addSlot);
         line(panel,entry);
-        WordList words=new WordList(host,dp(6));
+        WordList words=new WordList(host,dp(6));words.setTag("word-list");
         words.setContentDescription(AppText.quotas_excluded_word_list_aria_label);
         panel.addView(words,new LinearLayout.LayoutParams(-1,-2));
         for(String word:settings.excludedTitleWords){
@@ -3562,7 +3563,7 @@ final class NativeUi {
     }
     private void choose(LinearLayout parent,String label,String[] labels,int index,java.util.function.IntConsumer chosen){
         boolean compact="settings".equals(screen)&&"appearance".equals(settingsPage);
-        if(!compact)lineGap(parent,text(label,"מכסה חודשית מותאמת אישית".equals(label)&&!"quota-panel".equals(parent.getTag())?15:16,true),8);
+        if(!compact)lineGap(parent,text(label,16,true),8);
         Button field=settingButton(index>=0&&index<labels.length?labels[index]:"בחרו אפשרות",()->{});
         field.setOnClickListener(v->openReferenceChoice(v,labels,index,chosen));
         field.setContentDescription(label+" — "+field.getText());
@@ -3594,7 +3595,7 @@ final class NativeUi {
     }
     private void numericField(LinearLayout parent,String label,String shown,boolean decimal,String unit,Consumer<String> commit){
         boolean compact=AppText.range_days_label.equals(label)||(AppText.quotas_max_file_mb+" (MB)").equals(label)||"דחייה לסוף התור מעל (MB)".equals(label)||AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
-        if(!compact)lineGap(parent,text(label,"מכסה חודשית מותאמת אישית".equals(label)&&!"quota-panel".equals(parent.getTag())?15:16,true),8);
+        if(!compact)lineGap(parent,text(label,"מכסה חודשית מותאמת אישית".equals(label)&&!"monthly-presets".equals(parent.getTag())?15:16,true),8);
         LinearLayout field=row();field.setTag(compact?"compact-numeric":"full-width-numeric");field.setBackground(bg(control,true));field.setPadding(dp(compact?3:10),0,dp(compact?3:10),0);
         EditText input=edit(shown,false);input.setBackgroundColor(Color.TRANSPARENT);input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER|(decimal?InputType.TYPE_NUMBER_FLAG_DECIMAL:0));
@@ -3641,11 +3642,13 @@ final class NativeUi {
             LinearLayout pair=boundedRow(360,"compact-numeric-row");pair.setContentDescription(label);
             boolean renewal=AppText.quotas_quota_reset_day.equals(label)||AppText.quotas_general_quota_reset_day.equals(label);
             String compactLabel=renewal?"יום חידוש בחודש הלועזי":AppText.range_days_label.equals(label)?"ימים עד תחילת הטווח":label;
-            int fieldDp=renewal?42:AppText.range_days_label.equals(label)?54:60;
+            int digits=renewal?2:AppText.range_days_label.equals(label)?5:4;
+            int fieldDp=renewal?42:digits==5?54:52;
+            int fieldWidth=Math.max(dp(fieldDp),(int)Math.ceil(input.getPaint().measureText("00000",0,digits))+dp(14));
             TextView numericLabel=text(compactLabel,15,true);
             fitMetric(numericLabel,15);
             pair.addView(numericLabel,new LinearLayout.LayoutParams(-2,-2));
-            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(dp(fieldDp),-2);slot.setMarginStart(dp(8));pair.addView(field,slot);
+            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(fieldWidth,-2);slot.setMarginStart(dp(8));pair.addView(field,slot);
             lineAtStart(parent,pair,12);
         }else lineGap(parent,field,12);
     }
@@ -3659,7 +3662,17 @@ final class NativeUi {
     private EditText edit(String value,boolean secret){EditText e=new EditText(host){
         @Override protected void onFocusChanged(boolean focused,int direction,android.graphics.Rect old){
             super.onFocusChanged(focused,direction,old);
-            if(focused)post(()->{if(hasFocus())setSelection(length());});
+            if(focused)setSelection(length());
+        }
+        private boolean firstTap;
+        @Override public boolean onTouchEvent(android.view.MotionEvent event){
+            int action=event.getActionMasked();
+            if(action==android.view.MotionEvent.ACTION_DOWN)firstTap=!hasFocus();
+            boolean handled=super.onTouchEvent(event);
+            // TextView may apply the tap offset after focus has already changed.
+            if(firstTap&&action==android.view.MotionEvent.ACTION_UP&&hasFocus())setSelection(length());
+            if(action==android.view.MotionEvent.ACTION_CANCEL||action==android.view.MotionEvent.ACTION_UP)firstTap=false;
+            return handled;
         }
     };e.setBackground(bg(background,true));e.setPadding(dp(12),dp(7),dp(12),dp(7));e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setMinHeight(dp(52));e.setMinimumHeight(dp(52));if(secret){e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);e.setTypeface(Typeface.DEFAULT);}return e;}
     private void textEdit(String label,String value,boolean secret,Consumer<String> save){
@@ -3832,9 +3845,11 @@ final class NativeUi {
             String phase=d.sync.optString("phase");
             boolean running=d.homeRunning;
             boolean refreshing=running&&(ManualUpdateService.isRefreshRequested()||UpdatePause.refreshing());
+            handler.removeCallbacks(refreshLater);
+            if(settings.autoEnabled)handler.postDelayed(refreshLater,60050-System.currentTimeMillis()%60000);
             boolean autoWindow=settings.autoEnabled&&settings.automaticAllowed(java.time.LocalDateTime.now());
             boolean missing=settings.treeUri.isEmpty();
-            boolean showManual=connected&&manualAvailable();
+            boolean showManual=settings.showManualUpdate(connected,java.time.LocalDateTime.now());
             boolean blocked="waiting".equals(phase);
             boolean waiting=settings.autoEnabled&&!missing&&(blocked||"queued".equals(phase));
             if(!running){
@@ -3849,6 +3864,7 @@ final class NativeUi {
                     note=autoWindow?"הבדיקה וההורדה מתבצעות אוטומטית לפי התזמון שנבחר.":"העדכון האוטומטי הבא יתחיל בשעות שהוגדרו.";
                 }else if(!missing&&status.isEmpty())note=d.prepared&&total>0?"רשימת השירים מוכנה להורדה.":AppText.home_summary_13;
                 if(blocked&&connected&&!missing&&!d.prepared)status=d.sync.optString("message","");
+                if(blocked&&!connected&&!missing&&d.prepared&&total>0)status=total==1?"ברשימה המקומית נמצא שיר אחד להורדה.":"ברשימה המקומית נמצאו "+total+" שירים להורדה.";
                 if(!note.isEmpty())status+=(status.isEmpty()?"":"\n")+note;
             }
             if(!d.schedulerError.isEmpty()&&!status.contains(d.schedulerError))status+=(status.isEmpty()?"":"\n")+d.schedulerError;
@@ -3914,7 +3930,7 @@ final class NativeUi {
         }
         else if(detailsPanel!=null){
             JSONObject visibleSettings=settings.toJson();visibleSettings.remove("driveApiKey");
-            String signature=visibleSettings.toString()+settingsPage+d.traffic.toString()+d.reference.toString()+d.busy+d.referenceScanning+("sources".equals(screen)?d.sources.toString():"");
+            String signature=visibleSettings.toString()+settings.driveApiKey.isEmpty()+settingsPage+d.traffic.toString()+d.reference.toString()+d.busy+d.referenceScanning+("sources".equals(screen)?d.sources.toString():"");
             if(!signature.equals(renderedSettings)){
                 renderedSettings=signature;
                 if("sources".equals(screen))sourceDetails=d.sources;

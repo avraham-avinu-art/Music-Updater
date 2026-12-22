@@ -9,6 +9,21 @@ import static org.junit.Assert.*;
 public final class AutomaticScheduleTest {
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private static long at(String time) { return LocalDateTime.parse(time).atZone(ZONE).toInstant().toEpochMilli(); }
+    @Test public void manualUpdateRequiresNetworkDestinationAndNoActiveAutomaticWindow() {
+        LocalDateTime inside=LocalDateTime.parse("2026-12-02T04:30");
+        AppSettings s=new AppSettings();
+        s.windowStart="01:00";s.windowEnd="07:00";
+        assertFalse(s.showManualUpdate(true,inside));
+        s.treeUri="content://fixture";
+        assertFalse(s.showManualUpdate(false,inside));
+        assertTrue(s.showManualUpdate(true,inside));
+        s.autoEnabled=true;
+        assertFalse(s.showManualUpdate(true,inside));
+        assertFalse(s.showManualUpdate(false,inside.plusHours(5)));
+        assertTrue(s.showManualUpdate(true,inside.plusHours(5)));
+        s.updateDays=1<<5;
+        assertTrue(s.showManualUpdate(true,inside));
+    }
     @Test public void onlyAllowedTimeWindowsAndDaysAreScheduled() {
         AppSettings s = new AppSettings(); s.windowStart = "01:00"; s.windowEnd = "07:00";
         assertEquals(at("2026-12-03T01:00"), AutomaticSchedule.nextAllowedAt(s, at("2026-12-02T07:00"), ZONE));

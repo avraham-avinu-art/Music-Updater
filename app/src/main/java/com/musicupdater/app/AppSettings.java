@@ -50,6 +50,9 @@ public final class AppSettings {
         return (updateDays & (1 << (now.getDayOfWeek().getValue() % 7))) != 0
                 && CoreRules.inWindow(now.toLocalTime(), windowStart, windowEnd);
     }
+    boolean showManualUpdate(boolean online,java.time.LocalDateTime now) {
+        return online && !treeUri.isEmpty() && (!autoEnabled || !automaticAllowed(now));
+    }
     long scanIntervalMillis() { return java.util.concurrent.TimeUnit.MINUTES.toMillis(scanIntervalMinutes); }
     public long maxFileBytes() { return maxFileMb == 0 ? Long.MAX_VALUE : maxFileMb * 1048576L; }
     public long deferFileBytes() { return deferFileMb == 0 ? Long.MAX_VALUE : deferFileMb * 1048576L; }
