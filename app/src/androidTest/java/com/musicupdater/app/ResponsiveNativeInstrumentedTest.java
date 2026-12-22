@@ -976,6 +976,13 @@ public final class ResponsiveNativeInstrumentedTest {
     @Test public void resultMetadataOmitsUnknownAndApproximateMarkers() throws Exception {
         org.json.JSONObject item=new org.json.JSONObject();
         assertEquals("",NativeUi.resultDetails(item));
+        org.json.JSONObject drive=new org.json.JSONObject().put("source","drive").put("date",1765368000000L);
+        String created=NativeUi.resultDetails(drive.put("dateKind","drive-created"));
+        assertFalse(created.isEmpty());
+        for(String kind:new String[]{"drive-modified","drive-modified-day"}){
+            assertEquals(created,NativeUi.resultDetails(drive.put("dateKind",kind)));
+        }
+        assertEquals("",NativeUi.resultDetails(drive.put("date",0)));
         item.put("sizeEstimate",2097152);
         String size=NativeUi.resultDetails(item);
         assertTrue(size.contains("2.0"));assertTrue(size.contains("MB"));
