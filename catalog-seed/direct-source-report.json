@@ -1,21 +1,17 @@
 {
   "sources": {
     "shmil": {
-      "rows": 977,
-      "secondaryRequests": 0
+      "rows": 979,
+      "secondaryRequests": 0,
+      "missingDuration": 2,
+      "publishedSizeKnown": 2
     },
     "nigun": {
-      "rows": 9741,
+      "rows": 9744,
       "secondaryRequests": 0,
-      "duplicateCandidates": 25,
-      "missingAnySize": 79,
+      "duplicateCandidates": 26,
+      "missingAnySize": 82,
       "missingDuration": 1
-    },
-    "news": {
-      "rows": 5199,
-      "publicPages": 2,
-      "missingDuration": 2,
-      "missingAnySize": 2
     }
   },
   "nigunUnresolved": [
@@ -730,6 +726,33 @@
       "missing": [
         "size"
       ]
+    },
+    {
+      "id": "n:86320v",
+      "title": "קומזיץ מחרוזת תפילה",
+      "url": "https://nigun.pages.dev/d/1wwvhbTkBEOfiRkmoaoy9wuoEGHmOyY7P/%D7%A7%D7%95%D7%91%D7%99%20%D7%9E%D7%99%D7%A8%D7%A1%D7%A7%D7%99%20-%20%D7%A7%D7%95%D7%9E%D7%96%D7%99%D7%A5%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%AA%D7%A4%D7%99%D7%9C%D7%94.mp3",
+      "date": 1797961407000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:q6i7vs",
+      "title": "ללא מילים",
+      "url": "https://nigun.pages.dev/d/1plpqk4nLtfnzBd_pZmLQX17zR--UE00V/%D7%99%D7%A7%D7%99%D7%A8%20%D7%99%D7%94%D7%95%D7%93%D7%94%20%D7%99%D7%90%D7%99%D7%A8%20-%20%D7%9C%D7%9C%D7%90%20%D7%9E%D7%99%D7%9C%D7%99%D7%9D.mp3",
+      "date": 1797935181000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1nsgn1o",
+      "title": "חננו השם",
+      "url": "https://nigun.pages.dev/d/1Zn6BJdXkEy3IzXuHkOSjiBika6Ig61u6/%D7%94%D7%A8%D7%90%D7%9C%20%D7%98%D7%9C%20-%20%D7%97%D7%A0%D7%A0%D7%95%20%D7%94%D7%A9%D7%9D.mp3",
+      "date": 1797930674000,
+      "missing": [
+        "size"
+      ]
     }
   ],
   "recentUnresolved": {
@@ -978,27 +1001,46 @@
         "missing": [
           "size"
         ]
-      }
-    ],
-    "news": [
+      },
       {
-        "id": "h:fc2357d83e627943c5a4d13e",
-        "date": 1797964038202,
+        "id": "n:86320v",
+        "date": 1797961407000,
         "missing": [
-          "durationMs",
           "size"
         ]
       },
       {
-        "id": "h:340df0e1963edb41b37e1585",
-        "date": 1797961038150,
+        "id": "n:q6i7vs",
+        "date": 1797935181000,
         "missing": [
-          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:1nsgn1o",
+        "date": 1797930674000,
+        "missing": [
           "size"
         ]
       }
     ],
-    "shmil": []
+    "shmil": [
+      {
+        "id": "shmil:1180",
+        "date": 1797890400000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1179",
+        "date": 1797890400000,
+        "missing": [
+          "durationMs"
+        ]
+      }
+    ],
+    "news": []
   },
   "duplicateCandidates": [
     {
@@ -1241,6 +1283,16 @@
     },
     {
       "source": "nigun",
+      "id": "n:1oy9ovj",
+      "alternatives": [
+        {
+          "source": "news",
+          "id": "h:fc2357d83e627943c5a4d13e"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
       "id": "n:1g9zg29",
       "alternatives": [
         {
@@ -1261,5 +1313,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1797992278991
+  "checkedAt": 1798015330766
 }
