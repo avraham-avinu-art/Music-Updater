@@ -1,21 +1,11 @@
 {
   "sources": {
-    "shmil": {
-      "rows": 979,
-      "secondaryRequests": 0
-    },
     "nigun": {
-      "rows": 9744,
+      "rows": 9756,
       "secondaryRequests": 0,
-      "duplicateCandidates": 26,
-      "missingAnySize": 82,
+      "duplicateCandidates": 27,
+      "missingAnySize": 93,
       "missingDuration": 1
-    },
-    "news": {
-      "rows": 5200,
-      "publicPages": 1,
-      "missingDuration": 1,
-      "missingAnySize": 1
     }
   },
   "nigunUnresolved": [
@@ -757,6 +747,105 @@
       "missing": [
         "size"
       ]
+    },
+    {
+      "id": "n:hnnrsm",
+      "title": "אלוקי נשמה",
+      "url": "https://nigun.pages.dev/dl/hnnrsm/0/%D7%A0%D7%AA%D7%99%20%D7%A9%D7%91%D7%A7%D7%A1%20-%20%D7%90%D7%9C%D7%95%D7%A7%D7%99%20%D7%A0%D7%A9%D7%9E%D7%94.mp3",
+      "date": 1798037902000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:zows1",
+      "title": "יהי רצון",
+      "url": "https://nigun.pages.dev/d/1pQPYvPb6AiG_pWKPWNffYQ3bNPlgMaxq/%D7%99%D7%95%D7%A1%D7%A3%20%D7%9E%D7%9E%D7%99%D7%94%20-%20%D7%99%D7%94%D7%99%20%D7%A8%D7%A6%D7%95%D7%9F.mp3",
+      "date": 1798019885000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:k7eyz4",
+      "title": "והיו עיני",
+      "url": "https://nigun.pages.dev/dl/k7eyz4/0/%D7%90%D7%91%D7%99%20%D7%91%D7%A8%D7%99%D7%96%20-%20%D7%95%D7%94%D7%99%D7%95%20%D7%A2%D7%99%D7%A0%D7%99.mp3",
+      "date": 1798014198000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:156yakx",
+      "title": "כי לא אעזבך",
+      "url": "https://nigun.pages.dev/dl/156yakx/0/%D7%99%D7%95%D7%9E%D7%99%20%D7%9C%D7%90%D7%95%D7%95%D7%99%20-%20%D7%9B%D7%99%20%D7%9C%D7%90%20%D7%90%D7%A2%D7%96%D7%91%D7%9A.mp3",
+      "date": 1798011867000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:3msyfp",
+      "title": "מנדי רוט - טאטע! (קריוקי)",
+      "url": "https://nigun.pages.dev/dl/3msyfp/0/%D7%9E%D7%A2%D7%A0%D7%99%D7%99%D7%9F%20%D7%9E%D7%99%D7%95%D7%96%D7%99%D7%A7%20-%20%D7%9E%D7%A0%D7%93%D7%99%20%D7%A8%D7%95%D7%98%20-%20%D7%98%D7%90%D7%98%D7%A2!%20(%D7%A7%D7%A8%D7%99%D7%95%D7%A7%D7%99).mp3",
+      "date": 1798011695000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:11ouqob",
+      "title": "חמישי בחמש",
+      "url": "https://nigun.pages.dev/dl/11ouqob/0/%D7%A4%D7%A8%D7%97%D7%99%20%D7%A9%D7%9E%D7%99%D7%9D%20-%20%D7%97%D7%9E%D7%99%D7%A9%D7%99%20%D7%91%D7%97%D7%9E%D7%A9.mp3",
+      "date": 1797939810000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:i6p39n",
+      "title": "סחרחורת 1",
+      "url": "https://nigun.pages.dev/dl/i6p39n/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%A1%D7%97%D7%A8%D7%97%D7%95%D7%A8%D7%AA%201.mp3",
+      "date": 1797935462000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:b30z08",
+      "title": "סחרחורת 2",
+      "url": "https://nigun.pages.dev/dl/b30z08/0/%D7%9E%D7%A9%D7%94%20%D7%A4%D7%A4%D7%99%D7%A8%D7%95%D7%91%20-%20%D7%A1%D7%97%D7%A8%D7%97%D7%95%D7%A8%D7%AA%202.mp3",
+      "date": 1797935444000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1gugh0e",
+      "title": "Sochi Majeski - OOF",
+      "url": "https://nigun.pages.dev/dl/1gugh0e/0/TYH%2C%20%D7%A9%D7%95%D7%9B%D7%99%20%D7%9E%D7%90%D7%99%D7%A2%D7%A1%D7%A7%D7%99%20-%20Sochi%20Majeski%20-%20OOF.mp3",
+      "date": 1797930795000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1xjxsen",
+      "title": "הילולא כ\"א בטבת",
+      "url": "https://nigun.pages.dev/dl/1xjxsen/0/%D7%90%D7%95%D7%A8%D7%9F%20%D7%94%D7%A8%D7%A9%D7%A4%D7%99%D7%A0%D7%95%D7%A1%20-%20%D7%94%D7%99%D7%9C%D7%95%D7%9C%D7%90%20%D7%9B%22%D7%90%20%D7%91%D7%98%D7%91%D7%AA.mp3",
+      "date": 1797925083000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:12ju9q5",
+      "title": "ביז אהער",
+      "url": "https://nigun.pages.dev/d/1kn-jkBJXR3nPtdGKNw3w_1r2Bv_5zabf/%D7%9E%D7%A9%D7%94%20%D7%9C%D7%A2%D7%96%D7%A8%20%D7%A1%D7%90%D7%A7%D7%A1%20-%20%D7%91%D7%99%D7%96%20%D7%90%D7%94%D7%A2%D7%A8.mp3",
+      "date": 1797898150000,
+      "missing": [
+        "size"
+      ]
     }
   ],
   "recentUnresolved": {
@@ -1026,18 +1115,86 @@
         "missing": [
           "size"
         ]
-      }
-    ],
-    "news": [
+      },
       {
-        "id": "h:fe94ee0c08c376b7c3201032",
-        "date": 1798037896918,
+        "id": "n:hnnrsm",
+        "date": 1798037902000,
         "missing": [
-          "durationMs",
+          "size"
+        ]
+      },
+      {
+        "id": "n:zows1",
+        "date": 1798019885000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:k7eyz4",
+        "date": 1798014198000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:156yakx",
+        "date": 1798011867000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:3msyfp",
+        "date": 1798011695000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:11ouqob",
+        "date": 1797939810000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:i6p39n",
+        "date": 1797935462000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:b30z08",
+        "date": 1797935444000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1gugh0e",
+        "date": 1797930795000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1xjxsen",
+        "date": 1797925083000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:12ju9q5",
+        "date": 1797898150000,
+        "missing": [
           "size"
         ]
       }
     ],
+    "news": [],
     "shmil": []
   },
   "duplicateCandidates": [
@@ -1308,8 +1465,22 @@
           "id": "h:52ba7ac551e4c7d2033bab23"
         }
       ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:156yakx",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72828"
+        },
+        {
+          "source": "news",
+          "id": "h:c1f79ba42088534744b0cbf1"
+        }
+      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1798079780755
+  "checkedAt": 1798101816292
 }
