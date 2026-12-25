@@ -1,14 +1,10 @@
 {
   "sources": {
-    "shmil": {
-      "rows": 979,
-      "secondaryRequests": 0
-    },
     "nigun": {
-      "rows": 9756,
+      "rows": 9762,
       "secondaryRequests": 0,
-      "duplicateCandidates": 27,
-      "missingAnySize": 93,
+      "duplicateCandidates": 28,
+      "missingAnySize": 99,
       "missingDuration": 1
     },
     "news": {
@@ -854,6 +850,60 @@
       "missing": [
         "size"
       ]
+    },
+    {
+      "id": "n:jn6mn2",
+      "title": "עם מקדשי (עם תלמידי ישיבת מערבא)",
+      "url": "https://nigun.pages.dev/dl/jn6mn2/0/%D7%99%D7%A2%D7%A7%D7%91%20%D7%A9%D7%95%D7%95%D7%90%D7%A7%D7%99%20-%20%D7%A2%D7%9D%20%D7%9E%D7%A7%D7%93%D7%A9%D7%99%20(%D7%A2%D7%9D%20%D7%AA%D7%9C%D7%9E%D7%99%D7%93%D7%99%20%D7%99%D7%A9%D7%99%D7%91%D7%AA%20%D7%9E%D7%A2%D7%A8%D7%91%D7%90).mp3",
+      "date": 1798158617000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1mkzohg",
+      "title": "לגלגל את זה הלאה Live",
+      "url": "https://nigun.pages.dev/dl/1mkzohg/0/%D7%A9%D7%95%D7%9C%D7%99%20%D7%A8%D7%A0%D7%93%20-%20%D7%9C%D7%92%D7%9C%D7%92%D7%9C%20%D7%90%D7%AA%20%D7%96%D7%94%20%D7%94%D7%9C%D7%90%D7%94%20Live.mp3",
+      "date": 1798127740000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:d5oy2o",
+      "title": "מחרוזת יום טוב ערליך",
+      "url": "https://nigun.pages.dev/dl/d5oy2o/0/%D7%9C%D7%95%D7%99%20%D7%A4%D7%90%D7%9C%D7%A7%D7%90%D7%95%D7%95%D7%99%D7%98%D7%A9%20%26%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A9%D7%99%D7%A8%D7%94%20-%20%D7%9E%D7%97%D7%A8%D7%95%D7%96%D7%AA%20%D7%99%D7%95%D7%9D%20%D7%98%D7%95%D7%91%20%D7%A2%D7%A8%D7%9C%D7%99%D7%9A.mp3",
+      "date": 1798123943000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:xp28y1",
+      "title": "ובכן אבוא",
+      "url": "https://nigun.pages.dev/dl/xp28y1/0/%D7%9E%D7%A9%D7%94%20%D7%A7%D7%95%D7%A0%D7%A1%D7%98%D7%9C%D7%A8%20-%20%D7%95%D7%91%D7%9B%D7%9F%20%D7%90%D7%91%D7%95%D7%90.mp3",
+      "date": 1798110417000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:2x62mo",
+      "title": "נעימות יהדות אפגניסטן",
+      "url": "https://nigun.pages.dev/dl/2x62mo/0/AI%20JEWISH%20MUSIC%20-%20%D7%A0%D7%A2%D7%99%D7%9E%D7%95%D7%AA%20%D7%99%D7%94%D7%93%D7%95%D7%AA%20%D7%90%D7%A4%D7%92%D7%A0%D7%99%D7%A1%D7%98%D7%9F.mp3",
+      "date": 1798106290000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1slgb29",
+      "title": "שירים חסידייים נוסטלגיים",
+      "url": "https://nigun.pages.dev/dl/1slgb29/0/AI%20JEWISH%20MUSIC%20-%20%D7%A9%D7%99%D7%A8%D7%99%D7%9D%20%D7%97%D7%A1%D7%99%D7%93%D7%99%D7%99%D7%99%D7%9D%20%D7%A0%D7%95%D7%A1%D7%98%D7%9C%D7%92%D7%99%D7%99%D7%9D.mp3",
+      "date": 1798106284000,
+      "missing": [
+        "size"
+      ]
     }
   ],
   "recentUnresolved": {
@@ -1200,6 +1250,48 @@
         "missing": [
           "size"
         ]
+      },
+      {
+        "id": "n:jn6mn2",
+        "date": 1798158617000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1mkzohg",
+        "date": 1798127740000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:d5oy2o",
+        "date": 1798123943000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:xp28y1",
+        "date": 1798110417000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:2x62mo",
+        "date": 1798106290000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1slgb29",
+        "date": 1798106284000,
+        "missing": [
+          "size"
+        ]
       }
     ],
     "news": [],
@@ -1487,8 +1579,18 @@
           "id": "h:c1f79ba42088534744b0cbf1"
         }
       ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:xp28y1",
+      "alternatives": [
+        {
+          "source": "news",
+          "id": "h:101af479a6256bc354cad786"
+        }
+      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1798165968621
+  "checkedAt": 1798188881474
 }
