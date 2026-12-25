@@ -1,20 +1,11 @@
 [
   {
     "source": "bot",
-    "id": "s:72853",
-    "url": "https://shir-bot.ze-kal.top/song/72853/",
+    "id": "s:72836",
+    "url": "https://shir-bot.ze-kal.top/song/72836/",
     "revision": "",
-    "title": "אלוקי נשמה",
-    "durationMs": 138000,
-    "durationRule": "within-five-seconds"
-  },
-  {
-    "source": "bot",
-    "id": "s:72849",
-    "url": "https://shir-bot.ze-kal.top/song/72849/",
-    "revision": "",
-    "title": "והיו עיני",
-    "durationMs": 196000,
+    "title": "ובכן אבוא",
+    "durationMs": 327000,
     "durationRule": "within-five-seconds"
   }
 ]

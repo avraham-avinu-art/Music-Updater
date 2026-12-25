@@ -1,24 +1,24 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "888c9af34e033d42c739605b0c2d33ecbb928ca57078ad423d26535a17e4fa57",
+  "catalogInputSha256": "ca100e11272d75bcee4009b200b5019634d9b57e6a3ee9ba5dfc7996976f4296",
   "inventorySha256": "c6d08f057693184dd578312aab32d3f4c3bdc962e169c11a48b04ec509531b26",
-  "snapshotSha256": "ce0b3d0f0372a31b64bbdbb49241dcb5a8a8945cd7c356f77daa16b87e064d05",
-  "rows": 26279,
+  "snapshotSha256": "3278ec3ab516a8773612460328e7b42312144c8cad6f5c53fb98fa0f0bace31d",
+  "rows": 26285,
   "counts": {
     "bot": {
       "rows": 10344,
-      "beforeMissingDuration": 16,
+      "beforeMissingDuration": 14,
       "beforeMissingExactDate": 7503,
       "modificationFallback": 273,
       "remainingExactDate": 12,
       "datePending_no-date-evidence": 12,
       "dateExcludedNoArchiveMonth": 7491,
-      "remainingDuration": 14,
-      "durationPending_needs-independent-audio-source": 4,
-      "durationPending_no-evidence": 9,
-      "newDuration": 2,
-      "duration_within-five-seconds": 2,
-      "durationPending_no-duration-majority": 1
+      "remainingDuration": 13,
+      "durationPending_needs-independent-audio-source": 5,
+      "durationPending_no-evidence": 7,
+      "durationPending_no-duration-majority": 1,
+      "newDuration": 1,
+      "duration_within-five-seconds": 1
     },
     "shmil": {
       "rows": 979,
@@ -26,7 +26,7 @@
       "beforeMissingExactDate": 0
     },
     "nigun": {
-      "rows": 9756,
+      "rows": 9762,
       "beforeMissingDuration": 1,
       "beforeMissingExactDate": 0,
       "remainingDuration": 1,
@@ -39,8 +39,8 @@
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 2,
-  "pendingRows": 27,
+  "changedRows": 1,
+  "pendingRows": 26,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -50,6 +50,6 @@
   "datesOnly": false,
   "newExactSizes": 0,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26279,
+  "auditSqliteRows": 26285,
   "appPackageVerified": false
 }
