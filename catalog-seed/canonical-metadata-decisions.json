@@ -1,11 +1,47 @@
 [
   {
     "source": "bot",
-    "id": "s:3912",
-    "url": "https://shir-bot.ze-kal.top/song/3912/",
+    "id": "s:72845",
+    "url": "https://shir-bot.ze-kal.top/song/72845/",
     "revision": "",
-    "title": "ארץ אל תכסי דמם",
-    "durationMs": 269000,
-    "durationRule": "exact-majority"
+    "title": "חננו השם",
+    "durationMs": 200000,
+    "durationRule": "within-five-seconds"
+  },
+  {
+    "source": "bot",
+    "id": "s:72843",
+    "url": "https://shir-bot.ze-kal.top/song/72843/",
+    "revision": "",
+    "title": "ומבלעדיך",
+    "durationMs": 215000,
+    "durationRule": "within-five-seconds"
+  },
+  {
+    "source": "bot",
+    "id": "s:72841",
+    "url": "https://shir-bot.ze-kal.top/song/72841/",
+    "revision": "",
+    "title": "מי אם לא אתה",
+    "durationMs": 187000,
+    "durationRule": "within-five-seconds"
+  },
+  {
+    "source": "bot",
+    "id": "s:72840",
+    "url": "https://shir-bot.ze-kal.top/song/72840/",
+    "revision": "",
+    "title": "טאטע",
+    "durationMs": 294000,
+    "durationRule": "within-five-seconds"
+  },
+  {
+    "source": "bot",
+    "id": "s:72839",
+    "url": "https://shir-bot.ze-kal.top/song/72839/",
+    "revision": "",
+    "title": "יוצא אליך",
+    "durationMs": 226000,
+    "durationRule": "within-five-seconds"
   }
 ]
