@@ -130,20 +130,20 @@
   },
   "reviewedRemoved": 0,
   "rows": 26279,
-  "snapshotSha256": "888c9af34e033d42c739605b0c2d33ecbb928ca57078ad423d26535a17e4fa57",
+  "snapshotSha256": "ce0b3d0f0372a31b64bbdbb49241dcb5a8a8945cd7c356f77daa16b87e064d05",
   "sqliteRows": 26279,
   "metadataResolution": {
     "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "e48a354758cb46f9f72c27c5a8536a9819c74822d52ccd0ae8ab0be9212c5f02",
+    "previousSnapshotSha256": "888c9af34e033d42c739605b0c2d33ecbb928ca57078ad423d26535a17e4fa57",
     "newExactSizes": 0,
-    "newDuration": 5,
+    "newDuration": 2,
     "newDate": 0,
     "sourceFormatCorrections": 0,
     "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 5,
+    "cumulativeNewDuration": 7,
     "cumulativeNewDate": 0,
     "auditSqliteValidated": true,
     "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/51714216405"
+    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/51715631716"
   }
 }
