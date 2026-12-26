@@ -386,7 +386,8 @@ jobs:
   regression:
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    # Store replay on API 35 took 39 minutes on a hosted emulator in 1.0.188.
+    timeout-minutes: ${{ matrix.suite == 'store' && matrix.api == 35 && 60 || 40 }}
     strategy:
       fail-fast: false
       matrix:
