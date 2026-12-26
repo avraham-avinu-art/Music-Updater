@@ -172,6 +172,7 @@
     <string name="journal_filtered_title">שירים שנחסמו בסינון</string>
     <string name="journal_query_label">חיפוש ביומן הפעילות</string>
     <string name="journal_query_placeholder">חיפוש לפי שיר, אמן או קובץ</string>
+    <string name="journal_retry_active">מתבצע ניסיון נוסף להוריד את השיר.</string>
     <string name="journal_retry">ניסיון נוסף</string>
     <string name="journal_download_anyway">להוריד בכל זאת</string>
     <string name="journal_duplicate_title">דולג ככפול</string>

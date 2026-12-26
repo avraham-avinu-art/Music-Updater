@@ -480,7 +480,7 @@ public final class MainActivity extends Activity {
                 Uri local = storage.playbackUri(uri);
                 runOnUiThread(() -> {
                     playInline(song == null ? AppText.main_activity_run_on_ui_thread_3 : song.title, local, null);
-                    attachFallback(song,payload.optString("requestKey"),new SourceFallback());
+                    attachFallback(song,payload.optString("requestKey"),new SourceFallback(),false);
                 }); break;
             }
             case "previewSong": {
@@ -530,11 +530,27 @@ public final class MainActivity extends Activity {
                 })).show();
     }
     private void preview(Song song,String key,SourceFallback chain,InlinePlayer prior) throws Exception {
-        Store store=Store.get(this);
-                // Resolve a remote transfer only after checking local playback.
+        preview(song,key,chain,prior,false);
+    }
+    private void preview(Song song,String key,SourceFallback chain,InlinePlayer prior,boolean remoteOnly) throws Exception {
+                Store store=Store.get(this);
+                // A local URI from a duplicate scan may have expired or lost its grant.
                 String savedUri=store.uriForSong(song.id);
                 Storage storage=new Storage(this,store,AppSettings.load(this));
-                Uri local=!savedUri.isEmpty()&&storage.exists(savedUri)?storage.playbackUri(savedUri):null;
+                Uri candidate=null;
+                if(!remoteOnly&&savedUri!=null&&!savedUri.isEmpty()){
+                    try{candidate=storage.playbackUri(savedUri);}
+                    catch(java.io.IOException|SecurityException|IllegalArgumentException unavailable){
+                        android.util.Log.i("MusicUpdater","Local preview no longer accessible");
+                    }
+                }
+                final Uri local=candidate;
+                if(local==null){
+                    AppSettings network=AppSettings.load(this);
+                    network.manualNetwork=true;
+                    String blocked=UpdateConditions.blockedReason(this,network,false);
+                    if(!blocked.isEmpty())throw new UserMessage.Io(blocked);
+                }
                 final String remoteAddress;
                 try{
                     remoteAddress=local==null?SourceRepository.publicTransfer(song,()->Thread.currentThread().isInterrupted()):null;
@@ -567,10 +583,10 @@ public final class MainActivity extends Activity {
                                 }catch(RuntimeException failure){android.util.Log.w("MusicUpdater","Could not retain verified preview details",failure);}
                             });}catch(java.util.concurrent.RejectedExecutionException ignored){}
                         }:null);
-                    attachFallback(song,key,chain);
+                    attachFallback(song,key,chain,local!=null);
                 });
     }
-    private void attachFallback(Song song,String key,SourceFallback chain){
+    private void attachFallback(Song song,String key,SourceFallback chain,boolean local){
         InlinePlayer active=inlinePlayer;
         if(active==null||song==null||CompressedFile.is(song))return;
         chain.tried(song);
@@ -580,6 +596,14 @@ public final class MainActivity extends Activity {
                 if(active.isClosed()||destroyed)return;
                 AppSettings settings=AppSettings.load(this);
                 settings.manualNetwork=true;
+                if(local){
+                    // Retry this exact recording once, independently of alternate-source preferences.
+                    try{preview(song,key,chain,active,true);}
+                    catch(Exception failed){runOnUiThread(()->{
+                        if(!destroyed&&active==inlinePlayer&&!active.isClosed())message(SyncWorker.friendly(failed),true);
+                    });}
+                    return;
+                }
                 if(!settings.fallbackPlayback&&!chain.hasBackupProof())return;
                 Store db=Store.get(this);
                 Song other=key.isEmpty()?db.fallbackCatalogSong(settings,song,chain,false)
@@ -760,7 +784,7 @@ public final class MainActivity extends Activity {
         activateAfterSelection=automatic;
         pendingLibraryScan=scan;
         if(destinationChoice!=null)destinationChoice.dismiss();
-        destinationChoice=nativeUi.destinationDialog(automatic,()->browseFolders(false),this::pickFolder,this::cancelDestination);
+        destinationChoice=nativeUi.destinationDialog(automatic,()->browseFolders(false),this::pickFolder,()->browseFolders(true),this::cancelDestination);
         destinationChoice.setOnDismissListener(d->{if(destinationChoice==d)destinationChoice=null;});
         destinationChoice.show();
     }

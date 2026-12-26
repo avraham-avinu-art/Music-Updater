@@ -883,6 +883,9 @@ public final class ResponsiveNativeInstrumentedTest {
             View root=dialog.getWindow().getDecorView();
             completeText((TextView)tagged(root,"storage-local"));
             completeText((TextView)tagged(root,"storage-system"));
+            View desktop=tagged(root,"storage-desktop");
+            assertEquals(RuntimePlatform.isDesktopRuntime(),desktop!=null);
+            if(desktop!=null)completeText((TextView)desktop);
         });
         captureWindow(dir,"storage-dialog");
         ins.runOnMainSync(dialog::cancel);
