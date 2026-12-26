@@ -2808,8 +2808,17 @@ final class NativeUi {
         }
         if("duplicates".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.duplicate_checks,R.drawable.entry_shield);
+            toggle(p,AppText.duplicate_filter_enabled,settings.filterDuplicates,v->save("filterDuplicates",v));
+            help(p,AppText.duplicate_filter_disabled_help);
+            if(settings.filterDuplicates){
+            divider(p,6,10);
+            choice(p,AppText.duplicate_level,"duplicateLevel",settings.duplicateLevel,
+                    new String[]{"light","normal","strict"},new String[]{AppText.duplicate_light,AppText.duplicate_normal,AppText.duplicate_strict});
+            help(p,AppText.duplicate_levels_help);
+            divider(p,6,10);
             toggle(p,AppText.duplicate_audio,settings.duplicateAudio,v->save("duplicateAudio",v));
             help(p,AppText.duplicate_audio_help);
+            }
             p=settingsGroup(detailsPanel,AppText.reference_scan_title,R.drawable.entry_folder_scan);
             lineGap(p,caption(AppText.reference_help),8);
             LinearLayout countPanel=row(),countCopy=column();

@@ -1492,6 +1492,9 @@ public final class Store extends SQLiteOpenHelper {
     private void filteredChanged() { filteredRevision++; filteredPageCache = null; uiChanged(); }
 
     public synchronized List<Song> candidates(AppSettings settings, String requestedId) {
+        return candidates(settings,requestedId,false);
+    }
+    synchronized List<Song> candidates(AppSettings settings, String requestedId,boolean scheduled) {
         List<Song> list = new ArrayList<>();
         long earliest = settings.earliestDate(), latest = settings.latestDate();
         // Apply a conservative indexed prefilter before decoding wide JSON and sorting.
@@ -1508,10 +1511,17 @@ public final class Store extends SQLiteOpenHelper {
             // Observation timestamps, rather than the publication interval, can
             // qualify Bot records for continuous or new-arrivals-only updates.
             if(settings.continuousUpdates||settings.newOnly())range="(source='bot' OR "+range+")";
-            where=sourcePredicate(enabled)+" AND "+statusPredicate("new")+" AND "+range;
+            String eligible=statusPredicate("new");
+            if(!settings.filterDuplicates){
+                eligible="status NOT IN ('queued','downloading') AND technical_failures<"+FailureLog.MAX_ATTEMPTS;
+                if(scheduled)eligible+=" AND status<>'downloaded' AND NOT EXISTS "
+                        +"(SELECT 1 FROM download_history h WHERE h.song_id=songs.id)";
+            }
+            where=sourcePredicate(enabled)+" AND "+eligible+" AND "+range;
             args=enabled.toArray(new String[0]);
         }else{
-            where="id=? AND catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing')";
+            where="id=? AND catalog_active=1 AND status NOT IN ('queued','downloading')"
+                    +(settings.filterDuplicates?" AND status NOT IN ('downloaded','duplicate','existing')":"");
             args=new String[]{requestedId};
         }
         try (Cursor c = getReadableDatabase().query("songs", new String[]{"json"}, where,
@@ -1537,7 +1547,8 @@ public final class Store extends SQLiteOpenHelper {
             List<String> chunk = requested.subList(start, Math.min(start + 500, requested.size()));
             String placeholders = String.join(",", Collections.nCopies(chunk.size(), "?"));
             try (Cursor rows = getReadableDatabase().query("songs", new String[]{"id", "json", "source", "status", "catalog_active"},
-                    "id IN (" + placeholders + ") AND catalog_active=1 AND status NOT IN ('downloaded','duplicate','existing','queued','downloading')",
+                    "id IN (" + placeholders + ") AND catalog_active=1 AND status NOT IN ('queued','downloading')"
+                            +(settings.filterDuplicates?" AND status NOT IN ('downloaded','duplicate','existing')":""),
                     chunk.toArray(new String[0]), null, null, null)) {
                 while (rows.moveToNext()) {
                     try {
@@ -1600,7 +1611,7 @@ public final class Store extends SQLiteOpenHelper {
     }
     private static boolean selectionEligible(String source, String status, boolean active, String url,
                                              String driveSourceId, AppSettings settings) {
-        if (!active || !newStatus(status) || !sourceEnabledForSong(settings,source,driveSourceId)) return false;
+        if (!active || (settings.filterDuplicates && !newStatus(status)) || !sourceEnabledForSong(settings,source,driveSourceId)) return false;
         try { NetClient.validatedUrl(url); return true; }
         catch (Exception invalidUrl) { return false; }
     }
@@ -2155,6 +2166,7 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     private List<Song> searchCandidates(AppSettings settings, List<String> ids, boolean reviewCompleted) {
+        reviewCompleted |= !settings.filterDuplicates;
         List<String> requested = DownloadSelection.validate(ids); String query = searchQuery();
         Map<String, Song> eligible = new HashMap<>();
         for (int start = 0; start < requested.size(); start += 500) {
@@ -2269,6 +2281,11 @@ public final class Store extends SQLiteOpenHelper {
                 + String.join(",", java.util.Collections.nCopies(enabled.size(), "?")) + ")";
     }
     // Completed or previously identified duplicate recordings never enter the update list or its totals.
+    private static String visibleForUpdate(AppSettings settings){
+        if(settings.filterDuplicates)return CATALOG_VISIBLE;
+        return "status NOT IN ('queued','downloading')"+(settings.autoEnabled
+                ?" AND status<>'downloaded' AND NOT EXISTS (SELECT 1 FROM download_history h WHERE h.song_id=songs.id)":"");
+    }
     private static final String CATALOG_VISIBLE = "status NOT IN ('downloaded','duplicate','existing')";
 
     private static String statusPredicate(String filter) {
@@ -2287,6 +2304,7 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     private Set<String> pendingAlternatives(AppSettings settings, String policy) {
+        if(!settings.filterDuplicates)return Collections.emptySet();
         if (preparedAlternatives == null || !policy.equals(alternativesKey)) {
             preparedAlternatives = UpdateQueue.alternativeIds(candidates(settings, ""), settings);
             alternativesKey = policy;
@@ -2306,7 +2324,7 @@ public final class Store extends SQLiteOpenHelper {
     /** Keyword filtering needs the full title; use one cached JSON pass before all counts/caps. */
     private JSONObject wordFilteredSummary(AppSettings settings, long earliest, long latest, Set<String> alternatives) {
         JSONObject total = summaryCount(), sources = new JSONObject(), folders = new JSONObject();
-        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures,id FROM songs WHERE catalog_active=1 AND " + CATALOG_VISIBLE, null)) {
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT source,json,published,status,technical_failures,id FROM songs WHERE catalog_active=1 AND " + visibleForUpdate(settings), null)) {
             while (rows.moveToNext()) {
                 try {
                     if (alternatives.contains(rows.getString(5))) continue;
@@ -2347,7 +2365,7 @@ public final class Store extends SQLiteOpenHelper {
         if (blocked) { count.put("wordFilteredCount", count.optLong("wordFilteredCount") + 1); return; }
         count.put("matchingCount", count.optLong("matchingCount") + 1);
         if (song.date <= 0) count.put("includedUndatedCount", count.optLong("includedUndatedCount") + 1);
-        if (newStatus(status) && technicalFailures < FailureLog.MAX_ATTEMPTS) {
+        if ((!settings.filterDuplicates || newStatus(status)) && technicalFailures < FailureLog.MAX_ATTEMPTS) {
             count.put("eligibleCount", count.optLong("eligibleCount") + 1);
             if (song.catalogSize() > 0) count.put("eligibleBytes", count.optLong("eligibleBytes") + song.catalogSize());
             else count.put("unknownSizeCount", count.optLong("unknownSizeCount") + 1);
@@ -2402,7 +2420,7 @@ public final class Store extends SQLiteOpenHelper {
         PageCache cached = history ? historyPage : catalogPage;
         if (cached != null && cached.revision == songRevision && cached.key.equals(key)) return cached.page;
         String baseWhere = history ? "library_visible=1 AND status IN ('downloaded','existing')"
-                : sourcePredicate(enabled) + " AND " + datePredicate(settings) + " AND " + CATALOG_VISIBLE;
+                : sourcePredicate(enabled) + " AND " + datePredicate(settings) + " AND " + visibleForUpdate(settings);
         String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
@@ -2437,7 +2455,7 @@ public final class Store extends SQLiteOpenHelper {
                         if (!normalizeSearch(searchable).contains(search)) continue;
                     }
                     if (inspectRows) {
-                        boolean pending = newStatus(status) && c.getInt(9) < FailureLog.MAX_ATTEMPTS;
+                        boolean pending = ((!history&&!settings.filterDuplicates)||newStatus(status)) && c.getInt(9) < FailureLog.MAX_ATTEMPTS;
                         all++; if (pending) {fresh++;if(!history&&nativePage){long size=j.optLong("size");if(size<=0)size=j.optLong("sizeEstimate");if(size>0)pendingBytes+=size;else pendingUnknown++;}} if (savedStatus(status)) downloaded++;
                         if (("new".equals(filter) && !pending) || ("downloaded".equals(filter) && !savedStatus(status))) continue;
                         total++; if (total<=offset || rows.length() >= limit) continue;

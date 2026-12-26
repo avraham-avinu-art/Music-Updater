@@ -32,6 +32,8 @@ public final class AppSettings {
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 63, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
     public int parallelDownloads = 1;
+    public boolean filterDuplicates = true;
+    public String duplicateLevel = "normal";
     public boolean duplicateAudio = true;
     public boolean fallbackDownload, fallbackPlayback;
     public boolean lookupSearchSizes = false;
@@ -301,6 +303,8 @@ public final class AppSettings {
         updateDays = j.optInt("updateDays", updateDays);
         scanIntervalMinutes = j.optInt("scanIntervalMinutes", scanIntervalMinutes);
         fallbackDownload = j.optBoolean("fallbackDownload",fallbackDownload);
+        filterDuplicates = j.optBoolean("filterDuplicates",filterDuplicates);
+        duplicateLevel = j.optString("duplicateLevel",duplicateLevel);
         duplicateAudio = j.optBoolean("duplicateAudio",duplicateAudio);
         fallbackPlayback = j.optBoolean("fallbackPlayback",fallbackPlayback);
         lookupSearchSizes = j.optBoolean("lookupSearchSizes", lookupSearchSizes);
@@ -367,7 +371,9 @@ public final class AppSettings {
                 || !Arrays.asList("compact","normal","spacious").contains(listDensity))
             throw new UserMessage.Input(AppText.settings_display_invalid);
         if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_10);
-        if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_11);
+        if (!Arrays.asList("light","normal","strict").contains(duplicateLevel)) duplicateLevel="normal";
+        duplicateMode = !filterDuplicates ? "off" : "light".equals(duplicateLevel) ? "content" : "smart";
+        if (!Arrays.asList("off", "smart", "content").contains(duplicateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_11);
         parseSourceOrder(new org.json.JSONArray(sourceOrder));
         if (!Arrays.asList("continue", "newFirst").contains(freshUpdatesPolicy))
             throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_12);
@@ -411,6 +417,7 @@ public final class AppSettings {
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
                     .put("fallbackDownload",fallbackDownload).put("fallbackPlayback",fallbackPlayback).put("duplicateAudio",duplicateAudio)
+                    .put("filterDuplicates",filterDuplicates).put("duplicateLevel",duplicateLevel)
                     .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("searchPageSize",searchPageSize).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)

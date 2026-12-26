@@ -62,6 +62,12 @@ final class UpdateQueue {
         boolean exactOnly="content".equals(settings.duplicateMode);
         for(Song item:ordered){
             PageRead.checkpoint();
+            if(!settings.filterDuplicates){
+                Group single=new Group();
+                single.members.add(item);
+                groups.add(single);
+                continue;
+            }
             String key=PreparedDuplicates.group(item,exactOnly);
             if(key.isEmpty()){unresolved.add(item);continue;}
             Group group=prepared.get(key);
@@ -115,7 +121,7 @@ final class UpdateQueue {
                     if(buildRepresentativeGroups)representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
                 }
                 if(buildQueue){
-                    List<String> file=SourceFallback.mirrorKey(item);
+                    List<String> file=settings.filterDuplicates?SourceFallback.mirrorKey(item):null;
                     if(file!=null){
                         if(handledFiles.contains(file))continue;
                         ArrayDeque<Song> mirrors=backupLinks.putIfAbsent(file,new ArrayDeque<>());

@@ -1079,6 +1079,13 @@
     <string name="duplicate_settings">סינון כפילויות</string>
     <string name="duplicate_settings_menu">בדיקת שמע וסריקת המוזיקה הקיימת</string>
     <string name="duplicate_checks">בדיקות לזיהוי כפילויות</string>
+    <string name="duplicate_filter_enabled">סינון כפילויות</string>
+    <string name="duplicate_filter_disabled_help">כשהסינון כבוי, אפשר להוריד שוב גם שיר שכבר ירד. עדכון אוטומטי מוריד כל קובץ פעם אחת מכל מקור.</string>
+    <string name="duplicate_level">רמת הסינון</string>
+    <string name="duplicate_light">קל</string>
+    <string name="duplicate_normal">רגיל</string>
+    <string name="duplicate_strict">מחמיר</string>
+    <string name="duplicate_levels_help">סינון קל בודק קבצים זהים. סינון רגיל משווה גם נתוני שירים והקלטות. סינון מחמיר בודק גם התאמות נוספות בשם השיר, באמן ובמשך ההקלטה.</string>
     <string name="duplicate_audio">בדיקת שמע</string>
     <string name="duplicate_audio_help">כשהבדיקה כבויה, סריקת התיקייה מסתמכת על שמות הקבצים וגודלם בלי לקרוא את תוכנם. לאחר הפעלת הבדיקה מחדש, סרקו שוב כדי להשלים את נתוני השמע.</string>
     <string name="filters_settings_title">העדפות וסינון הורדות</string>

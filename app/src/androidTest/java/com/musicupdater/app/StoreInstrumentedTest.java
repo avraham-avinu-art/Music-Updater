@@ -213,6 +213,20 @@ public final class StoreInstrumentedTest {
         assertEquals("content://test/checksum-a", store.knownUri(unchanged));
     }
 
+    @Test public void disabledDuplicatesOnlyRememberAutomaticDeliveriesBySourceId() throws Exception {
+        AppSettings settings=onlySource("drive");
+        settings.filterDuplicates=false;
+        settings.validate();
+        Song first=song("first","drive",0),second=song("second","drive",0);
+        first.md5=second.md5=repeated('a',32);
+        store.merge(Arrays.asList(first,second));
+        store.complete(first,"content://test/first",false);
+        assertEquals(setOf("first","second"),ids(store.candidates(settings,"",false)));
+        assertEquals(Collections.singleton("second"),ids(store.candidates(settings,"",true)));
+        store.status(first.id,"new","");
+        assertEquals(Collections.singleton("second"),ids(store.candidates(settings,"",true)));
+    }
+
     @Test public void successfulDriveRefreshRemovesOldCandidatesButPreservesHistory() throws Exception {
         AppSettings settings = onlySource("drive");
         Song retained = song("retained", "drive", 0), removed = song("removed", "drive", 0);
