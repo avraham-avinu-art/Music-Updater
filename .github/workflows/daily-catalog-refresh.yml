@@ -8,6 +8,9 @@ on:
     # UTC: 00:10/01:10 in Israel. Late-night recovery reads retained state first.
     - cron: '10 22 * * *'
     - cron: '10 2 * * *'
+    # Retry only stale sources after provider cooldowns, without backdating night observations.
+    - cron: '37 12 * * *'
+    - cron: '37 17 * * *'
 permissions:
   contents: write
 concurrency:
@@ -19,8 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      NIGHTLY_CATALOG: ${{ github.event_name == 'schedule' }}
-      NIGHT_RECOVERY: ${{ github.event_name == 'push' || github.event.schedule == '10 2 * * *' }}
+      NIGHTLY_CATALOG: ${{ github.event_name == 'schedule' && github.event.schedule != '37 12 * * *' && github.event.schedule != '37 17 * * *' }}
+      NIGHT_RECOVERY: ${{ github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule != '10 22 * * *') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -329,3 +332,31 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain validated recent public catalog and coverage"
             git push origin HEAD:catalog-data
           fi
+      - name: Report source coverage in Israel time
+        if: success()
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, pathlib, zoneinfo
+          zone = zoneinfo.ZoneInfo('Asia/Jerusalem')
+          today = datetime.datetime.now(zone).date()
+          path = pathlib.Path('daily-catalog/catalog-refresh-report.json')
+          if not path.exists():
+              path = pathlib.Path(os.environ['RUNNER_TEMP']) / 'prior-catalog-report.json'
+          rows = json.loads(path.read_text())['bySource']
+          stale = []
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print('| Source | Last verified (Israel) | Today |\n|---|---|---|', file=out)
+              for name in ('bot', 'shmil', 'news', 'nigun'):
+                  row = rows.get(name, {})
+                  stamp = datetime.datetime.fromtimestamp(row.get('lastVerifiedAt', 0)/1000, zone)
+                  ok = stamp.date() == today and row.get('refresh') == 'verified'
+                  if not ok:
+                      stale.append(name)
+                  print(f"| {name} | {stamp:%Y-%m-%d %H:%M} | {'verified' if ok else 'pending'} |", file=out)
+          if stale:
+              print('::warning::Pending sources: ' + ', '.join(stale))
+              if os.environ.get('FINAL_CHECK') == 'true':
+                  raise SystemExit('Daily coverage incomplete after recovery')
+          PY
+        env:
+          FINAL_CHECK: ${{ github.event.schedule == '37 17 * * *' }}
