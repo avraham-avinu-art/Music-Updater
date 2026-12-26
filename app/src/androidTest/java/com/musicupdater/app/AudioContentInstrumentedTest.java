@@ -33,6 +33,18 @@ public final class AudioContentInstrumentedTest {
             File video = encodeVideo(directory);
             File mixed = muxAudioFirst(directory, audio, video);
             AudioContent.validate(audio);
+            // Direct downloads have a .part suffix. Exercise a large ID3 prefix
+            // and real MPEG-1 Layer III silent frames without relying on the network.
+            File tagged=new File(directory,"large-tag.part");
+            try(FileOutputStream output=new FileOutputStream(tagged)){
+                output.write(new byte[]{'I','D','3',3,0,0,1,0,0,0});
+                output.write(new byte[2*1024*1024]);
+                byte[] frame=new byte[417];
+                frame[0]=(byte)0xff;frame[1]=(byte)0xfb;frame[2]=(byte)0x90;
+                for(int n=0;n<48;n++)output.write(frame);
+            }
+            AudioContent.validate(tagged);
+            assertEquals("audio/mpeg",AudioHasher.hash(tagged,()->false).mime);
             MediaExtractor inspected = new MediaExtractor();
             try {
                 inspected.setDataSource(mixed.getAbsolutePath()); assertEquals(2, inspected.getTrackCount());
