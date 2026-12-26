@@ -767,6 +767,7 @@ final class NativeUi {
                     case "schedule":heading=AppText.settings_schedule_title;break;
                     case "quotas":heading=AppText.traffic_settings_title;break;
                     case "catalog":heading=AppText.catalog_preferences;break;
+                    case "guide":heading=AppText.guide_title;break;
                     case "duplicates":heading=AppText.duplicate_settings;break;
                     case "filter":heading=AppText.filters_settings_title;break;
                     case "storage":heading=AppText.settings_storage_title;break;
@@ -2692,6 +2693,7 @@ final class NativeUi {
             settingsEntry(p,"storage",AppText.settings_storage_title,AppText.settings_storage,R.drawable.entry_folder);
             settingsEntry(p,"appearance",AppText.settings_appearance_title,AppText.settings_appearance,R.drawable.nav_settings);
             settingsEntry(p,"catalog",AppText.catalog_preferences,AppText.catalog_prefs_summary,R.drawable.entry_cloud_folder);
+            settingsEntry(p,"guide",AppText.guide_title,AppText.guide_summary,R.drawable.entry_info);
             equalizeSettingsTiles(p);arrangeSettingsMenu(p);
             LinearLayout brandFooter=column();
             brandFooter.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -2856,6 +2858,24 @@ final class NativeUi {
             help(p,AppText.quotas_p_5);
             wordFilters(p);
             help(p,AppText.quotas_p_6);
+        }
+        if("guide".equals(settingsPage)){
+            p=settingsGroup(detailsPanel,AppText.guide_start,R.drawable.entry_folder);
+            lineGap(p,caption(AppText.guide_start_body),8);
+            p=settingsGroup(detailsPanel,AppText.guide_sources,R.drawable.nav_sources);
+            lineGap(p,caption(AppText.guide_sources_body),8);
+            p=settingsGroup(detailsPanel,AppText.guide_manual,R.drawable.nav_home);
+            lineGap(p,caption(AppText.guide_manual_body),8);
+            p=settingsGroup(detailsPanel,AppText.guide_auto,R.drawable.entry_time);
+            lineGap(p,caption(AppText.guide_auto_body),8);
+            p=settingsGroup(detailsPanel,AppText.guide_search,R.drawable.nav_search);
+            lineGap(p,caption(AppText.guide_search_body),8);
+            p=settingsGroup(detailsPanel,AppText.guide_duplicates,R.drawable.entry_folder_scan);
+            lineGap(p,caption(AppText.guide_duplicates_body),8);
+            p=settingsGroup(detailsPanel,AppText.guide_library,R.drawable.nav_library);
+            lineGap(p,caption(AppText.guide_library_body),8);
+            p=settingsGroup(detailsPanel,AppText.guide_retry,R.drawable.nav_journal);
+            lineGap(p,caption(AppText.guide_retry_body),8);
         }
         if("duplicates".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.duplicate_checks,R.drawable.entry_shield);

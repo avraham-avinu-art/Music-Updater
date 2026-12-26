@@ -34,7 +34,7 @@ public final class ResponsiveNativeInstrumentedTest {
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
     private final Context context=ins.getTargetContext();
     private static final String[] NAV={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
-    private static final String[] DETAILS={AppText.settings_schedule_title,AppText.traffic_settings_title,AppText.filters_settings_title,AppText.settings_storage_title,AppText.settings_appearance_title,AppText.duplicate_settings,AppText.catalog_preferences};
+    private static final String[] DETAILS={AppText.settings_schedule_title,AppText.traffic_settings_title,AppText.filters_settings_title,AppText.settings_storage_title,AppText.settings_appearance_title,AppText.duplicate_settings,AppText.catalog_preferences,AppText.guide_title};
     private static View find(View v,Predicate<View> pred){
         if(v.isShown()&&pred.test(v))return v;
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View hit=find(g.getChildAt(i),pred);if(hit!=null)return hit;}}
@@ -1467,6 +1467,9 @@ public final class ResponsiveNativeInstrumentedTest {
                     }else if(section==2){
                         checkCompactSettingsRows(root,current,"compact-numeric-row",360);
                         horizontalGroup(root,"parallel-download-options",2);
+                    }else if(section==7){
+                        assertNotNull(find(root,v->label(v,AppText.guide_start)));
+                        assertNotNull(find(root,v->label(v,AppText.guide_retry_body)));
                     }else if(section==5){
                         checkPanelIcon(root,AppText.duplicate_checks,R.drawable.entry_shield,seen);
                         checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
