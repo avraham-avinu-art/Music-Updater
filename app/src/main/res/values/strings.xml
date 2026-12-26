@@ -1409,4 +1409,10 @@
     <string name="songs_available">{0} להורדה</string>
     <string name="theme_color">צבע תצוגה</string>
     <string name="theme_help">בחירת ערכת צבעים לכל מסכי האפליקציה.</string>
+    <string name="library_copy_action">נמצא עותק זהה · מחיקת העותק הזה</string>
+    <string name="library_copy_title">למחוק את הקובץ מהמכשיר?</string>
+    <string name="library_copy_confirm">הקובץ שיימחק\n{0}\n\nהעותק שיישאר\n{1}\n\nלפני המחיקה נוודא שוב ששני הקבצים זהים.</string>
+    <string name="library_copy_delete">מחיקת הקובץ</string>
+    <string name="library_copy_removed">העותק נמחק</string>
+    <string name="library_copy_unchanged">הקובץ לא נמחק. בדקו ששני העותקים זמינים ושיש הרשאה למחיקה.</string>
 </resources>

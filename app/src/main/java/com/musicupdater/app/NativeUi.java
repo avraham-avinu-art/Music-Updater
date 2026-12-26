@@ -2156,6 +2156,15 @@ final class NativeUi {
         link.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled},{}},new int[]{muted,accent}));
         link.setGravity(Gravity.CENTER);return link;
     }
+    private static String copyLocation(String value){
+        android.net.Uri uri=android.net.Uri.parse(value);
+        if("file".equals(uri.getScheme()))return uri.getPath();
+        if("content".equals(uri.getScheme())){
+            try{return android.provider.DocumentsContract.getDocumentId(uri);}
+            catch(IllegalArgumentException invalid){return value;}
+        }
+        return value;
+    }
     private final class RowView extends LinearLayout{
         final LinearLayout heading,copy;
         final TextView name,meta,sourceMeta;
@@ -2166,7 +2175,7 @@ final class NativeUi {
         TextView existing;
         LinearLayout actions;
         ImageButton play,download;
-        ImageButton alternatives;Button retry;LinearLayout titleLine;
+        ImageButton alternatives;Button retry,removeCopy;LinearLayout titleLine;
         JSONObject boundItem;
         String boundKey="",boundChoice="";
         boolean boundAlternate,boundConnected,boundBusy,boundChecked;
@@ -2519,6 +2528,26 @@ final class NativeUi {
             if(!file.isEmpty()&&!file.equals(existing.optString("title")))existingTitle+="\n"+AppText.journal_filename_label+displayAudioTitle(file);
         }
         row.existing(existingTitle.isEmpty()?"":AppText.journal_comparison_card_2+"\n"+existingTitle);
+        String keep=library?item.optString("libraryTwin"):"";
+        if(!keep.isEmpty()){
+            if(row.removeCopy==null){
+                row.removeCopy=resultLink(AppText.library_copy_action,()->{});
+                row.removeCopy.setTag("library-copy-action");
+                lineGap(row,row.removeCopy,6);
+            }
+            String target=item.optString("localUri");
+            row.removeCopy.setVisibility(View.VISIBLE);
+            row.removeCopy.setEnabled(!busy);
+            row.removeCopy.setOnClickListener(v->NativeDialogs.builder(host)
+                    .setTitle(AppText.library_copy_title)
+                    .setMessage(AppText.format(AppText.library_copy_confirm,copyLocation(target),copyLocation(keep)))
+                    .setNegativeButton(AppText.cancel_action,null)
+                    .setPositiveButton(AppText.library_copy_delete,(dialog,which)->host.nativeCommand("removeLibraryCopy",
+                            obj("id",id,"target",target,"keep",keep))).show());
+        }else if(row.removeCopy!=null){
+            row.removeCopy.setVisibility(View.GONE);
+            row.removeCopy.setOnClickListener(null);
+        }
         boolean local=library||((alternate||!alternateChoices.containsKey(id))&&!item.optString("localUri").isEmpty());
         // The preview affordance remains visible even when offline. The
         // click explains unavailable playback instead of silently hiding it.

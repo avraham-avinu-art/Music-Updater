@@ -2468,6 +2468,10 @@ public final class Store extends SQLiteOpenHelper {
                     if(!history&&analysis!=null)j.put("catalogTitle",analysis.optString("title")).put("catalogArtist",analysis.optString("artist"));
                     j.remove("catalogAnalysis");
                     j.remove("url"); j.remove("resourceKey");
+                    if(history&&nativePage){
+                        String other=otherLibraryCopy(c.getString(3));
+                        if(!other.isEmpty())j.put("libraryTwin",other);
+                    }
                     j.put("status", status).put("localUri", c.getString(3)).put("error", c.getString(4))
                             .put("downloadedAt", c.getLong(5)).put("downloadBlockedReason", reason).put("duplicateReason", c.getString(8))
                             .put("technicalFailures", c.getInt(9)).put("autoBlocked", c.getInt(9) >= FailureLog.MAX_ATTEMPTS)
@@ -2810,12 +2814,36 @@ public final class Store extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
         if (changedSongs) songsChanged();
     }
+    // Use the existing indexed full-file hashes only when a library page is displayed.
+    synchronized boolean matchesIndexedContent(String uri,String fullHash){
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT 1 FROM files WHERE uri=? AND full_hash=?",new String[]{uri,fullHash})){
+            return c.moveToFirst();
+        }
+    }
+    synchronized String otherLibraryCopy(String uri){
+        if(uri==null||uri.isEmpty())return "";
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT b.uri FROM files a JOIN files b"
+                +" ON b.full_hash=a.full_hash AND b.size=a.size AND b.uri<>a.uri"
+                +" WHERE a.uri=? AND length(a.full_hash)=64 AND a.size>0"
+                +" AND EXISTS(SELECT 1 FROM songs s WHERE s.local_uri=b.uri AND s.library_visible=1"
+                +" AND s.status IN ('downloaded','existing')) ORDER BY b.uri LIMIT 1",new String[]{uri})){
+            return c.moveToFirst()?c.getString(0):"";
+        }
+    }
     public synchronized boolean hasSavedFile(String uri) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM songs WHERE local_uri=? AND status IN ('downloaded','existing') LIMIT 1", new String[]{uri})) { return c.moveToFirst(); }
     }
     public synchronized void recordExisting(String uri, String name, AudioHasher.Hashes hashes) {
-        if (hasSavedFile(uri)) return;
-        Song song = new Song(); song.id = "local:" + hashes.fullSha256; song.source = "local";
+        // Retain the historical ID for the first copy. A second file must
+        // not overwrite that row. Fold collision detection into the existing lookup.
+        String id="local:"+hashes.fullSha256;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT EXISTS(SELECT 1 FROM songs WHERE local_uri=?"
+                +" AND status IN ('downloaded','existing')),EXISTS(SELECT 1 FROM songs WHERE id=?)",new String[]{uri,id})){
+            c.moveToFirst();
+            if(c.getInt(0)!=0)return;
+            if(c.getInt(1)!=0)id="local:copy:"+java.util.UUID.randomUUID();
+        }
+        Song song = new Song(); song.id = id; song.source = "local";
         song.title = name; song.mime = hashes.mime.isEmpty() ? "audio/*" : hashes.mime; song.size = hashes.size;
         merge(java.util.Collections.singletonList(song));
         ContentValues v = new ContentValues(); v.put("status", "existing"); v.put("local_uri", uri); v.put("downloaded_at", System.currentTimeMillis());
