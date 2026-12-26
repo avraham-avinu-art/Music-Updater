@@ -70,7 +70,7 @@ final class SearchGrouping {
         return count;
     }
     static int build(SQLiteDatabase db,String query,AppSettings settings,String destination){
-        if(query.isEmpty())return 0;
+        if(query.isEmpty()||!settings.filterDuplicates)return 0;
         String prefix=PreparedDuplicates.prefix();
         // A retained search can still use its validated, generation-consistent
         // SQL keys. Never compare numeric group IDs across generations.

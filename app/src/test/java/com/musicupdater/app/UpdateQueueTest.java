@@ -8,6 +8,23 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public final class UpdateQueueTest {
+    @Test public void disabledFilteringRetainsIdenticalFilesFromDistinctSources() throws Exception {
+        AppSettings settings=new AppSettings();
+        Song a=song("first","news",2), b=song("second","nigun",1);
+        a.md5=b.md5="0123456789abcdef0123456789abcdef";
+        a.title=b.title="Same Recording";
+        assertEquals(1,UpdateQueue.alternativeIds(Arrays.asList(a,b),settings).size());
+        settings.apply(new org.json.JSONObject().put("filterDuplicates",false));
+        settings.validate();
+        AppSettings restored=new AppSettings();
+        restored.apply(settings.toJson());
+        restored.validate();
+        assertFalse(restored.filterDuplicates);
+        assertEquals("off",restored.duplicateMode);
+        assertTrue(UpdateQueue.alternativeIds(Arrays.asList(a,b),restored).isEmpty());
+        assertEquals(2,new UpdateQueue(Arrays.asList(a,b,a),restored).size());
+    }
+
     @Test public void configuredSourcesComeFirstWithNewestSongsInsideEachSource() {
         AppSettings settings = new AppSettings();
         settings.sourceOrder = Arrays.asList("drive", "bot", "news", "nigun");

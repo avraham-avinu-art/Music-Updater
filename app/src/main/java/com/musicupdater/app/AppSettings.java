@@ -33,11 +33,15 @@ public final class AppSettings {
     public int maxFileMb = 0, deferFileMb = 0, updateDays = 63, scanIntervalMinutes = 60;
     public boolean preferSmaller = false;
     public int parallelDownloads = 1;
+    public boolean filterDuplicates = true;
+    public String duplicateLevel = "normal";
+    public boolean duplicateAudio = true;
     public boolean fallbackDownload, fallbackPlayback;
     public boolean lookupSearchSizes = false;
     // Optional remote header probes for newly discovered updates. Local and
     // source-supplied metadata is always used without extra network activity.
     public boolean lookupUpdateDetails = false;
+    public String searchPageSize = "auto";
     public String searchRetention = "keep";
     // Stored automatic-update policies are continuous. A bounded policy is
     // still used by the independent manual date search and legacy fixtures.
@@ -300,10 +304,14 @@ public final class AppSettings {
         updateDays = j.optInt("updateDays", updateDays);
         scanIntervalMinutes = j.optInt("scanIntervalMinutes", scanIntervalMinutes);
         fallbackDownload = j.optBoolean("fallbackDownload",fallbackDownload);
+        filterDuplicates = j.optBoolean("filterDuplicates",filterDuplicates);
+        duplicateLevel = j.optString("duplicateLevel",duplicateLevel);
+        duplicateAudio = j.optBoolean("duplicateAudio",duplicateAudio);
         fallbackPlayback = j.optBoolean("fallbackPlayback",fallbackPlayback);
         lookupSearchSizes = j.optBoolean("lookupSearchSizes", lookupSearchSizes);
         lookupUpdateDetails = j.optBoolean("lookupUpdateDetails", lookupUpdateDetails);
         catalogAuto = j.optBoolean("catalogAuto",catalogAuto);
+        searchPageSize = j.optString("searchPageSize", searchPageSize);
         searchRetention = j.optString("searchRetention", searchRetention);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         if(j.has("parallelDownloads")){
@@ -351,6 +359,7 @@ public final class AppSettings {
         if (updateDays < 0 || updateDays > 127) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_3);
         if (scanIntervalMinutes != 30 && scanIntervalMinutes != 60 && scanIntervalMinutes != 120 && scanIntervalMinutes != 240 && scanIntervalMinutes != 1440)
             throw new UserMessage.Input(AppText.schedule_interval_invalid);
+        if (!Arrays.asList("auto","20","30","40").contains(searchPageSize)) searchPageSize="auto";
         if (!Arrays.asList("keep","screen","close").contains(searchRetention)) searchRetention="keep";
         if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_4);
         if (quotaResetDay < 1 || quotaResetDay > 31) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_5);
@@ -364,7 +373,9 @@ public final class AppSettings {
                 || !Arrays.asList("compact","normal","spacious").contains(listDensity))
             throw new UserMessage.Input(AppText.settings_display_invalid);
         if (!Arrays.asList("dark", "dim", "light").contains(theme)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_10);
-        if (!Arrays.asList("smart", "content").contains(duplicateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_11);
+        if (!Arrays.asList("light","normal","strict").contains(duplicateLevel)) duplicateLevel="normal";
+        duplicateMode = !filterDuplicates ? "off" : "light".equals(duplicateLevel) ? "content" : "smart";
+        if (!Arrays.asList("off", "smart", "content").contains(duplicateMode)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_11);
         parseSourceOrder(new org.json.JSONArray(sourceOrder));
         if (!Arrays.asList("continue", "newFirst").contains(freshUpdatesPolicy))
             throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_12);
@@ -407,8 +418,9 @@ public final class AppSettings {
                     .put("generalMonthlyLimitMb", generalMonthlyLimitMb).put("generalQuotaResetDay", generalQuotaResetDay)
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
-                    .put("fallbackDownload",fallbackDownload).put("fallbackPlayback",fallbackPlayback)
-                    .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("catalogAuto",catalogAuto).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
+                    .put("fallbackDownload",fallbackDownload).put("fallbackPlayback",fallbackPlayback).put("duplicateAudio",duplicateAudio)
+                    .put("filterDuplicates",filterDuplicates).put("duplicateLevel",duplicateLevel)
+                    .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("catalogAuto",catalogAuto).put("searchPageSize",searchPageSize).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey).put("useDriveKey",useDriveKey)
@@ -436,7 +448,7 @@ public final class AppSettings {
                 "updateDays","windowStart","windowEnd","scanIntervalMinutes","driveAlbums","folderMode",
                 "quotaMode","monthlyLimitMb","quotaResetDay","dailyLimitMb","generalQuotaMode",
                 "generalMonthlyLimitMb","generalQuotaResetDay","fallbackDownload"})value.remove(key);
-        for (String displayOnly : new String[]{"catalogAuto", "theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) value.remove(displayOnly);
+        for (String displayOnly : new String[]{"catalogAuto", "theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "searchPageSize", "fallbackPlayback"}) value.remove(displayOnly);
         String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
         try {
             byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -459,7 +471,7 @@ public final class AppSettings {
     public boolean sameUpdateConfiguration(AppSettings other) {
         if (other == null) return false;
         JSONObject current = toJson(), previous = other.toJson();
-        for (String displayOnly : new String[]{"catalogAuto", "theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) {
+        for (String displayOnly : new String[]{"catalogAuto", "theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "searchPageSize", "fallbackPlayback"}) {
             current.remove(displayOnly); previous.remove(displayOnly);
         }
         return current.toString().equals(previous.toString());

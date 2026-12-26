@@ -223,7 +223,7 @@ public final class SyncSession {
                 store.state("referenceLastCount",Integer.toString(result.accepted));
                 store.state("referenceLastResult",summary);
                 store.prepareDuplicateLookup(this::cancelled);
-                store.updateCatalog(()->precheckDuplicates(storage,new DuplicateDetector(store,storage,settings,this::cancelled),store.candidates(settings,"")));
+                store.updateCatalog(()->precheckDuplicates(storage,new DuplicateDetector(store,storage,settings,this::cancelled),store.candidates(settings,"","auto".equals(mode))));
                 state(result.incomplete || result.failed > 0 ? "partial" : "done",summary,100,false);completed=true;return Outcome.SUCCESS;
             }
             if (!"refresh".equals(mode) && !"search".equals(mode)) storage.cleanPending();
@@ -236,7 +236,7 @@ public final class SyncSession {
                 store.state("indexWarning","");
                 // Reapply the saved local index to the current catalog, offline.
                 store.updateCatalog(() -> precheckDuplicates(storage,
-                        new DuplicateDetector(store, storage, settings, this::cancelled), store.candidates(settings, "")));
+                        new DuplicateDetector(store, storage, settings, this::cancelled), store.candidates(settings, "","auto".equals(mode))));
                 state("done", AppText.format(AppText.sync_index_complete, result.accepted, store.visibleLibrarySavedCount()) + (result.failed > 0 ? AppText.format(AppText.sync_index_unreadable, result.failed) : "") + (result.incomplete ? AppText.sync_session_state_5 : ""), 100, false);
                 completed = true; return Outcome.SUCCESS;
             }
@@ -329,7 +329,7 @@ public final class SyncSession {
                     if(!rows.isEmpty()) {
                         store.updateCatalog(()->{
                             store.mergeLocalCatalog(rows);
-                            precheckDuplicates(storage,detector,store.candidates(settings,""));
+                            precheckDuplicates(storage,detector,store.candidates(settings,"","auto".equals(mode)));
                         });
                         int count=store.catalogSummary(settings).optInt("eligibleCount");
                         state("catalog",AppText.format(AppText.sync_check_updates,count),0,true);
@@ -349,7 +349,7 @@ public final class SyncSession {
                         }
                         if(!additions.isEmpty()){
                             store.mergeLocalCatalog(additions);
-                            List<Song> eligible=store.candidates(settings,"");
+                            List<Song> eligible=store.candidates(settings,"","auto".equals(mode));
                             eligible.removeIf(song->!newIds.contains(song.id));
                             precheckDuplicates(storage,detector,eligible);
                         }
@@ -369,7 +369,7 @@ public final class SyncSession {
                     if(!catalog.networkBlockedReason.isEmpty())store.mergeLocalCatalog(catalog.songs);
                     else if (settings.newOnly() || settings.continuousUpdates) store.mergeIncremental(catalog.songs, catalog.botArchiveSnapshots, settings.newSince);
                     else store.mergeCatalog(catalog.songs, catalog.statuses, catalog.botArchiveSnapshots);
-                    precheckDuplicates(storage, detector, store.candidates(settings, ""));
+                    precheckDuplicates(storage, detector, store.candidates(settings, "","auto".equals(mode)));
                     store.state("sources", catalog.statuses.toString());
                 });
                 SourceRepository.commitCheckpoints(ctx, catalog);
@@ -414,7 +414,7 @@ public final class SyncSession {
                 if(settings.lookupUpdateDetails&&!preparedDownload)resolveLiveMetadata(catalog.liveIds,storage,detector);
                 if ("refresh".equals(mode)) {
                     if(needsFileLengths(settings)&&store.remainingGeneralBytes(settings)>0&&UpdateConditions.blockedReason(ctx,settings,false).isEmpty())
-                        resolveSizes(store.candidates(settings,""),"catalog");
+                        resolveSizes(store.candidates(settings,"","auto".equals(mode)),"catalog");
                     if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
                     check();
                     int matching = store.catalogSummary(settings).optInt("eligibleCount");
@@ -439,13 +439,13 @@ public final class SyncSession {
                 localCatalogPhase=false;nextConditionsCheck=0;check();storage.root();
             }
             if (selectedIds.isEmpty() && journalSong == null) {
-                if (!reusePrepared && needsFileLengths(settings)) resolveSizes(store.candidates(settings, ""), "catalog");
+                if (!reusePrepared && needsFileLengths(settings)) resolveSizes(store.candidates(settings, "","auto".equals(mode)), "catalog");
             }
             if (("auto".equals(mode) || "sync".equals(mode)) && (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0)) {
                 check(); store.recordFilteredSkips(settings, origin); check();
             }
             List<Song> queue = journalSong != null ? Collections.singletonList(journalSong)
-                    : selectedIds.isEmpty() ? store.candidates(settings, songId) : Collections.emptyList();
+                    : selectedIds.isEmpty() ? store.candidates(settings, songId,scheduled) : Collections.emptyList();
             total = selectedIds.isEmpty()?queue.size():acceptedSelection.size();
             UpdateQueue updates = selectedIds.isEmpty() && journalSong == null ? new UpdateQueue(queue, settings) : null;
             if(updates!=null)updates.includeAlbums(storage.albums);
@@ -472,7 +472,7 @@ public final class SyncSession {
                     store.updateCatalog(() -> {
                         check();
                         store.mergeIncremental(recent.songs, recent.botArchiveSnapshots, (settings.newOnly() || settings.continuousUpdates) ? settings.newSince : 0);
-                        for (Song item : store.candidates(settings, "")) if (recentIds.contains(item.id)) arrivals.add(item);
+                        for (Song item : store.candidates(settings, "","auto".equals(mode))) if (recentIds.contains(item.id)) arrivals.add(item);
                         precheckDuplicates(storage, detector, arrivals);
                         arrivals.removeIf(item -> "duplicate".equals(store.statusForSong(item.id)));
                         store.state("sources", recent.statuses.toString());
@@ -483,7 +483,7 @@ public final class SyncSession {
                     synchronized (store) {
                         check();
                         if (!settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0) store.recordFilteredSkips(settings, origin);
-                        updates.refresh(store.candidates(settings, ""));
+                        updates.refresh(store.candidates(settings, "","auto".equals(mode)));
                         updates.includeAlbums(storage.albums);
                     }
                     for (int i = 0; i < recent.statuses.length(); i++) {
@@ -516,11 +516,11 @@ public final class SyncSession {
                 SourceFallback chain=new SourceFallback();
                 chain.tried(song);
                 String previousStatus = store.statusForSong(song.id);
-                boolean[] approved = {duplicateRetryId > 0};
+                boolean[] approved = {duplicateRetryId > 0 || !settings.filterDuplicates};
                 while (true) {
                     try {
                         Song next=null;
-                        if(settings.parallelDownloads==2 && prefetched==null && !approved[0]){
+                        if(settings.parallelDownloads==2 && prefetched==null && (!settings.filterDuplicates||!approved[0])){
                             if(updates!=null)next=updates.peek();
                             else if(!selectedIds.isEmpty()&&selectedIterator.hasNext()){
                                 List<Song> candidates=selectionCandidates(Collections.singletonList(acceptedSelection.get(selectedIterator.nextIndex())));
@@ -575,7 +575,7 @@ public final class SyncSession {
                             throw new DownloadEngine.ConditionsException(AppText.sync_session_unfinished);
                         }
                         if (DownloadFailurePolicy.isTechnical(e)) {
-                            if((settings.fallbackDownload||chain.hasBackupProof()) && journalSong==null && !approved[0] && store.remainingBytes(settings)>0){
+                            if((settings.fallbackDownload||chain.hasBackupProof()) && journalSong==null && (!approved[0]||!settings.filterDuplicates) && store.remainingBytes(settings)>0){
                                 Song other=updates!=null?updates.takeAlternative(requested,chain)
                                         :"searchSelected".equals(mode)?store.fallbackSearchSong(settings,songId,requested.id,chain,true)
                                         :store.fallbackCatalogSong(settings,requested,chain,true);
@@ -825,7 +825,7 @@ public final class SyncSession {
     }
     private void resolveDetails(java.util.Set<String> liveIds,Storage storage,DuplicateDetector detector) throws Exception {
         if(liveIds.isEmpty()||store.remainingGeneralBytes(settings)<=0||!UpdateConditions.blockedReason(ctx,settings,false).isEmpty())return;
-        List<Song> candidates=store.candidates(settings,"");
+        List<Song> candidates=store.candidates(settings,"","auto".equals(mode));
         // Newest live rows first. Older archive gaps belong to the repository's
         // recurring inventory job, not an unbounded user-device network scan.
         candidates.sort((a,b)->Long.compare(Math.max(b.date,b.firstSeenAt),Math.max(a.date,a.firstSeenAt)));
@@ -918,6 +918,7 @@ public final class SyncSession {
     }
     // Cheap local metadata/history preflight. Acoustic matching still follows download.
     private void precheckDuplicates(Storage storage, DuplicateDetector detector, List<Song> candidates) throws Exception {
+        if(!settings.filterDuplicates)return;
         for (Song item : candidates) {
             check();
             String uri = store.historicalUri(item);
@@ -1000,7 +1001,7 @@ public final class SyncSession {
                 }
             }else{
                 file=engine.download(song,progress,filteredRetryId<=0,trafficId,destination,
-                        size->{if(!approved[0])startPrefetch(song,next,size,destination,storage,detector,scheduled);},0);
+                        size->{if(!settings.filterDuplicates||!approved[0])startPrefetch(song,next,size,destination,storage,detector,scheduled);},0);
             }
             check();
             boolean archive=CompressedFile.is(song);
@@ -1087,9 +1088,9 @@ public final class SyncSession {
                     || settings.sizeBlocked(next))return;
             File disk=destination==null?ctx.getCacheDir():destination;
             if(disk.getUsableSpace()<firstLength+next.size+64L*1024*1024)return;
-            if(!store.knownUri(next).isEmpty()||!store.historicalUri(next).isEmpty()
+            if(settings.filterDuplicates&&(!store.knownUri(next).isEmpty()||!store.historicalUri(next).isEmpty()
                     ||!store.md5DuplicateUri(next.md5).isEmpty()||!store.referenceMd5Uri(next.md5).isEmpty()
-                    ||detector.beforeDownload(next).found())return;
+                    ||detector.beforeDownload(next).found()))return;
             check();
             PrefetchedDownload work=new PrefetchedDownload(ctx,store,settings,next,destination,scheduled,this::cancelled);
             prefetched=work;work.start();

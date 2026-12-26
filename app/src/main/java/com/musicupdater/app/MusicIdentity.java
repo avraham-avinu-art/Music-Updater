@@ -372,6 +372,16 @@ public final class MusicIdentity {
         return false;
     }
     /** A contradictory full identity requires audio; no field wins merely by origin. */
+    static boolean sameNamedRecording(List<Profile> a,List<Profile> b,long da,long db) {
+        if(da<=0||db<=0||Math.abs(da-db)>1000||conflictingEvidence(a,false)||conflictingEvidence(b,false))return false;
+        for(Profile x:a)for(Profile y:b){
+            if(x.inputLimited||y.inputLimited||!x.meaningfulTitle||!y.meaningfulTitle||!x.meaningfulArtist||!y.meaningfulArtist)continue;
+            if(!x.versions.equals(y.versions)||!retainsVersion(x,a)||!retainsVersion(y,b))continue;
+            if(x.normalizedTitle.equals(y.normalizedTitle)&&x.normalizedArtist.equals(y.normalizedArtist)
+                    &&compare(x,y).decision==Decision.POSSIBLE)return true;
+        }
+        return false;
+    }
     static boolean strongEvidenceMatch(List<Profile> a, List<Profile> b) {
         if (conflictingEvidence(a,false) || conflictingEvidence(b,false)) return false;
         for (Profile left : a) for (Profile right : b) if (compare(left, right).automaticMatch()) return true;
