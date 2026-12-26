@@ -1163,6 +1163,8 @@
     <string name="search_sort_shortest">משך שמע — מהקצר לארוך</string>
     <string name="search_sort_longest">משך שמע — מהארוך לקצר</string>
     <string name="search_reset_results">ניקוי תוצאות החיפוש</string>
+    <string name="search_page_count">מספר תוצאות בעמוד חיפוש</string>
+    <string name="search_page_auto">לפי גודל המסך</string>
     <string name="search_retention">שמירת תוצאות החיפוש</string>
     <string name="search_retention_keep">לשמור עד לניקוי ידני</string>
     <string name="search_retention_screen">לנקות ביציאה ממסך החיפוש</string>

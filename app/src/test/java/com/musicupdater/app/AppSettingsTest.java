@@ -151,9 +151,19 @@ public final class AppSettingsTest {
         assertEquals("unsupported", stored.getString("dateCalendar"));
     }
 
+    @Test public void searchPageSizeIsBoundedAndPersists() throws Exception {
+        AppSettings settings=new AppSettings();
+        assertEquals("auto",settings.searchPageSize);
+        for(String size:new String[]{"20","30","40","auto","99999","0"}){
+            settings.apply(new org.json.JSONObject().put("searchPageSize",size));
+            settings.validate();
+            assertEquals(size.equals("99999")||size.equals("0")?"auto":size,settings.toJson().getString("searchPageSize"));
+        }
+    }
+
     @Test public void searchPreferencesKeepPreparedUpdates(){
         AppSettings a=new AppSettings(),b=new AppSettings();
-        b.searchRetention="close"; b.lookupSearchSizes=true; b.fallbackPlayback=true;
+        b.searchPageSize="40"; b.searchRetention="close"; b.lookupSearchSizes=true; b.fallbackPlayback=true;
         assertTrue(a.sameUpdateConfiguration(b));
         assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
         b.driveAlbums=!a.driveAlbums;

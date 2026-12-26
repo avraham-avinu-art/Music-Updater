@@ -61,7 +61,11 @@ final class NativeUi {
         try{height=Math.round(height/Math.max(.9f,Float.parseFloat(settings.displayScale)/100f));}catch(Exception ignored){}
         return height;
     }
-    int searchPageSize(){return searchPageForViewport(layoutWidth(),effectiveViewportHeight());}
+    int searchPageSize(){
+        return "auto".equals(settings.searchPageSize)
+                ? searchPageForViewport(layoutWidth(),effectiveViewportHeight())
+                : Integer.parseInt(settings.searchPageSize);
+    }
     private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?libraryPageForViewport(layoutWidth(),effectiveViewportHeight()):PAGE;}
     private static final String[] TABS={"home","search","library","journal","sources","settings"};
     private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
@@ -803,7 +807,7 @@ final class NativeUi {
         }
         screen=dest;
         restoreSearchPosition="search".equals(dest);
-        offset=restoreSearchPosition?searchOffset:0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;displayedResultCount=0;renderedSettings="";settingsPage="";pageLoading=false;awaitingPage=true;scanCounting=false;
+        offset=restoreSearchPosition?(searchOffset/searchPageSize())*searchPageSize():0;filter="";epoch++;rows=new JSONArray();sourceDetails=new JSONArray();total=0;displayedResultCount=0;renderedSettings="";settingsPage="";pageLoading=false;awaitingPage=true;scanCounting=false;
         rebuildNav();buildScreen();
         Data cached=idlePages.get(idlePageKey(screen,journal,sort,filter,offset,resultPageSize()));
         if(cached!=null&&cached.revision==Store.uiRevision()&&!clearingSearch&&selected.isEmpty()
@@ -2778,6 +2782,9 @@ final class NativeUi {
             lineGap(p,calendarChoice(hebrew,AppText.search_calendar,this::setSearchCalendar),12);
             choice(p,AppText.search_retention,"searchRetention",settings.searchRetention,new String[]{"keep","screen","close"},new String[]{AppText.search_retention_keep,AppText.search_retention_screen,AppText.search_retention_close});
             help(p,AppText.search_retention_help);
+            divider(p,6,10);
+            choice(p,AppText.search_page_count,"searchPageSize",settings.searchPageSize,
+                    new String[]{"auto","20","30","40"},new String[]{AppText.search_page_auto,"20","30","40"});
             p=settingsGroup(detailsPanel,AppText.file_metadata_title,R.drawable.entry_usage);
             toggle(p,AppText.lookup_search_sizes,settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
             divider(p,6,10);
