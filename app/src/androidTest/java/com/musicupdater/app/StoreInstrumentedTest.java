@@ -254,6 +254,19 @@ public final class StoreInstrumentedTest {
         assertEquals("visible-older-song", visible.getJSONObject(0).getString("id"));
     }
 
+    @Test public void fastReferenceScanCannotStandInForAudioVerification() {
+        String tree="content://test/music",uri=tree+"/track";
+        store.beginReferenceScan();
+        store.stageReference(tree,uri,"track.wav",4000,1234,new AudioHasher.Hashes(),AudioMetadata.empty());
+        store.finishReferenceScan(tree,true);
+        store.beginReferenceScan();
+        try {
+            assertTrue(store.stageUnchangedReference(uri,tree,"track.wav",4000,1234,false));
+            assertFalse(store.stageUnchangedReference(uri,tree,"track.wav",4000,1234,true));
+            assertFalse(store.stageUnchangedReference(uri,tree,"track.wav",5000,1234,false));
+        } finally { store.discardReferenceStage(); }
+    }
+
     @Test public void referenceResetClearsIndependentScanStatusAndEvidenceButKeepsLibrary() throws Exception {
         String a="content://test/folderA",b="content://test/folderB",fileA="content://test/refA",fileB="content://test/refB";
         AudioHasher.Hashes ha=hashes('a','b','c'),hb=hashes('d','e','f'),local=hashes('1','2','3');

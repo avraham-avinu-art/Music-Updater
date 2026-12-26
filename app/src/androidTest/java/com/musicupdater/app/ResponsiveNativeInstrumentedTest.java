@@ -34,7 +34,7 @@ public final class ResponsiveNativeInstrumentedTest {
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
     private final Context context=ins.getTargetContext();
     private static final String[] NAV={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
-    private static final String[] DETAILS={AppText.settings_schedule_title,AppText.traffic_settings_title,AppText.filters_settings_title,AppText.settings_storage_title,AppText.settings_appearance_title};
+    private static final String[] DETAILS={AppText.settings_schedule_title,AppText.traffic_settings_title,AppText.filters_settings_title,AppText.settings_storage_title,AppText.settings_appearance_title,AppText.duplicate_settings};
     private static View find(View v,Predicate<View> pred){
         if(v.isShown()&&pred.test(v))return v;
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View hit=find(g.getChildAt(i),pred);if(hit!=null)return hit;}}
@@ -1405,7 +1405,6 @@ public final class ResponsiveNativeInstrumentedTest {
                         checkPanelIcon(root,"שמירת תוצאות החיפוש",R.drawable.nav_search,seen);
                         checkPanelIcon(root,"בירור נפח ומשך הקבצים",R.drawable.entry_usage,seen);
                         checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_download_preferences,seen);
-                        checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
                         View merged=tagged(root,"version-and-size-preferences");
                         assertNotNull("Missing combined version/size settings card",merged);
                         assertEquals(1,countTagged(root,"version-and-size-preferences"));
@@ -1466,6 +1465,9 @@ public final class ResponsiveNativeInstrumentedTest {
                     }else if(section==2){
                         checkCompactSettingsRows(root,current,"compact-numeric-row",360);
                         horizontalGroup(root,"parallel-download-options",2);
+                    }else if(section==5){
+                        checkPanelIcon(root,AppText.duplicate_checks,R.drawable.entry_shield,seen);
+                        checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                         assertNotNull(tagged(root,"reference-scan-status"));
                         assertNotNull(tagged(root,"reference-scan-actions"));
@@ -1490,6 +1492,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 capture(a,dir,"settings-"+i);
                 if(width==320){
                     if(section==0)captureControl(a,dir,"compact-numeric-row");
+                    if(section==5)captureControl(a,dir,"reference-scan-actions");
                     if(section==1)captureControl(a,dir,"monthly-presets");
                     if(section==3){
                         checkDestinationChoice(a,dir);
@@ -1518,7 +1521,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertEquals(5,words.getChildCount());
                         assertEquals(words.getChildAt(0).getTop(),words.getChildAt(1).getTop());
                         ins.runOnMainSync(waitView(a,v->"word-disclosure".equals(v.getTag()))::performClick);
-                        captureControl(a,dir,"reference-scan-actions");
+
                         captureControl(a,dir,"version-and-size-preferences");
                     }
                 }

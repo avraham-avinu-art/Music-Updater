@@ -48,7 +48,9 @@ public final class DuplicateDetector {
     private final Map<String,String> signatures = new LinkedHashMap<String,String>(32,.75f,true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String,String> eldest) { return size() > 32; }
     };
+    private final boolean compareAudio;
     public DuplicateDetector(Store store, Storage storage, AppSettings settings, BooleanSupplier cancelled) throws InterruptedException {
+        compareAudio = settings.duplicateAudio;
         this.store = store; this.storage = storage; this.cancelled = cancelled; check();
     }
     private void check() throws InterruptedException {
@@ -138,6 +140,7 @@ public final class DuplicateDetector {
     }
     /** Returns only uncertain title candidates capable of yielding acoustic evidence. */
     public List<String> acousticCandidates(Song song, AudioMetadata.Value tags) throws InterruptedException {
+        if(!compareAudio)return java.util.Collections.emptyList();
         check();
         if(CompressedFile.is(song))return java.util.Collections.emptyList();
         List<MusicIdentity.Profile> profiles = incoming(song,tags);

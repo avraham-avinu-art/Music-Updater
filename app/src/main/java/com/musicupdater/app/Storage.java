@@ -192,10 +192,15 @@ public final class Storage {
                     try{
                         if(!file.canRead()){result.failed++;continue;}
                         String uri=file.getUri().toString();long size=file.length(),modified=file.lastModified();
-                        if(!store.stageUnchangedReference(uri,tree,name,size,modified)){
-                            AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
-                            AudioMetadata.Value tags=CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri,cancelled);
-                            store.stageReference(tree,uri,name,hash.size,modified,hash,tags);result.hashed++;
+                        if(!store.stageUnchangedReference(uri,tree,name,size,modified,settings.duplicateAudio)){
+                            if(settings.duplicateAudio){
+                                AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
+                                AudioMetadata.Value tags=CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri,cancelled);
+                                store.stageReference(tree,uri,name,hash.size,modified,hash,tags);
+                                result.hashed++;
+                            }else{
+                                store.stageReference(tree,uri,name,size,modified,new AudioHasher.Hashes(),AudioMetadata.empty());
+                            }
                         }
                         result.accepted++;
                         if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));

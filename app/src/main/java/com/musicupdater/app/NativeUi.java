@@ -766,6 +766,7 @@ final class NativeUi {
                 switch(settingsPage){
                     case "schedule":heading=AppText.settings_schedule_title;break;
                     case "quotas":heading=AppText.traffic_settings_title;break;
+                    case "duplicates":heading=AppText.duplicate_settings;break;
                     case "filter":heading=AppText.filters_settings_title;break;
                     case "storage":heading=AppText.settings_storage_title;break;
                     case "appearance":heading=AppText.settings_appearance_title;break;
@@ -2656,7 +2657,8 @@ final class NativeUi {
         if(settingsPage.isEmpty()){
             settingsEntry(p,"schedule",AppText.settings_schedule_title,AppText.settings_schedule,R.drawable.action_refresh);
             settingsEntry(p,"quotas",AppText.traffic_settings_title,AppText.traffic_settings_menu,R.drawable.entry_download);
-            settingsEntry(p,"filter",AppText.filters_settings_title,AppText.filters_settings_menu,R.drawable.entry_shield);
+            settingsEntry(p,"filter",AppText.filters_settings_title,AppText.filters_settings_menu,R.drawable.entry_download_preferences);
+            settingsEntry(p,"duplicates",AppText.duplicate_settings,AppText.duplicate_settings_menu,R.drawable.entry_folder_scan);
             settingsEntry(p,"storage",AppText.settings_storage_title,AppText.settings_storage,R.drawable.entry_folder);
             settingsEntry(p,"appearance",AppText.settings_appearance_title,AppText.settings_appearance,R.drawable.nav_settings);
             equalizeSettingsTiles(p);arrangeSettingsMenu(p);
@@ -2799,8 +2801,16 @@ final class NativeUi {
             number(p,AppText.file_defer_limit,"deferFileMb",settings.deferFileMb,0,1024);
             help(p,AppText.schedule_p_6);divider(p,4,8);
             number(p,AppText.quotas_file_limit_mb,"maxFileMb",settings.maxFileMb,0,1024);help(p,AppText.quotas_p_4);
+            p=settingsGroup(detailsPanel,AppText.settings_download_title_filter,R.drawable.entry_word_filter);
+            help(p,AppText.quotas_p_5);
+            wordFilters(p);
+            help(p,AppText.quotas_p_6);
+        }
+        if("duplicates".equals(settingsPage)){
+            p=settingsGroup(detailsPanel,AppText.duplicate_checks,R.drawable.entry_shield);
+            toggle(p,AppText.duplicate_audio,settings.duplicateAudio,v->save("duplicateAudio",v));
+            help(p,AppText.duplicate_audio_help);
             p=settingsGroup(detailsPanel,AppText.reference_scan_title,R.drawable.entry_folder_scan);
-            LinearLayout referenceGroup=p;
             lineGap(p,caption(AppText.reference_help),8);
             LinearLayout countPanel=row(),countCopy=column();
             countPanel.setTag("reference-scan-status");countPanel.setBackground(gradient(mintSoft,surface,border,12));
@@ -2843,12 +2853,6 @@ final class NativeUi {
                 Button resetReference=resultLink(AppText.reference_reset,()->command("resetReferenceIndex"));
                 resetReference.setTag("reference-scan-reset");resetReference.setEnabled(!busy);lineGap(p,resetReference,0);
             }
-            p=settingsGroup(detailsPanel,AppText.settings_download_title_filter,R.drawable.entry_word_filter);
-            help(p,AppText.quotas_p_5);
-            wordFilters(p);
-            help(p,AppText.quotas_p_6);
-            detailsPanel.removeView(referenceGroup);referenceGroup.setTag("full-width");lineGap(detailsPanel,referenceGroup,12);
-
         }
 
         // The original 1.0.38 schedule page uses full-width automatic and date
@@ -2950,20 +2954,6 @@ final class NativeUi {
             LinearLayout columns=row(),right=column(),left=column();columns.setTag("desktop-schedule-columns");columns.setGravity(Gravity.TOP);
             for(int i=0;i<items.size();i++)lineGap(i%2==0?right:left,items.get(i),12);
             LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMarginEnd(wideGap());columns.addView(right,slot);columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));lineGap(parent,columns,12);return;
-        }
-        if(layoutWidth()>=1100&&"filter".equals(settingsPage)&&parent.getChildCount()==6){
-            ArrayList<View> items=new ArrayList<>();while(parent.getChildCount()>0){items.add(parent.getChildAt(0));parent.removeViewAt(0);}
-            LinearLayout columns=row(),right=column(),left=column();columns.setTag("desktop-filter-columns");columns.setGravity(Gravity.TOP);
-            lineGap(right,items.get(0),12);lineGap(right,items.get(2),12);lineGap(right,items.get(4),0);
-            lineGap(left,items.get(1),12);lineGap(left,items.get(3),0);
-            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMarginEnd(wideGap());columns.addView(right,slot);columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));lineGap(parent,columns,12);lineGap(parent,items.get(5),12);return;
-        }
-        if(layoutWidth()>=1100&&"filter".equals(settingsPage)&&parent.getChildCount()==7){
-            ArrayList<View> items=new ArrayList<>();while(parent.getChildCount()>0){items.add(parent.getChildAt(0));parent.removeViewAt(0);}
-            LinearLayout columns=row(),right=column(),left=column();columns.setTag("desktop-filter-columns");columns.setGravity(Gravity.TOP);
-            lineGap(right,items.get(0),12);lineGap(right,items.get(1),12);lineGap(right,items.get(2),0);
-            lineGap(left,items.get(3),12);lineGap(left,items.get(4),12);lineGap(left,items.get(5),0);
-            LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,1);slot.setMarginEnd(wideGap());columns.addView(right,slot);columns.addView(left,new LinearLayout.LayoutParams(0,-2,1));lineGap(parent,columns,12);lineGap(parent,items.get(6),12);return;
         }
         if(layoutWidth()>=1100&&"storage".equals(settingsPage)&&parent.getChildCount()==3){
             View destination=parent.getChildAt(0),organization=parent.getChildAt(1),albums=parent.getChildAt(2);
@@ -3830,7 +3820,7 @@ final class NativeUi {
                     else{FailureLog.Page p=store.nativeFailureLogPage(out.settings,q,at);out.rows=p.rows;out.info=p.info;}
                 }else if("sources".equals(tab))out.sources=store.sourceStates(out.settings);
                 else if("settings".equals(tab)&&"quotas".equals(subpage))out.traffic=store.networkUsage(out.settings);
-                else if("settings".equals(tab)&&"filter".equals(subpage))out.reference=store.referenceStatus();
+                else if("settings".equals(tab)&&"duplicates".equals(subpage))out.reference=store.referenceStatus();
                 if(!tab.equals(lastReadScreen)&&!out.busy&&!out.searching){
                     // The prior screen has been detached and its cursors closed.
                     // Home reads Store, not the search archive. Release the idle

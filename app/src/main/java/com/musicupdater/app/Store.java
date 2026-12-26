@@ -364,10 +364,10 @@ public final class Store extends SQLiteOpenHelper {
                 .put("lastResult",readState("referenceLastResult","")).put("lastCount",readState("referenceLastCount","")).put("scan",new JSONObject(readState("referenceIndexSync","{}"))).put("folders",folders).put("currentScanned",scanned.has(selected));
     }
     synchronized void beginReferenceScan() { getWritableDatabase().delete("reference_stage",null,null); }
-    synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified) {
+    synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified,boolean requireHash) {
         if (modified <= 0) return false;
         SQLiteDatabase db = getWritableDatabase();
-        try (Cursor rows = db.rawQuery("SELECT 1 FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=?",
+        try (Cursor rows = db.rawQuery("SELECT 1 FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=?"+(requireHash?" AND full_hash<>''":""),
                 new String[]{uri,Long.toString(size),Long.toString(modified),name})) {
             if (!rows.moveToFirst()) return false;
         }
@@ -390,7 +390,8 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             // Discard only decisions whose actual remembered file was removed or changed.
-            String changed = " WHERE uri IN (SELECT r.uri FROM reference_files r JOIN reference_stage s ON r.uri=s.uri WHERE r.full_hash<>s.full_hash OR r.metadata_json<>s.metadata_json OR r.name<>s.name)"
+            String changed = " WHERE uri IN (SELECT r.uri FROM reference_files r JOIN reference_stage s ON r.uri=s.uri WHERE r.full_hash<>s.full_hash OR r.metadata_json<>s.metadata_json OR r.name<>s.name"
+                    +" OR (s.full_hash='' AND (r.size<>s.size OR r.modified<>s.modified OR s.modified<=0)))"
                     +(complete?" OR (tree_uri=? AND uri NOT IN (SELECT uri FROM reference_stage))":"");
             String[] args = complete?new String[]{tree}:new String[0];
             invalidateReferenceDecisions(db,changed,args);
@@ -654,10 +655,12 @@ public final class Store extends SQLiteOpenHelper {
         v.put("sort_duration",song.durationMs);
     }
     private static void migrateSearchSort(SQLiteDatabase db) {
-        for(String field:new String[]{"title","artist","album"})
+        for(String field:new String[]{"title","artist","album"}) {
             db.execSQL("ALTER TABLE search_results ADD COLUMN sort_"+field+" TEXT NOT NULL DEFAULT ''");
-        for(String field:new String[]{"date","size","duration"})
+        }
+        for(String field:new String[]{"date","size","duration"}) {
             db.execSQL("ALTER TABLE search_results ADD COLUMN sort_"+field+" INTEGER NOT NULL DEFAULT 0");
+        }
         refreshSearchSort(db);
     }
     private static void refreshSearchSort(SQLiteDatabase db) {
@@ -1738,8 +1741,8 @@ public final class Store extends SQLiteOpenHelper {
                         song.durationCheckedAt=Math.max(song.durationCheckedAt,previous.durationCheckedAt);
                         song.retainEvidence(previous.fileEvidence);
                         if(song.observedMd5.isEmpty())song.observedMd5=previous.observedMd5;
-                        if(song.sizeCheckedAt<=0)song.sizeCheckedAt=previous.sizeCheckedAt;
-                        if(song.fileInfoMethod.isEmpty())song.fileInfoMethod=previous.fileInfoMethod;
+                        if(song.sizeCheckedAt<=0) { song.sizeCheckedAt=previous.sizeCheckedAt; }
+                        if(song.fileInfoMethod.isEmpty()) { song.fileInfoMethod=previous.fileInfoMethod; }
                         PreparedDuplicates.retain(song,previous);
                     }
                     }
@@ -2710,7 +2713,7 @@ public final class Store extends SQLiteOpenHelper {
                 if (file.moveToFirst()) {
                     ContentValues history = new ContentValues(); history.put("acoustic_signature", analysis.signature);
                     history.put("acoustic_version", AcousticFingerprint.ANALYSIS_VERSION);
-                    if (analysis.durationMs > 0) history.put("duration_ms", analysis.durationMs);
+                    if (analysis.durationMs > 0) { history.put("duration_ms", analysis.durationMs); }
                     db.update("download_history", history,
                             "((full_hash<>'' AND full_hash=?) OR (audio_hash<>'' AND audio_hash=?)) AND (acoustic_version<? OR acoustic_signature='')",
                             new String[]{file.getString(0), file.getString(1), Integer.toString(AcousticFingerprint.ANALYSIS_VERSION)});
