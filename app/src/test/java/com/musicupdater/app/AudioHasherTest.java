@@ -20,6 +20,19 @@ import static org.junit.Assert.*;
 public class AudioHasherTest {
     @Rule public TemporaryFolder files = new TemporaryFolder();
 
+    @Test public void extractorSkipsLargeArtworkOnlyBeforeVerifiedMpegFrames() throws Exception {
+        byte[] tag=id3v2(3,2*1024*1024,(byte)0x31,false);
+        File audio=write("tagged.part",concat(tag,mpegFrames(6,0x11)));
+        try(java.io.FileInputStream in=new java.io.FileInputStream(audio)){
+            assertEquals(tag.length,AudioHasher.extractorOffset(in.getChannel()));
+        }
+        File bad=write("invalid.part",concat(tag,new byte[500]));
+        try(java.io.FileInputStream in=new java.io.FileInputStream(bad)){
+            AudioHasher.extractorOffset(in.getChannel());
+            fail("Invalid tagged response");
+        }catch(java.io.IOException expected){assertNotNull(expected.getMessage());}
+    }
+
     @Test public void exactIdentitySurvivesAnyFilenameChange() throws Exception {
         byte[] data = mpegFrames(8, 0x25);
         AudioHasher.Hashes first = hash("original.mp3", data);

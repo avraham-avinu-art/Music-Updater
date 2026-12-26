@@ -13,8 +13,9 @@ public final class AudioContent {
     private AudioContent() { }
     public static void validate(File file) throws IOException {
         MediaExtractor extractor = new MediaExtractor();
-        try {
-            extractor.setDataSource(file.getAbsolutePath());
+        try (java.io.FileInputStream input = new java.io.FileInputStream(file)) {
+            long offset=AudioHasher.extractorOffset(input.getChannel());
+            extractor.setDataSource(input.getFD(),offset,input.getChannel().size()-offset);
             List<Integer> audio = new ArrayList<>();
             for (int i = 0; i < extractor.getTrackCount(); i++) {
                 MediaFormat format = extractor.getTrackFormat(i);
