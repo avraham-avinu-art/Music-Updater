@@ -221,18 +221,19 @@ final class SearchArchive extends SQLiteOpenHelper {
         }catch(NumberFormatException invalid){throw new java.io.IOException("Invalid bundled catalog time",invalid);}
     }
     private static final class DeliveryState {
-        final String generation;final long publishedAt;
-        DeliveryState(String generation,long publishedAt){this.generation=generation;this.publishedAt=publishedAt;}
+        final String generation;final long publishedAt,verifiedAt;
+        DeliveryState(String generation,long publishedAt,long verifiedAt){this.generation=generation;this.publishedAt=publishedAt;this.verifiedAt=verifiedAt;}
     }
     private static DeliveryState installedDelivery(java.io.File target) {
         if(!target.isFile())return null;
         try(SQLiteDatabase db=SQLiteDatabase.openDatabase(target.getPath(),null,SQLiteDatabase.OPEN_READONLY)){
             if(db.getVersion()!=6||!table(db,"main",DELIVERY_STATE))return null;
-            try(Cursor rows=db.rawQuery("SELECT generation,published_at FROM "+DELIVERY_STATE+" WHERE id=1",null)){
+            String verified=column(db,"main",DELIVERY_STATE,"verified_at")?"verified_at":"0";
+            try(Cursor rows=db.rawQuery("SELECT generation,published_at,"+verified+" FROM "+DELIVERY_STATE+" WHERE id=1",null)){
                 if(!rows.moveToFirst())return null;
                 String version=rows.getString(0);long published=rows.getLong(1);
                 if(published<=0||!version.matches(java.util.regex.Pattern.quote(SEED)+"-[0-9a-f]{64}")||!current(db,version))return null;
-                return new DeliveryState(version,published);
+                return new DeliveryState(version,published,rows.getLong(2));
             }
         }catch(RuntimeException invalid){android.util.Log.w("MusicUpdater","Retained catalog delivery marker unavailable",invalid);return null;}
     }
@@ -307,6 +308,23 @@ final class SearchArchive extends SQLiteOpenHelper {
         }
         checkReplacement(cancelled);
     }
+    boolean needsDelivery(CatalogDeliveryPackage.Manifest manifest) throws java.io.IOException {
+        DeliveryState installed=installedDelivery(context.getDatabasePath("search-archive.db"));
+        return CatalogDeliveryPackage.newer(manifest,activeVersion,packagedBuiltAt(context),installed==null?0:installed.publishedAt);
+    }
+    static long catalogVerificationDate(Context context){
+        try {
+            java.io.File target=context.getDatabasePath("search-archive.db");
+            DeliveryState installed=target.isFile()?installedDelivery(target):null;
+            if(installed!=null)return installed.verifiedAt;
+            if(target.isFile()&&!packagedVersion(context).equals(retainedGeneration(target)))return 0;
+            try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(
+                    context.getAssets().open("catalog-verified-at.txt"),java.nio.charset.StandardCharsets.UTF_8))){
+                return Long.parseLong(reader.readLine());
+            }
+        }catch(Exception unavailable){return 0;}
+    }
+
     /** Production entry point accepts only the pinned signed envelope. The
      * compressed package and stage are app-private files, not the live DB. */
     boolean installSignedCatalog(java.io.File compressed,String envelope,BooleanSupplier cancelled) throws Exception {
@@ -557,9 +575,9 @@ final class SearchArchive extends SQLiteOpenHelper {
                         checkReplacement(cancelled);
                         android.util.Log.i("CatalogQA","CATALOG_LOCAL_DELTA count="+scalar(next,"SELECT count(*) FROM "+CatalogLocalDelta.TABLE,null));
                         if(delivery!=null){
-                            next.execSQL("CREATE TABLE "+DELIVERY_STATE+"(id INTEGER PRIMARY KEY CHECK(id=1),generation TEXT NOT NULL,published_at INTEGER NOT NULL,package_sha256 TEXT NOT NULL)");
-                            next.execSQL("INSERT INTO "+DELIVERY_STATE+" VALUES(1,?,?,?)",
-                                    new Object[]{delivery.generation,delivery.publishedAt,delivery.dbSha256});
+                            next.execSQL("CREATE TABLE "+DELIVERY_STATE+"(id INTEGER PRIMARY KEY CHECK(id=1),generation TEXT NOT NULL,published_at INTEGER NOT NULL,package_sha256 TEXT NOT NULL,verified_at INTEGER NOT NULL)");
+                            next.execSQL("INSERT INTO "+DELIVERY_STATE+" VALUES(1,?,?,?,?)",
+                                    new Object[]{delivery.generation,delivery.publishedAt,delivery.dbSha256,delivery.verifiedAt});
                         }
                         next.setTransactionSuccessful();
                     } finally {next.endTransaction();}

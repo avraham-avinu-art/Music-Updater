@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import java.util.Arrays;
 
 public final class AppSettings {
+    public boolean catalogAuto;
     public boolean autoEnabled = false, wifiOnly = false, chargingOnly = false;
     public boolean autoEverEnabled;
     public boolean sourceNigun = true, sourceNews = true, sourceBot = true, sourceShmil = true;
@@ -302,6 +303,7 @@ public final class AppSettings {
         fallbackPlayback = j.optBoolean("fallbackPlayback",fallbackPlayback);
         lookupSearchSizes = j.optBoolean("lookupSearchSizes", lookupSearchSizes);
         lookupUpdateDetails = j.optBoolean("lookupUpdateDetails", lookupUpdateDetails);
+        catalogAuto = j.optBoolean("catalogAuto",catalogAuto);
         searchRetention = j.optString("searchRetention", searchRetention);
         preferSmaller = j.optBoolean("preferSmaller", preferSmaller);
         if(j.has("parallelDownloads")){
@@ -406,7 +408,7 @@ public final class AppSettings {
                     .put("maxFileMb", maxFileMb).put("deferFileMb", deferFileMb).put("updateDays", updateDays)
                     .put("scanIntervalMinutes", scanIntervalMinutes)
                     .put("fallbackDownload",fallbackDownload).put("fallbackPlayback",fallbackPlayback)
-                    .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
+                    .put("lookupSearchSizes", lookupSearchSizes).put("lookupUpdateDetails",lookupUpdateDetails).put("catalogAuto",catalogAuto).put("searchRetention",searchRetention).put("preferSmaller", preferSmaller).put("parallelDownloads",parallelDownloads).put("duplicatePriority", duplicatePriority).put("newSince", newSince)
                     .put("continuousUpdates", continuousUpdates)
                     .put("dailyLimitMb", dailyLimitMb).put("lookbackDays", lookbackDays)
                     .put("treeUri", treeUri).put("treeName", treeName).put("driveFolderUrl", driveFolderUrl).put("driveApiKey", driveApiKey).put("useDriveKey",useDriveKey)
@@ -434,7 +436,7 @@ public final class AppSettings {
                 "updateDays","windowStart","windowEnd","scanIntervalMinutes","driveAlbums","folderMode",
                 "quotaMode","monthlyLimitMb","quotaResetDay","dailyLimitMb","generalQuotaMode",
                 "generalMonthlyLimitMb","generalQuotaResetDay","fallbackDownload"})value.remove(key);
-        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) value.remove(displayOnly);
+        for (String displayOnly : new String[]{"catalogAuto", "theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) value.remove(displayOnly);
         String input = value.toString() + "|" + earliestDate() + "|" + latestDate();
         try {
             byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -457,7 +459,7 @@ public final class AppSettings {
     public boolean sameUpdateConfiguration(AppSettings other) {
         if (other == null) return false;
         JSONObject current = toJson(), previous = other.toJson();
-        for (String displayOnly : new String[]{"theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) {
+        for (String displayOnly : new String[]{"catalogAuto", "theme", "textScale", "displayScale", "listDensity", "treeName", "dateCalendar", "repairWarning", "lookupSearchSizes", "searchRetention", "fallbackPlayback"}) {
             current.remove(displayOnly); previous.remove(displayOnly);
         }
         return current.toString().equals(previous.toString());

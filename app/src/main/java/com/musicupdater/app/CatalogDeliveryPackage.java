@@ -24,7 +24,7 @@ final class CatalogDeliveryPackage {
 
     static final class Manifest {
         final String generation,dbSha256,gzipSha256,catalogCommit,scanCommit,buildCommit;
-        final long publishedAt,dbBytes,gzipBytes,rows;
+        final long publishedAt,verifiedAt,dbBytes,gzipBytes,rows;
         Manifest(JSONObject j,long now) throws Exception {
             if(!FORMAT.equals(j.getString("format"))||!CatalogAnalysis.SNAPSHOT_FORMAT.equals(j.getString("schema")))
                 throw new GeneralSecurityException("Incompatible catalog schema");
@@ -34,10 +34,11 @@ final class CatalogDeliveryPackage {
             dbSha256=hexField(j,"dbSha256",64);gzipSha256=hexField(j,"gzipSha256",64);
             catalogCommit=hexField(j,"catalogCommit",40);scanCommit=hexField(j,"scanCommit",40);buildCommit=hexField(j,"buildCommit",40);
             publishedAt=integer(j,"publishedAt",1,now+300000L);
+            verifiedAt=j.has("verifiedAt")?integer(j,"verifiedAt",0,publishedAt):0;
             dbBytes=integer(j,"dbBytes",1,MAX_BYTES);gzipBytes=integer(j,"gzipBytes",1,MAX_BYTES);
             rows=integer(j,"rows",1,1000000);
         }
-        String packageUrl(){return RELEASE_BASE+"catalog-"+generation+"/catalog.sqlite.gz";}
+        String packageUrl(){return RELEASE_BASE+"catalog-latest/catalog.sqlite.gz";}
     }
     private CatalogDeliveryPackage(){}
     private static long integer(JSONObject j,String field,long min,long max) throws Exception {

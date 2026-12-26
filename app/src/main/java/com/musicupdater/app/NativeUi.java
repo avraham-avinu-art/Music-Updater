@@ -172,7 +172,7 @@ final class NativeUi {
     private AlertDialog alternativesDialog;
     private TimePickerDialog schedulePicker;
     private ListPopupWindow referenceChoice;
-    private JSONObject traffic=new JSONObject(),reference=new JSONObject();
+    private JSONObject traffic=new JSONObject(),catalogState=new JSONObject(),reference=new JSONObject();
     private LinearLayout detailsPanel,datePolicyControls;
     private AlertDialog reviewDialog;
     private ConnectivityManager cm;
@@ -762,6 +762,7 @@ final class NativeUi {
                 switch(settingsPage){
                     case "schedule":heading=AppText.settings_schedule_title;break;
                     case "quotas":heading=AppText.traffic_settings_title;break;
+                    case "catalog":heading=AppText.catalog_preferences;break;
                     case "filter":heading=AppText.filters_settings_title;break;
                     case "storage":heading=AppText.settings_storage_title;break;
                     case "appearance":heading=AppText.settings_appearance_title;break;
@@ -2655,6 +2656,7 @@ final class NativeUi {
             settingsEntry(p,"filter",AppText.filters_settings_title,AppText.filters_settings_menu,R.drawable.entry_shield);
             settingsEntry(p,"storage",AppText.settings_storage_title,AppText.settings_storage,R.drawable.entry_folder);
             settingsEntry(p,"appearance",AppText.settings_appearance_title,AppText.settings_appearance,R.drawable.nav_settings);
+            settingsEntry(p,"catalog",AppText.catalog_preferences,AppText.catalog_prefs_summary,R.drawable.entry_cloud_folder);
             equalizeSettingsTiles(p);arrangeSettingsMenu(p);
             LinearLayout brandFooter=column();
             brandFooter.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -2752,6 +2754,26 @@ final class NativeUi {
                 help(p,AppText.quotas_general_monthly_fields_2);
             }
             LinearLayout dashboard=settingsGroup(detailsPanel,AppText.traffic_dashboard_title,R.drawable.entry_usage);dashboard.setTag("full-width");trafficReport(dashboard);
+        }
+        if("catalog".equals(settingsPage)){
+            p=settingsGroup(detailsPanel,AppText.catalog_local,R.drawable.entry_cloud_folder);
+            long stamp=catalogState.optLong("stamp");
+            String date=stamp>0?gregorianLabel(Instant.ofEpochMilli(stamp).atZone(ZoneId.systemDefault()).toLocalDate()):AppText.catalog_date_missing;
+            lineGap(p,caption(AppText.format(AppText.catalog_published_at,date)),8);
+            toggle(p,AppText.catalog_auto,settings.catalogAuto,v->save("catalogAuto",v));
+            lineGap(p,caption(AppText.catalog_auto_note),10);
+            boolean checking=CatalogUpdateWorker.running();
+            Button check=settingButton(checking?AppText.catalog_checking:AppText.catalog_check_now,()->command("checkCatalog"));
+            check.setEnabled(!checking);
+            check.setTag("catalog-update-button");
+            line(p,check);
+            if(!checking){
+                String state=catalogState.optString("result");
+                String notice="current".equals(state)?AppText.catalog_current:"updated".equals(state)?AppText.catalog_updated:
+                        "quota".equals(state)?AppText.catalog_quota:"space".equals(state)?AppText.catalog_no_space:
+                        "network".equals(state)?AppText.catalog_network:"failed".equals(state)?AppText.catalog_update_failed:"";
+                if(!notice.isEmpty())lineGap(p,caption(notice),6);
+            }
         }
         if("filter".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);
@@ -2917,8 +2939,8 @@ final class NativeUi {
         boolean desktop=layoutWidth()>=1100;
         ArrayList<View> tiles=new ArrayList<>();
         while(parent.getChildCount()>0){tiles.add(parent.getChildAt(0));parent.removeViewAt(0);}
-        // Five settings: avoid a 4+1 layout with three unused slots.
-        if(desktop&&tiles.size()==5)columns=3;
+        // Keep desktop tile measurement consistent with equalizeSettingsTiles.
+        if(desktop)columns=3;
         int tileWidth=Math.max(1,(available-dp(12)*(columns-1))/columns);
         for(int at=0;at<tiles.size();){
             int remaining=tiles.size()-at,actual=Math.min(columns,remaining);
@@ -3780,7 +3802,7 @@ final class NativeUi {
         }).show();
     }
     private static final class Data{
-        AppSettings settings;JSONArray rows=new JSONArray(),sources=new JSONArray();JSONObject info=new JSONObject(),sync=new JSONObject(),review=new JSONObject(),sizes=new JSONObject(),traffic=new JSONObject(),reference=new JSONObject();
+        AppSettings settings;JSONArray rows=new JSONArray(),sources=new JSONArray();JSONObject info=new JSONObject(),sync=new JSONObject(),review=new JSONObject(),sizes=new JSONObject(),traffic=new JSONObject(),catalogState=new JSONObject(),reference=new JSONObject();
         Set<String> handled=new HashSet<>();Map<String,Long> selectionBaseline=Collections.emptyMap();
         long today,month,library,monthCount,revision=-1;boolean busy,searching,searchDownloading,metadata,downloadQueued,prepared,referenceScanning,libraryScanning,homeRunning;String schedulerError="";
     }
@@ -3822,6 +3844,10 @@ final class NativeUi {
                     else if("filtered".equals(kind)){FilteredLog.Page p=store.nativeFilteredLogPage(out.settings,q,at);out.rows=p.rows;out.info=p.info;}
                     else{FailureLog.Page p=store.nativeFailureLogPage(out.settings,q,at);out.rows=p.rows;out.info=p.info;}
                 }else if("sources".equals(tab))out.sources=store.sourceStates(out.settings);
+                else if("settings".equals(tab)&&"catalog".equals(subpage)){
+                    out.catalogState.put("stamp",SearchArchive.catalogVerificationDate(host))
+                            .put("running",CatalogUpdateWorker.running()).put("result",store.readState("catalogUpdateResult",""));
+                }
                 else if("settings".equals(tab)&&"quotas".equals(subpage))out.traffic=store.networkUsage(out.settings);
                 else if("settings".equals(tab)&&"filter".equals(subpage))out.reference=store.referenceStatus();
                 if(!tab.equals(lastReadScreen)&&!out.busy&&!out.searching){
@@ -3873,7 +3899,7 @@ final class NativeUi {
         boolean firstPage=awaitingPage,startedTransfer=!searchDownloading&&d.searchDownloading;
         // The journal query may finish after a transfer has released its slot.
         // Do not restore a stale busy flag from the query or an idle page cache.
-        settings=d.settings;busy="journal".equals(screen)?App.running||ManualUpdateService.isRequested():d.busy;referenceScanning=d.referenceScanning;libraryScanning=d.libraryScanning;homeRunning=d.homeRunning;searchDownloading=d.searchDownloading;awaitingPage=false;scanCounting=d.searching&&"search".equals(screen)||"home".equals(screen)&&d.homeRunning&&"catalog".equals(d.sync.optString("phase"));traffic=d.traffic;reference=d.reference;updateRepairNotice();
+        settings=d.settings;busy="journal".equals(screen)?App.running||ManualUpdateService.isRequested():d.busy;referenceScanning=d.referenceScanning;libraryScanning=d.libraryScanning;homeRunning=d.homeRunning;searchDownloading=d.searchDownloading;awaitingPage=false;scanCounting=d.searching&&"search".equals(screen)||"home".equals(screen)&&d.homeRunning&&"catalog".equals(d.sync.optString("phase"));traffic=d.traffic;catalogState=d.catalogState;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
         if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
         if(("search".equals(screen)||"library".equals(screen))&&d.info.has("limit")&&d.info.optInt("limit")!=resultPageSize()){
@@ -3988,7 +4014,7 @@ final class NativeUi {
         }
         else if(detailsPanel!=null){
             JSONObject visibleSettings=settings.toJson();visibleSettings.remove("driveApiKey");
-            String signature=visibleSettings.toString()+settings.driveApiKey.isEmpty()+settingsPage+d.traffic.toString()+d.reference.toString()+d.busy+d.referenceScanning+("sources".equals(screen)?d.sources.toString():"");
+            String signature=visibleSettings.toString()+settings.driveApiKey.isEmpty()+settingsPage+d.catalogState.toString()+d.traffic.toString()+d.reference.toString()+d.busy+d.referenceScanning+("sources".equals(screen)?d.sources.toString():"");
             if(!signature.equals(renderedSettings)){
                 renderedSettings=signature;
                 if("sources".equals(screen))sourceDetails=d.sources;

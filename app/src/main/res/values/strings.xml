@@ -1395,4 +1395,20 @@
     <string name="songs_available">{0} להורדה</string>
     <string name="theme_color">צבע תצוגה</string>
     <string name="theme_help">בחירת ערכת צבעים לכל מסכי האפליקציה.</string>
+    <string name="catalog_preferences">עדכון הקטלוג</string>
+    <string name="catalog_prefs_summary">תאריך הקטלוג ועדכון ידני או אוטומטי</string>
+    <string name="catalog_local">הקטלוג שבמכשיר</string>
+    <string name="catalog_published_at">תאריך האימות האחרון המשותף לכל המקורות: {0}</string>
+    <string name="catalog_date_missing">לא ידוע</string>
+    <string name="catalog_auto">עדכון קטלוג אוטומטי</string>
+    <string name="catalog_auto_note">בהפעלה האפליקציה תבדוק פעם ביום אם פורסם קטלוג חדש ותוריד אותו בהתאם להגדרות החיבור והטעינה. הקטלוג כולל פרטי שירים לחיפוש, בלי קובצי השמע עצמם.</string>
+    <string name="catalog_check_now">בדיקת עדכון והורדת קטלוג חדש</string>
+    <string name="catalog_check_requested">בדיקת הקטלוג תתחיל בקרוב</string>
+    <string name="catalog_checking">בודקים ומעדכנים את הקטלוג…</string>
+    <string name="catalog_current">אין גרסת קטלוג חדשה יותר</string>
+    <string name="catalog_updated">הקטלוג עודכן בהצלחה</string>
+    <string name="catalog_quota">מכסת הגלישה שנותרה אינה מספיקה לעדכון הקטלוג</string>
+    <string name="catalog_no_space">אין מספיק מקום פנוי לעדכון הקטלוג</string>
+    <string name="catalog_network">תנאי החיבור או הטעינה אינם מאפשרים לעדכן כרגע</string>
+    <string name="catalog_update_failed">לא ניתן להשלים את עדכון הקטלוג. הקטלוג הקיים נשאר זמין.</string>
 </resources>

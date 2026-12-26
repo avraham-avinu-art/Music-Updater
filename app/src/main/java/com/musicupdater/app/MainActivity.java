@@ -321,6 +321,10 @@ public final class MainActivity extends Activity {
                 execute("saveSettings",new JSONObject().put("quotaMode",AppSettings.withDownloadQuota(current.quotaMode,mode,payload.getBoolean("enabled"))).put("lookupSearchSizes",current.lookupSearchSizes));
                 break;
             }
+            case "checkCatalog":
+                CatalogUpdateWorker.manual(this);
+                message(AppText.catalog_check_requested,false);
+                break;
             case "saveSettings": {
                 // Destinations are accepted only by the native folder selection flows, never by text fields.
                 payload.remove("treeUri"); payload.remove("treeName"); payload.remove("newSince"); payload.remove("continuousUpdates"); payload.remove("dateTo");
@@ -368,6 +372,8 @@ public final class MainActivity extends Activity {
                 if(payload.has("lookupSearchSizes")&&!settings.lookupSearchSizes)SearchSizeResolver.cancelCurrent();
                 if(themeChanged) runOnUiThread(() -> applyNativeTheme(settings.theme));
                 if (scheduleChanged || interrupted) Scheduler.configure(this);
+                if(payload.has("catalogAuto")||settings.catalogAuto&&(payload.has("wifiOnly")||payload.has("chargingOnly")))
+                    CatalogUpdateWorker.schedule(this,settings);
                 // Automatic persistence is silent. Only an interrupted
                 // running update warrants a user-visible operational notice.
                 if (interrupted) message(AppText.main_activity_publish, false);

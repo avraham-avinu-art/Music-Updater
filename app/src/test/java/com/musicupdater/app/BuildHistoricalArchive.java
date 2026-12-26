@@ -30,6 +30,7 @@ public final class BuildHistoricalArchive {
     private static final long CHECKED = Instant.parse("2026-12-03T09:00:00Z").toEpochMilli();
     private static final ZoneId ZONE = ZoneId.of("Asia/Jerusalem");
     private final Connection db;
+    private long verifiedAt;
     private final String snapshotVersion;
     private final Map<String,Long> counts=new LinkedHashMap<>();
 
@@ -78,6 +79,7 @@ public final class BuildHistoricalArchive {
                 tool.readBot(zip,bot);
                 Path live=seed.resolve("verified-live.json");
                 tool.readVerifiedLive(Files.isRegularFile(live)?live:seed.resolve("verified-live.json.gz"));
+                Files.write(output.resolveSibling("catalog-verified-at.txt"),(tool.verifiedAt+"\n").getBytes(StandardCharsets.UTF_8));
                 JSONObject newsAudit=NewsArchiveAudit.verify(index,zip,db,CHECKED);
                 Path auditFile=output.toAbsolutePath().getParent().getParent().resolve("news-archive-audit.json");
                 Files.write(auditFile,newsAudit.toString(2).getBytes(StandardCharsets.UTF_8));
@@ -325,6 +327,12 @@ public final class BuildHistoricalArchive {
         try(InputStream raw=Files.newInputStream(path);
             InputStream in=path.toString().endsWith(".gz")?new GZIPInputStream(raw):raw) {
             data=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+        }
+        JSONObject verified=data.optJSONObject("weeklySourceCheckedAt");
+        if(verified!=null){
+            verifiedAt=Long.MAX_VALUE;
+            for(String source:new String[]{"news","nigun","shmil","bot"})
+                verifiedAt=Math.min(verifiedAt,verified.optLong(source,0));
         }
         long checked=data.getLong("checkedAt");
         JSONArray rows=data.getJSONArray("items");
