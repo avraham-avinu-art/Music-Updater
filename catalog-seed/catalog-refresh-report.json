@@ -1,10 +1,39 @@
 {
-  "added": 0,
-  "allSourcesVerified": false,
+  "added": 3,
+  "allSourcesVerified": true,
   "bySource": {
     "bot": {
-      "lastVerifiedAt": 1798165946806,
-      "newRows": 0,
+      "lastVerifiedAt": 1798251554059,
+      "newRows": 1,
+      "refresh": "verified",
+      "retainedFields": {
+        "artist": {
+          "gained": 0,
+          "lost": 0
+        },
+        "date": {
+          "gained": 0,
+          "lost": 0
+        },
+        "durationMs": {
+          "gained": 11,
+          "lost": 0
+        },
+        "size": {
+          "gained": 20,
+          "lost": 0
+        },
+        "title": {
+          "gained": 0,
+          "lost": 0
+        }
+      },
+      "retryAt": 0,
+      "rows": 10345
+    },
+    "news": {
+      "lastVerifiedAt": 1798251554059,
+      "newRows": 2,
       "refresh": "verified",
       "retainedFields": {
         "artist": {
@@ -29,40 +58,11 @@
         }
       },
       "retryAt": 0,
-      "rows": 10344
-    },
-    "news": {
-      "lastVerifiedAt": 1798079756774,
-      "newRows": 0,
-      "refresh": "retained",
-      "retainedFields": {
-        "artist": {
-          "gained": 0,
-          "lost": 0
-        },
-        "date": {
-          "gained": 0,
-          "lost": 0
-        },
-        "durationMs": {
-          "gained": 0,
-          "lost": 0
-        },
-        "size": {
-          "gained": 0,
-          "lost": 0
-        },
-        "title": {
-          "gained": 0,
-          "lost": 0
-        }
-      },
-      "retryAt": 1798192474880,
-      "rows": 5200
+      "rows": 5202
     },
     "nigun": {
       "lastVerifiedAt": 1798188867247,
-      "newRows": 6,
+      "newRows": 0,
       "refresh": "verified",
       "retainedFields": {
         "artist": {
@@ -90,7 +90,7 @@
       "rows": 9762
     },
     "shmil": {
-      "lastVerifiedAt": 1798165946806,
+      "lastVerifiedAt": 1798251554059,
       "newRows": 0,
       "refresh": "verified",
       "retainedFields": {
@@ -119,31 +119,17 @@
       "rows": 979
     }
   },
-  "checkedAt": 1798188867247,
+  "checkedAt": 1798251554059,
   "previousRows": 26285,
   "reviewedCleanupAudit": {
-    "after": 26285,
-    "before": 26285,
+    "after": 26288,
+    "before": 26288,
     "changedNamingRows": 0,
     "filledArtists": 0,
     "removed": []
   },
   "reviewedRemoved": 0,
-  "rows": 26285,
-  "snapshotSha256": "3278ec3ab516a8773612460328e7b42312144c8cad6f5c53fb98fa0f0bace31d",
-  "sqliteRows": 26285,
-  "metadataResolution": {
-    "policy": "single-date-seconds-reviewed-evidence",
-    "previousSnapshotSha256": "ca100e11272d75bcee4009b200b5019634d9b57e6a3ee9ba5dfc7996976f4296",
-    "newExactSizes": 0,
-    "newDuration": 1,
-    "newDate": 0,
-    "sourceFormatCorrections": 0,
-    "priorDurationProvenanceAdded": 0,
-    "cumulativeNewDuration": 1,
-    "cumulativeNewDate": 0,
-    "auditSqliteValidated": true,
-    "appPackageVerified": false,
-    "report": "https://github.com/avraham-avinu-art/Music-Updater/actions/runs/51774945677"
-  }
+  "rows": 26288,
+  "snapshotSha256": "effc17563b96e4c0dbe59993b965f6de61b0a917b7c26f3ac777de7803c68e74",
+  "sqliteRows": 26288
 }
