@@ -92,7 +92,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     assertEquals("Menu row not centered",cards.getWidth()/2,(left+right)/2,2);
                 }
-                assertEquals("Settings entries lost",5,totalTiles);
+                assertEquals("Settings entries lost",DETAILS.length,totalTiles);
                 assertTrue("Unexpected desktop menu row count",tileRows==1||tileRows==2||tileRows==3);
             }else if(footer!=null&&tagged(root,"wide-settings-card-row")!=null)
                 assertEquals("Wide settings footer not centered",((View)footer.getParent()).getWidth()/2,(footer.getLeft()+footer.getRight())/2,2);

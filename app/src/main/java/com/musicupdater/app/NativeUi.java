@@ -2937,8 +2937,8 @@ final class NativeUi {
         boolean desktop=layoutWidth()>=1100;
         ArrayList<View> tiles=new ArrayList<>();
         while(parent.getChildCount()>0){tiles.add(parent.getChildAt(0));parent.removeViewAt(0);}
-        // Five settings: avoid a 4+1 layout with three unused slots.
-        if(desktop&&tiles.size()==5)columns=3;
+        // Match the three-column measurement used by equalizeSettingsTiles.
+        if(desktop)columns=3;
         int tileWidth=Math.max(1,(available-dp(12)*(columns-1))/columns);
         for(int at=0;at<tiles.size();){
             int remaining=tiles.size()-at,actual=Math.min(columns,remaining);
