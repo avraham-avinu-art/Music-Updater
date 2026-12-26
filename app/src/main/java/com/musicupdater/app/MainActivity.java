@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
     private final ExecutorService commands = shortExecutor("music-ui-command");
     private final ExecutorService urgent = shortExecutor("music-ui-cancel");
     private NativeUi nativeUi;
+    private final AppUpdate appUpdate=new AppUpdate(this,this::message);
     private volatile boolean destroyed, uiVisible;
     private FrameLayout content;
     private LocalFolderPicker localPicker;
@@ -128,6 +129,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume(); uiVisible = true; Store.observeUi(storeObserver);
         if (nativeUi != null) nativeUi.resume();
+        appUpdate.resume();
     }
     @Override public void onConfigurationChanged(Configuration configuration) {
         super.onConfigurationChanged(configuration);
@@ -321,6 +323,7 @@ public final class MainActivity extends Activity {
                 execute("saveSettings",new JSONObject().put("quotaMode",AppSettings.withDownloadQuota(current.quotaMode,mode,payload.getBoolean("enabled"))).put("lookupSearchSizes",current.lookupSearchSizes));
                 break;
             }
+            case "checkAppUpdate": appUpdate.check();break;
             case "checkCatalog":
                 CatalogUpdateWorker.manual(this);
                 message(AppText.catalog_check_requested,false);

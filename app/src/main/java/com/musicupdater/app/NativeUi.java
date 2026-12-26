@@ -2793,6 +2793,9 @@ final class NativeUi {
             LinearLayout dashboard=settingsGroup(detailsPanel,AppText.traffic_dashboard_title,R.drawable.entry_usage);dashboard.setTag("full-width");trafficReport(dashboard);
         }
         if("catalog".equals(settingsPage)){
+            p=settingsGroup(detailsPanel,AppText.apk_title,R.drawable.entry_download);
+            lineGap(p,caption(AppText.format(AppText.app_version,BuildConfig.VERSION_NAME)),8);
+            line(p,settingButton(AppText.apk_check,()->command("checkAppUpdate")));
             p=settingsGroup(detailsPanel,AppText.catalog_local,R.drawable.entry_cloud_folder);
             long stamp=catalogState.optLong("stamp");
             String date=stamp>0?gregorianLabel(Instant.ofEpochMilli(stamp).atZone(ZoneId.systemDefault()).toLocalDate()):AppText.catalog_date_missing;

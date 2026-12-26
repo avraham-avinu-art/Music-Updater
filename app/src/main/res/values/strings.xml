@@ -1409,8 +1409,8 @@
     <string name="songs_available">{0} להורדה</string>
     <string name="theme_color">צבע תצוגה</string>
     <string name="theme_help">בחירת ערכת צבעים לכל מסכי האפליקציה.</string>
-    <string name="catalog_preferences">עדכון הקטלוג</string>
-    <string name="catalog_prefs_summary">תאריך הקטלוג ועדכון ידני או אוטומטי</string>
+    <string name="catalog_preferences">עדכוני אפליקציה וקטלוג</string>
+    <string name="catalog_prefs_summary">בדיקת גרסה חדשה ועדכון הקטלוג</string>
     <string name="catalog_local">הקטלוג שבמכשיר</string>
     <string name="catalog_published_at">תאריך האימות האחרון המשותף לכל המקורות: {0}</string>
     <string name="catalog_date_missing">לא ידוע</string>
@@ -1449,4 +1449,17 @@
     <string name="guide_library_body">פתחו את הספרייה כדי לחפש שירים שנשמרו במכשיר ולהשמיע אותם. אם העברתם קובץ לתיקייה אחרת, סרקו את התיקייה החדשה כדי לעדכן את הרשימה.</string>
     <string name="guide_retry">מה עושים כשהורדה נכשלת?</string>
     <string name="guide_retry_body">פתחו את היומן ובחרו ״הורדות שנכשלו״. בדקו את הסיבה שמופיעה ליד השיר. ודאו שיש חיבור לרשת, מקום פנוי וגישה לתיקיית השמירה, ואז נסו שוב מהיומן.</string>
+    <string name="apk_title">עדכון האפליקציה</string>
+    <string name="apk_check">בדיקת גרסה חדשה</string>
+    <string name="apk_checking">בודקים אם יש גרסה חדשה…</string>
+    <string name="apk_busy">בדיקת עדכון או הורדה כבר מתבצעת</string>
+    <string name="apk_current">הגרסה המותקנת עדכנית</string>
+    <string name="apk_offer">גרסה {0} זמינה ב־GitHub. להוריד את העדכון בנפח של כ־{1} מגה־בייט? בסיום ההורדה תתבקשו לאשר את ההתקנה במכשיר.</string>
+    <string name="apk_download">הורדת העדכון</string>
+    <string name="apk_downloading">מורידים את עדכון האפליקציה…</string>
+    <string name="apk_quota">מכסת הגלישה שנותרה אינה מספיקה להורדת העדכון</string>
+    <string name="apk_failed">לא ניתן להשלים את בדיקת הגרסה או ההתקנה. אפשר לנסות שוב בהמשך.</string>
+    <string name="apk_permission">כדי להתקין את העדכון שהורדתם מ־GitHub, יש לאפשר לאפליקציה לבקש התקנה ממקור זה. לאחר מתן ההרשאה חזרו לכאן לאישור ההתקנה.</string>
+    <string name="apk_allow">פתיחת הגדרות ההרשאה</string>
+    <string name="apk_permission_missing">ההתקנה בוטלה כי לא ניתנה הרשאה</string>
 </resources>
