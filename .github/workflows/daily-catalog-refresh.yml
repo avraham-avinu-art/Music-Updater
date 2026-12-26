@@ -56,6 +56,7 @@ jobs:
           pathlib.Path("catalog-seed/verified-live.json").write_bytes(gzip.decompress(raw))
           PY
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/scan-sha"
           git show FETCH_HEAD:fresh-scan-report.json > "$RUNNER_TEMP/fresh-scan-report.json"
           git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/current-inventory.json.gz"
           python3 - <<'PY' >> "$GITHUB_ENV"
@@ -332,6 +333,40 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain validated recent public catalog and coverage"
             git push origin HEAD:catalog-data
           fi
+      - name: Package the verified database and its exact source revisions
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/package-public-catalog.py \
+            --db daily-catalog/catalog-ready-20261203.db --version daily-catalog/catalog-version.txt \
+            --snapshot daily-catalog/verified-live.json.gz --out distribution \
+            --catalog-commit "$(git -C "$RUNNER_TEMP/catalog-publish" rev-parse HEAD)" \
+            --scan-commit "$(cat "$RUNNER_TEMP/scan-sha")" --build-commit "$GITHUB_SHA"
+      - name: Authenticate the catalog for the Android client
+        if: steps.due.outputs.run == 'true'
+        env:
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+        run: python3 scripts/sign-public-catalog.py
+      - name: Publish the download separately from Android releases
+        if: steps.due.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd distribution
+          title="קטלוג מעדכן מיוזיק • $(TZ=Asia/Jerusalem date +%F)"
+          notes="להורדה ידנית של מסד הנתונים בחרו בקובץ catalog.sqlite.gz. הקובץ catalog.json מכיל את החתימה הדיגיטלית. מועדי האימות לכל מקור מפורטים בדוח המצורף."
+          cp ../daily-catalog/catalog-refresh-report.json .
+          if gh release view catalog-latest >/dev/null 2>&1; then
+            gh release upload catalog-latest catalog.sqlite.gz catalog-refresh-report.json --clobber
+            gh release upload catalog-latest catalog.json --clobber
+            gh release edit catalog-latest --title "$title" --notes "$notes" --prerelease
+          else
+            gh release create catalog-latest catalog.sqlite.gz catalog-refresh-report.json catalog.json \
+              --title "$title" --notes "$notes" --prerelease --latest=false --target "$GITHUB_SHA"
+          fi
+          gh release download catalog-latest -D downloaded
+          for file in catalog.sqlite.gz catalog.json catalog-refresh-report.json; do cmp "$file" "downloaded/$file"; done
       - name: Report source coverage in Israel time
         if: success()
         run: |
