@@ -7,6 +7,13 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
 public final class App extends Application {
+    static android.content.res.Resources textResources;
+
+    @Override protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        textResources = base.getResources();
+    }
+
     public static final String CHANNEL = "music-updates";
     public static final ReentrantLock SYNC_LOCK = new ReentrantLock();
     /** Serializes a settings change with the next session's configuration snapshot. */

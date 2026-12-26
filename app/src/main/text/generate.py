@@ -62,17 +62,24 @@ def write_web(strings, output):
     )
 
 
-def java_literal(value):
-    # Keep Unicode characters literal. Java processes Unicode escapes before
-    # tokenization, so a JSON-escaped line separator or a quote is not portable.
-    return json.dumps(value, ensure_ascii=False)
+def write_host(strings, output):
+    # Host-only catalog tools and JVM tests have no Android Resources.
+    output.mkdir(parents=True, exist_ok=True)
+    def escaped(value):
+        # java.util.Properties encodes each UTF-16 code unit separately.
+        units = value.encode("utf-16-be").hex()
+        return "".join("\\u" + units[i:i+4] for i in range(0, len(units), 4))
+
+    (output / "app-text.properties").write_text(
+        "".join(key + "=" + escaped(value) + "\n"
+                for key, value in strings.items()), encoding="ascii")
 
 
 def write_java(strings, output):
     package = output / "com/musicupdater/app"
     package.mkdir(parents=True, exist_ok=True)
     fields = "\n".join(
-        f"    static final String {name} = {java_literal(value)};"
+        f'    static final String {name} = text(R.string.{name}, "{name}");'
         for name, value in strings.items()
     )
     (package / "AppText.java").write_text(
@@ -93,6 +100,25 @@ def write_java(strings, output):
         "        }\n"
         "        return result.append(template, start, template.length()).toString();\n"
         "    }\n\n"
+        """
+    private static String text(int id, String key) {
+        if (App.textResources != null) return App.textResources.getString(id);
+        return java.util.Objects.requireNonNull(Host.values.getProperty(key), key);
+    }
+
+    private static final class Host {
+        static final java.util.Properties values = new java.util.Properties();
+        static {
+            try (java.io.InputStream in = AppText.class.getResourceAsStream("/app-text.properties")) {
+                if (in == null) throw new IllegalStateException("Application resources not initialized");
+                values.load(in);
+            } catch (java.io.IOException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+    }
+
+"""
         + fields + "\n}\n",
         encoding="utf-8",
     )
@@ -101,10 +127,14 @@ def write_java(strings, output):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strings", type=Path, default=MAIN / "res/values/strings.xml")
-    parser.add_argument("--web-output", type=Path, required=True)
+    parser.add_argument("--web-output", type=Path)
+    parser.add_argument("--host-output", type=Path)
     parser.add_argument("--java-output", type=Path)
     args = parser.parse_args()
     values = read_strings(args.strings)
-    write_web(values, args.web_output)
+    if args.web_output:
+        write_web(values, args.web_output)
+    if args.host_output:
+        write_host(values, args.host_output)
     if args.java_output:
         write_java(values, args.java_output)
