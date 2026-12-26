@@ -1,6 +1,6 @@
 plugins { id 'com.android.application' }
 
-def generatedTextAssets = layout.buildDirectory.dir('generated/app-text/assets')
+def hostText = layout.buildDirectory.dir('generated/app-text/host')
 def generatedTextJava = layout.buildDirectory.dir('generated/app-text/java')
 def checkUiStrings = tasks.register('checkUiStrings', Exec) {
     inputs.file('src/main/text/check_ui_strings.py')
@@ -8,13 +8,18 @@ def checkUiStrings = tasks.register('checkUiStrings', Exec) {
     commandLine 'python3', file('src/main/text/check_ui_strings.py').absolutePath, file('src/main/java').absolutePath
 }
 
+def nativeArtwork = tasks.register('nativeArtwork', Sync) {
+    from('src/main/assets') { include 'brand-logo.png', 'brand-wordmark.webp' }
+    into layout.buildDirectory.dir('generated/native-artwork')
+}
+
 def generateAppText = tasks.register('generateAppText', Exec) {
     inputs.files('src/main/text/generate.py', 'src/main/text/index.html',
             'src/main/res/values/strings.xml', 'src/main/assets/app.js',
             'src/main/assets/brand-logo.png', 'src/main/assets/brand-wordmark.webp')
-    outputs.dirs(generatedTextAssets, generatedTextJava)
+    outputs.dirs(hostText, generatedTextJava)
     commandLine 'python3', file('src/main/text/generate.py').absolutePath,
-            '--web-output', generatedTextAssets.get().asFile.absolutePath,
+            '--host-output', hostText.get().asFile.absolutePath,
             '--java-output', generatedTextJava.get().asFile.absolutePath
 }
 
@@ -100,8 +105,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 189
-        versionName '1.0.188-native-preview'
+        versionCode 190
+        versionName '1.0.189-native-preview'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -151,11 +156,13 @@ android {
     // Only QA variants read generated ephemeral credentials. No key/cert is in source.
     sourceSets {
         main {
-            assets.srcDir generatedTextAssets
+            // WebView assets are reference fixtures only. Keep native artwork.
+            assets.setSrcDirs([layout.buildDirectory.dir('generated/native-artwork')])
             assets.srcDir generatedCatalogAssets
             java.srcDir generatedTextJava
             resources.srcDir generatedCatalogResources
         }
+        test { resources.srcDir hostText }
         androidTest {
             java.srcDir 'src/qa/java'
             assets.srcDir generatedQaAssets
@@ -175,8 +182,8 @@ android {
 
 // Ordinary debug/release builds never run the generator or consume its output.
 tasks.configureEach {
-    if (name.endsWith('JavaRes')) dependsOn(generateCatalogRules)
-    if (name == 'preBuild') dependsOn(checkUiStrings,generateAppText,generateCatalogRules)
+    if (name.endsWith('JavaRes')) dependsOn(generateCatalogRules,generateAppText)
+    if (name == 'preBuild') dependsOn(nativeArtwork,checkUiStrings,generateAppText,generateCatalogRules)
     if (name.startsWith('merge') && name.endsWith('Assets') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name.toLowerCase(java.util.Locale.ROOT).contains('lint') && !name.contains('AndroidTest')) dependsOn(generateHistoricalCatalog)
     if (name == 'preReleaseBuild') {

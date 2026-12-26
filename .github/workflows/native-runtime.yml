@@ -128,6 +128,7 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
           if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ] || [ "$GITHUB_REF_NAME" = "qa/music-schmil-70-review" ]; then cp app/build/outputs/apk/compatibility/app-compatibility.apk deliver/compatibility.apk; fi
+          python3 scripts/check-packaged-ui.py deliver/Music-Updater-native-preview.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
           for apk in deliver/*.apk; do
             unzip -tq "$apk"

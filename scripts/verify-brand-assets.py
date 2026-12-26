@@ -118,9 +118,8 @@ def verify_apk(apk, aapt2):
         if "assets/brand-wordmark-spaced.webp" in names or "drawable/launcher_fullbleed" in ids:
             raise ValueError("Unexpected regenerated branding asset")
         verify_original_source("assets/brand-logo.png", archive.read("assets/brand-logo.png"))
-        html = archive.read("assets/index.html").decode("utf-8")
-        if html.count('src="brand-wordmark.webp"') != 4 or 'brand-wordmark-spaced.webp' in html:
-            raise ValueError("Packaged header/footer must use the original wordmark")
+        if set(names) & {"assets/index.html", "assets/app.js", "assets/texts.js", "app-text.properties"}:
+            raise ValueError("Reference UI or host-only messages packaged in Android APK")
         if len(set(names)) != len(names):
             raise ValueError("Duplicate ZIP entries in APK")
         images = {p: pixels(archive.read(p), p) for p in names if p.lower().endswith(".png")}
