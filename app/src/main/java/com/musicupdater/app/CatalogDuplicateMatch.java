@@ -31,7 +31,7 @@ final class CatalogDuplicateMatch {
     private static String loose(String text){
         return MusicIdentity.batchMatcher(SPELLING,MusicIdentity.batchMatcher(PREFIX,text).replaceAll("")).replaceAll("").replace(" ","");
     }
-    private static final class Recording {
+    static final class Recording {
         final String title,artist;
         final Set<String> hebrew=new LinkedHashSet<>(),civil=new LinkedHashSet<>();
         Recording(String raw,String credit){
@@ -923,10 +923,35 @@ final class CatalogDuplicateMatch {
         return p.equals(q)&&(dated||size)&&delta<=5000
                 &&MusicIdentity.nearTitleWords(java.util.Arrays.asList(x.split(" ")),java.util.Arrays.asList(y.split(" ")));
     }
+    // Anonymous entries from a single feed often differ only by a serial.
+    // Never use this shortcut to discard recording, timing or file evidence.
+    static boolean distinctSerials(Song a,Song b){
+        if(!a.artist.isEmpty()||!b.artist.isEmpty()||!a.source.equals(b.source)
+                ||a.size>0||b.size>0||a.matchingDuration()>0||b.matchingDuration()>0
+                ||a.fileEvidence!=null||b.fileEvidence!=null||!a.md5.isEmpty()||!b.md5.isEmpty()
+                ||!a.observedMd5.isEmpty()||!b.observedMd5.isEmpty())return false;
+        int split=a.title.lastIndexOf('-');
+        if(split<1||split!=b.title.lastIndexOf('-')||!a.title.regionMatches(0,b.title,0,split))return false;
+        int x=serialNumber(a.title,split+1),y=serialNumber(b.title,split+1);
+        return x>=0&&y>=0&&x!=y;
+    }
+    private static int serialNumber(String text,int from){
+        if(from>=text.length()||text.length()-from>9)return -1;
+        int value=0;
+        for(int i=from;i<text.length();i++){
+            int digit=text.charAt(i)-'0';
+            if(digit<0||digit>9)return -1;
+            value=10*value+digit;
+        }
+        return value;
+    }
     static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp){
-        if(a.artist.equals(b.artist)&&numberedSeries(a.title,b.title))return false;
+        return compatible(a,ap,b,bp,null,null);
+    }
+    static boolean compatible(Song a,MusicIdentity.Profile ap,Song b,MusicIdentity.Profile bp,Recording first,Recording second){
+        if(distinctSerials(a,b)||a.artist.equals(b.artist)&&numberedSeries(a.title,b.title))return false;
         if(CompressedFile.is(a)||CompressedFile.is(b)||ap==null||bp==null||ap.inputLimited||bp.inputLimited)return false;
-        Recording x=recording(a),y=recording(b);
+        Recording x=first==null?recording(a):first,y=second==null?recording(b):second;
         if(x.conflicts(y))return false;
         if(expandedMatch(a,ap,b,bp))return true;
         if(incompatibleCaptions(a,b))return false;
