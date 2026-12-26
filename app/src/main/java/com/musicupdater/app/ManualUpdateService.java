@@ -46,7 +46,7 @@ public final class ManualUpdateService extends Service {
         return timer;
     }
     private static long nextToken;
-    private static Request requested;
+    private static volatile Request requested;
 
     private static final class Request {
         final long token, generation;
@@ -146,8 +146,13 @@ public final class ManualUpdateService extends Service {
         }
     }
 
-    public static boolean isRequested() {
-        synchronized (REQUESTS) { return requested != null; }
+    public static boolean isRequested() { return requested != null; }
+
+    // UI-only snapshot. Admission remains serialized by SETTINGS_LOCK and REQUESTS.
+    static boolean retryingFailure(long eventId) {
+        Request current=requested;
+        return current!=null && "failureRetry".equals(current.mode)
+                && current.songId.equals(Long.toString(eventId));
     }
 
     static boolean isSearchRequested() {

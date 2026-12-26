@@ -379,7 +379,7 @@ final class NativeUi {
         return t;
     }
     private TextView caption(String label){TextView t=text(label,14,false);t.setTextColor(muted);t.setLineSpacing(dp(3),1.13f);return t;}
-    AlertDialog destinationDialog(boolean automatic,Runnable browse,Runnable system,Runnable cancel){
+    AlertDialog destinationDialog(boolean automatic,Runnable browse,Runnable system,Runnable shared,Runnable cancel){
         LinearLayout panel=column();
         panel.setPadding(dp(18),dp(6),dp(18),dp(4));
         if(automatic){
@@ -399,6 +399,11 @@ final class NativeUi {
         Button external=button(AppText.storage_system_picker,()->{dialog.dismiss();system.run();});
         external.setTag("storage-system");lineGap(panel,external,5);
         lineGap(panel,caption(AppText.storage_system_access),0);
+        if(RuntimePlatform.isDesktopRuntime()){
+            divider(panel,0,12);
+            Button computer=button(AppText.settings_storage_shared,()->{dialog.dismiss();shared.run();});
+            computer.setTag("storage-desktop");lineGap(panel,computer,5);
+        }
         return dialog;
     }
     Button folderNavigation(String label,Runnable action){
@@ -2458,7 +2463,8 @@ final class NativeUi {
                 if(!file.isEmpty()&&!file.equals(item.optString("title")))value.append("\n").append(AppText.journal_filename_label).append(displayAudioTitle(file));
             }
             if(!"downloaded".equals(resolution)&&!"existing".equals(resolution)){
-                String blocked=busy?AppText.journal_activity_row_blocked:!connected?networkLabel():item.optString("retryBlockedReason");
+                boolean retrying=failure&&ManualUpdateService.retryingFailure(item.optLong("eventId"));
+                String blocked=retrying?AppText.journal_retry_active:busy?AppText.journal_activity_row_blocked:!connected?networkLabel():item.optString("retryBlockedReason");
                 if(!blocked.isEmpty())value.append("\n").append(blocked);
             }
         }
@@ -2513,7 +2519,8 @@ final class NativeUi {
         // click explains unavailable playback instead of silently hiding it.
         row.showPlay((local||search)&&archiveType(item).isEmpty(),local||connected,()->{
             boolean fromLocal=library||((alternate||!alternateChoices.containsKey(id))&&!item.optString("localUri").isEmpty());if(!fromLocal&&!connected){message(AppText.playback_requires_network,true);return;}
-            host.nativeCommand(fromLocal?"openFile":"previewSong",fromLocal?obj("id",id,"requestKey",search?key:""):obj("id",alternate?id:alternateChoices.getOrDefault(id,id),"requestKey",key));
+            if(search)host.nativeCommand("previewSong",obj("id",alternate?id:alternateChoices.getOrDefault(id,id),"requestKey",key));
+            else host.nativeCommand("openFile",obj("id",id,"requestKey",""));
         });
         boolean available=selectable||"home".equals(screen)&&item.optBoolean("selectionEligible");
         row.showDownload(available,available&&connected,()->{
@@ -3864,7 +3871,9 @@ final class NativeUi {
         }
         String oldAppearance=settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity;
         boolean firstPage=awaitingPage,startedTransfer=!searchDownloading&&d.searchDownloading;
-        settings=d.settings;busy=d.busy;referenceScanning=d.referenceScanning;libraryScanning=d.libraryScanning;homeRunning=d.homeRunning;searchDownloading=d.searchDownloading;awaitingPage=false;scanCounting=d.searching&&"search".equals(screen)||"home".equals(screen)&&d.homeRunning&&"catalog".equals(d.sync.optString("phase"));traffic=d.traffic;reference=d.reference;updateRepairNotice();
+        // The journal query may finish after a transfer has released its slot.
+        // Do not restore a stale busy flag from the query or an idle page cache.
+        settings=d.settings;busy="journal".equals(screen)?App.running||ManualUpdateService.isRequested():d.busy;referenceScanning=d.referenceScanning;libraryScanning=d.libraryScanning;homeRunning=d.homeRunning;searchDownloading=d.searchDownloading;awaitingPage=false;scanCounting=d.searching&&"search".equals(screen)||"home".equals(screen)&&d.homeRunning&&"catalog".equals(d.sync.optString("phase"));traffic=d.traffic;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
         if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
         if(("search".equals(screen)||"library".equals(screen))&&d.info.has("limit")&&d.info.optInt("limit")!=resultPageSize()){

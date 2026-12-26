@@ -28,15 +28,8 @@ public final class AudioHasher {
         boolean mp3 = false;
         Hashes hashes = new Hashes(); hashes.size = length;
         if (matches(first, 0, "ID3")) {
-            if (first.length < 10 || first[3] < 2 || first[3] > 4) throw malformed(AppText.audio_hasher_hash_2);
-            for (int n = 6; n < 10; n++) if ((first[n] & 128) != 0) throw malformed(AppText.audio_hasher_hash_3);
-            start = 10L + ((first[6] & 127L) << 21) + ((first[7] & 127L) << 14) + ((first[8] & 127L) << 7) + (first[9] & 127L);
-            if (first[3] == 4 && (first[5] & 16) != 0) start += 10;
-            if (start >= end) throw malformed(AppText.audio_hasher_hash_4);
-            byte[] probe = readAt(channel, start, (int)Math.min(8192, end - start));
-            int offset = mp3Offset(probe);
-            if (offset < 0) throw malformed(AppText.audio_hasher_hash_5);
-            start += offset; mp3 = true;
+            start = taggedMpegStart(channel,first,end);
+            mp3 = true;
         } else if (mp3Offset(first) == 0) mp3 = true;
         if (mp3) {
             // Tags can appear in either order. APE size includes its footer, but not its optional header.
@@ -95,6 +88,28 @@ public final class AudioHasher {
             full.update(bytes, 0, n); md5.update(bytes, 0, n); out.size += n;
         }
         out.fullSha256 = hex(full.digest()); out.md5 = hex(md5.digest()); return out;
+    }
+    // Give Android a verified audio range even when the embedded picture
+    // exceeds the extractor's initial sniff window. Keep the original bytes on disk.
+    static long extractorOffset(FileChannel channel) throws IOException {
+        long end=channel.size();
+        if(end<10)return 0;
+        byte[] header=readAt(channel,0,10);
+        if(!matches(header,0,"ID3"))return 0;
+        long start=taggedMpegStart(channel,header,end);
+        verifyMpegFrames(channel,start,end);
+        return start;
+    }
+    private static long taggedMpegStart(FileChannel channel,byte[] first,long end) throws IOException {
+        if (first.length < 10 || first[3] < 2 || first[3] > 4) throw malformed(AppText.audio_hasher_hash_2);
+        for (int n = 6; n < 10; n++) if ((first[n] & 128) != 0) throw malformed(AppText.audio_hasher_hash_3);
+        long start = 10L + ((first[6] & 127L) << 21) + ((first[7] & 127L) << 14) + ((first[8] & 127L) << 7) + (first[9] & 127L);
+        if (first[3] == 4 && (first[5] & 16) != 0) start += 10;
+        if (start >= end) throw malformed(AppText.audio_hasher_hash_4);
+        byte[] probe = readAt(channel, start, (int)Math.min(8192, end - start));
+        int offset = mp3Offset(probe);
+        if (offset < 0) throw malformed(AppText.audio_hasher_hash_5);
+        return start + offset;
     }
     private static int mp3Offset(byte[] b) {
         for (int i = 0; i + 3 < b.length; i++) {
