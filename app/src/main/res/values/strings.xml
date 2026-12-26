@@ -1425,4 +1425,10 @@
     <string name="catalog_no_space">אין מספיק מקום פנוי לעדכון הקטלוג</string>
     <string name="catalog_network">תנאי החיבור או הטעינה אינם מאפשרים לעדכן כרגע</string>
     <string name="catalog_update_failed">לא ניתן להשלים את עדכון הקטלוג. הקטלוג הקיים נשאר זמין.</string>
+    <string name="library_copy_action">נמצא עותק זהה · מחיקת העותק הזה</string>
+    <string name="library_copy_title">למחוק את הקובץ מהמכשיר?</string>
+    <string name="library_copy_confirm">הקובץ שיימחק\n{0}\n\nהעותק שיישאר\n{1}\n\nלפני המחיקה נוודא שוב ששני הקבצים זהים.</string>
+    <string name="library_copy_delete">מחיקת הקובץ</string>
+    <string name="library_copy_removed">העותק נמחק</string>
+    <string name="library_copy_unchanged">הקובץ לא נמחק. בדקו ששני העותקים זמינים ושיש הרשאה למחיקה.</string>
 </resources>

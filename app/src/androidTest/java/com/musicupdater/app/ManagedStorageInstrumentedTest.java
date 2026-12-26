@@ -84,6 +84,31 @@ public final class ManagedStorageInstrumentedTest {
 
     private void track(String uri) { created.add(new File(Uri.parse(uri).getPath())); }
 
+    @Test public void scannedCopiesHaveDistinctRowsAndOnlyTheConfirmedCopyIsRemoved() throws Exception {
+        Storage storage=new Storage(context,store,settings);
+        File root=ManagedMusicDirectory.create(context);
+        File sample=wave("same.wav",300);
+        AudioHasher.Hashes hashes=AudioHasher.hash(sample,()->false);
+        String[] uri=new String[2];
+        for(int i=0;i<2;i++){
+            File copy=new File(root,"copy-"+UUID.randomUUID()+".wav");
+            java.nio.file.Files.copy(sample.toPath(),copy.toPath());
+            created.add(copy);
+            uri[i]=Uri.fromFile(copy).toString();
+            store.recordFile(uri[i],settings.treeUri,copy.getName(),copy.length(),copy.lastModified(),hashes);
+            store.recordExisting(uri[i],copy.getName(),hashes);
+        }
+        String first="local:"+hashes.fullSha256;
+        assertEquals(uri[0],store.uriForSong(first));
+        assertEquals(uri[1],store.otherLibraryCopy(uri[0]));
+        assertEquals(uri[0],store.otherLibraryCopy(uri[1]));
+        assertFalse(storage.removeVerifiedCopy(first,uri[1],uri[0],()->false));
+        assertTrue(storage.removeVerifiedCopy(first,uri[0],uri[1],()->false));
+        assertFalse(storage.exists(uri[0]));
+        assertTrue(storage.exists(uri[1]));
+        assertEquals("",store.otherLibraryCopy(uri[1]));
+    }
+
     @Test public void writesIndexesAndSharesMusicWithoutAFolderPicker() throws Exception {
         Storage storage = new Storage(context, store, settings);
         String name = "managed-qa-" + UUID.randomUUID(); Song first = song(name), second = song(name);
