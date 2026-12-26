@@ -1,21 +1,11 @@
 {
   "sources": {
-    "shmil": {
-      "rows": 979,
-      "secondaryRequests": 0
-    },
     "nigun": {
-      "rows": 9762,
+      "rows": 9763,
       "secondaryRequests": 0,
-      "duplicateCandidates": 28,
-      "missingAnySize": 99,
+      "duplicateCandidates": 35,
+      "missingAnySize": 100,
       "missingDuration": 1
-    },
-    "news": {
-      "rows": 5202,
-      "publicPages": 2,
-      "missingDuration": 2,
-      "missingAnySize": 2
     }
   },
   "nigunUnresolved": [
@@ -910,6 +900,15 @@
       "missing": [
         "size"
       ]
+    },
+    {
+      "id": "n:4dn8pz",
+      "title": "קה אכסוף - לייב",
+      "url": "https://nigun.pages.dev/dl/4dn8pz/0/%D7%90%D7%91%D7%A8%D7%94%D7%9D%20%D7%A4%D7%A8%D7%99%D7%93%20-%20%D7%A7%D7%94%20%D7%90%D7%9B%D7%A1%D7%95%D7%A3%20-%20%D7%9C%D7%99%D7%99%D7%91.mp3",
+      "date": 1798188744000,
+      "missing": [
+        "size"
+      ]
     }
   ],
   "recentUnresolved": {
@@ -1298,26 +1297,16 @@
         "missing": [
           "size"
         ]
-      }
-    ],
-    "news": [
-      {
-        "id": "h:633401fc9105ba5ab54f6420",
-        "date": 1798146888081,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
       },
       {
-        "id": "h:1972d09c31596cb8185ef30e",
-        "date": 1798139347817,
+        "id": "n:4dn8pz",
+        "date": 1798188744000,
         "missing": [
-          "durationMs",
           "size"
         ]
       }
     ],
+    "news": [],
     "shmil": []
   },
   "duplicateCandidates": [
@@ -1546,6 +1535,10 @@
         {
           "source": "news",
           "id": "h:ed3df3be1b39b9bb601731b9"
+        },
+        {
+          "source": "bot",
+          "id": "s:72839"
         }
       ]
     },
@@ -1561,11 +1554,25 @@
     },
     {
       "source": "nigun",
+      "id": "n:2g0uz9",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72837"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
       "id": "n:1oy9ovj",
       "alternatives": [
         {
           "source": "news",
           "id": "h:fc2357d83e627943c5a4d13e"
+        },
+        {
+          "source": "bot",
+          "id": "s:72840"
         }
       ]
     },
@@ -1576,6 +1583,10 @@
         {
           "source": "news",
           "id": "h:059fcf3ab8d5700a7d8c3efc"
+        },
+        {
+          "source": "bot",
+          "id": "s:72841"
         }
       ]
     },
@@ -1586,6 +1597,46 @@
         {
           "source": "news",
           "id": "h:52ba7ac551e4c7d2033bab23"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:13c6uqn",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72842"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:1nsgn1o",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72845"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:hnnrsm",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72853"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:k7eyz4",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72849"
         }
       ]
     },
@@ -1605,15 +1656,39 @@
     },
     {
       "source": "nigun",
+      "id": "n:1mkzohg",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72852"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
+      "id": "n:d5oy2o",
+      "alternatives": [
+        {
+          "source": "bot",
+          "id": "s:72847"
+        }
+      ]
+    },
+    {
+      "source": "nigun",
       "id": "n:xp28y1",
       "alternatives": [
         {
           "source": "news",
           "id": "h:101af479a6256bc354cad786"
+        },
+        {
+          "source": "bot",
+          "id": "s:72836"
         }
       ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1798251581221
+  "checkedAt": 1798273938527
 }
