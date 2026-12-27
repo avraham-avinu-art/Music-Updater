@@ -177,6 +177,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                 }
                 checkReplacement(stopped);
                 java.nio.file.Files.move(staged.toPath(),target.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                botDelta=null;
                 activeVersion=version;
                 PreparedDuplicates.setGeneration(version);
                 activated=true;
@@ -834,6 +835,43 @@ final class SearchArchive extends SQLiteOpenHelper {
         }
     }
 
+    // Only the small set of differences survives a search, never the full remote index.
+    private volatile BotSearchDelta botDelta;
+    private volatile long botChecked;
+    BotSearchDelta botChanges(String text,long interval,BooleanSupplier stop) throws Exception {
+        access.readLock().lock();
+        try{
+            long now=android.os.SystemClock.elapsedRealtime();
+            BotSearchDelta cached=botDelta;
+            if(cached!=null&&now>=botChecked&&now-botChecked<interval)return cached;
+            if(text==null)return null;
+            byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(
+                    text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            if(cached!=null&&cached.unchanged(digest)){
+                botChecked=now;
+                return cached;
+            }
+            BotSearchDelta delta=new BotSearchDelta(new JSONObject(text),stop);
+            int count=0;
+            try(Cursor rows=getReadableDatabase().rawQuery(
+                    "SELECT id,item FROM items WHERE source='bot' AND substr(words,1,1)=char(10)",null)){
+                while(rows.moveToNext()){
+                    if((count++&63)==0)NetClient.checkCancelled(stop);
+                    delta.check(rows.getString(0),new JSONObject(rows.getString(1)));
+                }
+            }
+            // A truncated index must not suppress the ordinary two-feed fallback.
+            if(count==0||delta.total<count)return null;
+            NetClient.checkCancelled(stop);
+            if(delta.size()<=2500){
+                delta.rememberDigest(digest);
+                botDelta=delta;
+                botChecked=now;
+            }
+            return delta;
+        }finally{access.readLock().unlock();}
+    }
+
     /** A live bot page has at most 256 items. Reuse search aliases only when
      * all their inputs still match. Never call a publisher under the DB lock. */
     Map<String,String> botDocuments(List<Song> page,BooleanSupplier cancelled) throws java.io.InterruptedIOException {
@@ -1113,6 +1151,9 @@ final class SearchArchive extends SQLiteOpenHelper {
             try(Cursor rows=getReadableDatabase().rawQuery("SELECT start,end FROM coverage WHERE source=? AND end>=? AND start<=? ORDER BY start",
                     new String[]{source,Long.toString(from),Long.toString(to)})) {
                 long next=from;
+                try(Cursor mark=getReadableDatabase().rawQuery("SELECT checked_at FROM full_catalog WHERE source=?",new String[]{source})){
+                    if(mark.moveToFirst())next=Math.max(next,Math.min(to,mark.getLong(0)+1));
+                }
                 while(rows.moveToNext()) {
                     if(rows.getLong(0)>next)break;
                     if(rows.getLong(1)>=to)return to;
@@ -1190,9 +1231,11 @@ final class SearchArchive extends SQLiteOpenHelper {
         }finally{endMutation();}
     }
     boolean coversName(String source,String query,boolean fresh) {
+        return coversNameSince(source,query,fresh?System.currentTimeMillis()-REFRESH_MS:0);
+    }
+    boolean coversNameSince(String source,String query,long cutoff) {
         access.readLock().lock();
         try {
-            long cutoff=fresh?System.currentTimeMillis()-REFRESH_MS:0;
             SQLiteDatabase db=getReadableDatabase();
             try(Cursor c=db.rawQuery("SELECT checked_at FROM full_catalog WHERE source=? AND checked_at>=?",new String[]{source,Long.toString(cutoff)})) {
                 if(c.moveToFirst()) return true;
