@@ -105,19 +105,28 @@ final class PersonalSite {
         Page(List<Song> tracks){this.tracks=tracks;}
     }
 
+    private static boolean hasRelation(Element link,String expected){
+        String relations=link.attr("rel");
+        if(relations.isEmpty())return false;
+        for(String token:relations.split("\\s+"))if(expected.equalsIgnoreCase(token))return true;
+        return false;
+    }
+
     Page parsePage(String address,String html,ZoneId zone,boolean follow){
         Document page=Jsoup.parse(html,address);
         Page result=new Page(audio(page,zone));
-        if(follow)for(Element link:page.select("a[href],link[rel=next][href]")){
+        if(follow)for(Element link:page.select("a[href],link[rel][href]")){
+            boolean next=hasRelation(link,"next");
+            if(!next&&link.normalName().equals("link"))continue;
             String target;
             try{target=new PersonalSite(link.absUrl("href"),true).url;}
             catch(UserMessage.Input invalid){continue;}
             if(!host.equalsIgnoreCase(URI.create(target).getHost())||address.equals(target)
                     ||SourceRepository.isAudio(target,"")||CompressedFile.is(target,""))continue;
-            if(link.is("[rel=next],.next,.next-page,.page-numbers,.older-posts")||
-                    link.closest(".pagination,nav[aria-label*=pagination],.pager")!=null)
+            if(next||link.is(".next,.next-page,.page-numbers,.older-posts")||
+                    link.closest(".pagination,nav[aria-label*=pagination],nav[aria-label*=עמודים],.pager")!=null)
                 result.pages.add(target);
-            else if(link.is("[rel=bookmark],[itemprop=url],.song-link,.track-link,.entry-title a")||
+            else if(hasRelation(link,"bookmark")||link.is("[itemprop=url],.song-link,.track-link,.entry-title a")||
                     link.closest("article h1,article h2,article h3,.song-title,.post-title,.entry-title,[itemtype$=MusicRecording]")!=null)
                 result.posts.add(target);
         }

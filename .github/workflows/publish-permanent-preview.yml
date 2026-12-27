@@ -23,6 +23,7 @@ on:
         required: false
 permissions:
   contents: write
+  pull-requests: read
   actions: read
 jobs:
   publish:
@@ -149,6 +150,13 @@ jobs:
             publication/signing-verification.txt
             publication/catalog-coverage.json
           if-no-files-found: error
+      - name: Merge the checked combined release before publication
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'codex/next-batch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+        run: bash scripts/merge-tested-batch.sh
       - name: Publish a clearly marked preview and verify asset digests
         if: steps.existing.outputs.reused != 'true'
         env:

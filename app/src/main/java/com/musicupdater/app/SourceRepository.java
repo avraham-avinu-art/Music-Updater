@@ -49,6 +49,10 @@ public final class SourceRepository {
     private static final String FOLDER_MIME = "application/vnd.google-apps.folder";
     private static final int HTML_LIMIT = 6 * 1024 * 1024;
     private static final int JSON_LIMIT = 12 * 1024 * 1024;
+    private static final Pattern BOT_SERIAL = Pattern.compile("[0-9]{1,12}");
+    private static final Pattern BOT_REVISION = Pattern.compile("[a-zA-Z0-9_-]{1,100}");
+    private static final Pattern BOT_ID = Pattern.compile("s:[0-9]{1,12}");
+    private static final Pattern HEX_32 = Pattern.compile("[a-f0-9]{32}");
     private static final Pattern DRIVE_ID = Pattern.compile("[A-Za-z0-9_-]{10,200}");
     private static final Pattern DRIVE_DATA = Pattern.compile("_DRIVE_ivd(?:['\"]\\])?\\s*=\\s*'");
     private static final Pattern AUDIO_FILE = Pattern.compile("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)(?:[?#].*)?$");
@@ -1200,13 +1204,13 @@ public final class SourceRepository {
             // The two site feeds are complementary, not duplicate snapshots:
             // new_songs.json is the dated recent archive; all_songs.json
             // contains older tracks. Read the recent feed first.
-            JSONObject publicIndex=null;
+            BotFeedIndex publicIndex=null;
             for(String feed:new String[]{"new_songs.json","all_songs.json"}){
                 JSONArray catalog=new JSONArray(fetch(BOT+feed,JSON_LIMIT));
                 if(catalog.length()==0)throw new UserMessage.Io(AppText.source_repository_load_bot);
                 if(catalog.getJSONObject(0).optString("driveId").isEmpty()){
-                    if(publicIndex==null)publicIndex=new JSONObject(fetch(BOT+"search-index.json",JSON_LIMIT));
-                    catalog=indexedFeed(publicIndex,catalog);
+                    if(publicIndex==null)publicIndex=new BotFeedIndex(new JSONObject(fetch(BOT+"search-index.json",JSON_LIMIT)));
+                    catalog=publicIndex.match(catalog);
                 }
                 int valid=0;List<Song> page=new ArrayList<>();
                 for(int index=catalog.length()-1;index>=0;index--){
@@ -1360,23 +1364,38 @@ public final class SourceRepository {
 
     // Validate name and artist against the same revision used by the site's search UI.
     static JSONArray indexedFeed(JSONObject index,JSONArray feed) throws Exception {
-        String revision=index.getString("revision");
-        if(!revision.matches("[a-zA-Z0-9_-]{1,100}"))throw new IOException("Invalid ShirBot revision");
-        JSONArray songs=index.getJSONArray("songs"),artists=index.getJSONArray("artists"),result=new JSONArray();
-        Map<String,JSONArray> rows=new HashMap<>();
-        for(int i=0;i<songs.length();i++){
-            JSONArray row=songs.getJSONArray(i);
-            rows.put(row.getString(0),row);
+        return new BotFeedIndex(index).match(feed);
+    }
+
+    // Share only within one scan. The next scan may see a different revision.
+    static final class BotFeedIndex {
+        private final String revision;
+        private final JSONArray artists;
+        private final Map<String,JSONArray> rows=new HashMap<>();
+
+        BotFeedIndex(JSONObject index) throws Exception {
+            revision=index.getString("revision");
+            if(!BOT_REVISION.matcher(revision).matches())throw new IOException("Invalid ShirBot revision");
+            artists=index.getJSONArray("artists");
+            JSONArray songs=index.getJSONArray("songs");
+            for(int i=0;i<songs.length();i++){
+                JSONArray row=songs.getJSONArray(i);
+                rows.put(row.getString(0),row);
+            }
         }
-        for(int i=0;i<feed.length();i++){
-            JSONObject item=feed.getJSONObject(i);
-            String serial=item.optString("serial");
-            JSONArray row=rows.get(serial);
-            if(row==null||!serial.matches("[0-9]{1,12}")||!item.optString("name").equals(row.getString(1))
-                    ||!item.optString("singer").equals(artists.getJSONArray(row.getInt(3)).getString(0)))continue;
-            result.put(item.put("botRevision",revision).put("botArchiveKey","shirbot_row_"+serial));
+
+        JSONArray match(JSONArray feed) throws Exception {
+            JSONArray result=new JSONArray();
+            for(int i=0;i<feed.length();i++){
+                JSONObject item=feed.getJSONObject(i);
+                String serial=item.optString("serial");
+                JSONArray row=rows.get(serial);
+                if(row==null||!BOT_SERIAL.matcher(serial).matches()||!item.optString("name").equals(row.getString(1))
+                        ||!item.optString("singer").equals(artists.getJSONArray(row.getInt(3)).getString(0)))continue;
+                result.put(item.put("botRevision",revision).put("botArchiveKey","shirbot_row_"+serial));
+            }
+            return result;
         }
-        return result;
     }
 
     static Song botSong(JSONObject value) {
@@ -1385,8 +1404,8 @@ public final class SourceRepository {
         String identity=value.optString("botIdentity","");
         String serial=value.optString("serial","");
         if(!DRIVE_ID.matcher(driveId).matches()){
-            if(!serial.matches("[0-9]{1,12}")||(!identity.matches("[a-f0-9]{32}")
-                    &&!value.optString("botRevision").matches("[a-zA-Z0-9_-]{1,100}")))return null;
+            if(!BOT_SERIAL.matcher(serial).matches()||(!HEX_32.matcher(identity).matches()
+                    &&!BOT_REVISION.matcher(value.optString("botRevision")).matches()))return null;
             driveId="";
         }
         String name = value.optString("name", "").trim(); if (name.isEmpty()) return null;
@@ -1401,10 +1420,10 @@ public final class SourceRepository {
         if(song.title.equals(name)&&!name.contains(" - ")&&!song.artist.isEmpty())song.title=song.artist+" - "+name;
         song.resourceKey = value.optString("resourceKey", "");
         song.url=driveId.isEmpty()?botPage(song.id):driveDownloadUrl(driveId, song.resourceKey);
-        if(identity.matches("[a-f0-9]{32}"))song.botIdentity=identity;
+        if(HEX_32.matcher(identity).matches())song.botIdentity=identity;
         if(driveId.isEmpty()&&song.botIdentity.isEmpty())song.botArchiveKey="shirbot_row_"+serial;
         song.botRevision=value.optString("botRevision");
-        if(driveId.matches("[a-f0-9]{32}"))song.botIdentity=driveId;
+        if(HEX_32.matcher(driveId).matches())song.botIdentity=driveId;
         if(!song.botIdentity.isEmpty()||!song.botRevision.isEmpty())song.url=botPage(song.id);
         song.normalizeBotLink();
         song.date = parseDate(value.optString("releaseDate", value.optString("publishedAt", "")));
@@ -1727,7 +1746,7 @@ public final class SourceRepository {
         }
         song.resourceKey = value.optString("resourceKey", "");
         String md5 = value.optString("md5Checksum", "").toLowerCase(Locale.ROOT);
-        if (md5.matches("[a-f0-9]{32}")) song.md5 = md5;
+        if (HEX_32.matcher(md5).matches()) song.md5 = md5;
         String modified = value.optString("modifiedTime", "");
         song.revision = !song.md5.isEmpty() ? song.md5 : modified.isEmpty() ? "" : shortHash(modified);
         song.id = "g:" + id + (song.revision.isEmpty() ? "" : ":" + song.revision);
@@ -1973,7 +1992,7 @@ public final class SourceRepository {
 
     static String botPage(String id) {
         if(BuildConfig.PERSONAL_EDITION)return "";
-        if(id==null||!id.matches("s:[0-9]{1,12}"))return "";
+        if(id==null||!BOT_ID.matcher(id).matches())return "";
         return "https://shir-bot.ze-kal.top/song/"+id.substring(2)+"/";
     }
 

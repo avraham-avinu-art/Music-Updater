@@ -15,7 +15,7 @@ final class CatalogAnalysis {
     private static final int VERSION=10;
     static final String CREATE="CREATE TABLE IF NOT EXISTS catalog_analysis(source TEXT NOT NULL,id TEXT NOT NULL,match_key TEXT NOT NULL,analysis TEXT NOT NULL,PRIMARY KEY(source,id))";
     static final String INDEX="CREATE INDEX IF NOT EXISTS catalog_match_key ON catalog_analysis(match_key,source,id)";
-    static final String FILES="CREATE TABLE IF NOT EXISTS catalog_file_info(source TEXT NOT NULL,id TEXT NOT NULL,url TEXT NOT NULL,revision TEXT NOT NULL,size INTEGER NOT NULL,estimate INTEGER NOT NULL,checked_at INTEGER NOT NULL,duration_ms INTEGER NOT NULL DEFAULT 0,observed_md5 TEXT NOT NULL DEFAULT '',method TEXT NOT NULL DEFAULT '',PRIMARY KEY(source,id))";
+    static final String FILES="CREATE TABLE IF NOT EXISTS catalog_file_info(source TEXT NOT NULL,id TEXT NOT NULL,url TEXT NOT NULL,revision TEXT NOT NULL,size INTEGER NOT NULL,estimate INTEGER NOT NULL,checked_at INTEGER NOT NULL,duration_ms INTEGER NOT NULL DEFAULT 0,observed_md5 TEXT NOT NULL DEFAULT '',method TEXT NOT NULL DEFAULT '',PRIMARY KEY(source,id)) WITHOUT ROWID";
     static final String CHECKSUM_INDEX="CREATE INDEX IF NOT EXISTS catalog_observed_md5 ON catalog_file_info(observed_md5) WHERE observed_md5<>''";
     private static final Pattern ESTIMATE=Pattern.compile("(?iu)^\\s*(?:גודל\\s+הקובץ\\s*:\\s*)?([0-9]+(?:[.,][0-9]+)?)\\s*(B|KB|MB|GB|KiB|MiB|GiB|ק\\s*[\"״']?\\s*ב|מ\\s*[\"״']?\\s*ב|ג\\s*[\"״']?\\s*ב)\\s*$");
     private CatalogAnalysis(){}
