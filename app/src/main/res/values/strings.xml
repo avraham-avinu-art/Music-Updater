@@ -1490,4 +1490,7 @@
     <string name="personal_site_address">כתובת העמוד</string>
     <string name="personal_site_partial">הסריקה טרם הושלמה. הבדיקה הבאה תמשיך מהעמודים שנותרו.</string>
     <string name="personal_site_large">העמוד גדול מדי לסריקה. אפשר להוסיף עמוד של קטגוריה מצומצמת יותר.</string>
+    <string name="app_name_personal">מעדכן music אישי</string>
+    <string name="personal_guide_sources">במסך המקורות הוסיפו כתובת של אתר מוזיקה או תיקיית Google Drive. חזרו למסך הראשי ורעננו את הרשימה כדי להתחיל לבנות את הקטלוג האישי.</string>
+    <string name="personal_updates_summary">בדיקת גרסה חדשה למהדורה האישית</string>
 </resources>

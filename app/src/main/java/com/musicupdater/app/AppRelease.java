@@ -23,7 +23,7 @@ final class AppRelease {
             String version=tag.substring(1);
             int patch=Integer.parseInt(version.substring(4,version.indexOf('-')));
             if(best!=null&&best.patch>=patch)continue;
-            String name="Music-Updater-"+version+".apk";
+            String name=(BuildConfig.PERSONAL_EDITION?"Music-Updater-Personal-":"Music-Updater-")+version+".apk";
             String url=CatalogDeliveryPackage.RELEASE_BASE+tag+"/"+name;
             JSONArray assets=release.optJSONArray("assets");
             for(int j=0;assets!=null&&j<assets.length();j++){

@@ -20,7 +20,7 @@ public final class CatalogUpdateWorker extends Worker {
     }
     static void schedule(Context context,AppSettings settings){
         WorkManager manager=WorkManager.getInstance(context);
-        if(!settings.catalogAuto){manager.cancelUniqueWork(DAILY);return;}
+        if(BuildConfig.PERSONAL_EDITION||!settings.catalogAuto){manager.cancelUniqueWork(DAILY);return;}
         Constraints constraints=new Constraints.Builder()
                 .setRequiredNetworkType(settings.wifiOnly?NetworkType.UNMETERED:NetworkType.CONNECTED)
                 .setRequiresCharging(settings.chargingOnly).setRequiresStorageNotLow(true).build();
@@ -29,6 +29,7 @@ public final class CatalogUpdateWorker extends Worker {
                         .setConstraints(constraints).build());
     }
     static void manual(Context context){
+        if(BuildConfig.PERSONAL_EDITION)return;
         WorkManager.getInstance(context).enqueueUniqueWork(NOW,ExistingWorkPolicy.KEEP,
                 new OneTimeWorkRequest.Builder(CatalogUpdateWorker.class)
                         .setInputData(new Data.Builder().putBoolean("manual",true).build()).build());
@@ -57,7 +58,7 @@ public final class CatalogUpdateWorker extends Worker {
         Context context=getApplicationContext();
         AppSettings settings=AppSettings.load(context);
         boolean manual=getInputData().getBoolean("manual",false);
-        if(!manual&&!settings.catalogAuto)return Result.success();
+        if(BuildConfig.PERSONAL_EDITION||(!manual&&!settings.catalogAuto))return Result.success();
         settings.manualNetwork=manual;
         App.prepareData(context);
         Store store=Store.get(context);

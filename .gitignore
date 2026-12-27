@@ -15,3 +15,5 @@ signing.json
 captures/
 .DS_Store
 __pycache__/
+
+/app/build-personal/

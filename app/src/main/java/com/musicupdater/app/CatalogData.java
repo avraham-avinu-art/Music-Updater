@@ -20,6 +20,7 @@ final class CatalogData {
 
     private static List<String[]> read(String name, int minimum) {
         List<String[]> rows = new ArrayList<>();
+        if(BuildConfig.PERSONAL_EDITION && (name.startsWith("excluded") || name.equals("names")))return rows;
         String path = "/music-catalog/" + name + ".tsv";
         InputStream input = CatalogData.class.getResourceAsStream(path);
         if (input == null) throw new IllegalStateException("Missing " + path);

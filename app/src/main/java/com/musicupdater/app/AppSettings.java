@@ -12,7 +12,8 @@ public final class AppSettings {
     public boolean catalogAuto;
     public boolean autoEnabled = false, wifiOnly = false, chargingOnly = false;
     public boolean autoEverEnabled;
-    public boolean sourceNigun = true, sourceNews = true, sourceBot = true, sourceShmil = true;
+    public boolean sourceNigun = !BuildConfig.PERSONAL_EDITION, sourceNews = !BuildConfig.PERSONAL_EDITION,
+            sourceBot = !BuildConfig.PERSONAL_EDITION, sourceShmil = !BuildConfig.PERSONAL_EDITION;
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
     public boolean completeAlbums;
@@ -310,6 +311,9 @@ public final class AppSettings {
             if (!(j.opt("dateCalendar") instanceof String)) throw new UserMessage.Input(AppText.app_settings_apply);
             dateCalendar = (String) j.opt("dateCalendar");
         }
+        if(BuildConfig.PERSONAL_EDITION){
+            sourceNigun=sourceNews=sourceBot=sourceShmil=false;
+        }
         if(j.has("personalSites"))personalSites=PersonalSite.parse(j.optJSONArray("personalSites"));
         if (j.has("sourceOrder")) sourceOrder = parseSourceOrder(j.optJSONArray("sourceOrder"));
         freshUpdatesPolicy = j.optString("freshUpdatesPolicy", freshUpdatesPolicy);
@@ -574,7 +578,9 @@ public final class AppSettings {
         return false;
     }
     java.util.List<String> scanOrder(){
-        java.util.List<String> ids=new java.util.ArrayList<>(sourceOrder);
+        java.util.List<String> ids=BuildConfig.PERSONAL_EDITION
+                ? new java.util.ArrayList<>(java.util.Collections.singletonList("drive"))
+                : new java.util.ArrayList<>(sourceOrder);
         for(PersonalSite site:personalSites)ids.add(site.id);
         return ids;
     }
@@ -583,6 +589,7 @@ public final class AppSettings {
             PersonalSite entry=site(source);
             return entry!=null && entry.enabled;
         }
+        if(BuildConfig.PERSONAL_EDITION && !"drive".equals(source))return false;
         switch (source) { case "nigun": return sourceNigun; case "news": return sourceNews; case "bot": return sourceBot; case "shmil": return sourceShmil; case "drive": return driveEnabled; default: return false; }
     }
 }
