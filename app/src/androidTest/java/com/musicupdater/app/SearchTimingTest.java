@@ -123,7 +123,7 @@ public class SearchTimingTest {
                 assertTrue("Search timeout",SystemClock.elapsedRealtime()-times[0]<180000);
                 SystemClock.sleep(50);
             }
-            android.util.Log.i("NativeQA",mode+" status="+store.nativeSearchState().optString("status")+" completedByMs="+(SystemClock.elapsedRealtime()-times[0]));
+            android.util.Log.i("NativeQA",mode+" status="+store.nativeSearchState().optString("status")+" sources="+store.searchSourceStates()+" completedByMs="+(SystemClock.elapsedRealtime()-times[0]));
         }finally{ins.runOnMainSync(a::finish);}
     }
 }

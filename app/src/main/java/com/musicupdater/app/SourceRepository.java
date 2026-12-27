@@ -58,6 +58,11 @@ public final class SourceRepository {
     private final AppSettings settings;
     private final BooleanSupplier cancelled;
     private long liveNameDeadline;
+    private void livePageReceived(){
+        // A productive source can legitimately send many pages. Its parsing
+        // time must not cut off later matches from the same catalog.
+        if(liveNameDeadline!=0)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(12);
+    }
     private boolean liveNameExpired(){
         return liveNameDeadline!=0 && System.nanoTime()-liveNameDeadline>=0;
     }
@@ -694,8 +699,11 @@ public final class SourceRepository {
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
         try{
-            if(headers.containsKey("Cookie")||headers.containsKey("Authorization"))return NetClient.getText(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
-            return textFetcher.get(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
+            BooleanSupplier stop=()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty();
+            String response=headers.containsKey("Cookie")||headers.containsKey("Authorization")
+                    ?NetClient.getText(url,headers,limit,stop):textFetcher.get(url,headers,limit,stop);
+            livePageReceived();
+            return response;
         }catch(IOException failure){
             nextSearchNetworkCheck=0;searchNetworkBlockedReason();
             throw failure;
@@ -1302,6 +1310,7 @@ public final class SourceRepository {
         // Do not classify thousands of unrelated archive entries while the
         // search UI waits. Daily full snapshots remain the host's responsibility.
         if(!changed.isEmpty())rememberPage("bot",changed);
+        livePageReceived();
     }
 
     // Keep the selected alias and URL. Only file evidence can cross serials.
@@ -1506,6 +1515,7 @@ public final class SourceRepository {
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);
         }
+        livePageReceived();
     }
 
     private void loadDrive(Batch batch) throws Exception {
