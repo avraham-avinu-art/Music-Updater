@@ -2805,7 +2805,7 @@ final class NativeUi {
         }
         if("catalog".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.apk_title,R.drawable.entry_download);
-            lineGap(p,caption(AppText.format(AppText.app_version,android.text.BidiFormatter.getInstance(true).unicodeWrap(BuildConfig.VERSION_NAME,android.text.TextDirectionHeuristics.LTR))),8);
+            lineGap(p,caption(AppText.format(AppText.app_version,android.text.BidiFormatter.getInstance(true).unicodeWrap(BuildConfig.VERSION_NAME.replace("-native-preview",""),android.text.TextDirectionHeuristics.LTR))),8);
             line(p,settingButton(AppText.apk_check,()->command("checkAppUpdate")));
             if(BuildConfig.PERSONAL_EDITION)return;
             p=settingsGroup(detailsPanel,AppText.catalog_local,R.drawable.entry_cloud_folder);
