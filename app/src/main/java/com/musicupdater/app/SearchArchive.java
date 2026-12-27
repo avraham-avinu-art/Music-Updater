@@ -834,6 +834,31 @@ final class SearchArchive extends SQLiteOpenHelper {
         }
     }
 
+    /** A live bot page has at most 256 items. Reuse search aliases only when
+     * all their inputs still match. Never call a publisher under the DB lock. */
+    Map<String,String> botDocuments(List<Song> page,BooleanSupplier cancelled) throws java.io.InterruptedIOException {
+        Map<String,String> documents=new HashMap<>();
+        if(page.isEmpty()||page.size()>256)return documents;
+        Map<String,Song> unique=new HashMap<>();
+        for(Song song:page)if(unique.put(song.id,song)!=null)return documents;
+        String[] ids=unique.keySet().toArray(new String[0]);
+        String marks=String.join(",",java.util.Collections.nCopies(ids.length,"?"));
+        access.readLock().lock();
+        try(Cursor rows=getReadableDatabase().rawQuery("SELECT id,item,words FROM items WHERE source='bot' AND id IN ("+marks+")",ids)){
+            while(rows.moveToNext()){
+                NetClient.checkCancelled(cancelled);
+                String words=rows.getString(2);
+                if(!SongSearch.preparedDocument(words))continue;
+                String id=rows.getString(0);
+                try{
+                    if(SongSearch.sameDocumentInputs(unique.get(id),new JSONObject(rows.getString(1))))documents.put(id,words);
+                }catch(org.json.JSONException ignored){ /* Fall back to the live song. */ }
+            }
+        }catch(android.database.sqlite.SQLiteException unavailable){documents.clear();}
+        finally{access.readLock().unlock();}
+        return documents;
+    }
+
     private static String words(Song song) {
         return SongSearch.document(song);
     }

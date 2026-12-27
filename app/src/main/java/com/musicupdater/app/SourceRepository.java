@@ -1290,6 +1290,12 @@ public final class SourceRepository {
 
     private void publishBotPage(Batch batch,Map<String,Song> matchedFiles,List<Song> page) throws Exception {
         List<Song> changed=new ArrayList<>();
+        SearchArchive saved=archive("bot");
+        Map<String,String> documents=Collections.emptyMap();
+        if(saved!=null&&batch.query!=null&&!retainSearchSongs){
+            for(Song item:page)CatalogRecordPolicy.normalize(item);
+            documents=saved.botDocuments(page,cancelled);
+        }
         for(Song song:page) {
             NetClient.checkCancelled(cancelled);
 
@@ -1302,6 +1308,8 @@ public final class SourceRepository {
                     changed.add(previous);
                     if(batch.onDiscovered!=null)batch.onDiscovered.accept(previous);
                 }
+            }else if(documents.containsKey(song.id)&&!batch.query.matchesDocument(documents.get(song.id))){
+                batch.scanned++;
             }else if(batch.add(song)){
                 matchedFiles.put(song.botKey(),song);
                 changed.add(song);

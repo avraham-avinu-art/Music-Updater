@@ -79,6 +79,13 @@ public final class SongSearch {
     // A newline prefix distinguishes the prebuilt search document from legacy
     // literal-only rows. Original metadata and alternative parsed names coexist.
     static boolean preparedDocument(String text) { return text != null && text.startsWith("\n"); }
+    static boolean sameDocumentInputs(Song song,JSONObject saved){
+        String filename=saved.optString("fileName");
+        if(filename.isEmpty())filename=saved.optString("sourceTitle");
+        if(filename.isEmpty())filename=saved.optString("title");
+        return song.title.equals(saved.optString("title"))&&song.artist.equals(saved.optString("artist"))
+                &&song.album.equals(saved.optString("album"))&&song.identityFilename().equals(filename);
+    }
     static String document(Song song) {
         JSONObject a=CatalogAnalysis.prepare(song);
         Set<String> fields=new LinkedHashSet<>();

@@ -18,7 +18,7 @@ for mode in online offline; do
   sleep 6
   adb logcat -c
   adb shell am instrument -w -r -e timing "$mode" -e class com.musicupdater.app.SearchTimingTest com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee "online/$mode.txt"
-  adb logcat -d -s NativeQA:I CatalogQA:I
+  adb logcat -d -s NativeQA:I CatalogQA:I MusicUpdater:W
   grep -E '^OK \(1 test\)' "online/$mode.txt" || result=1
 done
 exit "$result"

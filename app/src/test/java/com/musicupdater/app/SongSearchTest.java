@@ -5,6 +5,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class SongSearchTest {
+    @Test public void liveAliasesRequireMatchingIdentityFields() throws Exception {
+        Song song=new Song();song.title="Morning Waves";song.artist="Daniel Moran";song.album="Sunrise";
+        song.sourceTitle="Daniel Moran - Morning Waves";
+        JSONObject saved=CatalogAnalysis.archiveItem(song);
+        assertTrue(SongSearch.sameDocumentInputs(song,saved));
+        for(String field:new String[]{"title","artist","album","fileName","sourceTitle"})
+            assertFalse(field,SongSearch.sameDocumentInputs(song,new JSONObject(saved.toString()).put(field,"changed")));
+    }
     @Test public void namesRemainPlainAndTrimmed() throws Exception {
         assertEquals("Artist Track", SongSearch.parseRequest(new JSONObject().put("query", "  Artist Track  ")));
         assertEquals("א", SongSearch.validateQuery("א"));
