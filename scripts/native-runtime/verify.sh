@@ -1,9 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p metrics
-adb shell svc power stayon true
-adb shell input keyevent KEYCODE_WAKEUP
-adb shell wm dismiss-keyguard
+# sys.boot_completed can precede a usable window service on API 30.
+# Retry only the idempotent device preparation, never a test or assertion.
+prepare_device() {
+  timeout 10s adb shell svc power stayon true &&
+    timeout 10s adb shell input keyevent KEYCODE_WAKEUP &&
+    timeout 10s adb shell wm dismiss-keyguard
+}
+for attempt in {1..5}; do
+  if prepare_device; then break; fi
+  if (( attempt == 5 )); then
+    echo "Android window service unavailable after $attempt attempts" >&2
+    exit 1
+  fi
+  sleep 2
+done
 adb shell cmd connectivity airplane-mode enable
 sleep 2
 adb shell svc wifi disable
