@@ -16,7 +16,7 @@ fi
 # Real Android online network precondition, production service/worker and
 # actual HTTPS requests to the existing controlled fixture, not external audio.
 failed=0
-for entry in 'ManualUpdateInstrumentedTest:11' 'ReleaseAuditInstrumentedTest:4' 'AcousticFingerprintInstrumentedTest:4' 'DuplicateDetectorInstrumentedTest:3' 'AudioContentInstrumentedTest:1'; do
+for entry in 'ManualUpdateInstrumentedTest:11' 'ReleaseAuditInstrumentedTest:6' 'AcousticFingerprintInstrumentedTest:4' 'DuplicateDetectorInstrumentedTest:5' 'AudioContentInstrumentedTest:1'; do
   class=${entry%:*}
   expected=${entry#*:}
   adb shell am force-stop "$pkg"
