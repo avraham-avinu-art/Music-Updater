@@ -62,6 +62,7 @@ public final class CatalogDeliveryInstallInstrumentedTest {
         PersonalSite site=new PersonalSite("https://music.example/list",true);
         Song personal=site.audio("<audio title='Private catalog test' src='/song.mp3'></audio>",java.time.ZoneOffset.UTC).get(0);
         archive.save(site.id,Collections.singletonList(personal),0,0,false,()->false);
+        assertEquals(1,scalar(archive.getReadableDatabase(),"SELECT count(*) FROM "+CatalogLocalDelta.TABLE+" WHERE source=? AND id=?",site.id,personal.id));
         SearchArchive.rememberHeaderDetails(ctx,local,12345,5432);
         assertEquals(1,scalar(archive.getReadableDatabase(),"SELECT count(*) FROM "+CatalogLocalDelta.TABLE+" WHERE source=? AND id=?",local.source,local.id));
         store.merge(Collections.singletonList(local));store.complete(local,"content://fixture/delivery",false);
@@ -109,6 +110,8 @@ public final class CatalogDeliveryInstallInstrumentedTest {
             PreparedDuplicates.setGeneration(original);SearchArchive.restoreInstalledGeneration(ctx);
             assertEquals(next,PreparedDuplicates.generation());
             SearchArchive reopened=SearchArchive.get(ctx);
+            assertEquals(1,scalar(reopened.getReadableDatabase(),"SELECT count(*) FROM items WHERE source=? AND id=?",site.id,personal.id));
+            assertEquals(1,scalar(reopened.getReadableDatabase(),"SELECT count(*) FROM "+CatalogLocalDelta.TABLE+" WHERE source=? AND id=?",site.id,personal.id));
             assertEquals(next,text(reopened.getReadableDatabase(),"SELECT version FROM seed_imports WHERE source='news'"));
             assertEquals(1,scalar(reopened.getReadableDatabase(),"SELECT count(*) FROM items WHERE source='news' AND id=?",local.id));
             assertEquals(12345,scalar(reopened.getReadableDatabase(),"SELECT size FROM catalog_file_info WHERE source='news' AND id=?",local.id));
