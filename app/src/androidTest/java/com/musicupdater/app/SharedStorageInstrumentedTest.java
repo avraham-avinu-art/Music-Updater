@@ -104,6 +104,23 @@ public final class SharedStorageInstrumentedTest {
         SharedMusicProvider provider = new SharedMusicProvider(); provider.attachInfo(providerContext, info); return provider;
     }
 
+    @Test public void referenceScanReusesHashesAcrossRepeatedDirectoryScans() throws Exception {
+        for(int i=0;i<32;i++){
+            String name="reference-"+i+".wav";
+            java.nio.file.Files.copy(wave(name,i+1).toPath(),new File(shared,name).toPath());
+        }
+        settings.duplicateAudio=true;
+        Storage storage=new Storage(context,store,settings);
+        long start=android.os.SystemClock.elapsedRealtime();
+        Storage.IndexResult cold=storage.indexReference(settings.treeUri,()->false,ignored->{});
+        long halfway=android.os.SystemClock.elapsedRealtime();
+        Storage.IndexResult warm=storage.indexReference(settings.treeUri,()->false,ignored->{});
+        long finish=android.os.SystemClock.elapsedRealtime();
+        android.util.Log.i("ReferenceQA","files=32 initialMs="+(halfway-start)+" repeatMs="+(finish-halfway)
+                +" hashes="+cold.hashed+" repeatHashes="+warm.hashed);
+        assertEquals(32,cold.accepted);assertEquals(32,cold.hashed);
+        assertEquals(32,warm.accepted);assertEquals(0,warm.failed);assertEquals(0,warm.hashed);
+    }
     @Test public void sharedWritesAvoidOverwriteAndCanBeIndexedAndReadThroughAToken() throws Exception {
         Storage storage = new Storage(context, store, settings);
         Song first = song("collision"), second = song("collision"); File a = wave("a.wav", 111), b = wave("b.wav", 222);

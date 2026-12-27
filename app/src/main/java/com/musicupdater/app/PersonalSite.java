@@ -12,6 +12,10 @@ import java.util.*;
 final class PersonalSite {
     final String url,id,host,name;
     final boolean enabled;
+    static int findIndex(java.util.List<PersonalSite> sites,String id){
+        for(int i=0;i<sites.size();i++)if(sites.get(i).id.equals(id))return i;
+        return -1;
+    }
     PersonalSite(String address,boolean enabled){this(address,enabled,"");}
     PersonalSite(String address,boolean enabled,String label){
         try {
@@ -118,6 +122,7 @@ final class PersonalSite {
         if(follow)for(Element link:page.select("a[href],link[rel][href]")){
             boolean next=hasRelation(link,"next");
             if(!next&&link.normalName().equals("link"))continue;
+            if(SourceRepository.explicitVideo(link.absUrl("href"),link.attr("type")) || link.closest("video")!=null)continue;
             String target;
             try{target=new PersonalSite(link.absUrl("href"),true).url;}
             catch(UserMessage.Input invalid){continue;}
@@ -145,6 +150,7 @@ final class PersonalSite {
             if(address.isEmpty())continue;
             String mime=link.attr("type").split(";",2)[0].trim().toLowerCase(Locale.ROOT);
             String target;
+            if(SourceRepository.explicitVideo(address,mime)||link.closest("video")!=null)continue;
             try{target=new PersonalSite(address,true).url;}
             catch(UserMessage.Input invalid){continue;}
             String name=URI.create(target).getPath();

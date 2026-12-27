@@ -939,8 +939,17 @@ public final class SourceRepository {
             if (card == null) card = button.parent() == null ? button : button.parent().parent();
             if (card == null) continue;
             LinkedHashMap<String,Element> links=new LinkedHashMap<>();
+            // The site's MP3 feed also contains Drive-backed audio marked has-mp3=0.
+            // Keep those when the player and the download identify the same file.
+            String mp3Flag=button.hasAttr("data-has-mp3")?button.attr("data-has-mp3"):card.attr("data-has-mp3");
+            boolean noMp3="0".equals(mp3Flag)||"false".equalsIgnoreCase(mp3Flag);
+            String player=button.absUrl("data-src");
             for(Element link:card.select("a[href]")){
                 String candidate=link.absUrl("href");
+                if(noMp3 && "audio/mpeg".equals(guessMime(candidate,""))
+                        && !(publicHttps(player)&&!explicitVideo(player,"")
+                        && (candidate.equals(player)||candidate.startsWith(player+"/")))
+                        && !normalizedMime(link.attr("type")).startsWith("audio/"))continue;
                 if((hasAudioExtension(candidate)||CompressedFile.is(candidate,link.attr("type")))
                         && publicHttps(candidate)&&!videoLink(link,candidate))links.putIfAbsent(candidate,link);
             }
@@ -1739,7 +1748,7 @@ public final class SourceRepository {
                     if(privateFolder)headers.put("Authorization",DriveOAuth.authorization(appContext,source.id));
                     else headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
                     if (!folder.key.isEmpty()) headers.put("X-Goog-Drive-Resource-Keys", folder.id + "/" + folder.key);
-                    String query = "'" + folder.id + "' in parents and trashed = false";
+                    String query = "'" + folder.id + "' in parents and trashed = false and not mimeType contains 'video/'";
                     String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(query)
                             + "&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&orderBy=modifiedTime%20desc"
                             + "&fields=" + encode("nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,resourceKey,capabilities(canDownload),properties)")

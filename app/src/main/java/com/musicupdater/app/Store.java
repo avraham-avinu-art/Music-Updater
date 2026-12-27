@@ -368,12 +368,13 @@ public final class Store extends SQLiteOpenHelper {
     synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified,boolean requireHash) {
         if (modified <= 0) return false;
         SQLiteDatabase db = getWritableDatabase();
-        try (Cursor rows = db.rawQuery("SELECT 1 FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=?"+(requireHash?" AND full_hash<>''":""),
-                new String[]{uri,Long.toString(size),Long.toString(modified),name})) {
-            if (!rows.moveToFirst()) return false;
+        try(android.database.sqlite.SQLiteStatement stage=db.compileStatement(
+                "INSERT OR REPLACE INTO reference_stage SELECT uri,?,name,size,modified,full_hash,audio_hash,md5,metadata_json,duration_ms,acoustic_signature,acoustic_version FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=?"
+                        +(requireHash?" AND full_hash<>''":""))){
+            stage.bindString(1,tree);stage.bindString(2,uri);stage.bindLong(3,size);
+            stage.bindLong(4,modified);stage.bindString(5,name);
+            return stage.executeUpdateDelete()>0;
         }
-        db.execSQL("INSERT OR REPLACE INTO reference_stage SELECT uri,?,name,size,modified,full_hash,audio_hash,md5,metadata_json,duration_ms,acoustic_signature,acoustic_version FROM reference_files WHERE uri=?",new Object[]{tree,uri});
-        return true;
     }
     synchronized void stageReference(String tree,String uri,String name,long size,long modified,AudioHasher.Hashes hash,AudioMetadata.Value metadata) {
         ContentValues v = new ContentValues(); v.put("tree_uri",tree);v.put("uri",uri);v.put("name",name);

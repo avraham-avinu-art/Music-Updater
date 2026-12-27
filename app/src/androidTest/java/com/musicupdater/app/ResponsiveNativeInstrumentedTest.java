@@ -891,6 +891,13 @@ public final class ResponsiveNativeInstrumentedTest {
         ins.runOnMainSync(dialog::cancel);
         ins.waitForIdleSync();
         assertEquals(prior,AppSettings.load(context).treeUri);
+        if(SharedMusicDirectory.hasAccess(a)){
+            NativeUi ui=actualUi(a);
+            AtomicReference<LocalFolderPicker> picker=new AtomicReference<>();
+            ins.runOnMainSync(()->picker.set(LocalFolderPicker.show(a,ui,false,f->fail("Unexpected selection"))));
+            try { ins.waitForIdleSync();SystemClock.sleep(600);captureWindow(dir,"local-directory-browser"); }
+            finally { ins.runOnMainSync(()->picker.get().close()); }
+        }
     }
     private void captureControl(MainActivity a,File dir,String tag) throws Exception {
         View target=waitView(a,v->tag.equals(v.getTag()));
@@ -1265,6 +1272,8 @@ public final class ResponsiveNativeInstrumentedTest {
         settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
         settings.quotaMode="both";settings.generalQuotaMode="monthly";
         settings.excludedTitleWords=new ArrayList<>(java.util.Arrays.asList("ווקאלי","פורים","לייב","הופעה","רמיקס"));
+        PersonalSite sample=PersonalSite.entered("music.example","אתר מוזיקה אישי");
+        settings.personalSites=new ArrayList<>(java.util.Collections.singletonList(sample));
         settings.theme=args.getString("theme","dark");
         settings.textScale=args.getString("textScale","100");
         settings.displayScale=args.getString("displayScale","100");
@@ -1284,6 +1293,18 @@ public final class ResponsiveNativeInstrumentedTest {
                 if(i==2||i==3)checkDesktopResultPairs(a,i);
                 if(i==2){checkAttachedLibraryFilter(a);checkLocalLibraryRow(a);}
                 capture(a,dir,"screen-"+i);
+                if(i==4){
+                    captureControl(a,dir,"personal-site-card:"+sample.id);
+                    for(boolean expected:new boolean[]{false,true}){
+                        View control=waitView(a,v->v instanceof android.widget.Switch && sample.name.equals(v.getContentDescription()));
+                        ins.runOnMainSync(()->{control.performClick();assertEquals(expected,((android.widget.Switch)control).isChecked());});
+                        long deadline=SystemClock.elapsedRealtime()+8000;
+                        while(SystemClock.elapsedRealtime()<deadline&&AppSettings.load(context).site(sample.id).enabled!=expected)
+                            SystemClock.sleep(100);
+                        assertEquals(expected,AppSettings.load(context).site(sample.id).enabled);
+                        ins.waitForIdleSync();
+                    }
+                }
                 if(i==3){
                     final MainActivity current=a;
                     ins.runOnMainSync(()->{
@@ -1322,6 +1343,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     checkOfflineCancelWaiting(a,chosen);
                 }
                 if(i==1){
+                    captureControl(a,dir,"saved-list-panel");
                     View bookmark=waitView(a,v->"saved-searches".equals(v.getTag()));
                     ins.runOnMainSync(()->{
                         assertTrue(bookmark.isClickable());

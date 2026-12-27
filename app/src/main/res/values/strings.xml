@@ -1412,8 +1412,8 @@
     <string name="discard_archive">מחיקת הקובץ הדחוס לאחר החילוץ</string>
     <string name="discard_archive_help">רק אחרי בדיקה שכל השירים נשמרו או כבר קיימים במכשיר, יישארו השירים בלבד. קבצים דחוסים שכבר היו במכשיר לא יימחקו.</string>
     <string name="saved_searches">רשימות תוצאות שמורות</string>
-    <string name="saved_search_add">שמירת כל התוצאות</string>
-    <string name="saved_search_empty">בסיום החיפוש אפשר לשמור כאן את התוצאות מכל העמודים ולפתוח אותן גם בלי רשת. קובצי השמע עצמם אינם נשמרים ברשימה.</string>
+    <string name="saved_search_add">שמירת תוצאות החיפוש</string>
+    <string name="saved_search_empty">בסיום החיפוש לחצו על ״שמירת תוצאות החיפוש״ ובחרו שם לרשימה. כדי לחזור לתוצאות מכל העמודים גם בלי רשת, פתחו את ״חיפושים שמורים״ ובחרו רשימה. קובצי השמע עצמם אינם נשמרים ברשימה.</string>
     <string name="saved_search_restore">פתיחה</string>
     <string name="saved_search_delete">הסרה</string>
     <string name="saved_search_confirm">להסיר את הרשימה ״{0}״? קבצים שהורדתם יישארו במכשיר.</string>
@@ -1462,4 +1462,7 @@
     <string name="audio_enabled_help">בסריקה האפליקציה קוראת את תוכן הקבצים כדי לזהות עותקים גם אם שמם שונה. בסינון רגיל ומחמיר היא יכולה גם להשוות את הצליל של הקלטות דומות. הבדיקה מאריכה את הסריקה.</string>
     <string name="reference_scan_stopped_count">עד העצירה נשמרו בזיכרון הסריקה {0} קבצים.</string>
     <string name="search_source_timeout">בדיקת המקור לא הסתיימה בזמן. התוצאות שכבר התקבלו נשארו ברשימה.</string>
+    <string name="current_apk_version">הגרסה הנוכחית: גרסה {0}</string>
+    <string name="saved_search_open">חיפושים שמורים</string>
+    <string name="saved_list_none">עדיין לא שמרתם חיפושים.</string>
 </resources>

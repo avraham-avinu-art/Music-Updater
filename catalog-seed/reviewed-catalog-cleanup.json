@@ -2,6 +2,12 @@
   "version": 1,
   "excluded": [
     {
+      "source": "nigun",
+      "id": "n:8pb5k4",
+      "title": "מנדי שפירא - בניין עדי עד",
+      "reason": "Video-only post confirmed by user. Audio URL and publication both return 404."
+    },
+    {
       "source": "bot",
       "id": "s:803",
       "driveId": "1oW1pu_hMd9HRI1gwP60Xcit0YzGes-6k",

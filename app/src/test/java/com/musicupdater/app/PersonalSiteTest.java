@@ -6,6 +6,27 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class PersonalSiteTest {
+    @Test public void videoLinksAreNeverQueuedAsPostPages(){
+        PersonalSite.Page parsed=site.parsePage(site.url,"<article><h2><a href='/clip.mp4'>movie</a></h2>"
+                +"<a rel='bookmark' type='video/webm' href='/movie'>movie</a>"
+                +"<a rel='bookmark' href='/release'>album</a>"
+                +"<video><a href='/preview.mp3'>preview</a></video><audio src='/song.mp3'></audio></article>",
+                ZoneOffset.UTC,true);
+        assertEquals(1,parsed.posts.size());
+        assertTrue(parsed.posts.contains("https://music.example/release"));
+        assertEquals(1,parsed.tracks.size());
+    }
+    @Test public void editsSurviveReparsedSettingsAndChangedPositions(){
+        PersonalSite a=PersonalSite.entered("a.example","A"), b=PersonalSite.entered("b.example","B");
+        List<PersonalSite> rows=new ArrayList<>(PersonalSite.parse(PersonalSite.encode(Arrays.asList(a,b))));
+        assertNotSame(b,rows.get(1));
+        rows.set(PersonalSite.findIndex(rows,b.id),new PersonalSite(b.url,false,b.name));
+        assertFalse(rows.get(1).enabled);
+        rows.remove(PersonalSite.findIndex(rows,a.id));
+        assertEquals(0,PersonalSite.findIndex(rows,b.id));
+        rows.remove(PersonalSite.findIndex(rows,b.id));
+        assertEquals(-1,PersonalSite.findIndex(rows,b.id));
+    }
     private final PersonalSite site=new PersonalSite("https://Music.example/list/#top",true);
     @Test public void restoredSettingsRespectEditionEvenWhenAllPublicSourcesWereEnabled() throws Exception {
         AppSettings configured=new AppSettings();
