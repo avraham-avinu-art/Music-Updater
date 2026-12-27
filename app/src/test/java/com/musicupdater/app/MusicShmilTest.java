@@ -188,4 +188,17 @@ public final class MusicShmilTest {
             if (id.equals(result.statuses.getJSONObject(index).getString("id"))) return result.statuses.getJSONObject(index);
         throw new AssertionError("Source status missing: " + id);
     }
+
+    @Test public void onlyIdenticalPreparedRowsCanSkipNameSearch() throws Exception {
+        Song song=new Song();
+        song.id="shmil:42";song.title="Title";song.artist="Artist";song.url="https://example.org/a.mp3";
+        JSONObject row=new JSONObject().put("id",song.id).put("title",song.title)
+                .put("artist",song.artist).put("url",song.url).put("durationMs",1000);
+        assertFalse(MusicShmil.alreadySearched(song,null));
+        assertTrue(MusicShmil.alreadySearched(song,row));
+        for(String field:new String[]{"id","title","artist","url","cover","driveId","date","dateEnd"})
+            assertFalse(field,MusicShmil.alreadySearched(song,new JSONObject(row.toString()).put(field,123)));
+        song.durationMs=2000;
+        assertFalse(MusicShmil.alreadySearched(song,row));
+    }
 }

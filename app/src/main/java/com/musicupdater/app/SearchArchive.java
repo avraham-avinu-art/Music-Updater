@@ -836,6 +836,21 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     // Only the small set of differences survives a search, never the full remote index.
+    Map<String,JSONObject> preparedShmil(BooleanSupplier stop) throws Exception {
+        Map<String,JSONObject> prepared=new HashMap<>();
+        try(Cursor rows=getReadableDatabase().rawQuery(
+                "SELECT id,item FROM items WHERE source='shmil' AND substr(words,1,1)=char(10)",null)){
+            while(rows.moveToNext()){
+                if((rows.getPosition()&63)==0)NetClient.checkCancelled(stop);
+                try { prepared.put(rows.getString(0),new JSONObject(rows.getString(1))); }
+                catch(org.json.JSONException ignored){ /* Reprocess this record from the live feed. */ }
+            }
+        } catch(android.database.sqlite.SQLiteException unavailable){
+            prepared.clear();
+        }
+        return prepared;
+    }
+
     private volatile BotSearchDelta botDelta;
     private volatile long botChecked;
     BotSearchDelta botChanges(String text,long interval,BooleanSupplier stop) throws Exception {
@@ -1156,8 +1171,8 @@ final class SearchArchive extends SQLiteOpenHelper {
                 }
                 while(rows.moveToNext()) {
                     if(rows.getLong(0)>next)break;
-                    if(rows.getLong(1)>=to)return to;
-                    next=Math.max(next,rows.getLong(1)+1);
+                    next=advanceCovered(next,to,rows.getLong(0),rows.getLong(1));
+                    if(next==to)return to;
                 }
                 return next;
             }
@@ -1206,6 +1221,15 @@ final class SearchArchive extends SQLiteOpenHelper {
             return at>0&&now>=at&&now-at<interval;
         }finally{access.readLock().unlock();}
     }
+    static long advanceCovered(long next,long to,long start,long end){
+        if(start>next||end<next)return next;
+        return end>=to?to:end+1;
+    }
+    static long publicOverlap(long firstMissing){
+        ZoneId publicZone=ZoneId.of("Asia/Jerusalem");
+        return java.time.Instant.ofEpochMilli(firstMissing).atZone(publicZone).toLocalDate()
+                .minusDays(1).atStartOfDay(publicZone).toInstant().toEpochMilli();
+    }
     long nameDeltaStart(String source,long now){
         if(!"nigun".equals(source)&&!"news".equals(source))return 0;
         access.readLock().lock();
@@ -1217,7 +1241,9 @@ final class SearchArchive extends SQLiteOpenHelper {
             if(full<=0||full>now)return 0;
             long previous=nameObservation(db,source,"");
             long since=previous>0&&previous<=now?Math.max(full,previous):full;
-            return java.time.Instant.ofEpochMilli(since).atZone(zone).toLocalDate().minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli();
+            // Daily complete ranges extend a weekly snapshot only up to the first gap.
+            // Keep the previous Israeli calendar day for late additions.
+            return publicOverlap(firstMissing(source,since,now));
         }finally{access.readLock().unlock();}
     }
     void markNameObservation(String source,String query,long at){
@@ -1273,6 +1299,9 @@ final class SearchArchive extends SQLiteOpenHelper {
                     java.util.Collections.addAll(args,fragments);
                 }
                 List<String> hits=new ArrayList<>(32);
+                // Don't make a rare first hit wait for a second match or the end of the scan.
+                // Both SQL queries order by start DESC, id so splitting the first batch is stable.
+                int target=1;
                 NetClient.checkCancelled(cancelled);
                 try(Cursor rows=getReadableDatabase().rawQuery(sql+" ORDER BY start DESC,id",args.toArray(new String[0]))){
                     while(!full.getAsBoolean()&&rows.moveToNext()){
@@ -1280,7 +1309,11 @@ final class SearchArchive extends SQLiteOpenHelper {
                         String text=rows.getString(1);
                         if(SongSearch.preparedDocument(text)?matcher.matchesDocument(text):
                                 matcher.matches(Song.fromJson(new JSONObject(rows.getString(2)))))hits.add(rows.getString(0));
-                        if(hits.size()==32){readMatches(base,source,hits,cancelled,accept,full);hits.clear();}
+                        if(hits.size()==target){
+                            readMatches(base,source,hits,cancelled,accept,full);
+                            hits.clear();
+                            target=32;
+                        }
                     }
                 }
                 if(!hits.isEmpty()&&!full.getAsBoolean())readMatches(base,source,hits,cancelled,accept,full);
