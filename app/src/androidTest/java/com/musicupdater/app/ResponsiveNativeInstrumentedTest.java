@@ -727,7 +727,20 @@ public final class ResponsiveNativeInstrumentedTest {
                 View first=columns.getChildAt(0),second=columns.getChildAt(1);
                 if("desktop-source-columns".equals(tag)){
                     assertTrue("Desktop source groups not distributed 2:1",Math.abs(first.getWidth()-2*second.getWidth())<=3);
-                    assertEquals("Four site cards must form two pairs",2,countTagged(first,"desktop-source-card-row"));
+                    ViewGroup grid=(ViewGroup)tagged(first,"desktop-source-card-row").getParent();
+                    assertEquals("Two full rows plus the personal site",3,grid.getChildCount());
+                    int width=((ViewGroup)grid.getChildAt(0)).getChildAt(0).getWidth();
+                    assertTrue(width>0);
+                    for(int i=0;i<3;i++){
+                        ViewGroup row=(ViewGroup)grid.getChildAt(i);
+                        assertEquals("desktop-source-card-row",row.getTag());
+                        assertEquals(2,row.getChildCount());
+                        assertEquals(View.VISIBLE,row.getChildAt(0).getVisibility());
+                        assertTrue(Math.abs(width-row.getChildAt(0).getWidth())<=1);
+                        assertEquals(i<2?View.VISIBLE:View.INVISIBLE,row.getChildAt(1).getVisibility());
+                        if(i<2)assertTrue(Math.abs(width-row.getChildAt(1).getWidth())<=1);
+                        else assertTrue(String.valueOf(row.getChildAt(0).getTag()).startsWith("personal-site-card:"));
+                    }
                 }else assertTrue("Unequal wide columns",Math.abs(first.getWidth()-second.getWidth())<=2);
                 assertTrue("Wide column overlap",first.getLeft()>=second.getRight());
                 if(!"wide-source-columns".equals(tag)&&!"desktop-source-columns".equals(tag)){

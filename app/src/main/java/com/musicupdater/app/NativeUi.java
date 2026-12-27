@@ -3260,6 +3260,11 @@ final class NativeUi {
                 LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1);first.setMarginEnd(dp(12));
                 pair.addView(cards.get(i),first);
                 if(i+1<cards.size())pair.addView(cards.get(i+1),new LinearLayout.LayoutParams(0,-2,1));
+                else{
+                    android.widget.Space empty=new android.widget.Space(host);
+                    empty.setVisibility(View.INVISIBLE);
+                    pair.addView(empty,new LinearLayout.LayoutParams(0,0,1));
+                }
                 lineGap(sites,pair,12);
             }
         }
