@@ -19,6 +19,18 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.*;
 
 public class SourceRepositoryTest {
+    @Test public void botIndexChecksBothFeedsIndependently() throws Exception {
+        JSONObject index=new JSONObject("{'revision':'r1','artists':[['A'],['B']],'songs':[['1','old',0,0],['2','new',0,1]]}");
+        SourceRepository.BotFeedIndex lookup=new SourceRepository.BotFeedIndex(index);
+        JSONArray recent=lookup.match(new JSONArray("[{'serial':'2','name':'new','singer':'B'}]"));
+        assertEquals("shirbot_row_2",recent.getJSONObject(0).getString("botArchiveKey"));
+        JSONArray older=lookup.match(new JSONArray("[{'serial':'1','name':'old','singer':'B'},"
+                +"{'serial':'2','name':'old','singer':'B'},{'serial':'1','name':'old','singer':'A'}]"));
+        assertEquals(1,older.length());
+        assertEquals("1",older.getJSONObject(0).getString("serial"));
+        assertEquals("r1",older.getJSONObject(0).getString("botRevision"));
+    }
+
     @Test public void durationParsesMillisecondsNotHours() throws Exception {
         assertEquals(228220L,SourceRepository.sourceDuration(new JSONObject().put("duration","03:48:220")));
         assertEquals(228220L,SourceRepository.sourceDuration(new JSONObject().put("duration","03:48.220")));

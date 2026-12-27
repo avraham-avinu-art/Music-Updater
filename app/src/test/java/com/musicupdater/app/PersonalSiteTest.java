@@ -7,6 +7,24 @@ import static org.junit.Assert.*;
 
 public class PersonalSiteTest {
     private final PersonalSite site=new PersonalSite("https://Music.example/list/#top",true);
+    @Test public void restoredSettingsRespectEditionEvenWhenAllPublicSourcesWereEnabled() throws Exception {
+        AppSettings configured=new AppSettings();
+        configured.sourceBot=configured.sourceShmil=configured.sourceNews=configured.sourceNigun=true;
+        AppSettings restored=AppSettings.fromPersistedJson(configured.toJson());
+        for(String source:Arrays.asList("bot","shmil","news","nigun")){
+            assertEquals(!BuildConfig.PERSONAL_EDITION,restored.sourceEnabled(source));
+            assertEquals(!BuildConfig.PERSONAL_EDITION,restored.scanOrder().contains(source));
+        }
+    }
+    @Test public void followsWholeRelationTokensAndHebrewPagination(){
+        PersonalSite.Page page=site.parsePage(site.url,
+            "<link rel='alternate NEXT' href='/2'><link rel='nextish' href='/bad'>"
+            +"<nav aria-label='ניווט עמודים'><a href='/3'>3</a></nav>"
+            +"<a rel='nofollow bookmark' href='/song'>Song</a>"
+            +"<a rel='next external' href='https://other.example/4'>4</a>",ZoneOffset.UTC,true);
+        assertEquals(new LinkedHashSet<>(Arrays.asList("https://music.example/2","https://music.example/3")),page.pages);
+        assertEquals(Collections.singleton("https://music.example/song"),page.posts);
+    }
     @Test public void recognizesPlayersAndLinksByActualSource(){
         List<Song> songs=site.audio("<article><h2>שיר חדש</h2><time datetime='2026-12-20'></time>"
             +"<audio><source src='../listen?id=2' type='audio/mpeg'></audio></article>"
