@@ -248,13 +248,22 @@ public class NetClientTest {
             first.contentEncoding = "gzip"; first.tag = "\"catalog-version-one\"";
             ROUTES.put(url, first);
             RecordingBudget budget = budget(compressedBytes.length);
-            assertEquals(catalog, cache.get(url, Collections.emptyMap(), 100_000, () -> false));
+            class Monitor implements NetClient.CatalogProgress {
+                int chunks;
+                public boolean getAsBoolean(){return false;}
+                public void receivedBytes(){chunks++;}
+            }
+            Monitor monitor=new Monitor();
+            assertEquals(catalog, cache.get(url, Collections.emptyMap(), 100_000, monitor));
+            assertTrue(monitor.chunks > 0);
+            monitor.chunks=0;
             assertEquals("gzip", first.header("Accept-Encoding"));
             assertEquals(compressedBytes.length, budget.used);
 
             FakeConnection unchanged = response(url, "unread", 6);
             unchanged.status = 304;
-            assertEquals(catalog, cache.get(url, Collections.emptyMap(), 100_000, () -> false));
+            assertEquals(catalog, cache.get(url, Collections.emptyMap(), 100_000, monitor));
+            assertEquals(0, monitor.chunks);
             assertEquals(first.tag, unchanged.header("If-None-Match"));
             assertFalse(unchanged.inputOpened);
             assertEquals(compressedBytes.length, budget.used);

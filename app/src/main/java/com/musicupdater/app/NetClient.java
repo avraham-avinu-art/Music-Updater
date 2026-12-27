@@ -664,6 +664,10 @@ public final class NetClient {
         }
     }
 
+    interface CatalogProgress extends BooleanSupplier {
+        void receivedBytes();
+    }
+
     static CatalogResponse getCatalog(String address, Map<String, String> headers, int maxBytes,
                                       BooleanSupplier cancelled, boolean compress) throws IOException {
         if (maxBytes <= 0) throw new IllegalArgumentException("maxBytes must be positive");
@@ -695,6 +699,8 @@ public final class NetClient {
                     // reject an unknown-length oversized response.
                     int requested = (int)Math.min(buffer.length, (long)maxBytes - output.size() + 1);
                     count = decoded.read(buffer, 0, requested);
+                    if (count > 0 && cancelled instanceof CatalogProgress)
+                        ((CatalogProgress) cancelled).receivedBytes();
                     if (count < 0) break;
                     if (count > maxBytes - output.size()) throw new DownloadFailurePolicy.TechnicalException("response_size", "Response exceeds catalog limit");
                     output.write(buffer, 0, count);

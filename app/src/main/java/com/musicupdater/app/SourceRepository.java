@@ -588,7 +588,9 @@ public final class SourceRepository {
                     // local set and never mark an interrupted live pass as coverage.
                     boolean bounded=name && !retainSearchSongs && appContext!=null
                             && !"drive".equals(id) && !id.startsWith("site:");
-                    if(bounded)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(12);
+                    // Allow the first connection to finish DNS, TLS and response headers.
+                    // Subsequent transfers renew the shorter idle timer as data arrives.
+                    if(bounded)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(25);
                     try{
                         loader.load(batch);
                         NetClient.checkCancelled(cancelled);
@@ -699,7 +701,12 @@ public final class SourceRepository {
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
         try{
-            BooleanSupplier stop=()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty();
+            NetClient.CatalogProgress stop=new NetClient.CatalogProgress(){
+                @Override public boolean getAsBoolean(){
+                    return cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty();
+                }
+                @Override public void receivedBytes(){livePageReceived();}
+            };
             String response=headers.containsKey("Cookie")||headers.containsKey("Authorization")
                     ?NetClient.getText(url,headers,limit,stop):textFetcher.get(url,headers,limit,stop);
             livePageReceived();
