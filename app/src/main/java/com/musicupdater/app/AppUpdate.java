@@ -64,7 +64,7 @@ final class AppUpdate {
         if(cancelled())return;
         if(release.patch+1<=BuildConfig.VERSION_CODE){notify.accept(AppText.apk_current,false);return;}
         NativeDialogs.builder(host).setTitle(AppText.apk_title)
-                .setMessage(AppText.format(AppText.apk_offer,release.version,Long.toString((release.size+1048575)/1048576)))
+                .setMessage(AppText.format(AppText.apk_offer,release.version.replace("-native-preview",""),Long.toString((release.size+1048575)/1048576)))
                 .setNegativeButton(AppText.cancel_action,null)
                 .setPositiveButton(AppText.apk_download,(d,w)->start(release)).show();
     }

@@ -13,6 +13,12 @@ public class AppReleaseTest {
                 .put("browser_download_url",CatalogDeliveryPackage.RELEASE_BASE+"v"+version+"/"+name);
         return new JSONObject().put("tag_name","v"+version).put("draft",false).put("assets",new JSONArray().put(asset));
     }
+    @Test public void readsBothReleaseFormats()throws Exception{
+        JSONObject clean=new JSONObject(release(204).toString().replace("-native-preview",""));
+        AppRelease best=AppRelease.latest(new JSONArray().put(release(203)).put(clean));
+        assertEquals("1.0.204",best.version);
+        assertTrue(best.url.endsWith("/v1.0.204/Music-Updater-1.0.204.apk"));
+    }
     @Test public void skipsDraftsCatalogAndUntrustedLinks()throws Exception{
         JSONObject altered=release(202);
         altered.getJSONArray("assets").getJSONObject(0).put("browser_download_url","https://example.org/app.apk");

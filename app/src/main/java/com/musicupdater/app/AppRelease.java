@@ -19,9 +19,9 @@ final class AppRelease {
             JSONObject release=releases.optJSONObject(i);
             if(release==null||release.optBoolean("draft",true))continue;
             String tag=release.optString("tag_name");
-            if(!tag.matches("v1[.]0[.][0-9]{1,7}-native-preview"))continue;
+            if(!tag.matches("v1[.]0[.][0-9]{1,7}(?:-native-preview)?"))continue;
             String version=tag.substring(1);
-            int patch=Integer.parseInt(version.substring(4,version.indexOf('-')));
+            int patch=Integer.parseInt(version.substring(4).replace("-native-preview",""));
             if(best!=null&&best.patch>=patch)continue;
             String name=(BuildConfig.PERSONAL_EDITION?"Music-Updater-Personal-":"Music-Updater-")+version+".apk";
             String url=CatalogDeliveryPackage.RELEASE_BASE+tag+"/"+name;
