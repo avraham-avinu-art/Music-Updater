@@ -1,46 +1,43 @@
 {
   "status": "resolved-canonical-catalog",
-  "catalogInputSha256": "ca100e11272d75bcee4009b200b5019634d9b57e6a3ee9ba5dfc7996976f4296",
-  "inventorySha256": "c6d08f057693184dd578312aab32d3f4c3bdc962e169c11a48b04ec509531b26",
-  "snapshotSha256": "3278ec3ab516a8773612460328e7b42312144c8cad6f5c53fb98fa0f0bace31d",
-  "rows": 26285,
+  "catalogInputSha256": "baa936a77b8a24c9052581592ceb9ac40292b650ecb2d6e5dab918c739b7ac4e",
+  "inventorySha256": "f91fcaa6883bdcce14d5893137f7599f7696995b22c5dd3e2792f31915b4760b",
+  "snapshotSha256": "daad1c335f6b1219580161304e12f978ec3584685080485f53bf345f336303da",
+  "rows": 26294,
   "counts": {
     "bot": {
-      "rows": 10344,
-      "beforeMissingDuration": 14,
+      "rows": 10345,
+      "beforeMissingDuration": 2,
       "beforeMissingExactDate": 7503,
       "modificationFallback": 273,
       "remainingExactDate": 12,
       "datePending_no-date-evidence": 12,
       "dateExcludedNoArchiveMonth": 7491,
-      "remainingDuration": 13,
-      "durationPending_needs-independent-audio-source": 5,
-      "durationPending_no-evidence": 7,
-      "durationPending_no-duration-majority": 1,
-      "newDuration": 1,
-      "duration_within-five-seconds": 1
+      "remainingDuration": 2,
+      "durationPending_needs-independent-audio-source": 1,
+      "durationPending_no-evidence": 1
     },
     "shmil": {
-      "rows": 979,
+      "rows": 980,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0
     },
     "nigun": {
-      "rows": 9762,
+      "rows": 9767,
       "beforeMissingDuration": 1,
       "beforeMissingExactDate": 0,
       "remainingDuration": 1,
       "durationPending_no-evidence": 1
     },
     "news": {
-      "rows": 5200,
+      "rows": 5202,
       "beforeMissingDuration": 0,
       "beforeMissingExactDate": 0,
       "durationNotApplicable": 24
     }
   },
-  "changedRows": 1,
-  "pendingRows": 26,
+  "changedRows": 0,
+  "pendingRows": 15,
   "source": "cross-catalog plus official audio search and reviewed web audio evidence; unreviewed notes excluded",
   "existingExactDatesOverwritten": 0,
   "existingDurationsOverwritten": 0,
@@ -48,8 +45,8 @@
   "priorDurationProvenanceAdded": 0,
   "archiveGraceDays": 30,
   "datesOnly": false,
-  "newExactSizes": 0,
+  "newExactSizes": 19,
   "auditSqliteValidated": true,
-  "auditSqliteRows": 26285,
+  "auditSqliteRows": 26294,
   "appPackageVerified": false
 }
