@@ -311,7 +311,7 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 Batch batch = newBatch(id);
                 if (!retainSearchSongs && progress != null && !"bot".equals(id)) batch.streamedIds = new HashSet<>();
-                String label = id.startsWith("site:")?PersonalSite.label(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
+                String label = id.startsWith("site:")?settings.siteLabel(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : AppText.source_shmil;
                 if (progress != null) batch.onDiscovered = song -> progress.update(Collections.singletonList(song), null, label);
                 try { readLocal(id,batch,queryStart(id,false),queryEnd(id),updating); }
@@ -336,7 +336,7 @@ public final class SourceRepository {
             loadParallel(result,local,progress);
         }else for (String id : settings.scanOrder()) {
             if (progress != null && settings.sourceEnabled(id)) {
-                String label = id.startsWith("site:")?PersonalSite.label(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
+                String label = id.startsWith("site:")?settings.siteLabel(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : "shmil".equals(id) ? AppText.source_shmil : AppText.source_drive;
                 progress.update(java.util.Collections.emptyList(), result.statuses, label);
             }
@@ -353,7 +353,7 @@ public final class SourceRepository {
     private void loadSource(Result result,String id,SearchProgress progress,Batch localRows) throws Exception {
         PersonalSite custom=settings.site(id);
         if(custom!=null){
-            loadOne(result,id,custom.host,custom.enabled,batch->loadPersonalSite(custom,batch),progress,localRows);
+            loadOne(result,id,custom.name,custom.enabled,batch->loadPersonalSite(custom,batch),progress,localRows);
             return;
         }
         if(BuildConfig.PERSONAL_EDITION){
@@ -455,7 +455,7 @@ public final class SourceRepository {
                 case "drive": label=AppText.source_drive;break;
                 default:
                     if(settings.site(id)==null)throw new UserMessage.Input(AppText.source_repository_load_2);
-                    label=PersonalSite.label(id);break;
+                    label=settings.siteLabel(id);break;
             }
             Batch batch=newBatch(id);batch.streamedIds=new HashSet<>();
             String status="disabled",message=AppText.sources_disabled;

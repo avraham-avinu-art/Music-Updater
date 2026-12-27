@@ -2056,13 +2056,13 @@ public final class Store extends SQLiteOpenHelper {
                             .put("technicalFailures", c.getInt(8)).put("autoBlocked", c.getInt(8) >= FailureLog.MAX_ATTEMPTS)
                             .put("updateBlockedByWord", TitleFilter.matchedWord(song.optString("title", ""), settings.excludedTitleWords))
                             .put("selectionEligible", canSelect).put("downloadAllowed", reason.isEmpty())
-                            .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(c.getString(2)));
+                            .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(settings,c.getString(2)));
                     JSONArray other=new JSONArray();
                     try(Cursor alt=getReadableDatabase().rawQuery("SELECT r.json FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id WHERE a.representative=? AND a.priority>=0 AND r.query=? ORDER BY a.priority",new String[]{c.getString(0),query})){
                         while(alt.moveToNext()){
                             JSONObject row=new JSONObject(alt.getString(0));
                             row.remove("url");row.remove("resourceKey");row.remove("catalogAnalysis");
-                            row.put("sourceLabel",sourceLabel(row.optString("source")));other.put(row);
+                            row.put("sourceLabel",sourceLabel(settings,row.optString("source")));other.put(row);
                         }
                     }
                     if(other.length()>0)song.put("catalogAlternatives",other);
@@ -2138,7 +2138,7 @@ public final class Store extends SQLiteOpenHelper {
                     .put("technicalFailures",c.getInt(8)).put("autoBlocked",c.getInt(8)>=FailureLog.MAX_ATTEMPTS)
                     .put("updateBlockedByWord",TitleFilter.matchedWord(song.optString("title",""),settings.excludedTitleWords))
                     .put("selectionEligible",selectable).put("downloadAllowed",reason.isEmpty()).put("downloadBlockedReason",reason)
-                    .put("sourceLabel",sourceLabel(c.getString(2))).put("catalogAlternativeCount",c.getInt(9)).put("handledSequence",c.getLong(10));
+                    .put("sourceLabel",sourceLabel(settings,c.getString(2))).put("catalogAlternativeCount",c.getInt(9)).put("handledSequence",c.getLong(10));
                 rows.put(song);
             }catch(org.json.JSONException malformed){}
         }
@@ -2231,7 +2231,7 @@ public final class Store extends SQLiteOpenHelper {
                 boolean eligible=settings.acceptsFile(item)&&searchSelectionEligible(item.optString("source"),"new",true,item.optString("url"),item.optString("driveSourceId"),settings)
                         &&!"queued".equals(c.getString(3))&&!"downloading".equals(c.getString(3));
                 item.remove("url");item.remove("resourceKey");item.remove("catalogAnalysis");
-                item.put("sourceLabel",sourceLabel(item.optString("source"))).put("selectionEligible",eligible)
+                item.put("sourceLabel",sourceLabel(settings,item.optString("source"))).put("selectionEligible",eligible)
                         .put("handledSequence",c.getLong(1)).put("localUri",c.getString(2));rows.put(item);
             }catch(org.json.JSONException malformed){}
         }
@@ -2369,14 +2369,14 @@ public final class Store extends SQLiteOpenHelper {
         try { return new JSONObject().put("query", query).put("status", status).put("message", message); }
         catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
     }
-    private static String sourceLabel(String source) {
+    private static String sourceLabel(AppSettings settings,String source) {
         switch (source) {
             case "nigun": return AppText.source_nigun;
             case "news": return AppText.source_news;
             case "bot": return AppText.source_bot;
             case "shmil": return AppText.source_shmil;
             case "drive": return AppText.source_drive;
-            default: return PersonalSite.label(source);
+            default: return settings.siteLabel(source);
         }
     }
 

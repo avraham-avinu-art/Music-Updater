@@ -197,7 +197,10 @@ public final class AppSettingsTest {
         while (keys.hasNext()) {
             String key = keys.next(); AppSettings after = new AppSettings();
             after.apply(before.toJson()); after.apply(new JSONObject().put(key, changes.get(key)));
-            assertFalse(key + " must take effect for the next update", after.sameUpdateConfiguration(before));
+            if(BuildConfig.PERSONAL_EDITION&&Arrays.asList("sourceNigun","sourceShmil","sourceBot","sourceNews").contains(key)){
+                assertTrue(key+" must stay disabled in the personal edition",after.sameUpdateConfiguration(before));
+                assertFalse(after.toJson().getBoolean(key));
+            }else assertFalse(key + " must take effect for the next update", after.sameUpdateConfiguration(before));
         }
     }
 
@@ -254,8 +257,8 @@ public final class AppSettingsTest {
         AppSettings upgraded = AppSettings.fromPersistedJson(stored);
         upgraded.validate();
         assertEquals(Arrays.asList("drive", "bot", "nigun", "news", "shmil"), upgraded.sourceOrder);
-        assertTrue(upgraded.sourceShmil);
-        assertTrue(upgraded.sourceEnabled("shmil"));
+        assertEquals(!BuildConfig.PERSONAL_EDITION,upgraded.sourceShmil);
+        assertEquals(!BuildConfig.PERSONAL_EDITION,upgraded.sourceEnabled("shmil"));
         assertFalse(upgraded.sourceNigun); assertFalse(upgraded.sourceNews); assertFalse(upgraded.sourceBot);
         assertEquals("dim", upgraded.theme); assertTrue(upgraded.wifiOnly); assertEquals(777, upgraded.dailyLimitMb);
         assertEquals("", upgraded.repairWarning);

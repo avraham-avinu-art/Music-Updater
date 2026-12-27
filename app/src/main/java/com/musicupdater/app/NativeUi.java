@@ -1287,7 +1287,7 @@ final class NativeUi {
         spacer.setBounds(0,0,dp(16),dp(16));
         sortField.setCompoundDrawablesRelative(spacer,null,tintedIcon(R.drawable.entry_expand,muted,16),null);
         LinearLayout.LayoutParams sortSlot=new LinearLayout.LayoutParams(0,dp(42),1);
-        sortSlot.setMarginStart(dp(18));
+        sortSlot.setMarginStart(dp(8));
         // Measure the complete set once per available width. The selected
         // value never participates in sizing the field or placing the label.
         LinearLayout sortRow=new LinearLayout(host){
@@ -1296,7 +1296,7 @@ final class NativeUi {
                 int available=MeasureSpec.getSize(width);
                 if(available!=lastWidth&&available>0){
                     lastWidth=available;
-                    int space=available-sortSlot.getMarginStart();
+                    int space=available-getPaddingLeft()-getPaddingRight()-sortSlot.getMarginStart();
                     int reserve=Math.min(desiredTextWidth(sortLabel),Math.max(0,space*2/5));
                     sortLabel.setMaxWidth(reserve);
                     super.onMeasure(width,height);
@@ -1327,7 +1327,9 @@ final class NativeUi {
         sortRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         sortRow.setOrientation(LinearLayout.HORIZONTAL);
         sortRow.setTag("search-sort-reset-group");
-        sortRow.setGravity(Gravity.CENTER_VERTICAL);
+        // Reallocate the unused 10dp equally outside the pair, keeping the field width.
+        sortRow.setPadding(dp(5),0,dp(5),0);
+        sortRow.setGravity(Gravity.CENTER);
         sortRow.addView(sortLabel,new LinearLayout.LayoutParams(-2,-2));
         sortRow.addView(sortField,sortSlot);
         lineGap(searchResultActions,sortRow,4);
@@ -1546,7 +1548,7 @@ final class NativeUi {
         for(JSONObject source:visible){
             LinearLayout entry=column();entry.setBackground(gradient(surface,surface,border,10));entry.setPadding(dp(10),dp(8),dp(10),dp(8));
             LinearLayout heading=row();
-            heading.addView(text(source.optString("label",sourceLabel(source.optString("id"))),15,true),new LinearLayout.LayoutParams(0,-2,1));
+            heading.addView(text(source.optString("id").startsWith("site:")?displaySource(source.optString("id")):source.optString("label",sourceLabel(source.optString("id"))),15,true),new LinearLayout.LayoutParams(0,-2,1));
             if(source.has("count"))heading.addView(caption(AppText.format(AppText.song_count_many,source.optInt("count"))));
             lineGap(entry,heading,4);
             String status=SourceRepository.DATE_LIMIT.equals(source.optString("message"))?SourceRepository.DATE_LIMIT:recordedStatus(source,false);
@@ -2252,6 +2254,19 @@ final class NativeUi {
             heading.addView(copy,new LinearLayout.LayoutParams(0,-2,1));addView(heading);
             addView(sourceActions,new LinearLayout.LayoutParams(-1,-2));
         }
+        @Override protected void onMeasure(int width,int height){
+            super.onMeasure(width,height);
+            if(!("home".equals(screen)||"search".equals(screen))||meta.getVisibility()!=VISIBLE
+                    ||sourceMeta.getVisibility()!=VISIBLE||sourceActions.getVisibility()!=VISIBLE)return;
+            int gap=sourceActions.getOrientation()==HORIZONTAL
+                    ?Math.max(0,(sourceActions.getMeasuredHeight()-sourceMeta.getMeasuredHeight())/2):0;
+            LinearLayout.LayoutParams slot=(LinearLayout.LayoutParams)name.getLayoutParams();
+            if(slot.bottomMargin!=gap){
+                slot.bottomMargin=gap;
+                copy.forceLayout();heading.forceLayout();
+                super.onMeasure(width,height);
+            }
+        }
         void leading(boolean selectable){
             if(selectable){
                 if(check==null){
@@ -2423,7 +2438,7 @@ final class NativeUi {
     static String libraryResultTitle(JSONObject item){return originalResultTitle(item);}
     static String resultSourceLabel(JSONObject item){
         String source=item.optString("source").trim();
-        if(!Arrays.asList(SOURCES).contains(source))return "";
+        if(!source.startsWith("site:")&&!Arrays.asList(SOURCES).contains(source))return "";
         String label=item.optString("sourceLabel").trim();return label.isEmpty()?sourceLabel(source):label;
     }
     static String archiveType(JSONObject item){
@@ -2531,7 +2546,7 @@ final class NativeUi {
         row.boundBusy=busy;row.boundChecked=checked;row.boundKey=key;
         String title=library?libraryResultTitle(item):originalResultTitle(item);row.name.setText(title);
         CharSequence details=journalRow||library?resultDetailsWithSource(item,journalRow):coloredResultDetails(item);
-        String source=journalRow||library?"":resultSourceLabel(item);
+        String source=journalRow||library?"":item.optString("source").startsWith("site:")?displaySource(item.optString("source")):resultSourceLabel(item);
         // Align the footer with the text column, excluding the checkbox gutter.
         row.sourceActions.setPadding(0,0,selectable?dp(36):0,0);
         row.sourceMeta.setText(source.isEmpty()?"":AppText.format(AppText.source_caption,source));row.sourceMeta.setVisibility(source.isEmpty()?View.GONE:View.VISIBLE);
@@ -2608,6 +2623,7 @@ final class NativeUi {
         row.setOnClickListener(null);row.setClickable(false);row.setLongClickable(false);
         return row;
     }
+    private String displaySource(String id){return id.startsWith("site:")?settings.siteLabel(id):sourceLabel(id);}
     private static String sourceLabel(String key){int n=Arrays.asList(SOURCES).indexOf(key);return n<0?PersonalSite.label(key):SOURCE_LABELS[n];}
     boolean setAlternativeSelection(String representative,JSONObject item,boolean on){
         String option=item.optString("id"),previous=alternateChoices.getOrDefault(representative,representative);
@@ -3208,11 +3224,10 @@ final class NativeUi {
         if(wide){LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,desktop?2:1);slot.setMarginEnd(wideGap());sourceColumns.addView(siteColumn,slot);sourceColumns.addView(driveColumn,new LinearLayout.LayoutParams(0,-2,1));}
         else{line(sourceColumns,siteColumn);line(sourceColumns,driveColumn);}
         line(parent,sourceColumns);
-        if(!BuildConfig.PERSONAL_EDITION){
         section(siteColumn,AppText.sources_p_3);
         LinearLayout sites=column();
         line(siteColumn,sites);
-        for(String source:new String[]{"nigun","news","bot","shmil"}){
+        if(!BuildConfig.PERSONAL_EDITION)for(String source:new String[]{"nigun","news","bot","shmil"}){
             switch(source){
                 case "nigun":sourceCard(sites,source,settings.sourceNigun,v->save("sourceNigun",v));break;
                 case "news":sourceCard(sites,source,settings.sourceNews,v->save("sourceNews",v));break;
@@ -3221,6 +3236,8 @@ final class NativeUi {
                 default:break;
             }
         }
+        for(PersonalSite site:settings.personalSites)
+            sourceCard(sites,site.id,site.enabled,on->saveSite(site,new PersonalSite(site.url,on,site.name)));
         if(desktop){
             ArrayList<View> cards=new ArrayList<>();
             while(sites.getChildCount()>0){cards.add(sites.getChildAt(0));sites.removeViewAt(0);}
@@ -3233,7 +3250,6 @@ final class NativeUi {
             }
         }
         lineGap(siteColumn,orderPanel,12);
-        }
         section(driveColumn,AppText.sources_summary);
         LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
         Switch driveToggle=settingSwitch(AppText.source_drive,settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);
@@ -3260,31 +3276,30 @@ final class NativeUi {
         help(keyDetails,AppText.drive_key_help);
         LinearLayout personal=settingsGroup(siteColumn,AppText.personal_sites,R.drawable.nav_sources);
         help(personal,AppText.personal_site_help);
-        for(PersonalSite site:settings.personalSites){
-            Switch active=settingSwitch(site.host,site.enabled);
-            active.setOnCheckedChangeListener((view,on)->saveSite(site,new PersonalSite(site.url,on)));
-            lineGap(personal,active,8);
-            lineGap(personal,caption(java.net.URI.create(site.url).getPath()),4);
-            statusForSource(personal,site.id);
-            if(SiteAccount.profile(host,site.id).isEmpty())
-                line(personal,settingButton(AppText.site_sign_in,()->SiteAccount.show(host,site,this::renderSettingsContent)));
-            else line(personal,settingButton(AppText.site_sign_out,()->{
-                SiteAccount.disconnect(host,site.id);
-                renderSettingsContent();
-            }));
-            line(personal,settingButton(AppText.personal_site_remove,()->confirm(
-                    AppText.format(AppText.personal_site_confirm,site.host),()->saveSite(site,null))));
-            divider(personal,8,10);
-        }
-        line(personal,settingButton(AppText.personal_site_add,()->textEdit(AppText.personal_site_address,"",false,value->{
-            try{saveSite(null,new PersonalSite(value,true));}
-            catch(UserMessage.Input invalid){message(SyncWorker.friendly(invalid),true);}
-        })));
+        line(personal,settingButton(AppText.personal_site_add,this::addSiteDialog));
+    }
+    private void addSiteDialog(){
+        LinearLayout panel=column();panel.setPadding(dp(20),dp(12),dp(20),dp(8));
+        EditText address=edit("",false),name=edit("",false);
+        address.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
+        address.setTextDirection(View.TEXT_DIRECTION_LTR);
+        address.setHint(AppText.personal_site_address);name.setHint(AppText.personal_site_name);
+        address.setSingleLine(true);name.setSingleLine(true);
+        lineGap(panel,address,8);lineGap(panel,name,0);
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle(AppText.personal_site_add).setView(panel)
+            .setPositiveButton(AppText.save_action,null).setNegativeButton(AppText.cancel,null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{
+                saveSite(null,PersonalSite.entered(address.getText().toString(),name.getText().toString()));
+                dialog.dismiss();
+            }catch(UserMessage.Input invalid){address.setError(SyncWorker.friendly(invalid));}
+        });
     }
     private void saveSite(PersonalSite old,PersonalSite replacement){
         java.util.List<PersonalSite> sites=new java.util.ArrayList<>(settings.personalSites);
-        if(old!=null)sites.removeIf(site->site.id.equals(old.id));
-        if(replacement!=null)sites.add(replacement);
+        if(old==null)sites.add(replacement);
+        else if(replacement==null)sites.remove(old);
+        else sites.set(sites.indexOf(old),replacement);
         JSONArray rows=PersonalSite.encode(sites);
         PersonalSite.parse(rows);
         if(old!=null&&replacement==null)SiteAccount.disconnect(host,old.id);
@@ -3301,11 +3316,25 @@ final class NativeUi {
         ImageView logo=new ImageView(host);logo.setImageDrawable(tintedIcon(icon,tone,21));logo.setScaleType(ImageView.ScaleType.CENTER);
         logo.setBackground(gradient(news?mintSoft:accentSoft,news?mintSoft:accentSoft,0,12));
         LinearLayout.LayoutParams logoSize=new LinearLayout.LayoutParams(dp(38),dp(38));logoSize.setMarginEnd(dp(9));top.addView(logo,logoSize);
-        top.addView(text(sourceLabel(source),19,true),new LinearLayout.LayoutParams(0,-2,1));
+        PersonalSite site=settings.site(source);
+        top.addView(text(site==null?sourceLabel(source):site.name,19,true),new LinearLayout.LayoutParams(0,-2,1));
+        if(site!=null){
+            toggle.setContentDescription(site.name);
+            Button remove=iconButton(R.drawable.action_clear,AppText.personal_site_remove,
+                ()->confirm(AppText.format(AppText.personal_site_confirm,site.name),()->saveSite(site,null)));
+            top.addView(remove,new LinearLayout.LayoutParams(dp(44),dp(44)));
+        }
         toggle.setShowText(false);toggle.setSwitchMinWidth(dp(48));toggle.setMinimumHeight(dp(44));top.addView(toggle,new LinearLayout.LayoutParams(-2,dp(44)));
         toggle.setOnCheckedChangeListener((v,checked)->change.accept(checked));
         cardBody.addView(top);divider(cardBody,14,10);
         statusForSource(cardBody,source);
+        if(site!=null){
+            if(SiteAccount.profile(host,site.id).isEmpty())
+                line(cardBody,settingButton(AppText.site_sign_in,()->SiteAccount.show(host,site,this::renderSettingsContent)));
+            else line(cardBody,settingButton(AppText.site_sign_out,()->{
+                SiteAccount.disconnect(host,site.id);renderSettingsContent();
+            }));
+        }
         lineGap(parent,cardBody,12);
     }
     private JSONObject recordedSource(String source){
@@ -3400,16 +3429,16 @@ final class NativeUi {
     }
     private void renderSourceOrder(LinearLayout parent){
         help(parent,AppText.sources_p_2);
-        List<String> order=settings.sourceOrder;
+        List<String> order=settings.scanOrder();
         for(int i=0;i<order.size();i++){
             final int index=i;
             LinearLayout line=row();
             TextView rank=text(Integer.toString(i+1),13,false);rank.setGravity(Gravity.CENTER);rank.setTextColor(accent);rank.setBackground(gradient(accentSoft,accentSoft,0,7));
             LinearLayout.LayoutParams rankSize=new LinearLayout.LayoutParams(dp(25),dp(25));rankSize.setMarginEnd(dp(9));line.addView(rank,rankSize);
-            TextView label=text(sourceLabel(order.get(i)),15,true);
+            TextView label=text(displaySource(order.get(i)),15,true);
             line.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-            Button up=iconButton(R.drawable.entry_up,AppText.format(AppText.source_move_up,sourceLabel(order.get(i))),()->moveSource(index,-1));
-            Button down=iconButton(R.drawable.entry_expand,AppText.format(AppText.source_move_down,sourceLabel(order.get(i))),()->moveSource(index,1));
+            Button up=iconButton(R.drawable.entry_up,AppText.format(AppText.source_move_up,displaySource(order.get(i))),()->moveSource(index,-1));
+            Button down=iconButton(R.drawable.entry_expand,AppText.format(AppText.source_move_down,displaySource(order.get(i))),()->moveSource(index,1));
             up.setEnabled(i>0);
             down.setEnabled(i+1<order.size());
             styleButton(up,control,accent,true);styleButton(down,control,accent,true);up.setCompoundDrawables(null,tintedIcon(R.drawable.entry_up,accent,23),null,null);down.setCompoundDrawables(null,tintedIcon(R.drawable.entry_expand,accent,23),null,null);up.setPadding(0,dp(8),0,dp(8));down.setPadding(0,dp(8),0,dp(8));
@@ -3420,8 +3449,9 @@ final class NativeUi {
         }
     }
     private void moveSource(int index,int direction){
-        ArrayList<String> order=new ArrayList<>(settings.sourceOrder);
+        ArrayList<String> order=new ArrayList<>(settings.scanOrder());
         Collections.swap(order,index,index+direction);
+        for(String id:SOURCES)if(!order.contains(id))order.add(id);
         save("sourceOrder",new JSONArray(order));
     }
     private void editDrive(int index){

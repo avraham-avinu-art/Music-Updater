@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Use source cards, not media downloads, to fill known missing public fields."""
+import http.client
 import argparse, collections, datetime, email.utils, gzip, hashlib, json, os, pathlib, re, sqlite3, tempfile, time, unittest
 from zoneinfo import ZoneInfo
 import unicodedata
@@ -195,6 +196,59 @@ def apply(row,fields,counts):
                 checked=int(time.time()*1000)
                 row["durationCheckedAt"]=checked
                 row.setdefault("fileEvidence",{})[f]=[v,"provider-catalog-metadata",checked]
+def nigun_size(url,opener):
+    target=urlsplit(url)
+    if (target.scheme!="https" or target.netloc!="nigun.pages.dev" or
+            not re.fullmatch(r"/(?:d/[A-Za-z0-9_-]+|dl/[A-Za-z0-9_-]+/[0-9]+)/[^/]+",target.path)):
+        return 0
+    req=Request(url,method="HEAD",headers={"User-Agent":"MusicUpdater-Catalog/1.0","Accept-Encoding":"identity"})
+    with opener.open(req,timeout=8) as response:
+        h=response.headers
+        if (response.status!=200 or response.geturl()!=url or not h.get_content_type().startswith("audio/")
+                or h.get("Content-Encoding","identity").lower()!="identity" or h.get("Content-Range")
+                or len(h.get_all("Content-Length",[]))!=1):
+            return 0
+        size=int(h["Content-Length"])
+        return size if 0<size<=64*1024**3 else 0
+
+def measure_nigun(doc,known,counts,paused=0):
+    now=int(time.time()*1000)
+    pauses=doc.setdefault("recentMediaRetryAt",{})
+    if max(paused,int(pauses.get("nigun",0)))>now:
+        counts["liveCooldown"]+=1
+        return
+    opener=build_opener(NoRedirect())
+    deadline=time.monotonic()+140
+    for row in sorted((r for r in doc["items"] if r["source"]=="nigun"),
+                      key=lambda r:(r.get("sizeProbeAt",0),-int(r.get("date") or 0))):
+        if row.get("size") or known.get(key(row),{}).get("size") or archive_row(row):continue
+        if counts["secondaryRequests"]>=120 or time.monotonic()>=deadline:break
+        counts["secondaryRequests"]+=1
+        row["sizeProbeAt"]=now
+        try:
+            n=nigun_size(row["url"],opener)
+            if n:
+                row["size"]=n
+                row["sizeCheckedAt"]=now
+                row.setdefault("fileEvidence",{})["size"]=[n,"provider-catalog-metadata",now]
+                row.pop("sizeProbeAt",None)
+                counts["recovered_size"]+=1
+            else:counts["noExactHeader"]+=1
+        except HTTPError as exc:
+            counts["http_"+str(exc.code)]+=1
+            retry=exc.headers.get("Retry-After","")
+            if exc.code in (401,403,429,503) or retry:
+                until=now+3600000
+                try:
+                    delay=now+int(retry)*1000 if retry.isdecimal() else int(email.utils.parsedate_to_datetime(retry).timestamp()*1000)
+                    until=max(until,delay)
+                except (ValueError,TypeError,OverflowError,AttributeError):pass
+                pauses["nigun"]=until
+                break
+        except (OSError,ValueError,http.client.HTTPException):
+            counts["unavailable"]+=1
+        time.sleep(.35)
+
 def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
     doc=json.loads(snapshot.read_text())
     old=json.loads(gzip.decompress(inventory.read_bytes()))
@@ -269,9 +323,8 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
                     if isinstance(e,HTTPError) and (e.code in (401,403,429) or e.headers.get("Retry-After")):break
                 time.sleep(.5)
         else:counts["news"]["liveCooldown"]=1
-        # The daily feed and retained source cards are the only Nigun inputs.
-        # Do not issue a second search per missing size or duration.
-        if selected("nigun"):counts["nigun"]["secondaryRequests"]=0
+        # HEAD inspects only the exact published link. Never fetch a media body.
+        if selected("nigun"):measure_nigun(doc,known,counts["nigun"],int(pauses.get("nigun",0)))
         # The full Shmil list has already been parsed by the primary scanner.
         if selected("shmil"):counts["shmil"]["secondaryRequests"]=0
     # Candidate alternates only: no claim that a title match proves same bytes.
@@ -308,6 +361,42 @@ def run(snapshot,inventory,history,report,allow_live=True,pauses=None):
     report.write_text(json.dumps(out,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"sources":counts,"mediaDownloads":0},ensure_ascii=False))
 class Tests(unittest.TestCase):
+    def test_nigun_headers_require_audio_and_exact_length(self):
+        from unittest.mock import MagicMock
+        from email.message import Message
+        op=MagicMock()
+        url=NIGUN+"dl/sample/0/title.mp3"
+        reply=op.open.return_value.__enter__.return_value
+        reply.geturl.return_value=url
+        reply.status=200
+        reply.headers=Message()
+        reply.headers["Content-Type"]="audio/mpeg"
+        reply.headers["Content-Length"]="130042"
+        self.assertEqual(nigun_size(url,op),130042)
+        self.assertEqual(op.open.call_args.args[0].get_method(),"HEAD")
+        reply.read.assert_not_called()
+        reply.headers.replace_header("Content-Type","text/html")
+        self.assertEqual(nigun_size(url,op),0)
+        reply.headers.replace_header("Content-Type","audio/mpeg")
+        reply.headers["Content-Encoding"]="gzip"
+        self.assertEqual(nigun_size(url,op),0)
+        self.assertEqual(nigun_size("https://other.example/d/sample/name.mp3",op),0)
+
+    def test_missing_nigun_size_only_and_cooldown(self):
+        from unittest.mock import patch
+        row=dict(source="nigun",id="n:sample",url=NIGUN+"d/sample/file.mp3",durationMs=60000)
+        doc=dict(items=[row])
+        with patch.dict(measure_nigun.__globals__,{"nigun_size":lambda *_:7400123}):
+            counts=collections.Counter()
+            measure_nigun(doc,{},counts,10**15)
+            self.assertNotIn("size",row)
+            measure_nigun(doc,{},counts)
+            measure_nigun(doc,{},counts)
+            self.assertEqual(counts["secondaryRequests"],1)
+            self.assertEqual(row["size"],7400123)
+            self.assertEqual(row["durationMs"],60000)
+            self.assertEqual(row["fileEvidence"]["size"][0],row["size"])
+
     def test_duration_fraction_not_hours(self):
         self.assertEqual(duration("03:48:220"),228220)
         self.assertEqual(duration("03:48.220"),228220)
