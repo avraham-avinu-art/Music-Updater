@@ -13,8 +13,35 @@ public final class BotMediaInstrumentedTest {
         App.prepareData(ctx);
         Store store=Store.get(ctx);
         AppSettings settings=new AppSettings();settings.manualNetwork=true;
-        Song s=new Song();s.id="s:72832";s.source="bot";s.title="קודש";s.botIdentity="abf84f8f4c24566e6aaa9ed39cb77a62";
-        s.url=SourceRepository.botPage(s.id);
+        String json=NetClient.getText("https://shir-bot.ze-kal.top/assets/data/search-index.json",
+                java.util.Collections.emptyMap(),8*1024*1024,()->false);
+        org.json.JSONArray rows=new org.json.JSONObject(json).getJSONArray("songs");
+        java.util.TreeMap<Long,Song> latest=new java.util.TreeMap<>();
+        for(int i=0;i<rows.length();i++){
+            org.json.JSONArray row=rows.optJSONArray(i);
+            if(row==null || !row.optString(0).matches("[0-9]{1,12}"))continue;
+            long serial=Long.parseLong(row.getString(0));
+            if(latest.size()==10 && serial<=latest.firstKey())continue;
+            Song item=SourceRepository.botSong(new org.json.JSONObject().put("serial",row.getString(0))
+                    .put("name",row.optString(1)).put("botIdentity",row.optString(5)));
+            if(item==null)continue;
+            latest.put(serial,item);
+            if(latest.size()>10)latest.pollFirstEntry();
+        }
+        assertEquals(10,latest.size());
+        java.util.List<String> failures=new java.util.ArrayList<>();
+        for(Song item:latest.descendingMap().values()){
+            try{verify(ctx,store,settings,item);}
+            catch(Exception | AssertionError failure){
+                android.util.Log.e("MusicUpdaterQA","SHIRBOT_FAILURE "+item.id+" "+failure.getClass().getSimpleName());
+                failures.add(item.id+" "+failure.getClass().getSimpleName()+" "+failure.getMessage());
+                if(failure instanceof NetClient.HttpFailure && ((NetClient.HttpFailure)failure).status==429)break;
+            }
+        }
+        assertTrue(failures.toString(),failures.isEmpty());
+    }
+
+    private void verify(Context ctx,Store store,AppSettings settings,Song s) throws Exception {
         settings.treeUri=android.net.Uri.fromFile(ManagedMusicDirectory.create(ctx)).toString();
         settings.folderMode="none";
         store.merge(java.util.Collections.singletonList(s));
@@ -30,7 +57,7 @@ public final class BotMediaInstrumentedTest {
             try{
                 assertEquals(hashes.size,saved.length());
                 assertEquals(hashes.fullSha256,AudioHasher.hash(saved,()->false).fullSha256);
-                android.util.Log.i("MusicUpdaterQA","SHIRBOT_MEDIA bytes="+saved.length()+" validated="+hashes.mime+" saved=true");
+                android.util.Log.i("MusicUpdaterQA","SHIRBOT_MEDIA "+s.id+" bytes="+saved.length()+" validated="+hashes.mime+" saved=true");
             }finally{saved.delete();}
         }finally{file.delete();}
     }
