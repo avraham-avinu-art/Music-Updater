@@ -1,46 +1,37 @@
 name: Search click to visible frame
 on:
   workflow_dispatch:
-  push:
-    branches: [codex/interactive-search-204]
-    paths: ['.github/catalog/search-frame.sh', '.github/workflows/qa-search-frame.yml', 'app/src/androidTest/java/com/musicupdater/app/SearchTimingTest.java']
+    inputs:
+      source_run:
+        description: Successful native build run containing the tested app and instrumentation
+        type: string
+        required: true
 permissions:
   contents: read
+  actions: read
 jobs:
   visible:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
-      fail-fast: false
-      max-parallel: 2
       matrix:
         api: [35]
-        revision: [baseline, current]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - if: matrix.revision == 'baseline'
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          ref: 7e74991d7dab5ef5a558f3926d85844e4d86808d
-          path: baseline
-      - if: matrix.revision == 'baseline'
+      - name: Reuse the verified APKs from one successful build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.source_run }}
         run: |
-          cp app/src/androidTest/java/com/musicupdater/app/SearchTimingTest.java baseline/app/src/androidTest/java/com/musicupdater/app/
-          cp .github/catalog/search-frame.sh baseline/.github/catalog/
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-      - run: |
-          if [ "${{ matrix.revision }}" = baseline ]; then cd baseline; fi
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq 'select(.conclusion=="success" and .path==".github/workflows/native-runtime.yml") | .head_sha')
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          echo "Testing $sha from run $RUN"
+          python3 scripts/qa/download-verified-artifact.py --run "$RUN" --name native-preview-apks --destination deliver --source "$sha"
           sudo chmod 666 /dev/kvm
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
-          if [ "${{ matrix.revision }}" = baseline ]; then mkdir -p ../app/build/outputs; cp -r app/build/outputs/apk ../app/build/outputs/; fi
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -50,6 +41,6 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p online
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb install -r deliver/native-debug.apk
+            adb install -r deliver/native-tests.apk
             bash .github/catalog/search-frame.sh
