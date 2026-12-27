@@ -2822,6 +2822,8 @@ final class NativeUi {
         if("filter".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);
             toggleWithHelp(p,AppText.include_archives,AppText.archive_policy_help,settings.includeArchives,v->save("includeArchives",v));
+            if(settings.includeArchives)
+                toggleWithHelp(p,AppText.extract_archives,AppText.extract_archives_help,settings.extractArchives,v->save("extractArchives",v));
             divider(p,8,10);
             lineGap(p,text(AppText.schedule_fresh_updates_policy,15,false),8);
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));

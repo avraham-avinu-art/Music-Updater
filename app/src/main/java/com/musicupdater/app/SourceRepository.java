@@ -859,7 +859,7 @@ public final class SourceRepository {
         if(count<2)return;
         if(publication.hasAttr("data-track-count")&&!Integer.toString(count).equals(publication.attr("data-track-count").trim()))return;
         String key=shortHash(tracks.get(0).source+"\n"+title+"\n"+String.join("\n",ids));
-        for(Song song:tracks)if(!CompressedFile.is(song)){
+        for(Song song:tracks){
             song.releaseId=key;song.releaseTitle=title;song.releaseTracks=count;
         }
     }

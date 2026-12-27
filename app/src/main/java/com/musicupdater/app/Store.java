@@ -2575,6 +2575,7 @@ public final class Store extends SQLiteOpenHelper {
     }
 
     private static String remoteIdentity(Song s) {
+        if(s.id.startsWith("extracted:") && s.url.isEmpty())return "local:"+s.id;
         if("bot".equals(s.source)&&!s.botIdentity.isEmpty())return "bot:"+s.botIdentity;
         if (!s.driveId.isEmpty()) {
             String revision = !s.md5.isEmpty() ? s.md5 : s.revision;

@@ -36,6 +36,25 @@ public final class AlbumGroupingTest {
             assertFalse(plan.identify(s).present());
         }
     }
+    @Test public void extractedReleaseRequiresIndependentCompleteInventory() throws Exception {
+        List<Song> songs=news("יואלי דוידוביץ - עננים (אלבום EP)","");
+        Song archive=Song.fromJson(songs.get(2).toJson());
+        assertTrue(CompressedFile.is(archive));
+        assertEquals(2,archive.releaseTracks);
+        plan.include(archive);
+        plan.include(songs.get(0));
+        Song first=ArchiveTracks.trackSong(archive,"hash",0,2,"01.mp3");
+        plan.include(first);
+        assertFalse(plan.identify(first).present());
+        assertFalse(plan.identify(songs.get(0)).present());
+        plan.include(ArchiveTracks.trackSong(archive,"hash",1,2,"02.mp3"));
+        assertEquals(archive.releaseTitle,plan.identify(first).name);
+        assertFalse(plan.identify(archive).present());
+        assertFalse(plan.identify(ArchiveTracks.trackSong(archive,"other",0,1,"01.mp3")).present());
+        assertTrue(first.url.isEmpty());
+        assertTrue(first.driveId.isEmpty());
+    }
+
     @Test public void explicitReleaseNeedsAllTracksAndIgnoresZip() throws Exception {
         List<Song> songs=news("יואלי דוידוביץ - עננים (אלבום EP)","");
         assertEquals(3,songs.size());

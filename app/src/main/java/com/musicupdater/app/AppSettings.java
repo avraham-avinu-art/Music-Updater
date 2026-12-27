@@ -17,6 +17,7 @@ public final class AppSettings {
     public boolean driveAlbums = true;
     public boolean completeAlbums;
     public boolean includeArchives=true;
+    public boolean extractArchives;
     boolean acceptsFile(Song song){return includeArchives||!CompressedFile.is(song);}
     boolean acceptsFile(JSONObject row){
         if(includeArchives)return true;
@@ -293,6 +294,7 @@ public final class AppSettings {
         driveEnabled = j.optBoolean("driveEnabled", driveEnabled);
         driveRecursive = j.optBoolean("driveRecursive", driveRecursive); includeUndated = j.optBoolean("includeUndated", includeUndated);
         completeAlbums=j.optBoolean("completeAlbums",completeAlbums);
+        extractArchives=j.optBoolean("extractArchives",extractArchives);
         includeArchives=j.optBoolean("includeArchives",includeArchives);
         driveAlbums = j.optBoolean("driveAlbums", driveAlbums);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
@@ -418,7 +420,7 @@ public final class AppSettings {
                     .put("autoEverEnabled", autoEverEnabled)
                     .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot).put("sourceShmil", sourceShmil)
                     .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
-                    .put("driveAlbums", driveAlbums).put("completeAlbums",completeAlbums).put("includeArchives",includeArchives)
+                    .put("driveAlbums", driveAlbums).put("completeAlbums",completeAlbums).put("includeArchives",includeArchives).put("extractArchives",extractArchives)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
                     .put("dateFrom", dateFrom).put("dateTo", dateTo).put("dateCalendar", dateCalendar).put("folderMode", folderMode)
                     .put("theme", theme).put("textScale",textScale).put("displayScale",displayScale).put("listDensity",listDensity).put("duplicateMode", duplicateMode)

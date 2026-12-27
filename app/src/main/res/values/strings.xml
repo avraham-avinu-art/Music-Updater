@@ -1467,4 +1467,7 @@
     <string name="include_archives">הורדת קבצים דחוסים לצד קובצי שמע</string>
     <string name="archive_policy_help">כשהאפשרות כבויה, ההורדה תכלול קובצי שמע בלבד.</string>
     <string name="archives_disabled">הורדת קבצים דחוסים כבויה בהעדפות ההורדה</string>
+    <string name="extract_archives">חילוץ שירים מקבצים דחוסים</string>
+    <string name="extract_archives_help">השירים יישמרו לצד קובץ ה־ZIP, ה־RAR או ה־7z לפי הגדרות השמירה. קבצים מוגנים בסיסמה אינם נתמכים.</string>
+    <string name="extract_archive_failed">לא ניתן לחלץ את השירים. בדקו שהקובץ תקין, שאינו מוגן בסיסמה ושיש מספיק מקום פנוי.</string>
 </resources>

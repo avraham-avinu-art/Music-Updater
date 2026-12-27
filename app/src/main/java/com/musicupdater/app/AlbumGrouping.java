@@ -31,7 +31,7 @@ final class AlbumGrouping {
     static final class Plan {
         private final java.util.Map<String,Set<String>> included=new java.util.HashMap<>();
         void include(Song song){
-            if(song.releaseTracks>1&&!song.releaseId.isEmpty()&&!song.id.isEmpty())
+            if(song.releaseTracks>1&&!song.releaseId.isEmpty()&&!song.id.isEmpty()&&!CompressedFile.is(song))
                 included.computeIfAbsent(song.releaseId,k->new HashSet<>()).add(song.id);
         }
         boolean protectTrack(AppSettings settings,Song song){

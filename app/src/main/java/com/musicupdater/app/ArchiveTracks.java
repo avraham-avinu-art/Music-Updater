@@ -18,6 +18,33 @@ final class ArchiveTracks implements AutoCloseable {
     final List<Track> tracks=new ArrayList<>();
     private ArchiveTracks() {}
 
+    // An archive and the source listing must never contribute to each other's track count.
+    static Song trackSong(Song parent,String digest,int index,int count,String name){
+        Song child=new Song();
+        child.id="extracted:"+digest+":"+index;
+        child.source=parent.source;
+        child.title=child.sourceTitle=child.fileName=name;
+        child.date=parent.date;
+        child.dateEnd=parent.dateEnd;
+        child.dateKind=parent.dateKind;
+        if("drive".equals(parent.source)){
+            child.driveSourceId=parent.driveSourceId;
+            child.parentFolderId=parent.parentFolderId;
+            child.parentFolderName=parent.parentFolderName;
+            child.parentFolderDepth=parent.parentFolderDepth;
+            child.multiTrackFolder=parent.multiTrackFolder;
+        } else if(count>1 && parent.releaseTracks==count && !parent.releaseId.isEmpty()){
+            child.releaseId="extracted:"+parent.releaseId+":"+digest;
+            child.releaseTitle=parent.releaseTitle;
+            child.releaseTracks=count;
+        }
+        return child;
+    }
+
+    static boolean supports(String extension){
+        return ".zip".equals(extension)||".rar".equals(extension)||".7z".equals(extension);
+    }
+
     static String leaf(String path) throws IOException {
         if(path==null || path.length()>4096 || path.startsWith("/") || path.contains("\\")
                 || path.contains(":") || path.indexOf(0)>=0) throw new IOException();
