@@ -842,6 +842,7 @@ public final class SyncSession {
             Long cached=song.size<=0?store.cachedProbe(song,now):null;
             if(cached!=null&&cached>0){song.size=cached;store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,cached);}
             if(!durationDue&&(!song.needsSizeProbe()||cached!=null||store.recentMissingProbe(song,false,now)))continue;
+            if(DriveAccess.skipPublicProbe(ctx,song))continue;
             probes++;
             try{
                 if(durationDue){
@@ -904,6 +905,7 @@ public final class SyncSession {
                 if (store.remainingGeneralBytes(settings) <= 0) break;
                 if (checked == 0 || checked % 10 == 0)
                     state("catalog".equals(phase)?"sizes":phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
+                if(DriveAccess.skipPublicProbe(ctx,song))continue;
                 requests++;
                 try { song.size = NetClient.probeAudioSize(SourceRepository.publicTransfer(song,this::cancelled), this::cancelled); }
                 catch (java.io.IOException unavailable) { check();store.cacheProbe(song,now);

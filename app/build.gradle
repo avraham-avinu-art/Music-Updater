@@ -1,5 +1,6 @@
 plugins { id 'com.android.application' }
 
+def driveOAuth = providers.gradleProperty('driveOAuth').map { it.toBoolean() }.getOrElse(false)
 def personalEdition = providers.gradleProperty('personalEdition').map { it.toBoolean() }.getOrElse(false)
 if (personalEdition) layout.buildDirectory.set(layout.projectDirectory.dir('build-personal'))
 def hostText = layout.buildDirectory.dir('generated/app-text/host')
@@ -111,10 +112,12 @@ android {
         applicationId personalEdition ? 'com.musicupdater.app.personal' : 'com.musicupdater.app'
         manifestPlaceholders = [editionLabel: personalEdition ? '@string/app_name_personal' : '@string/app_name']
         buildConfigField 'boolean', 'PERSONAL_EDITION', personalEdition.toString()
+        buildConfigField 'boolean', 'DRIVE_OAUTH', driveOAuth.toString()
+        manifestPlaceholders.driveOAuthEnabled = driveOAuth.toString()
         minSdk 26
         targetSdk 35
-        versionCode 200
-        versionName '1.0.199-native-preview'
+        versionCode 201
+        versionName '1.0.200-native-preview'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -168,6 +171,7 @@ android {
             assets.setSrcDirs([layout.buildDirectory.dir('generated/native-artwork')])
             if (!personalEdition) assets.srcDir generatedCatalogAssets
             java.srcDir generatedTextJava
+            java.srcDir(driveOAuth ? 'src/driveOAuth/java' : 'src/noDriveOAuth/java')
             resources.srcDir generatedCatalogResources
         }
         test { resources.srcDir hostText }
@@ -216,6 +220,7 @@ tasks.configureEach {
 
 dependencies {
     // 2.10.3 fixes missed initial network callbacks on foreground promotion (b/427115602).
+    if (driveOAuth) implementation 'com.google.android.gms:play-services-auth:21.4.0'
     implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.work:work-runtime:2.10.5'
     implementation 'androidx.documentfile:documentfile:1.0.1'

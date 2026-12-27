@@ -3262,7 +3262,7 @@ final class NativeUi {
         LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
         Switch driveToggle=settingSwitch(AppText.source_drive,settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);
         if(settings.effectiveDriveSources().isEmpty())help(drive,AppText.sources_drive_none);else statusForSource(drive,"drive");
-        help(drive,AppText.sources_p_5);
+        help(drive,BuildConfig.DRIVE_OAUTH?AppText.drive_shared_help:AppText.sources_p_5);
         List<DriveSource> drives=settings.effectiveDriveSources();
         if(drives.isEmpty())help(drive,AppText.sources_drive_sources_empty);
         for(int i=0;i<drives.size();i++)driveFolderCard(drive,drives.get(i),i);
@@ -3397,6 +3397,16 @@ final class NativeUi {
         Button edit=iconButton(R.drawable.entry_folder,AppText.format(AppText.drive_edit_folder,label),()->editDrive(index));
         title.addView(edit,new LinearLayout.LayoutParams(dp(44),dp(44)));lineGap(entry,title,5);
         TextView link=caption(source.url);link.setTextDirection(View.TEXT_DIRECTION_LTR);link.setGravity(Gravity.RIGHT);link.setMaxLines(2);link.setEllipsize(TextUtils.TruncateAt.END);lineGap(entry,link,6);
+        if(BuildConfig.DRIVE_OAUTH){
+            if(DriveAccess.account(host,source.id).isEmpty()){
+                line(entry,settingButton(AppText.drive_account_connect,()->confirm(AppText.drive_account_info,()->
+                        host.startActivityForResult(new android.content.Intent(host,DriveConsentActivity.class)
+                                .putExtra("folder",source.id),7321))));
+            }else line(entry,settingButton(AppText.drive_account_disconnect,()->{
+                DriveAccess.bind(host,source.id,null);
+                renderSettingsContent();
+            }));
+        }
         Switch enabled=settingSwitch(AppText.drive_pause,!source.enabled);
         enabled.setContentDescription(AppText.format(AppText.drive_pause_named,label));enabled.setTag("drive-folder-toggle:"+source.id);
         enabled.setOnCheckedChangeListener((v,on)->host.nativeCommand("setDriveFolderEnabled",obj("id",source.id,"enabled",!on)));lineGap(entry,enabled,6);

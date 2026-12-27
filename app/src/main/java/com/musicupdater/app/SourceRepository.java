@@ -657,7 +657,7 @@ public final class SourceRepository {
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
         try{
-            if(headers.containsKey("Cookie"))return NetClient.getText(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
+            if(headers.containsKey("Cookie")||headers.containsKey("Authorization"))return NetClient.getText(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
             return textFetcher.get(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
         }catch(IOException failure){
             nextSearchNetworkCheck=0;searchNetworkBlockedReason();
@@ -1491,10 +1491,12 @@ public final class SourceRepository {
                 enabled++;
                 own.streamedIds = new HashSet<>();
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
-                if (!settings.useDriveKey || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
+                if (!DriveAccess.account(appContext,source.id).isEmpty())
+                    loadDriveApi(root, source, driveResults, own,true);
+                else if (!settings.useDriveKey || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
                 else {
-                    loadDriveApi(root, source, driveResults, own);
+                    loadDriveApi(root, source, driveResults, own,false);
                     if(own.successfulPages==0 && own.failures>0 && own.count()==0){
                         NetClient.checkCancelled(cancelled);
                         Batch fallback=newBatch("drive");
@@ -1597,7 +1599,7 @@ public final class SourceRepository {
                 : friendlyError(failure));
     }
 
-    private void loadDriveApi(Folder root, DriveSource source, DriveResults driveResults, Batch batch) throws Exception {
+    private void loadDriveApi(Folder root, DriveSource source, DriveResults driveResults, Batch batch,boolean privateFolder) throws Exception {
         ArrayDeque<Folder> folders = new ArrayDeque<>();
         folders.add(root);
         Set<String> scheduled = new HashSet<>(); scheduled.add(root.id);
@@ -1610,7 +1612,8 @@ public final class SourceRepository {
                 do {
                     NetClient.checkCancelled(cancelled);
                     Map<String, String> headers = new HashMap<>();
-                    headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
+                    if(privateFolder)headers.put("Authorization",DriveOAuth.authorization(appContext,source.id));
+                    else headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
                     if (!folder.key.isEmpty()) headers.put("X-Goog-Drive-Resource-Keys", folder.id + "/" + folder.key);
                     String query = "'" + folder.id + "' in parents and trashed = false";
                     String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(query)

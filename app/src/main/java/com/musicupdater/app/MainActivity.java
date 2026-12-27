@@ -313,7 +313,10 @@ public final class MainActivity extends Activity {
                 org.json.JSONArray array=new org.json.JSONArray();for(DriveSource folder:folders)array.put(folder.toJson());
                 JSONObject change=new JSONObject().put("driveSources",array);
                 if(folders.isEmpty())change.put("driveEnabled",false);
-                execute("saveSettings",change);break;
+                execute("saveSettings",change);
+                if(!id.isEmpty() && folders.stream().noneMatch(folder->folder.id.equals(id)))
+                    DriveAccess.bind(this,id,null);
+                break;
             }
             case "setDownloadQuotaEnabled": {
                 // Apply independent switches against the latest saved settings on the serial command queue.
@@ -573,8 +576,9 @@ public final class MainActivity extends Activity {
                     if(!blocked.isEmpty())throw new UserMessage.Io(blocked);
                 }
                 final String remoteAddress;
+                String playbackSource=DriveAccess.source(this,song);
                 try{
-                    remoteAddress=local==null?SourceRepository.publicTransfer(song,()->Thread.currentThread().isInterrupted()):null;
+                    remoteAddress=local==null?DriveAccess.privateSource(playbackSource)?DriveAccess.media(song.driveId):SourceRepository.publicTransfer(song,()->Thread.currentThread().isInterrupted()):null;
                     if(local==null)NetClient.validatedUrl(remoteAddress);
                 }catch(java.io.IOException unavailable){
                     if(destroyed||Thread.currentThread().isInterrupted()||DownloadFailurePolicy.isNetwork(unavailable)
@@ -592,7 +596,7 @@ public final class MainActivity extends Activity {
                 }
                 runOnUiThread(() -> {
                     if(destroyed||prior!=null&&(prior!=inlinePlayer||prior.isClosed()))return;
-                    playInline(song.title, local, local==null?remoteAddress:null,song.source,"bot".equals(song.source)?song.id:"",
+                    playInline(song.title, local, local==null?remoteAddress:null,playbackSource,song.resourceKey,"bot".equals(song.source)?song.id:"",
                         local==null?(length,duration)->{
                             if(destroyed||duration<=0||duration>=86400000L)return;
                             try{commands.execute(()->{
@@ -637,11 +641,11 @@ public final class MainActivity extends Activity {
             });}catch(java.util.concurrent.RejectedExecutionException ignored){}
         };
     }
-    private void playInline(String title, Uri local, String url) {playInline(title,local,url,"","",null);}
-    private void playInline(String title, Uri local, String url, String source, String botId, java.util.function.BiConsumer<Long,Long> metadata) {
+    private void playInline(String title, Uri local, String url) {playInline(title,local,url,"","","",null);}
+    private void playInline(String title, Uri local, String url, String source, String resourceKey, String botId, java.util.function.BiConsumer<Long,Long> metadata) {
         if (destroyed) return;
         if (inlinePlayer != null) inlinePlayer.close();
-        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url, metadata,botId,source);
+        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url, metadata,botId,source,resourceKey);
     }
     private interface CheckedAction { void run() throws Exception; }
     private void enqueue(String mode, String id) throws Exception {
@@ -897,6 +901,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode==7321){if(nativeUi!=null)nativeUi.refresh();return;}
         if (requestCode == STORAGE_SETTINGS && !destroyed) { storagePermissionReturned(); return; }
         if(requestCode==PICK_REFERENCE){
             if(resultCode==RESULT_OK&&!destroyed&&data!=null&&data.getData()!=null){

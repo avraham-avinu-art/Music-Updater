@@ -1500,4 +1500,12 @@
     <string name="site_no_session">לא נמצאה עוגיית התחברות באתר. אפשר לנסות שוב לאחר הכניסה.</string>
     <string name="site_no_profile">כניסה מבודדת לאתר אינה זמינה. כדאי לעדכן את Android System WebView.</string>
     <string name="site_account_info">היכנסו באתר עצמו ואשרו שימוש בעוגיות האתר לחיפוש, להשמעה ולהורדה. כניסה דרך אתר חיצוני אינה נתמכת כאן. ניתוק ישאיר את השירים שכבר נשמרו בקטלוג המקומי.</string>
+    <string name="drive_shared_help">אפשר להוסיף קישור לתיקייה ציבורית או לתיקייה ששותפה איתכם, גם אם היא לא נמצאת באחסון שלכם. לאחר השמירה בחרו ״חיבור תיקייה לחשבון Google״ והיכנסו לחשבון שקיבל גישה.</string>
+    <string name="drive_account_check">בודקים אם החשבון יכול לקרוא את תוכן התיקייה…</string>
+    <string name="drive_account_denied">התיקייה לא נמצאה או שאין לחשבון שנבחר גישה לתוכן שלה. בחרו בחשבון שקיבל גישה או בקשו מבעל התיקייה לשתף אותה איתכם.</string>
+    <string name="drive_account_connected">התיקייה מחוברת לחשבון Google</string>
+    <string name="drive_account_connect">חיבור תיקייה לחשבון Google</string>
+    <string name="drive_account_info">Google תבקש הרשאת קריאה לכל הקבצים ב־Drive. האפליקציה תסרוק דרך החשבון רק את התיקייה שנבחרה ותיקיות המשנה שלה. אפשר לנתק את התיקייה כאן ולבטל את ההרשאה בחשבון Google.</string>
+    <string name="drive_account_disconnect">ניתוק התיקייה מהחשבון במכשיר</string>
+    <string name="drive_account_error">לא ניתן לקבל גישה לתיקייה. בדקו את החיבור לחשבון Google ואת הרשאת הקריאה לתיקייה.</string>
 </resources>
