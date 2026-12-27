@@ -1515,41 +1515,6 @@ final class NativeUi {
         host.getSharedPreferences("native_search",0).edit().putString("sort",sort).apply();
         if(searchSortButton!=null)searchSortButton.setText(SORT_LABELS[index]);refresh();
     }
-    private void showSearchOptions(View anchor){
-        PopupMenu options=new PopupMenu(host,anchor);
-        options.getMenu().add(0,1,0,AppText.search_sort);
-        options.getMenu().add(0,2,1,AppText.search_music_search_source_details);
-        options.getMenu().add(0,3,2,AppText.search_select_visible).setEnabled(rows.length()>0);
-        options.getMenu().add(0,4,3,AppText.search_clear_selection).setEnabled(!selected.isEmpty());
-        options.getMenu().add(0,5,4,AppText.search_reset_results).setEnabled(!requestKey.isEmpty());
-        options.getMenu().add(0,6,5,AppText.storage_help);
-        options.setOnMenuItemClickListener(item->{
-            switch(item.getItemId()){
-                case 1:
-                    anchor.post(()->openReferenceChoice(anchor,SORT_LABELS,Arrays.asList(SORTS).indexOf(sort),this::selectSearchSort));
-                    break;
-                case 2:showSourceDetails();break;
-                case 3:
-                    selectDisplayedResults();
-                    break;
-                case 4:clearSearchSelection();break;
-                case 5:confirm(AppText.search_clear_question,()->{
-                    clearNameSearch();
-                });break;
-                case 6:showHelp(AppText.storage_save_songs,searchDestination());break;
-                default:return false;
-            }
-            return true;
-        });
-        options.show();
-    }
-    private String searchDestination(){
-        return searchDestinationFor(requestKey.isEmpty()?dateMode:SongSearch.isDateRequest(requestKey));
-    }
-    private String searchDestinationFor(boolean dates){
-        if(!dates)return AppText.search_destination_text;
-        return "none".equals(settings.folderMode)?AppText.search_destination_text_3:AppText.search_destination_text_4;
-    }
     private void showSourceDetails(){
         searchSourcesExpanded=!searchSourcesExpanded;
         renderSearchSourceDetails();
@@ -3173,10 +3138,6 @@ final class NativeUi {
         }
         line(parent,note);
     }
-    private void showHelp(String label,String description){
-        NativeDialogs.builder(host).setTitle(label).setMessage(description)
-                .setPositiveButton(AppText.disclosure_closed,null).show();
-    }
     private LinearLayout settingsGroup(LinearLayout parent,String label,int icon){
         LinearLayout group=column();
         card(group);
@@ -3954,23 +3915,6 @@ final class NativeUi {
     private static String bytes(long b){if(b>1000L*1048576)return ltrToken(String.format(Locale.ROOT,"%.2f\u00a0"+AppText.unit_gb,b/1073741824.0));return ltrToken(String.format(Locale.ROOT,"%.1f\u00a0"+AppText.unit_mb,b/1048576.0));}
     static String gregorianLabel(LocalDate date){return ltrToken(date.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/uuuu",Locale.ROOT)));}
     private static String dateLabel(String iso,boolean hebrew){return hebrew?NativeCalendar.calendarDate(iso).optString("label",iso):gregorianLabel(LocalDate.parse(iso));}
-    private void pickDate(String iso,boolean hebrew,Consumer<String> result){
-        LocalDate d;try{d=LocalDate.parse(iso);}catch(Exception e){d=LocalDate.now();}
-        if(!hebrew){DatePickerDialog picker=new DatePickerDialog(host,NativeDialogs.pickerTheme(settings.theme),(p,y,m,day)->result.accept(LocalDate.of(y,m+1,day).toString()),d.getYear(),d.getMonthValue()-1,d.getDayOfMonth());picker.show();NativeDialogs.style(picker,settings.theme);return;}
-        JSONObject current=NativeCalendar.calendarDate(d.toString());
-        if(!current.optBoolean("ok")){message(AppText.calendar_invalid,true);return;}
-        LinearLayout row=row();NumberPicker year=new NumberPicker(host),month=new NumberPicker(host),day=new NumberPicker(host);
-        year.setMinValue(NativeCalendar.MIN_YEAR);year.setMaxValue(NativeCalendar.MAX_YEAR);year.setFormatter(HebrewYearFormatter::format);year.setValue(current.optInt("year"));
-        day.setMinValue(1);day.setMaxValue(30);day.setFormatter(HebrewYearFormatter::format);day.setValue(current.optInt("day",1));
-        final JSONArray[] months={current.optJSONArray("months")};
-        Runnable adjust=()->{JSONObject m=months[0].optJSONObject(month.getValue());if(m!=null)day.setMaxValue(m.optInt("days",30));};
-        java.util.function.IntConsumer load=preferred->{JSONArray a=NativeCalendar.resolveHebrewDate(year.getValue(),0,1).optJSONArray("months");if(a==null||a.length()==0)return;months[0]=a;String[] labels=new String[a.length()];int selected=0;for(int i=0;i<a.length();i++){JSONObject m=a.optJSONObject(i);labels[i]=m.optString("label");if(m.optInt("value")==preferred)selected=i;}month.setDisplayedValues(null);month.setMinValue(0);month.setMaxValue(a.length()-1);month.setDisplayedValues(labels);month.setValue(selected);adjust.run();};
-        load.accept(current.optInt("month"));year.setOnValueChangedListener((p,old,n)->{JSONObject m=months[0].optJSONObject(month.getValue());load.accept(m==null?0:m.optInt("value"));});
-        month.setOnValueChangedListener((p,old,n)->adjust.run());weighted(row,day);weighted(row,month);weighted(row,year);
-        NativeDialogs.builder(host).setTitle(AppText.calendar_pick_hebrew).setView(row).setNegativeButton(AppText.cancel_action,null).setPositiveButton(AppText.choose_action,(p,w)->{
-            JSONObject m=months[0].optJSONObject(month.getValue());JSONObject chosen=NativeCalendar.resolveHebrewDate(year.getValue(),m.optInt("value"),day.getValue());if(chosen.optBoolean("ok"))result.accept(chosen.optString("iso"));else message(chosen.optString("error"),true);
-        }).show();
-    }
     private static final class Data{
         AppSettings settings;JSONArray rows=new JSONArray(),sources=new JSONArray();JSONObject info=new JSONObject(),sync=new JSONObject(),review=new JSONObject(),sizes=new JSONObject(),traffic=new JSONObject(),catalogState=new JSONObject(),reference=new JSONObject();
         Set<String> handled=new HashSet<>();Map<String,Long> selectionBaseline=Collections.emptyMap();

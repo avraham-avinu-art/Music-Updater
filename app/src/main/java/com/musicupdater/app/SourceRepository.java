@@ -673,10 +673,6 @@ public final class SourceRepository {
         return appContext == null || "drive".equals(source) ? null : SearchArchive.get(appContext);
     }
 
-    private boolean networkAvailable() {
-        android.net.ConnectivityManager manager=(android.net.ConnectivityManager)appContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-        return manager == null || manager.getActiveNetwork() != null;
-    }
 
     private void readLocal(String source,Batch batch) throws Exception {
         readLocal(source,batch,queryStart(source,false),queryEnd(source),false);

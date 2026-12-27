@@ -7,7 +7,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import org.json.JSONObject;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -406,12 +405,6 @@ final class SearchArchive extends SQLiteOpenHelper {
             }
         }catch(RuntimeException invalid){android.util.Log.w("CatalogQA","Retained archive marker unreadable",invalid);}
         return "";
-    }
-    private static long freeBytes(SQLiteDatabase db){
-        long pages=0,size=0;
-        try(Cursor c=db.rawQuery("PRAGMA freelist_count",null)){if(c.moveToFirst())pages=c.getLong(0);}
-        try(Cursor c=db.rawQuery("PRAGMA page_size",null)){if(c.moveToFirst())size=c.getLong(0);}
-        return pages*size;
     }
     /** Per-generation diagnostics, not periodic sampling or background polling. */
     private static void upgradeMemory(String phase){
@@ -843,11 +836,6 @@ final class SearchArchive extends SQLiteOpenHelper {
         db.execSQL("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)",new Object[]{source,from,to,checked});
     }
 
-    private void monthCoverage(SQLiteDatabase db,String source,YearMonth month,long checked) {
-        long from=month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli();
-        long to=month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()-1;
-        coverage(db,source,from,to,checked);
-    }
 
     private boolean marker(SQLiteDatabase db,String source) {
         try(Cursor c=db.rawQuery("SELECT version FROM seed_imports WHERE source=?",new String[]{source})) {

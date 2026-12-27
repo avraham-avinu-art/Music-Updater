@@ -434,7 +434,6 @@ final class SingerCredits {
         for(String t:b.split(" "))if(distinct.remove(stem(t)))count++;
         return count;
     }
-    private static boolean hasOverlap(String a,String b){return commonWords(a,b)>0;}
     private static boolean nearWord(String a,String b){
         if(Math.abs(a.length()-b.length())>1)return false;
         if(a.length()>b.length())return nearWord(b,a);

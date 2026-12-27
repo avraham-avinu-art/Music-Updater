@@ -3053,11 +3053,6 @@ public final class Store extends SQLiteOpenHelper {
         return Math.min(settings.activeDailyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeDailyLimit(), savedBytes(day, day, zone)),
                 settings.activeMonthlyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeMonthlyLimit(), savedBytes(AppSettings.quotaCycleStart(day, settings.quotaResetDay), day, zone)));
     }
-    private long usageColumn(String day, boolean download) {
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT " + (download ? "download_bytes" : "bytes") + " FROM usage WHERE day=?", new String[]{day})) {
-            return c.moveToFirst() ? c.getLong(0) : 0L;
-        }
-    }
     private long monthColumn(LocalDate day, int resetDay, boolean download) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(" + (download ? "download_bytes" : "bytes") + "),0) FROM usage WHERE day BETWEEN ? AND ?",
                 new String[]{AppSettings.quotaCycleStart(day, resetDay).toString(), day.toString()})) { c.moveToFirst(); return c.getLong(0); }
