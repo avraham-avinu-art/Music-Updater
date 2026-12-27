@@ -38,20 +38,20 @@
       "rows": 5202
     },
     "nigun": {
-      "after_both": 9663,
+      "after_both": 9682,
       "after_durationMs": 9766,
-      "after_size": 9663,
+      "after_size": 9682,
       "before_durationMs": 9766,
-      "before_size": 9663,
+      "before_size": 9682,
       "duration_not_applicable": 0,
-      "exact_size": 9659,
-      "missing_at_start": 104,
+      "exact_size": 9678,
+      "missing_at_start": 85,
       "missing_durationMs": 1,
-      "missing_either": 104,
-      "missing_size": 104,
+      "missing_either": 85,
+      "missing_size": 85,
       "new_durationMs": 0,
       "new_size": 0,
-      "published_metadata_pending": 104,
+      "published_metadata_pending": 85,
       "published_size_only": 4,
       "rows": 9767
     },
@@ -76,7 +76,7 @@
   "fresh_pass": false,
   "missing_by_source_and_provider": {
     "nigun": {
-      "nigun": 104
+      "nigun": 85
     }
   },
   "next_active_sources": [
@@ -96,7 +96,7 @@
   ],
   "requests": {},
   "retry_at_ms": {},
-  "started_at_ms": 1798391491311,
+  "started_at_ms": 1798392760317,
   "unattempted": {
     "archive": 0,
     "drive": 0,
