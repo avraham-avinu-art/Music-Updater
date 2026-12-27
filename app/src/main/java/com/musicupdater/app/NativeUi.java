@@ -2636,7 +2636,7 @@ final class NativeUi {
         row.setOnClickListener(null);row.setClickable(false);row.setLongClickable(false);
         return row;
     }
-    private static String sourceLabel(String key){int n=Arrays.asList(SOURCES).indexOf(key);return n<0?key:SOURCE_LABELS[n];}
+    private static String sourceLabel(String key){int n=Arrays.asList(SOURCES).indexOf(key);return n<0?PersonalSite.label(key):SOURCE_LABELS[n];}
     boolean setAlternativeSelection(String representative,JSONObject item,boolean on){
         String option=item.optString("id"),previous=alternateChoices.getOrDefault(representative,representative);
         if(option.isEmpty())return false;
@@ -3279,6 +3279,30 @@ final class NativeUi {
         keyDetails.setVisibility(enabled?View.VISIBLE:View.GONE);
         line(keyDetails,settingButton(settings.driveApiKey.isEmpty()?AppText.drive_key_enter:AppText.drive_key_edit,()->textEdit(AppText.drive_key_label,settings.driveApiKey,true,v->save("driveApiKey",v))));
         help(keyDetails,AppText.drive_key_help);
+        LinearLayout personal=settingsGroup(siteColumn,AppText.personal_sites,R.drawable.nav_sources);
+        help(personal,AppText.personal_site_help);
+        for(PersonalSite site:settings.personalSites){
+            Switch active=settingSwitch(site.host,site.enabled);
+            active.setOnCheckedChangeListener((view,on)->saveSite(site,new PersonalSite(site.url,on)));
+            lineGap(personal,active,8);
+            lineGap(personal,caption(java.net.URI.create(site.url).getPath()),4);
+            statusForSource(personal,site.id);
+            line(personal,settingButton(AppText.personal_site_remove,()->confirm(
+                    AppText.format(AppText.personal_site_confirm,site.host),()->saveSite(site,null))));
+            divider(personal,8,10);
+        }
+        line(personal,settingButton(AppText.personal_site_add,()->textEdit(AppText.personal_site_address,"",false,value->{
+            try{saveSite(null,new PersonalSite(value,true));}
+            catch(UserMessage.Input invalid){message(SyncWorker.friendly(invalid),true);}
+        })));
+    }
+    private void saveSite(PersonalSite old,PersonalSite replacement){
+        java.util.List<PersonalSite> sites=new java.util.ArrayList<>(settings.personalSites);
+        if(old!=null)sites.removeIf(site->site.id.equals(old.id));
+        if(replacement!=null)sites.add(replacement);
+        JSONArray rows=PersonalSite.encode(sites);
+        PersonalSite.parse(rows);
+        save("personalSites",rows);
     }
     private void sourceCard(LinearLayout parent,String source,boolean enabled,Consumer<Boolean> change){
         LinearLayout cardBody=column();

@@ -1479,4 +1479,15 @@
     <string name="saved_search_delete">הסרה</string>
     <string name="saved_search_confirm">להסיר את ״{0}״ מהחיפושים השמורים?</string>
     <string name="saved_search_range">מ־{0} עד {1}</string>
+    <string name="personal_sites">אתרים אישיים</string>
+    <string name="personal_site_help">הוסיפו כתובת ציבורית של רשימת שירים. האפליקציה תבדוק גם עמודי המשך ועמודי שירים מקושרים באתר. שירים ללא תאריך באתר יופיעו בחיפוש לפי שם בלבד.</string>
+    <string name="personal_site_invalid">הזינו כתובת מלאה של עמוד ציבורי שמתחילה ב־https://</string>
+    <string name="personal_site_duplicate">העמוד הזה כבר נמצא ברשימה.</string>
+    <string name="personal_site_empty">לא נמצאו בעמוד קישורים ישירים לקובצי שמע או נגני שמע נתמכים.</string>
+    <string name="personal_site_remove">הסרת האתר</string>
+    <string name="personal_site_confirm">להסיר את {0} מרשימת המקורות? השירים שהורדתם יישארו במכשיר.</string>
+    <string name="personal_site_add">הוספת אתר</string>
+    <string name="personal_site_address">כתובת העמוד</string>
+    <string name="personal_site_partial">הסריקה טרם הושלמה. הבדיקה הבאה תמשיך מהעמודים שנותרו.</string>
+    <string name="personal_site_large">העמוד גדול מדי לסריקה. אפשר להוסיף עמוד של קטגוריה מצומצמת יותר.</string>
 </resources>
