@@ -103,11 +103,22 @@ jobs:
           tmp=pathlib.Path(os.environ["RUNNER_TEMP"])
           rules=json.loads((tmp/"reviewed.json").read_text())
           if rules.get("version")!=1: raise ValueError("Unknown cleanup policy")
-          ids={(r["source"],r["id"]) for r in rules["excluded"] if r["source"]!="bot"}
+          latest=json.load(gzip.open(tmp/"latest-catalog.json.gz"))
+          live={(r["source"],r["id"]) for r in latest["items"]}
+          ids={(r["source"],r["id"]) for r in rules["excluded"]}
           drives={r["driveId"] for r in rules["excluded"] if r["source"]=="bot"}
           def keep(r):
-              if r["source"]=="bot": return r.get("driveId") not in drives
-              return (r["source"],r["id"]) not in ids
+              key=(r["source"],r["id"])
+              if key in live:return True
+              if r["source"]!="bot":return key not in ids
+              if r.get("driveId") in drives:return False
+              # Migrated bot rows have a public serial instead of a Drive id.
+              # Only the reviewed serial, its exact public route and its matching
+              # placeholder may retire together when absent from the new catalog.
+              serial=r["id"].removeprefix("s:")
+              return not (key in ids and r["id"]=="s:"+serial and serial.isdecimal()
+                          and r.get("driveId")=="shirbot_row_"+serial
+                          and r.get("url")=="https://shir-bot.ze-kal.top/song/"+serial+"/")
           old=json.load(gzip.open("catalog-seed/verified-live.json.gz"))
           old["items"]=[r for r in old["items"] if keep(r)]
           (tmp/"scan-seed.gz").write_bytes(gzip.compress(json.dumps(old,ensure_ascii=False).encode()))
