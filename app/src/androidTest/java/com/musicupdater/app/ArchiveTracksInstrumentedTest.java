@@ -11,6 +11,23 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class ArchiveTracksInstrumentedTest {
+    // Synthetic mono WAV, one second of 500 Hz at 16 kHz, stored in each test archive.
+    @Test public void rarAndSevenZipAudio() throws Exception {
+        android.app.Instrumentation instrumentation=InstrumentationRegistry.getInstrumentation();
+        File cache=instrumentation.getTargetContext().getCacheDir();
+        for(String asset:new String[]{"sample-rar4.rar","sample-rar5.rar","sample.7z"}){
+            File source=File.createTempFile("fixture-", ".part",cache);
+            try(InputStream input=instrumentation.getContext().getAssets().open(asset)){
+                Files.copy(input,source.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                try(ArchiveTracks result=ArchiveTracks.stage(source,cache,()->false)){
+                    assertEquals(asset,1,result.tracks.size());
+                    assertEquals("01.wav",result.tracks.get(0).name);
+                    assertEquals(32044L,result.tracks.get(0).file.length());
+                }
+            } finally { source.delete(); }
+        }
+    }
+
     @Test public void verifiesAudioAndCleansUpAfterSuccessOrFailure() throws Exception {
         File cache=InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir();
         File dir=Files.createTempDirectory(cache.toPath(),"archive-test").toFile();
