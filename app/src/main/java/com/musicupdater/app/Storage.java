@@ -138,7 +138,24 @@ public final class Storage {
     /** External scan is explicitly invoked, read-only, and never inserts library/song rows. */
     /** DocumentFile.listFiles can silently return an empty array when a provider fails.
      * Only an observed, complete directory listing may remove previous index entries. */
-    private java.util.List<DocumentFile> referenceChildren(DocumentFile directory) throws IOException {
+    private static final class ReferenceInfo {
+        final String name,type;
+        final long size,modified;
+        ReferenceInfo(android.database.Cursor cursor){
+            name=cursor.getString(cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME));
+            type=cursor.getString(cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE));
+            size=cursor.getLong(cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_SIZE));
+            modified=cursor.getLong(cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED));
+        }
+    }
+    private java.util.List<DocumentFile> referenceChildren(DocumentFile directory,java.util.Map<Uri,ReferenceInfo> info) throws IOException {
+        try { return queryChildren(directory,info); }
+        catch(IllegalArgumentException|UnsupportedOperationException unsupported){
+            info.clear();
+            return queryChildren(directory,null);
+        }
+    }
+    private java.util.List<DocumentFile> queryChildren(DocumentFile directory,java.util.Map<Uri,ReferenceInfo> info) throws IOException {
         Uri uri = directory.getUri();
         java.util.List<DocumentFile> children = new java.util.ArrayList<>();
         if ("file".equals(uri.getScheme())) {
@@ -150,12 +167,17 @@ public final class Storage {
         Uri listing = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(uri,
                 android.provider.DocumentsContract.getDocumentId(uri));
         String id = android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID;
-        try (android.database.Cursor rows = ctx.getContentResolver().query(listing, new String[]{id}, null, null, null)) {
+        try (android.database.Cursor rows = ctx.getContentResolver().query(listing, info==null?new String[]{id}:new String[]{
+                id,android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE,
+                android.provider.DocumentsContract.Document.COLUMN_SIZE,
+                android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED}, null, null, null)) {
             if (rows == null || rows.getExtras().getBoolean(android.provider.DocumentsContract.EXTRA_LOADING)
                     || rows.getExtras().getString(android.provider.DocumentsContract.EXTRA_ERROR) != null)
                 throw new UserMessage.Io(AppText.reference_folder_unreadable);
             while (rows.moveToNext()) {
-                Uri child = android.provider.DocumentsContract.buildDocumentUriUsingTree(uri, rows.getString(0));
+                Uri child = android.provider.DocumentsContract.buildDocumentUriUsingTree(uri, rows.getString(rows.getColumnIndexOrThrow(id)));
+                if(info!=null)info.put(child,new ReferenceInfo(rows));
                 children.add(DocumentFile.fromSingleUri(ctx, child));
             }
         }
@@ -179,23 +201,33 @@ public final class Storage {
                 if(visited.size()>20000||result.checked>=50000){result.incomplete=true;break;}
                 if(!dir.canRead()){result.failed++;continue;}
                 java.util.List<DocumentFile> children;
-                try { children = referenceChildren(dir); }
+                java.util.Map<Uri,ReferenceInfo> info=new java.util.HashMap<>();
+                try { children = referenceChildren(dir,info); }
                 catch (IOException | RuntimeException unavailable) { result.failed++; continue; }
                 for(DocumentFile item:children) {
                     if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
                     if(result.checked>=50000){result.incomplete=true;break;}
                     DocumentFile file=item;
                     if("file".equals(file.getUri().getScheme()))try{file=document(file.getUri(),false);}catch(IOException denied){result.failed++;continue;}
-                    if(file.isDirectory()){todo.add(file);continue;}
-                    String name=file.getName();if(name==null||name.startsWith(".mu-")||!isAudio(name,file.getType()))continue;
+                    ReferenceInfo entry=info.get(file.getUri());
+                    String type=entry!=null&&entry.type!=null?entry.type:file.getType();
+                    if(android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(type)
+                            ||(type==null&&file.isDirectory())){todo.add(file);continue;}
+                    String name=entry!=null&&entry.name!=null?entry.name:file.getName();
+                    if(name==null||name.startsWith(".mu-")||!isAudio(name,type))continue;
                     result.checked++;
                     try{
-                        if(!file.canRead()){result.failed++;continue;}
-                        String uri=file.getUri().toString();long size=file.length(),modified=file.lastModified();
+                        if(entry==null||type==null||type.isEmpty()){
+                            if(!file.canRead()){result.failed++;continue;}
+                        }else if(ctx.checkCallingOrSelfUriPermission(file.getUri(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                !=android.content.pm.PackageManager.PERMISSION_GRANTED){result.failed++;continue;}
+                        String uri=file.getUri().toString();
+                        long size=entry==null?file.length():entry.size,modified=entry==null?file.lastModified():entry.modified;
                         if(!store.stageUnchangedReference(uri,tree,name,size,modified,settings.duplicateAudio)){
                             if(settings.duplicateAudio){
-                                AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
-                                AudioMetadata.Value tags=CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri,cancelled);
+                                AudioHasher.Hashes hash=hashDocument(file.getUri(),name,type,cancelled);
+                                AudioMetadata.Value tags=CompressedFile.is(name,type)?AudioMetadata.empty():
+                                        ("content".equals(file.getUri().getScheme())?AudioMetadata.read(ctx,file.getUri(),cancelled):metadata(uri,cancelled));
                                 store.stageReference(tree,uri,name,hash.size,modified,hash,tags);
                                 result.hashed++;
                             }else{
@@ -286,7 +318,10 @@ public final class Storage {
 
     private AudioHasher.Hashes hashDocument(Uri uri, BooleanSupplier cancelled) throws Exception {
         DocumentFile item=document(uri,false);
-        String name=item.getName(), mime=item.getType();
+        return hashDocument(uri,item.getName(),item.getType(),cancelled);
+    }
+
+    private AudioHasher.Hashes hashDocument(Uri uri,String name,String mime,BooleanSupplier cancelled) throws Exception {
         if(CompressedFile.is(name,mime)){
             try(InputStream in="file".equals(uri.getScheme())?new FileInputStream(localFile(uri,false)):ctx.getContentResolver().openInputStream(uri)){
                 if(in==null)throw new IOException("Unavailable compressed file");

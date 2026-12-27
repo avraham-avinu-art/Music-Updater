@@ -62,9 +62,15 @@ final class LocalFolderPicker {
     private void show() {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(20), dp(4), dp(20), dp(4));
+        content.setPadding(dp(14), 0, dp(14), 0);
         content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
+        TextView title=label(18);
+        title.setText(AppText.settings_storage_select);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(dp(8),dp(8),dp(8),0);
+        content.addView(title);
         TextView hint = label(15);
         hint.setText(sharedOnly ? (RuntimePlatform.isGesher() ? AppText.local_folder_picker_show : AppText.local_folder_picker_show_2) : AppText.local_folder_picker_show_3);
         if(sharedOnly)content.addView(hint);
@@ -73,13 +79,17 @@ final class LocalFolderPicker {
         path.setTextIsSelectable(true);
         navigation = new LinearLayout(activity);
         navigation.setGravity(Gravity.CENTER_VERTICAL);
-        up = ui.iconButton(R.drawable.entry_up,AppText.local_folder_picker_show_5,this::goUp);
-        navigation.addView(up,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        up = ui.iconButton(R.drawable.folder_parent,AppText.local_folder_picker_show_5,this::goUp);
+        up.setBackgroundResource(android.R.drawable.list_selector_background);
+        up.setPadding(0,dp(11),0,0);
+        up.setMinHeight(0);up.setMinimumHeight(0);
+        up.setGravity(Gravity.CENTER_HORIZONTAL|Gravity.TOP);
+        navigation.addView(up,new LinearLayout.LayoutParams(dp(40),dp(40)));
         navigation.addView(path,new LinearLayout.LayoutParams(0,-2,1));
         content.addView(navigation);
 
         int screenHeight = activity.getResources().getConfiguration().screenHeightDp;
-        int listHeight = dp(Math.max(110, Math.min(340, screenHeight - 360)));
+        int listHeight = dp(Math.max(96, Math.min(540, screenHeight - 186)));
         list = new ListView(activity){
             @Override protected void onMeasure(int width,int height){
                 int limit=MeasureSpec.getMode(height)==MeasureSpec.UNSPECIFIED?listHeight:
@@ -96,7 +106,7 @@ final class LocalFolderPicker {
             if (!busy && position >= 0 && position < entries.size()) load(entries.get(position));
         });
 
-        dialog = NativeDialogs.builder(activity).setTitle(AppText.settings_storage_select)
+        dialog = NativeDialogs.builder(activity,false)
                 .setView(content).setPositiveButton(AppText.local_folder_picker_show_6, null)
                 .setNegativeButton(AppText.cancel, null).setNeutralButton(AppText.local_folder_picker_show_7, null).create();
         dialog.setOnDismissListener(ignored -> {
@@ -104,6 +114,14 @@ final class LocalFolderPicker {
             if (createDialog != null) createDialog.dismiss();
         });
         dialog.setOnShowListener(ignored -> {
+            NativeDialogs.style(dialog,AppSettings.load(activity).theme);
+            for(int which:new int[]{AlertDialog.BUTTON_POSITIVE,AlertDialog.BUTTON_NEGATIVE,AlertDialog.BUTTON_NEUTRAL}){
+                Button action=dialog.getButton(which);
+                action.setPadding(dp(6),dp(4),dp(6),dp(4));
+                action.setMinimumWidth(0);action.setMinWidth(0);
+                if(action.getParent() instanceof ViewGroup)
+                    ((ViewGroup)action.getParent()).setPadding(dp(6),dp(2),dp(6),dp(2));
+            }
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> select());
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> newDirectory());
             int available = activity.getResources().getDisplayMetrics().widthPixels - dp(24);

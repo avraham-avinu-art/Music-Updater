@@ -32,6 +32,7 @@ public class CatalogRecordPolicyTest {
         Song bot=song("bot","s:changed","Renamed","Artist");bot.driveId="1oW1pu_hMd9HRI1gwP60Xcit0YzGes-6k";
         assertTrue(CatalogRecordPolicy.excluded(bot));
         bot.source="drive";assertFalse(CatalogRecordPolicy.excluded(bot));
+        assertTrue(CatalogRecordPolicy.excluded(song("nigun","n:8pb5k4","Anything","")));
         assertTrue(CatalogRecordPolicy.excluded(song("nigun","n:1esxgjs","Anything","")));
         assertTrue(CatalogRecordPolicy.excluded(song("nigun","n:1tetwl5","Anything","")));
         assertFalse(CatalogRecordPolicy.excluded(song("nigun","n:9i5en5","Nagila","Artist")));

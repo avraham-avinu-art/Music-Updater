@@ -1369,6 +1369,35 @@ final class SearchArchive extends SQLiteOpenHelper {
         } finally { endMutation(); }
     }
 
+    void exportSites(PortableBackup file,java.util.List<PersonalSite> sites)throws Exception{
+        file.write(new JSONObject().put("sites",PersonalSite.encode(sites)));
+        access.readLock().lock();
+        try{
+            for(PersonalSite site:sites)try(Cursor rows=getReadableDatabase().rawQuery(
+                    "SELECT item FROM items WHERE source=? ORDER BY id",new String[]{site.id})){
+                while(rows.moveToNext())file.write(new JSONObject(rows.getString(0)));
+            }
+        }finally{access.readLock().unlock();}
+    }
+    void importSites(PortableBackup file,java.util.List<PersonalSite> sites)throws Exception{
+        java.util.Set<String> allowed=new java.util.HashSet<>();
+        for(PersonalSite site:sites)allowed.add(site.id);
+        beginMutation();
+        try{
+            SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+            try{
+                for(JSONObject row;(row=file.read())!=null;){
+                    Song song=Song.fromJson(row);
+                    if(!allowed.contains(song.source)||!song.id.equals("web:"+SourceRepository.shortHash(song.source+"\n"+song.url)))
+                        throw new java.io.IOException();
+                    NetClient.validatedUrl(song.url);
+                    if(android.database.DatabaseUtils.longForQuery(db,"SELECT EXISTS(SELECT 1 FROM items WHERE source=? AND id=?)",
+                            new String[]{song.source,song.id})==0)put(db,song.source,song,false);
+                }
+                db.setTransactionSuccessful();
+            }finally{db.endTransaction();}
+        }finally{endMutation();}
+    }
     void markName(String source,String query) {
         beginMutation();
         try {

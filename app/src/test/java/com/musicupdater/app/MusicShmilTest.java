@@ -189,6 +189,34 @@ public final class MusicShmilTest {
         throw new AssertionError("Source status missing: " + id);
     }
 
+    @Test public void unchangedArtistPrefixIsNotANewTrack(){
+        Song song=new Song();song.source="shmil";song.id="shmil:9";
+        song.title="Singer - Song";song.artist="Singer";
+        Song catalog=Song.fromJson(song.toJson());
+        CatalogRecordPolicy.normalize(catalog);
+        assertEquals("Song",catalog.title);
+        assertTrue(MusicShmil.alreadySearched(song,catalog.toJson()));
+        assertEquals("Singer - Song",song.title);
+        song.artist="Changed";
+        assertFalse(MusicShmil.alreadySearched(song,catalog.toJson()));
+    }
+    @Test public void sameCalendarDayMatchesAcrossCatalogAndDeviceZones() throws Exception {
+        TimeZone previous=TimeZone.getDefault();
+        try{
+            TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
+            Song song=new Song();song.id="shmil:42";song.dateKind="source-upload";
+            LocalDate day=LocalDate.of(2026,3,27);
+            ZoneId israel=ZoneId.of("Asia/Jerusalem");
+            song.date=day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            song.dateEnd=day.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()-1;
+            JSONObject row=new JSONObject().put("id",song.id).put("dateKind",song.dateKind)
+                    .put("date",day.atStartOfDay(israel).toInstant().toEpochMilli())
+                    .put("dateEnd",day.plusDays(1).atStartOfDay(israel).toInstant().toEpochMilli()-1);
+            assertTrue(MusicShmil.alreadySearched(song,row));
+            song.date+=86400000L;song.dateEnd+=86400000L;
+            assertFalse(MusicShmil.alreadySearched(song,row));
+        }finally{TimeZone.setDefault(previous);}
+    }
     @Test public void onlyIdenticalPreparedRowsCanSkipNameSearch() throws Exception {
         Song song=new Song();
         song.id="shmil:42";song.title="Title";song.artist="Artist";song.url="https://example.org/a.mp3";

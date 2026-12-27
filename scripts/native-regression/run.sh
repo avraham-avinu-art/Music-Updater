@@ -55,7 +55,7 @@ for class in "${classes[@]}"; do
       failures=$((failures+1)); echo "Incomplete native catalog replay report"
     fi
   fi
-  adb logcat -d -s MusicUpdater:W AndroidRuntime:E CatalogQA:I MusicUpdaterQA:I AcousticQA:D MediaCodec:D ACodec:I CCodec:I > "regression/$class-logcat.txt" || true
+  adb logcat -d -s MusicUpdater:W AndroidRuntime:E CatalogQA:I MusicUpdaterQA:I ReferenceQA:I AcousticQA:D MediaCodec:D ACodec:I CCodec:I > "regression/$class-logcat.txt" || true
   grep -E 'ACOUSTIC_BENCH|AcousticQA|DUPLICATE_BENCH' "regression/$class-logcat.txt" || true
   if [ "$class" = "DuplicateDetectorInstrumentedTest" ] && grep -q 'DUPLICATE_BENCH' app/src/androidTest/java/com/musicupdater/app/DuplicateDetectorInstrumentedTest.java; then
     if ! grep -Eq 'DUPLICATE_BENCH repeats=40 baseline_ns=[1-9][0-9]* candidate_ns=[1-9][0-9]* hits=40 identity=PASS' "regression/$class-logcat.txt"; then
@@ -68,7 +68,7 @@ for class in "${classes[@]}"; do
 done
 test "$failures" -eq 0
 
-if [[ "$1" == storage ]]; then
+if [[ "$1" == storage && -f deliver/personal-release.apk ]]; then
   adb install -r -t deliver/personal-debug.apk
   adb install -r -t deliver/personal-tests.apk
   adb shell pm clear com.musicupdater.app.personal

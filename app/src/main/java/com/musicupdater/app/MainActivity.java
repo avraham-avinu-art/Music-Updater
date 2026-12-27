@@ -909,8 +909,51 @@ public final class MainActivity extends Activity {
         boolean scan=pendingLibraryScan;pendingLibraryScan=false;
         if(scan)enqueue("index","");
     }
+    private static final int BACKUP_BASE=8110;
+    void chooseBackup(boolean restore){
+        String[] kinds={AppText.backup_settings,AppText.saved_searches,AppText.backup_sites};
+        NativeDialogs.builder(this).setTitle(restore?AppText.backup_import:AppText.backup_export)
+            .setItems(kinds,(dialog,kind)->{
+                Intent intent=new Intent(restore?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType(restore?"*/*":"application/octet-stream");
+                if(!restore)intent.putExtra(Intent.EXTRA_TITLE,"Music-Updater-"+new String[]{"settings","searches","sites"}[kind]+".mub");
+                try{startActivityForResult(intent,BACKUP_BASE+kind+(restore?3:0));}
+                catch(android.content.ActivityNotFoundException unavailable){message(AppText.backup_failed,true);}
+            }).setNegativeButton(AppText.cancel,null).show();
+    }
+    private void backupFile(int code,Uri uri){
+        if(!"content".equals(uri.getScheme())){message(AppText.backup_failed,true);return;}
+        boolean restore=code>=3;
+        commands.execute(()->{
+            try{
+                PortableBackup file=new PortableBackup();
+                if(restore){
+                    try(java.io.InputStream input=getContentResolver().openInputStream(uri)){
+                        file.importFile(this,code-3,input,values->execute("saveSettings",values));
+                    }
+                }else{
+                    try(java.io.OutputStream output=getContentResolver().openOutputStream(uri,"wt")){
+                        file.exportFile(this,code,output);
+                    }
+                }
+                publish();
+                if(code==3)runOnUiThread(()->{if(!destroyed&&!isFinishing())recreate();});
+                message(restore?AppText.backup_restored:AppText.backup_written,false);
+            }catch(Exception failure){message(AppText.backup_failed,true);}
+        });
+    }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if(requestCode>=BACKUP_BASE&&requestCode<BACKUP_BASE+6){
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+                int code=requestCode-BACKUP_BASE;Uri uri=data.getData();
+                if(code<3)backupFile(code,uri);
+                else NativeDialogs.builder(this).setMessage(new String[]{AppText.backup_apply_settings,AppText.backup_apply_lists,AppText.backup_apply_sites}[code-3])
+                    .setNegativeButton(AppText.cancel,null).setPositiveButton(AppText.backup_import,(d,w)->backupFile(code,uri)).show();
+            }
+            return;
+        }
         if(requestCode==7321){if(nativeUi!=null)nativeUi.refresh();return;}
         if (requestCode == STORAGE_SETTINGS && !destroyed) { storagePermissionReturned(); return; }
         if(requestCode==PICK_REFERENCE){

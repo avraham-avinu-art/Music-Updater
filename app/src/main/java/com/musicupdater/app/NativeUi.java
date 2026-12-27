@@ -471,7 +471,7 @@ final class NativeUi {
         button.setBackground(new android.graphics.drawable.RippleDrawable(
                 ColorStateList.valueOf((accent & 0x00ffffff) | 0x33000000),states,null));
     }
-    private android.graphics.drawable.Drawable tintedIcon(int resource,int color,int size){
+    android.graphics.drawable.Drawable tintedIcon(int resource,int color,int size){
         android.graphics.drawable.Drawable icon=host.getDrawable(resource).mutate();
         icon.setTint(color);icon.setBounds(0,0,dp(size),dp(size));return icon;
     }
@@ -966,7 +966,7 @@ final class NativeUi {
         dailyLimitNote=null;monthlyLimitNote=null;heroTitle=null;homeMode=null;lastSync=null;homeAutomatic=null;libraryScanStatus=null;libraryScanButton=null;libraryResetButton=null;
         datePolicyControls=null;
         if(list!=null)list.setAdapter(null);
-        searchSelection=null;searchScroll=null;resultsPaneScroll=null;controlsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
+        savedRows=null;saveResults=null;searchSelection=null;searchScroll=null;resultsPaneScroll=null;controlsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;searchCatalogSize=null;searchTransferStatus=null;searchTransferPanel=null;searchTransferProgress=null;searchTransferStop=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;downloadAllResults=null;
         searchResultSummary=null;searchSourcePanel=null;searchFormFields=null;searchFormMode=null;shownSearchSources="";
         int available=windowPixels();renderedWindowWidth=available;
@@ -1171,27 +1171,45 @@ final class NativeUi {
                     ()->listAction(db->db.changeList(item.id,null),this::showBookmarks)))
             .show();
     }
+    private LinearLayout savedRows;
+    private Button saveResults;
+    private void buildSavedLists(LinearLayout parent){
+        LinearLayout card=settingsGroup(parent,AppText.saved_searches,R.drawable.action_bookmark);
+        lineGap(card,caption(AppText.saved_search_empty),6);
+        card.setTag("saved-list-panel");
+        saveResults=settingButton(AppText.saved_search_add,this::saveCurrentList);
+        line(card,saveResults);
+        Button expand=settingButton(AppText.saved_search_open,()->{
+            if(savedRows.getVisibility()==View.VISIBLE)savedRows.setVisibility(View.GONE);
+            else showBookmarks();
+        });
+        expand.setContentDescription(AppText.saved_searches);
+        expand.setTag("saved-searches");line(card,expand);
+        savedRows=column();savedRows.setTag("saved-list-items");savedRows.setVisibility(View.GONE);lineGap(card,savedRows,4);
+    }
     private void showBookmarks(){
+        LinearLayout target=savedRows;
         java.util.List<Store.SavedList> lists=new java.util.ArrayList<>();
         listAction(db->{lists.addAll(db.savedLists());return true;},()->{
-            AlertDialog.Builder builder=NativeDialogs.builder(host).setTitle(AppText.saved_searches)
-                    .setNegativeButton(AppText.close,null);
-            if(lists.isEmpty())builder.setMessage(AppText.saved_search_empty);
-            else{
-                String[] labels=new String[lists.size()];
-                for(int i=0;i<labels.length;i++)labels[i]=lists.get(i).name;
-                builder.setItems(labels,(dialog,index)->openBookmark(lists.get(index)));
-            }
-            if(total>0&&!requestKey.isEmpty()&&!busy&&!clearingSearch&&!searchDownloading){
-                String key=requestKey,order=sort;
-                java.util.Set<String> names=new java.util.HashSet<>();
-                for(Store.SavedList list:lists)names.add(list.name);
-                String suggestion=SavedSearches.suggestion(bookmarkLabel(key),names);
-                builder.setPositiveButton(AppText.saved_search_add,(dialog,which)->
-                    textEdit(AppText.saved_list_name,suggestion,false,
-                        name->listAction(db->db.saveList(name,key,order),this::showBookmarks)));
-            }
-            builder.show();
+            if(target!=savedRows)return;
+            target.removeAllViews();
+            if(lists.isEmpty())line(target,caption(AppText.saved_list_none));
+            for(Store.SavedList item:lists)line(target,settingButton(item.name,()->openBookmark(item)));
+            target.setVisibility(View.VISIBLE);
+        });
+    }
+    private boolean canSaveResults(){
+        return total>0&&!requestKey.isEmpty()&&!busy&&!clearingSearch&&!searchDownloading;
+    }
+    private void saveCurrentList(){
+        if(!canSaveResults())return;
+        String key=requestKey,order=sort;
+        java.util.Set<String> names=new java.util.HashSet<>();
+        listAction(db->{for(Store.SavedList list:db.savedLists())names.add(list.name);return true;},()->{
+            if(!canSaveResults()||!key.equals(requestKey))return;
+            String suggestion=SavedSearches.suggestion(bookmarkLabel(key),names);
+            textEdit(AppText.saved_list_name,suggestion,false,
+                name->listAction(db->db.saveList(name,key,order),this::showBookmarks));
         });
     }
     private void buildSearch(){
@@ -1200,16 +1218,6 @@ final class NativeUi {
         if(compact)panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
-        LinearLayout heading=(LinearLayout)panel.getChildAt(panel.getChildCount()-1);
-        ImageView bookmarks=new ImageView(host);
-        bookmarks.setImageDrawable(tintedIcon(R.drawable.action_bookmark,accent,22));
-        bookmarks.setScaleType(ImageView.ScaleType.CENTER);
-        bookmarks.setBackground(bg(control,true));
-        bookmarks.setContentDescription(AppText.saved_searches);
-        bookmarks.setTag("saved-searches");
-        bookmarks.setFocusable(true);
-        bookmarks.setOnClickListener(v->showBookmarks());
-        heading.addView(bookmarks,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout mode=row();searchFormMode=mode;
         mode.setBackground(gradient(control,control,controlLine,12));
         mode.setTag("reference-search-mode");
@@ -2032,6 +2040,7 @@ final class NativeUi {
         list.setCacheColorHint(Color.TRANSPARENT);list.setItemsCanFocus(true);list.setVerticalScrollBarEnabled(false);list.setNestedScrollingEnabled(false);
         list.setClipToPadding(false);list.setPadding(0,0,0,dp(6));
         adapter=new RowAdapter();list.setAdapter(adapter);destination.addView(list,new LinearLayout.LayoutParams(-1,-2));lineGap(destination,next,8);
+        if("search".equals(screen))buildSavedLists(twoColumns?controls:content);
         if("library".equals(screen))libraryNote(content);
         content.requestFocus();applyRows();
     }
@@ -2112,6 +2121,7 @@ final class NativeUi {
     }
     private void page(int delta){int value=Math.max(0,offset+delta);if(pageLoading||value==offset||delta>0&&value>=total)return;offset=value;epoch++;scrollPageAfterLoad=true;beginReplacementPage();refresh();}
     private void applyRows(){
+        if(saveResults!=null&&"search".equals(screen))saveResults.setEnabled(canSaveResults());
         int outer=retainedY(screenScroll),results=retainedY(resultsPaneScroll);
         boolean changed=adapter!=null&&adapter.refreshIfChanged()&&list!=null;
         if(changed)list.requestLayout();
@@ -2807,7 +2817,7 @@ final class NativeUi {
             toggleWithHelp(p,AppText.schedule_network_help,AppText.schedule_roaming_help,settings.wifiOnly,v->save("wifiOnly",v));divider(p,4,8);
             toggleWithHelp(p,AppText.schedule_charging,AppText.schedule_charging_help,settings.chargingOnly,v->save("chargingOnly",v));
             if(!RuntimePlatform.isGesher()){
-                LinearLayout system=settingsGroup(detailsPanel,AppText.auto_system_settings,R.drawable.entry_background_power);LinearLayout systemTitle=(LinearLayout)system.getChildAt(0);TextView systemLabel=(TextView)systemTitle.getChildAt(1);systemLabel.setTextSize(sp(compactPhone()?16:18));systemLabel.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+                LinearLayout system=settingsGroup(detailsPanel,AppText.auto_system_settings,R.drawable.entry_background_power);LinearLayout systemTitle=(LinearLayout)system.getChildAt(0);TextView systemLabel=(TextView)systemTitle.getChildAt(1);systemLabel.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
                 help(system,AppText.auto_system_help);line(system,button(AppText.schedule_open_battery_settings,()->command("openBatterySettings")));
             }
 
@@ -2844,7 +2854,7 @@ final class NativeUi {
         }
         if("catalog".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.apk_title,R.drawable.entry_download);
-            lineGap(p,caption(AppText.format(AppText.app_version,android.text.BidiFormatter.getInstance(true).unicodeWrap(BuildConfig.VERSION_NAME.replace("-native-preview",""),android.text.TextDirectionHeuristics.LTR))),8);
+            lineGap(p,caption(AppText.format(AppText.current_apk_version,android.text.BidiFormatter.getInstance(true).unicodeWrap(BuildConfig.VERSION_NAME.replace("-native-preview",""),android.text.TextDirectionHeuristics.LTR))),8);
             line(p,settingButton(AppText.apk_check,()->command("checkAppUpdate")));
             if(BuildConfig.PERSONAL_EDITION)return;
             p=settingsGroup(detailsPanel,AppText.catalog_local,R.drawable.entry_cloud_folder);
@@ -2865,6 +2875,10 @@ final class NativeUi {
                         "network".equals(state)?AppText.catalog_network:"failed".equals(state)?AppText.catalog_update_failed:"";
                 if(!notice.isEmpty())lineGap(p,caption(notice),6);
             }
+            p=settingsGroup(detailsPanel,AppText.backup_title,R.drawable.entry_folder);
+            lineGap(p,caption(AppText.backup_note),6);
+            line(p,settingButton(AppText.backup_export,()->host.chooseBackup(false)));
+            line(p,settingButton(AppText.backup_import,()->host.chooseBackup(true)));
         }
         if("filter".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);
@@ -2896,7 +2910,7 @@ final class NativeUi {
                     new String[]{"20","30","40","50"},new String[]{"20","30","40","50"});
             p=settingsGroup(detailsPanel,AppText.file_metadata_title,R.drawable.entry_usage);
             toggle(p,AppText.lookup_search_sizes,settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
-            p=settingsGroup(detailsPanel,AppText.page_options,R.drawable.nav_home);
+            divider(p,14,8);
             toggle(p,AppText.lookup_update_details,settings.lookupUpdateDetails,v->save("lookupUpdateDetails",v));
             help(p,AppText.file_metadata_help);
             p=settingsGroup(detailsPanel,AppText.schedule_h3,R.drawable.entry_download_preferences);
@@ -2944,11 +2958,11 @@ final class NativeUi {
             toggle(p,AppText.duplicate_filter_enabled,settings.filterDuplicates,v->save("filterDuplicates",v));
             help(p,AppText.duplicate_filter_disabled_help);
             if(settings.filterDuplicates){
-            p=settingsGroup(detailsPanel,AppText.page_options,R.drawable.nav_home);
+            divider(p,14,8);
             choice(p,AppText.duplicate_level,"duplicateLevel",settings.duplicateLevel,
                     new String[]{"light","normal","strict"},new String[]{AppText.duplicate_light,AppText.duplicate_normal,AppText.duplicate_strict});
             help(p,AppText.duplicate_levels_help);
-            p=settingsGroup(detailsPanel,AppText.page_options,R.drawable.nav_home);
+            divider(p,14,8);
             toggle(p,AppText.duplicate_audio,settings.duplicateAudio,v->save("duplicateAudio",v));
             lineGap(p,caption(AppText.audio_enabled_help),6);
             help(p,AppText.duplicate_audio_help);
@@ -3153,7 +3167,7 @@ final class NativeUi {
         TextView note=caption(description);note.setLineSpacing(dp(3),1.20f);
         // Keep short operational states visible. Collapse only longer explanatory text.
         if("settings".equals(screen)&&(description.length()>115||description.startsWith(AppText.quotas_monthly_quota_fields))){
-            Button trigger=resultLink(AppText.settings_explain,()->{});trigger.setTextSize(sp(14));
+            Button trigger=resultLink(AppText.settings_explain,()->{});trigger.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.NORMAL);trigger.setTextSize(sp(14));
             if(parent.getChildCount()>0){
                 View previous=parent.getChildAt(parent.getChildCount()-1);
                 if(previous.getLayoutParams() instanceof LinearLayout.LayoutParams){
@@ -3246,11 +3260,19 @@ final class NativeUi {
                 LinearLayout.LayoutParams first=new LinearLayout.LayoutParams(0,-2,1);first.setMarginEnd(dp(12));
                 pair.addView(cards.get(i),first);
                 if(i+1<cards.size())pair.addView(cards.get(i+1),new LinearLayout.LayoutParams(0,-2,1));
+                else{
+                    android.widget.Space empty=new android.widget.Space(host);
+                    empty.setVisibility(View.INVISIBLE);
+                    pair.addView(empty,new LinearLayout.LayoutParams(0,0,1));
+                }
                 lineGap(sites,pair,12);
             }
         }
         lineGap(siteColumn,orderPanel,12);
         section(driveColumn,AppText.sources_summary);
+        LinearLayout personal=settingsGroup(driveColumn,AppText.personal_sites,R.drawable.nav_sources);
+        help(personal,AppText.personal_site_help);
+        line(personal,settingButton(AppText.personal_site_add,this::addSiteDialog));
         LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
         Switch driveToggle=settingSwitch(AppText.source_drive,settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);
         if(settings.effectiveDriveSources().isEmpty())help(drive,AppText.sources_drive_none);else statusForSource(drive,"drive");
@@ -3274,9 +3296,6 @@ final class NativeUi {
         keyDetails.setVisibility(enabled?View.VISIBLE:View.GONE);
         line(keyDetails,settingButton(settings.driveApiKey.isEmpty()?AppText.drive_key_enter:AppText.drive_key_edit,()->textEdit(AppText.drive_key_label,settings.driveApiKey,true,v->save("driveApiKey",v))));
         help(keyDetails,AppText.drive_key_help);
-        LinearLayout personal=settingsGroup(siteColumn,AppText.personal_sites,R.drawable.nav_sources);
-        help(personal,AppText.personal_site_help);
-        line(personal,settingButton(AppText.personal_site_add,this::addSiteDialog));
     }
     private void addSiteDialog(){
         LinearLayout panel=column();panel.setPadding(dp(20),dp(12),dp(20),dp(8));
@@ -3285,9 +3304,13 @@ final class NativeUi {
         address.setTextDirection(View.TEXT_DIRECTION_LTR);
         address.setHint(AppText.personal_site_address);name.setHint(AppText.personal_site_name);
         address.setSingleLine(true);name.setSingleLine(true);
-        lineGap(panel,address,8);lineGap(panel,name,0);
-        AlertDialog dialog=NativeDialogs.builder(host).setTitle(AppText.personal_site_add).setView(panel)
+        name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
+        lineGap(panel,name,8);lineGap(panel,address,0);
+        ScrollView fields=new DesktopScrollView(host);
+        fields.addView(panel,new ScrollView.LayoutParams(-1,-2));
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle(AppText.personal_site_add).setView(fields)
             .setPositiveButton(AppText.save_action,null).setNegativeButton(AppText.cancel,null).show();
+        if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{
                 saveSite(null,PersonalSite.entered(address.getText().toString(),name.getText().toString()));
@@ -3298,8 +3321,11 @@ final class NativeUi {
     private void saveSite(PersonalSite old,PersonalSite replacement){
         java.util.List<PersonalSite> sites=new java.util.ArrayList<>(settings.personalSites);
         if(old==null)sites.add(replacement);
-        else if(replacement==null)sites.remove(old);
-        else sites.set(sites.indexOf(old),replacement);
+        else {
+            int index=PersonalSite.findIndex(sites,old.id);
+            if(index<0)return;
+            if(replacement==null)sites.remove(index);else sites.set(index,replacement);
+        }
         JSONArray rows=PersonalSite.encode(sites);
         PersonalSite.parse(rows);
         if(old!=null&&replacement==null)SiteAccount.disconnect(host,old.id);
@@ -3320,9 +3346,17 @@ final class NativeUi {
         top.addView(text(site==null?sourceLabel(source):site.name,19,true),new LinearLayout.LayoutParams(0,-2,1));
         if(site!=null){
             toggle.setContentDescription(site.name);
-            Button remove=iconButton(R.drawable.action_clear,AppText.personal_site_remove,
-                ()->confirm(AppText.format(AppText.personal_site_confirm,site.name),()->saveSite(site,null)));
-            top.addView(remove,new LinearLayout.LayoutParams(dp(44),dp(44)));
+            cardBody.setTag("personal-site-card:"+site.id);
+            logo.setImageDrawable(tintedIcon(R.drawable.action_clear,accent,18));
+            logo.setContentDescription(AppText.personal_site_remove+" "+site.name);
+            logo.setFocusable(true);
+            logo.setOnClickListener(v->confirm(AppText.format(AppText.personal_site_confirm,site.name),()->saveSite(site,null)));
+            logo.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf((accent&0xffffff)|0x32000000),logo.getBackground(),null));
+            top.post(()->{
+                android.graphics.Rect bounds=new android.graphics.Rect();
+                logo.getHitRect(bounds);bounds.inset(-dp(5),-dp(5));
+                top.setTouchDelegate(new android.view.TouchDelegate(bounds,logo));
+            });
         }
         toggle.setShowText(false);toggle.setSwitchMinWidth(dp(48));toggle.setMinimumHeight(dp(44));top.addView(toggle,new LinearLayout.LayoutParams(-2,dp(44)));
         toggle.setOnCheckedChangeListener((v,checked)->change.accept(checked));

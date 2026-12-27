@@ -8,6 +8,17 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public final class SourceAudioOnlyTest {
+    @Test public void videoOnlyPostMustNotAdvertiseGeneratedMp3() {
+        String html="<article class='song' data-has-mp3='0' data-has-yt='1'>"
+                +"<button class='pp' data-pid='clip' data-title='Clip'></button>"
+                +"<a href='/generated.mp3'>MP3</a><a href='/movie.mp4'>Video</a></article>";
+        assertTrue(SourceRepository.parseNigun(html,"https://nigun.pages.dev/").isEmpty());
+        assertEquals(1,SourceRepository.parseNigun(html.replace("mp3='0'","mp3='1'"),"https://nigun.pages.dev/").size());
+        assertEquals(1,SourceRepository.parseNigun(html.replace("generated.mp3","track.m4a"),"https://nigun.pages.dev/").size());
+        String drive=html.replace("data-pid='clip'","data-pid='clip' data-src='/d/abc'").replace("/generated.mp3","/d/abc/song.mp3");
+        assertEquals(1,SourceRepository.parseNigun(drive,"https://nigun.pages.dev/").size());
+        assertTrue(SourceRepository.parseNigun(drive.replace("/d/abc/song","/d/abcd/song"),"https://nigun.pages.dev/").isEmpty());
+    }
     @Test public void nigunChoosesAudioAndRejectsVideoMimeEncodedNamesAndQueryDisguise() {
         String html = "<article class='song'><button class='pp' data-pid='fixture' data-title='Artist - Track'></button>"
                 + "<a href='/clip.mp4'>MP4</a><a href='/clip%2Emp4?filename=.mp3'>Download</a>"

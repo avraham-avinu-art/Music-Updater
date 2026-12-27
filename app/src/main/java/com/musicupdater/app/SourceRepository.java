@@ -61,14 +61,23 @@ public final class SourceRepository {
 
     private final AppSettings settings;
     private final BooleanSupplier cancelled;
-    private long liveNameDeadline;
-    private void livePageReceived(){
-        // A productive source can legitimately send many pages. Its parsing
-        // time must not cut off later matches from the same catalog.
-        if(liveNameDeadline!=0)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(12);
-    }
-    private boolean liveNameExpired(){
-        return liveNameDeadline!=0 && System.nanoTime()-liveNameDeadline>=0;
+    private boolean boundNameTransfers;
+    // Each request owns its clock. Parsing, queuing and SQLite writes between
+    // requests must never consume the next request's network idle allowance.
+    static final class TransferProgress implements NetClient.CatalogProgress {
+        final BooleanSupplier stop;
+        final java.util.function.LongSupplier clock;
+        private long deadline;
+        TransferProgress(BooleanSupplier stop,java.util.function.LongSupplier clock){
+            this.stop=stop;this.clock=clock;
+            if(clock!=null)deadline=clock.getAsLong()+25_000_000_000L;
+        }
+        @Override public boolean getAsBoolean(){
+            return stop.getAsBoolean()||(clock!=null&&clock.getAsLong()-deadline>=0);
+        }
+        @Override public void receivedBytes(){
+            if(clock!=null)deadline=clock.getAsLong()+12_000_000_000L;
+        }
     }
     private final SharedPreferences history;
     private final Context appContext;
@@ -209,7 +218,7 @@ public final class SourceRepository {
     private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
         this.settings = settings; this.searchKey = searchKey;
         appContext = original.appContext;
-        cancelled = ()->original.cancelled.getAsBoolean()||liveNameExpired(); history = original.history; textFetcher = original.textFetcher;
+        cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
         botMonthBounds = original.botMonthBounds; observationStore = original.observationStore;
         scanBudgets=original.scanBudgets;
     }
@@ -402,14 +411,10 @@ public final class SourceRepository {
                     SearchProgress stream=search==null?null:(hits,ignored,label)->{
                         page.addAll(hits);
                         if(page.size()<32)return;
-                        long start=System.nanoTime();
                         try{emit.accept(new ArrayList<>(page));page.clear();}
                         catch(Exception stopped){
                             Thread.currentThread().interrupt();
                             throw new java.util.concurrent.CancellationException();
-                        }finally{
-                            // Backpressure from a higher-priority source is not network latency.
-                            if(worker.liveNameDeadline!=0)worker.liveNameDeadline+=System.nanoTime()-start;
                         }
                     };
                     worker.loadSource(one,id,stream,rows);
@@ -595,11 +600,11 @@ public final class SourceRepository {
                             && !"drive".equals(id) && !id.startsWith("site:");
                     // Allow the first connection to finish DNS, TLS and response headers.
                     // Subsequent transfers renew the shorter idle timer as data arrives.
-                    if(bounded)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(25);
+                    boundNameTransfers=bounded;
                     try{
                         loader.load(batch);
                         NetClient.checkCancelled(cancelled);
-                    }finally{liveNameDeadline=0;}
+                    }finally{boundNameTransfers=false;}
                     if (archive != null) {
                         boolean complete = (search || localHistory) && (!name||nameDeltaFrom>0) && !batch.partial
                                 && batch.successfulPages > 0 && !"bot".equals(id);
@@ -706,15 +711,11 @@ public final class SourceRepository {
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
         try{
-            NetClient.CatalogProgress stop=new NetClient.CatalogProgress(){
-                @Override public boolean getAsBoolean(){
-                    return cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty();
-                }
-                @Override public void receivedBytes(){livePageReceived();}
-            };
+            NetClient.CatalogProgress stop=new TransferProgress(
+                    ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),
+                    boundNameTransfers?System::nanoTime:null);
             String response=headers.containsKey("Cookie")||headers.containsKey("Authorization")
                     ?NetClient.getText(url,headers,limit,stop):textFetcher.get(url,headers,limit,stop);
-            livePageReceived();
             return response;
         }catch(IOException failure){
             nextSearchNetworkCheck=0;searchNetworkBlockedReason();
@@ -939,8 +940,17 @@ public final class SourceRepository {
             if (card == null) card = button.parent() == null ? button : button.parent().parent();
             if (card == null) continue;
             LinkedHashMap<String,Element> links=new LinkedHashMap<>();
+            // The site's MP3 feed also contains Drive-backed audio marked has-mp3=0.
+            // Keep those when the player and the download identify the same file.
+            String mp3Flag=button.hasAttr("data-has-mp3")?button.attr("data-has-mp3"):card.attr("data-has-mp3");
+            boolean noMp3="0".equals(mp3Flag)||"false".equalsIgnoreCase(mp3Flag);
+            String player=button.absUrl("data-src");
             for(Element link:card.select("a[href]")){
                 String candidate=link.absUrl("href");
+                if(noMp3 && "audio/mpeg".equals(guessMime(candidate,""))
+                        && !(publicHttps(player)&&!explicitVideo(player,"")
+                        && (candidate.equals(player)||candidate.startsWith(player+"/")))
+                        && !normalizedMime(link.attr("type")).startsWith("audio/"))continue;
                 if((hasAudioExtension(candidate)||CompressedFile.is(candidate,link.attr("type")))
                         && publicHttps(candidate)&&!videoLink(link,candidate))links.putIfAbsent(candidate,link);
             }
@@ -1202,16 +1212,11 @@ public final class SourceRepository {
         BotSearchDelta delta=saved.botChanges(null,settings.scanIntervalMillis(),cancelled);
         if(delta==null){
             String text=fetch(BOT+"search-index.json",JSON_LIMIT);
-            // Parsing a received page is not network idle time. Keep cancellation live.
-            try{delta=saved.botChanges(text,settings.scanIntervalMillis(),()->{
-                livePageReceived();
-                return cancelled.getAsBoolean();
-            });}
+            try{delta=saved.botChanges(text,settings.scanIntervalMillis(),cancelled);}
             catch(org.json.JSONException|IllegalArgumentException invalid){return false;}
         }
         if(delta==null)return false;
         android.util.Log.i("CatalogQA","BOT_INDEX entries="+delta.total+" candidates="+delta.size());
-        livePageReceived();
         Map<String,Song> matched=new HashMap<>();
         List<Song> page=new ArrayList<>();
         for(JSONArray row:delta.rows()){
@@ -1371,7 +1376,6 @@ public final class SourceRepository {
         // Do not classify thousands of unrelated archive entries while the
         // search UI waits. Daily full snapshots remain the host's responsibility.
         if(!changed.isEmpty())rememberPage("bot",changed);
-        livePageReceived();
     }
 
     // Keep the selected alias and URL. Only file evidence can cross serials.
@@ -1596,7 +1600,6 @@ public final class SourceRepository {
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);
         }
-        livePageReceived();
     }
 
     private void loadDrive(Batch batch) throws Exception {
@@ -1739,7 +1742,7 @@ public final class SourceRepository {
                     if(privateFolder)headers.put("Authorization",DriveOAuth.authorization(appContext,source.id));
                     else headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
                     if (!folder.key.isEmpty()) headers.put("X-Goog-Drive-Resource-Keys", folder.id + "/" + folder.key);
-                    String query = "'" + folder.id + "' in parents and trashed = false";
+                    String query = "'" + folder.id + "' in parents and trashed = false and not mimeType contains 'video/'";
                     String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(query)
                             + "&supportsAllDrives=true&includeItemsFromAllDrives=true&pageSize=1000&orderBy=modifiedTime%20desc"
                             + "&fields=" + encode("nextPageToken,incompleteSearch,files(id,name,mimeType,size,md5Checksum,createdTime,modifiedTime,resourceKey,capabilities(canDownload),properties)")

@@ -226,6 +226,21 @@ public final class HistoricalSearchInstrumentedTest {
             assertTrue(db.changeList(id,"renamed"));
             assertEquals("renamed",db.savedLists().get(0).name);
             assertEquals("oldest",db.savedLists().get(0).sort);
+            android.content.Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+            java.io.ByteArrayOutputStream backup=new java.io.ByteArrayOutputStream();
+            new PortableBackup().exportFile(ctx,PortableBackup.SEARCHES,backup);
+            byte[] data=backup.toByteArray();
+            int prior=db.savedLists().size();
+            try{
+                new PortableBackup().importFile(ctx,PortableBackup.SEARCHES,new java.io.ByteArrayInputStream(data,0,data.length-10),values->fail());
+                fail("Truncated backup accepted");
+            }catch(java.io.IOException expected){assertEquals(prior,db.savedLists().size());}
+            new PortableBackup().importFile(ctx,PortableBackup.SEARCHES,new java.io.ByteArrayInputStream(data),values->fail());
+            Store.SavedList copy=db.savedLists().get(0);
+            assertEquals("renamed (2)",copy.name);
+            assertTrue(db.restoreList(copy.id));
+            assertEquals(67,db.searchResultCount());
+            for(Store.SavedList saved:db.savedLists())if(saved.id>id)db.changeList(saved.id,null);
             db.clearSearch();
             assertNull(db.song(all.get(66).id));
             assertTrue(db.restoreList(id));
