@@ -12,22 +12,35 @@ jobs:
     timeout-minutes: 25
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix:
         api: [35]
+        revision: [baseline, current]
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - if: matrix.revision == 'baseline'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 7e74991d7dab5ef5a558f3926d85844e4d86808d
+          path: baseline
+      - if: matrix.revision == 'baseline'
+        run: |
+          cp app/src/androidTest/java/com/musicupdater/app/SearchTimingTest.java baseline/app/src/androidTest/java/com/musicupdater/app/
+          cp .github/catalog/search-frame.sh baseline/.github/catalog/
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - run: |
+          if [ "${{ matrix.revision }}" = baseline ]; then cd baseline; fi
           sudo chmod 666 /dev/kvm
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+          if [ "${{ matrix.revision }}" = baseline ]; then mkdir -p ../app/build/outputs; cp -r app/build/outputs/apk ../app/build/outputs/; fi
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

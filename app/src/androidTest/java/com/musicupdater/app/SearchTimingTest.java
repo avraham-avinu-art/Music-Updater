@@ -55,27 +55,33 @@ public class SearchTimingTest {
         NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
         assertEquals("online".equals(mode),caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));
         Store store=Store.get(context);
+        App.prepareData(context);
         store.clearSearch();
         MainActivity a=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
         try{
             click(a,AppText.search_title);
+            ins.waitForIdleSync();
             EditText q=(EditText)view(a,x->x instanceof EditText);
             ins.runOnMainSync(()->q.setText("ניגון"));
             ins.waitForIdleSync();
             View start=view(a,x->"search-start-action".equals(x.getTag()));
-            ListView list=(ListView)view(a,x->x instanceof ListView);
+            View decor=a.getWindow().getDecorView();
             long[] times=new long[2];
             java.util.concurrent.CountDownLatch frame=new java.util.concurrent.CountDownLatch(1);
             ins.runOnMainSync(()->{
-                assertTrue(list.isHardwareAccelerated());
-                list.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
+                assertTrue(decor.isHardwareAccelerated());
+                assertTrue(start.isAttachedToWindow()&&start.isEnabled()&&start.isShown());
+                assertEquals("ניגון",q.getText().toString());
+                decor.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener(){
                     public boolean onPreDraw(){
+                        ListView list=(ListView)find(decor,x->x instanceof ListView && x.isShown());
+                        if(list==null)return true;
                         int index=list.getHeaderViewsCount()-list.getFirstVisiblePosition();
                         View row=list.getChildAt(index);
                         if(list.getCount()>list.getHeaderViewsCount()+list.getFooterViewsCount()&&row!=null&&row.getGlobalVisibleRect(new android.graphics.Rect())){
-                            list.getViewTreeObserver().removeOnPreDrawListener(this);
-                            list.getViewTreeObserver().registerFrameCommitCallback(()->{
+                            decor.getViewTreeObserver().removeOnPreDrawListener(this);
+                            decor.getViewTreeObserver().registerFrameCommitCallback(()->{
                                 times[1]=SystemClock.elapsedRealtime();frame.countDown();
                             });
                         }
@@ -85,7 +91,14 @@ public class SearchTimingTest {
                 times[0]=SystemClock.elapsedRealtime();
                 assertTrue(start.performClick());
             });
-            assertTrue("No visible first row",frame.await(120,java.util.concurrent.TimeUnit.SECONDS));
+            for(int i=0;i<24 && !frame.await(5,java.util.concurrent.TimeUnit.SECONDS);i++){
+                String state=store.nativeSearchState().toString();
+                ins.runOnMainSync(()->{
+                    ListView list=(ListView)find(decor,x->x instanceof ListView);
+                    android.util.Log.i("NativeQA",mode+" "+state+" list="+(list==null?"absent":list.getCount()+" visible="+list.isShown()+" y="+list.getTop()+" height="+list.getHeight()));
+                });
+            }
+            assertEquals("No visible first row",0,frame.getCount());
             android.util.Log.i("NativeQA",mode+" firstFrameMs="+(times[1]-times[0]));
             while(!Arrays.asList("complete","partial").contains(store.nativeSearchState().optString("status"))){
                 assertTrue("Search timeout",SystemClock.elapsedRealtime()-times[0]<180000);

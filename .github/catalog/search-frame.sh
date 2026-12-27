@@ -1,6 +1,7 @@
 set -euo pipefail
 adb shell wm size 1080x2800
 adb shell wm density 320
+result=0
 for mode in online offline; do
   if [[ $mode == offline ]]; then
     adb shell cmd connectivity airplane-mode enable
@@ -11,5 +12,6 @@ for mode in online offline; do
   adb logcat -c
   adb shell am instrument -w -r -e timing "$mode" -e class com.musicupdater.app.SearchTimingTest com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee "online/$mode.txt"
   adb logcat -d -s NativeQA:I
-  grep -E '^OK \(1 test\)' "online/$mode.txt"
+  grep -E '^OK \(1 test\)' "online/$mode.txt" || result=1
 done
+exit "$result"
