@@ -89,6 +89,17 @@ final class MusicShmil {
         throw schemaError(null);
     }
 
+    static boolean alreadySearched(Song song, JSONObject row) {
+        return row!=null && song.id.equals(row.optString("id"))
+                && song.title.equals(row.optString("title")) && song.artist.equals(row.optString("artist"))
+                && song.url.equals(row.optString("url")) && song.cover.equals(row.optString("cover"))
+                && song.driveId.equals(row.optString("driveId"))
+                && song.date==row.optLong("date") && song.dateEnd==row.optLong("dateEnd")
+                && (song.size<=0 || song.size==row.optLong("size"))
+                && (song.sizeEstimate<=0 || song.sizeEstimate==row.optLong("sizeEstimate"))
+                && (song.durationMs<=0 || song.durationMs==row.optLong("durationMs"));
+    }
+
     static Song song(JSONObject value) {
         return song(value,ZoneId.systemDefault());
     }

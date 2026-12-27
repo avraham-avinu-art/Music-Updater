@@ -116,6 +116,7 @@ public final class SourceRepository {
         String note = "";
         String statusOverride = "";
         boolean recordSuccess = true;
+        boolean canUseShmilIndex;
         boolean canUseBotIndex;
         int successfulPages, failures;
         int scanned;
@@ -534,6 +535,7 @@ public final class SourceRepository {
                 String onlineBlock = searchNetworkBlockedReason();
                 boolean offline = appContext != null && !onlineBlock.isEmpty();
                 boolean name = nameSearch();
+                batch.canUseShmilIndex=name&&!local.partial&&"shmil".equals(id)&&!offline&&!retainSearchSongs;
                 batch.canUseBotIndex=name&&!local.partial&&"bot".equals(id)&&!offline;
                 boolean localHistory = archive != null && !search && !recentPass;
                 boolean covered = archive != null && (search || localHistory) && !local.partial
@@ -1556,6 +1558,9 @@ public final class SourceRepository {
 
     private void parseShmilBatch(Batch batch, String page) throws Exception {
         int[] rejected={0};
+        SearchArchive saved=archive("shmil");
+        java.util.Map<String,JSONObject> prepared=batch.canUseShmilIndex && saved!=null
+                && saved.coversName("shmil",searchKey,false) ? saved.preparedShmil(cancelled) : java.util.Collections.emptyMap();
         JSONArray catalog = MusicShmil.parseCatalog(page, cancelled,rejected);
         if(rejected[0]>0){
             if(rejected[0]==catalog.length())throw new IOException("No valid catalog records");
@@ -1567,6 +1572,7 @@ public final class SourceRepository {
             if ((index & 63) == 0) NetClient.checkCancelled(cancelled);
             Song song = MusicShmil.song(catalog.optJSONObject(index),publicDateSearch("shmil")?PUBLIC_CALENDAR_ZONE:ZoneId.systemDefault());
             if (song == null) continue;
+            if(MusicShmil.alreadySearched(song,prepared.get(song.id)))continue;
             observations.add(song);
             if(observations.size()>=256){publishShmilPage(batch,files,observations);observations.clear();}
         }
@@ -1580,6 +1586,7 @@ public final class SourceRepository {
     private void publishShmilPage(Batch batch,Set<String> files,List<Song> observations) throws Exception {
         // Shmil publishes its fields directly; keep its file-identity
         // reconciliation intact before exposing the completed source.
+        if(observations.isEmpty())return;
         rememberPage("shmil",observations);
         for(Song song:observations) {
             NetClient.checkCancelled(cancelled);

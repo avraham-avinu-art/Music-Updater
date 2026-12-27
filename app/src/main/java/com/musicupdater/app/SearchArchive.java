@@ -836,6 +836,21 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     // Only the small set of differences survives a search, never the full remote index.
+    Map<String,JSONObject> preparedShmil(BooleanSupplier stop) throws Exception {
+        Map<String,JSONObject> prepared=new HashMap<>();
+        try(Cursor rows=getReadableDatabase().rawQuery(
+                "SELECT id,item FROM items WHERE source='shmil' AND substr(words,1,1)=char(10)",null)){
+            while(rows.moveToNext()){
+                if((rows.getPosition()&63)==0)NetClient.checkCancelled(stop);
+                try { prepared.put(rows.getString(0),new JSONObject(rows.getString(1))); }
+                catch(org.json.JSONException ignored){ /* Reprocess this record from the live feed. */ }
+            }
+        } catch(android.database.sqlite.SQLiteException unavailable){
+            prepared.clear();
+        }
+        return prepared;
+    }
+
     private volatile BotSearchDelta botDelta;
     private volatile long botChecked;
     BotSearchDelta botChanges(String text,long interval,BooleanSupplier stop) throws Exception {
