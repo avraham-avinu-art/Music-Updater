@@ -1,5 +1,5 @@
 {
-  "added": 0,
+  "added": 4,
   "allSourcesVerified": false,
   "bySource": {
     "bot": {
@@ -61,8 +61,8 @@
       "rows": 5202
     },
     "nigun": {
-      "lastVerifiedAt": 1798273927920,
-      "newRows": 0,
+      "lastVerifiedAt": 1798337770220,
+      "newRows": 4,
       "refresh": "verified",
       "retainedFields": {
         "artist": {
@@ -87,7 +87,7 @@
         }
       },
       "retryAt": 0,
-      "rows": 9763
+      "rows": 9767
     },
     "shmil": {
       "lastVerifiedAt": 1798251554059,
@@ -119,17 +119,17 @@
       "rows": 979
     }
   },
-  "checkedAt": 1798334941839,
+  "checkedAt": 1798337770220,
   "previousRows": 26289,
   "reviewedCleanupAudit": {
-    "after": 26289,
-    "before": 26289,
+    "after": 26293,
+    "before": 26293,
     "changedNamingRows": 0,
     "filledArtists": 0,
     "removed": []
   },
   "reviewedRemoved": 0,
-  "rows": 26289,
-  "snapshotSha256": "c2ed4bb9e021a76c885008680e49f206c7d011e1c4806ea9689143520916b0db",
-  "sqliteRows": 26289
+  "rows": 26293,
+  "snapshotSha256": "ccf79856482ed9602c71e25f0592f1d0b5c7ffab3739d98f8ead6b5652d4775c",
+  "sqliteRows": 26293
 }

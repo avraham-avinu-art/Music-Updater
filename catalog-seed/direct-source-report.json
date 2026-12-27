@@ -1,18 +1,11 @@
 {
   "sources": {
-    "shmil": {
-      "rows": 979,
-      "secondaryRequests": 0
-    },
     "nigun": {
-      "rows": 9763,
+      "rows": 9767,
       "secondaryRequests": 0,
       "duplicateCandidates": 35,
-      "missingAnySize": 100,
+      "missingAnySize": 104,
       "missingDuration": 1
-    },
-    "news": {
-      "rows": 5202
     }
   },
   "nigunUnresolved": [
@@ -916,6 +909,42 @@
       "missing": [
         "size"
       ]
+    },
+    {
+      "id": "n:7op71m",
+      "title": "מלכות בית דוד",
+      "url": "https://nigun.pages.dev/d/1hf1vFBHfPjXg3iVHu5iWbPSjpo1foNuJ/%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%2C%20%D7%A0%D7%97%D7%9E%D7%9F%20%D7%91%D7%95%D7%99%D7%9E%D7%9C%20-%20%D7%9E%D7%9C%D7%9B%D7%95%D7%AA%20%D7%91%D7%99%D7%AA%20%D7%93%D7%95%D7%93.mp3",
+      "date": 1798311930000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1xczluj",
+      "title": "ריבונו של עולם - לייב",
+      "url": "https://nigun.pages.dev/d/1fqd9NIa9gQLUeEx9wyMcohnuRx8pqoSP/%D7%91%D7%A0%D7%A6%D7%99%20%D7%A9%D7%98%D7%99%D7%99%D7%9F%2C%20%D7%9E%D7%A7%D7%94%D7%9C%D7%AA%20%D7%A0%D7%A9%D7%9E%D7%94%20-%20%D7%A8%D7%99%D7%91%D7%95%D7%A0%D7%95%20%D7%A9%D7%9C%20%D7%A2%D7%95%D7%9C%D7%9D%20-%20%D7%9C%D7%99%D7%99%D7%91.mp3",
+      "date": 1798311739000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:1esk5z1",
+      "title": "מזרחי - אל תתפלא",
+      "url": "https://nigun.pages.dev/d/1TQiBbs75kfNr2CIbCzscOslTPXj6nj9S/%D7%99%D7%A2%D7%A7%D7%91%20%D7%99%D7%A9%D7%A8%D7%90%D7%9C%20-%20%D7%9E%D7%96%D7%A8%D7%97%D7%99%20-%20%D7%90%D7%9C%20%D7%AA%D7%AA%D7%A4%D7%9C%D7%90.mp3",
+      "date": 1798306210000,
+      "missing": [
+        "size"
+      ]
+    },
+    {
+      "id": "n:u1b7rr",
+      "title": "HAMALACH with Irving!",
+      "url": "https://nigun.pages.dev/dl/u1b7rr/0/%D7%90%D7%99%D7%A6%D7%99%20%D7%95%D7%95%D7%9C%D7%93%D7%A0%D7%A8%20-%20HAMALACH%20with%20Irving!.mp3",
+      "date": 1798222618000,
+      "missing": [
+        "size"
+      ]
     }
   ],
   "recentUnresolved": {
@@ -1311,6 +1340,34 @@
         "missing": [
           "size"
         ]
+      },
+      {
+        "id": "n:7op71m",
+        "date": 1798311930000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1xczluj",
+        "date": 1798311739000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:1esk5z1",
+        "date": 1798306210000,
+        "missing": [
+          "size"
+        ]
+      },
+      {
+        "id": "n:u1b7rr",
+        "date": 1798222618000,
+        "missing": [
+          "size"
+        ]
       }
     ],
     "news": [],
@@ -1697,5 +1754,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1798334961582
+  "checkedAt": 1798337781023
 }
