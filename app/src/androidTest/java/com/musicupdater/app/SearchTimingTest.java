@@ -112,7 +112,14 @@ public class SearchTimingTest {
             }
             assertEquals("No visible first row",0,frame.getCount());
             android.util.Log.i("NativeQA",mode+" firstFrameMs="+(times[1]-times[0]));
+            long reportAt=times[0];
             while(!Arrays.asList("complete","partial").contains(store.nativeSearchState().optString("status"))){
+                String status=store.nativeSearchState().optString("status");
+                assertFalse("Unexpected search state "+status,Arrays.asList("error","cancelled").contains(status));
+                if(SystemClock.elapsedRealtime()>=reportAt){
+                    android.util.Log.i("NativeQA",mode+" progress="+store.nativeSearchState()+" sources="+store.searchSourceStates());
+                    reportAt=SystemClock.elapsedRealtime()+10000;
+                }
                 assertTrue("Search timeout",SystemClock.elapsedRealtime()-times[0]<180000);
                 SystemClock.sleep(50);
             }

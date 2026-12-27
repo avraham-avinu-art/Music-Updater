@@ -57,6 +57,10 @@ public final class SourceRepository {
 
     private final AppSettings settings;
     private final BooleanSupplier cancelled;
+    private long liveNameDeadline;
+    private boolean liveNameExpired(){
+        return liveNameDeadline!=0 && System.nanoTime()-liveNameDeadline>=0;
+    }
     private final SharedPreferences history;
     private final Context appContext;
     private final TextFetcher textFetcher;
@@ -194,7 +198,7 @@ public final class SourceRepository {
     private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
         this.settings = settings; this.searchKey = searchKey;
         appContext = original.appContext;
-        cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
+        cancelled = ()->original.cancelled.getAsBoolean()||liveNameExpired(); history = original.history; textFetcher = original.textFetcher;
         botMonthBounds = original.botMonthBounds; observationStore = original.observationStore;
         scanBudgets=original.scanBudgets;
     }
@@ -550,7 +554,15 @@ public final class SourceRepository {
                         from=queryStart(id,true);
                     }
                     result.networkAttempted=true;attemptedLive=true;
-                    loader.load(batch);
+                    // Limit only foreground public name lookups. Preserve the complete
+                    // local set and never mark an interrupted live pass as coverage.
+                    boolean bounded=name && !retainSearchSongs && appContext!=null
+                            && !"drive".equals(id) && !id.startsWith("site:");
+                    if(bounded)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(12);
+                    try{
+                        loader.load(batch);
+                        NetClient.checkCancelled(cancelled);
+                    }finally{liveNameDeadline=0;}
                     if (archive != null) {
                         boolean complete = (search || localHistory) && (!name||nameDeltaFrom>0) && !batch.partial
                                 && batch.successfulPages > 0 && !"bot".equals(id);
@@ -581,7 +593,7 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 status = batch.count() == 0 ? "error" : "partial";
                 String blocked = searchNetworkBlockedReason();
-                message = blocked.isEmpty() ? AppText.source_repository_message
+                message = blocked.isEmpty() ? (searchKey.isEmpty()?AppText.source_repository_message:AppText.search_source_timeout)
                         : AppText.format(AppText.search_online_skipped,blocked);
             } catch (Exception error) {
                 if (appContext != null) android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName() + ")");
