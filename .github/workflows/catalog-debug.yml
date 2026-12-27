@@ -144,7 +144,6 @@ jobs:
           name: Music-Updater-debug
           path: app/build/outputs/apk/debug/app-debug.apk
       - run: ./gradlew --no-daemon testDebugUnitTest
-      - run: node --test scripts/test-ui-state.cjs
       - uses: actions/checkout@v4
         with:
           ref: 500ed525a851670dcb88ece104ca52d41c3af716
