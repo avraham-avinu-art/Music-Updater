@@ -59,6 +59,12 @@ public final class NativeRuntimeInstrumentedTest {
             }
             store.beginSearch(key);
             store.mergeSearchResults(key,items,new JSONArray().put(new JSONObject().put("id","news").put("status","ok")));
+            for(int size:new int[]{20,30,40,50}){
+                Store.SongPage a=store.nativeSearchPage(settings,0,"relevance",size);
+                Store.SongPage b=store.nativeSearchPage(settings,size,"relevance",size);
+                assertEquals(size,a.rows.length());assertEquals(size,b.rows.length());
+                assertNotEquals(a.rows.getJSONObject(size-1).getString("id"),b.rows.getJSONObject(0).getString("id"));
+            }
             for(String sort:new String[]{"relevance","title","artist","newest","smallest","longest"}){
                 Store.SongPage full=store.searchPage(settings,5000,sort);
                 assertEquals(513,full.info.optInt("total"));

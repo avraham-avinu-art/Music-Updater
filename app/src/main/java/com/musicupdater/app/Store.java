@@ -415,6 +415,16 @@ public final class Store extends SQLiteOpenHelper {
         } finally {db.endTransaction();}
         songsChanged();
     }
+    synchronized void recheckReferenceMatches(){
+        SQLiteDatabase db=getWritableDatabase();
+        db.beginTransaction();
+        try{
+            invalidateReferenceDecisions(db,"",new String[0]);
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        songsChanged();
+    }
     synchronized void discardReferenceStage() {getWritableDatabase().delete("reference_stage",null,null);}
     /** Scope is only the independent external reference catalog. Never delete music or delivery records. */
     synchronized void clearReferenceIndex() {
@@ -452,9 +462,9 @@ public final class Store extends SQLiteOpenHelper {
         }
     }
     synchronized String referenceMd5Uri(String hash) {return referenceHash("md5",hash);}
-    synchronized String referenceDuplicateUri(AudioHasher.Hashes hashes) {
+    synchronized String referenceDuplicateUri(AudioHasher.Hashes hashes,boolean compareAudio) {
         String full=referenceHash("full_hash",hashes.fullSha256);
-        return !full.isEmpty()?full:referenceHash("audio_hash",hashes.audioSha256);
+        return !compareAudio||!full.isEmpty()?full:referenceHash("audio_hash",hashes.audioSha256);
     }
 
     private static void checkLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {

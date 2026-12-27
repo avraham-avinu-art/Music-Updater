@@ -371,6 +371,9 @@ public final class MainActivity extends Activity {
                     if (interrupted) Scheduler.stop(this);
                     synchronized (store) {
                         settings.save(this);
+                        if(settings.filterDuplicates!=previous.filterDuplicates ||
+                                !settings.duplicateLevel.equals(previous.duplicateLevel) ||
+                                settings.duplicateAudio!=previous.duplicateAudio)store.recheckReferenceMatches();
                         if (!settings.sameDriveConfiguration(previous)) store.invalidateDriveCatalog();
                         if (catalogChanged) {
                             store.state("preparedCatalogAt", "0");

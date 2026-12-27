@@ -1034,7 +1034,7 @@ public final class SyncSession {
                 usageResult = NetworkUsage.DUPLICATE;
                 return new TransferResult(false, historical);
             }
-            String referenceHash=approved[0]?"":store.referenceDuplicateUri(hashes);
+            String referenceHash=approved[0]?"":store.referenceDuplicateUri(hashes,settings.duplicateAudio&&!"light".equals(settings.duplicateLevel));
             if(!referenceHash.isEmpty()&&skipDuplicate(song,referenceHash,"exact",AppText.reference_duplicate_reason,approved)){
                 usageResult=NetworkUsage.DUPLICATE;return new TransferResult(false,referenceHash);
             }

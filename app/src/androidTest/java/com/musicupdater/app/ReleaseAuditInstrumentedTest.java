@@ -69,6 +69,29 @@ public final class ReleaseAuditInstrumentedTest {
         }
     }
 
+    @Test public void homePageSizesDoNotLoseRowsAtFifty() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("home-page-limit")){
+            Store store=fixture.open();
+            AppSettings policy=new AppSettings();
+            policy.sourceNews=true;
+            policy.filterDuplicates=false;
+            policy.dateMode="recent";
+            policy.lookbackDays=1;
+            java.util.List<Song> songs=new java.util.ArrayList<>();
+            for(int i=0;i<101;i++)songs.add(song("news:page"+i,"news","Recording "+i));
+            store.merge(songs);
+            for(int size:new int[]{20,30,40,50}){
+                java.util.Set<String> seen=new java.util.HashSet<>();
+                for(int at=0;at<101;at+=size){
+                    Store.SongPage page=store.nativeSongPage(false,policy,"",at,size);
+                    assertEquals(Math.min(size,101-at),page.rows.length());
+                    for(int n=0;n<page.rows.length();n++)assertTrue(seen.add(page.rows.getJSONObject(n).getString("id")));
+                }
+                assertEquals(101,seen.size());
+            }
+        }
+    }
+
     @Test public void partialScanKeepsOnlyCompletedFilesAndCanResume() throws Exception {
         try(StoreTestFixture fixture=new StoreTestFixture("partial-index")){
             Context ctx=new ContextWrapper(fixture.context){
@@ -121,6 +144,11 @@ public final class ReleaseAuditInstrumentedTest {
             assertEquals(1,store.referenceCount());
             assertEquals(reference,store.referenceMd5Uri(checksum));
             assertEquals("duplicate",store.statusForSong(duplicate.id));
+            store.recheckReferenceMatches();
+            assertEquals("new",store.statusForSong(duplicate.id));
+            assertEquals(reference,store.referenceMd5Uri(checksum));
+            assertFalse(store.historicalUri(delivery).isEmpty());
+            store.complete(duplicate,reference,true);
             store.clearReferenceIndex();
             assertEquals(0,store.referenceCount()); assertEquals("new",store.statusForSong(duplicate.id));
             assertFalse(store.historicalUri(delivery).isEmpty());assertEquals(checksum,AudioHasher.hash(first,()->false).md5);
