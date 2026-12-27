@@ -91,13 +91,34 @@ final class MusicShmil {
 
     static boolean alreadySearched(Song song, JSONObject row) {
         return row!=null && song.id.equals(row.optString("id"))
-                && song.title.equals(row.optString("title")) && song.artist.equals(row.optString("artist"))
                 && song.url.equals(row.optString("url")) && song.cover.equals(row.optString("cover"))
                 && song.driveId.equals(row.optString("driveId"))
-                && song.date==row.optLong("date") && song.dateEnd==row.optLong("dateEnd")
+                && samePublishedDay(song,row)
                 && (song.size<=0 || song.size==row.optLong("size"))
                 && (song.sizeEstimate<=0 || song.sizeEstimate==row.optLong("sizeEstimate"))
-                && (song.durationMs<=0 || song.durationMs==row.optLong("durationMs"));
+                && (song.durationMs<=0 || song.durationMs==row.optLong("durationMs"))
+                && sameCredit(song,row);
+    }
+
+    private static boolean sameCredit(Song song,JSONObject row){
+        if(song.title.equals(row.optString("title"))&&song.artist.equals(row.optString("artist")))return true;
+        if(!song.title.equals(row.optString("sourceTitle")))return false;
+        Song normalized=Song.fromJson(song.toJson());
+        CatalogRecordPolicy.normalize(normalized);
+        return SongSearch.sameDocumentInputs(normalized,row);
+    }
+
+    private static boolean samePublishedDay(Song song,JSONObject row){
+        long start=row.optLong("date"),end=row.optLong("dateEnd");
+        if(song.date==start&&song.dateEnd==end)return true;
+        // The site supplies a calendar date, never an instant. Catalog rows
+        // use Israel time, while live name-search rows use the device zone.
+        if(start<=0||song.date<=0||!"source-upload".equals(song.dateKind)
+                ||!"source-upload".equals(row.optString("dateKind")))return false;
+        ZoneId zone=ZoneId.of("Asia/Jerusalem");
+        LocalDate day=java.time.Instant.ofEpochMilli(song.date).atZone(ZoneId.systemDefault()).toLocalDate();
+        return start==day.atStartOfDay(zone).toInstant().toEpochMilli()
+                && end==day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1;
     }
 
     static Song song(JSONObject value) {
