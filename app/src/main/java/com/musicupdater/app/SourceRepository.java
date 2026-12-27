@@ -116,6 +116,7 @@ public final class SourceRepository {
         String note = "";
         String statusOverride = "";
         boolean recordSuccess = true;
+        boolean canUseBotIndex;
         int successfulPages, failures;
         int scanned;
         final SongSearch.Query query;
@@ -333,9 +334,8 @@ public final class SourceRepository {
                 localReady.publish(ready);
             }
         }
-        boolean publicNameSearch=nameSearch() && !retainSearchSongs && progress!=null && appContext!=null
-                && !settings.driveEnabled && !settings.anyPersonalSite();
-        if((updating && progress==null || publicNameSearch) && scanBudgets!=null && initialBlock.isEmpty()) {
+        boolean interactiveSearch=!searchKey.isEmpty() && !retainSearchSongs && progress!=null && appContext!=null;
+        if((updating && progress==null || interactiveSearch) && scanBudgets!=null && initialBlock.isEmpty()) {
             if(progress!=null)progress.update(Collections.emptyList(),result.statuses,"");
             loadParallel(result,local,progress);
         }else for (String id : settings.scanOrder()) {
@@ -534,14 +534,12 @@ public final class SourceRepository {
                 String onlineBlock = searchNetworkBlockedReason();
                 boolean offline = appContext != null && !onlineBlock.isEmpty();
                 boolean name = nameSearch();
+                batch.canUseBotIndex=name&&!local.partial&&"bot".equals(id)&&!offline;
                 boolean localHistory = archive != null && !search && !recentPass;
                 boolean covered = archive != null && (search || localHistory) && !local.partial
-                        && (name ? archive.coversName(id, searchKey, !offline)
+                        && (name ? archive.coversNameSince(id,searchKey,offline?0:System.currentTimeMillis()-settings.scanIntervalMillis())
                         : archive.covers(id, from, to, false));
-                // ShirBot changes throughout the current month. The old
-                // seven-day full-catalog/name marker must not suppress a
-                // live check for new releases. Use the normal scan interval
-                // only after both feeds have actually been checked.
+                // Historical coverage is not a live observation of a changing feed.
                 if(name&&requiresRecentNameObservation(id)&&!offline)covered=false;
                 long recentStart = LocalDate.now(PUBLIC_CALENDAR_ZONE).minusDays(3)
                         .atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli();
@@ -552,7 +550,8 @@ public final class SourceRepository {
                 if(!search && (settings.newOnly() || settings.includeUndated && !settings.continuousUpdates))
                     covered=false;
                 long observationTime=System.currentTimeMillis();
-                boolean recentName=name&&!"nigun".equals(id)&&archive!=null&&!offline&&!covered&&!local.partial
+                boolean recentName=name&&archive!=null&&!offline&&!covered&&!local.partial
+                        &&(!"nigun".equals(id)||archive.coversName(id,searchKey,false))
                         &&archive.recentNameObservation(id,searchKey,observationTime,settings.scanIntervalMillis());
                 if (offline && archive == null) {
                     // Private Drive sources have no packaged public catalog.
@@ -561,7 +560,7 @@ public final class SourceRepository {
                     batch.statusOverride = "error";
                     batch.note = AppText.format(AppText.search_online_skipped,onlineBlock);
                 } else if ((search || localHistory) && (covered || offline || recentName) && archive != null) {
-                    for (Song saved : local.songs.values()) batch.insert(saved,false);
+                    // Local rows are already visible and merged once below.
                     batch.recordSuccess = false;
                     boolean localDates=offline&&publicDateSearch(id)&&!local.partial;
                     if ((!covered&&!recentName&&!localDates) || local.partial) batch.partial = true;
@@ -1195,8 +1194,49 @@ public final class SourceRepository {
         return new ArrayList<>(output.values());
     }
 
+    private boolean loadBotChanges(Batch batch) throws Exception {
+        SearchArchive saved=archive("bot");
+        if(!batch.canUseBotIndex||saved==null||retainSearchSongs||!saved.coversName("bot",searchKey,false))return false;
+        BotSearchDelta delta=saved.botChanges(null,settings.scanIntervalMillis(),cancelled);
+        if(delta==null){
+            String text=fetch(BOT+"search-index.json",JSON_LIMIT);
+            // Parsing a received page is not network idle time. Keep cancellation live.
+            try{delta=saved.botChanges(text,settings.scanIntervalMillis(),()->{
+                livePageReceived();
+                return cancelled.getAsBoolean();
+            });}
+            catch(org.json.JSONException|IllegalArgumentException invalid){return false;}
+        }
+        if(delta==null)return false;
+        android.util.Log.i("CatalogQA","BOT_INDEX entries="+delta.total+" candidates="+delta.size());
+        livePageReceived();
+        Map<String,Song> matched=new HashMap<>();
+        List<Song> page=new ArrayList<>();
+        for(JSONArray row:delta.rows()){
+            NetClient.checkCancelled(cancelled);
+            JSONObject item=delta.item(row);
+            // Preserve exclusion rules for previously reviewed serials as well as identities.
+            String identity=item.getString("botIdentity");
+            item.remove("botIdentity");
+            Song song=botSong(item);
+            if(song==null)continue;
+            song.botIdentity=identity;
+            if(CatalogRecordPolicy.excluded(song))continue;
+            if(delta.dated(row))BotArchive.attachFeedMonth(song,item,botMonthBounds);
+            page.add(song);
+            if(page.size()==256){publishBotPage(batch,matched,page);page.clear();}
+        }
+        if(!page.isEmpty())publishBotPage(batch,matched,page);
+        batch.successfulPages++;
+        if(!batch.partial)saved.markNameObservation("bot",searchKey,System.currentTimeMillis());
+        batch.recordSuccess=true;
+        batch.note=AppText.source_repository_note_2;
+        return true;
+    }
+
     private void loadBot(Batch batch) throws Exception {
         if (nameSearch()) {
+            if(loadBotChanges(batch))return;
             // Filter every available record before the result cap. Old or undated matches must not
             // disappear behind thousands of unrelated recent records.
             batch.recordSuccess=false;
