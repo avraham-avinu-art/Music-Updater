@@ -232,12 +232,21 @@ public final class HistoricalSearchInstrumentedTest {
             assertEquals(67,db.searchResultCount());
             assertEquals(query,db.searchQuery());
             assertEquals("Snapshot 66",db.song(all.get(66).id).title);
+            AppSettings options=new AppSettings();
+            for(int offset=0;offset<67;offset+=20){
+                Store.SongPage page=db.nativeSearchPage(options,offset,"oldest",20);
+                assertEquals(Math.min(20,67-offset),page.rows.length());
+                for(int i=0;i<page.rows.length();i++)
+                    assertEquals(all.get(offset+i).id,page.rows.getJSONObject(i).getString("id"));
+            }
             db.beginSearch("another query");
             assertFalse(db.restoreList(id));
             db.clearSearch();
             assertTrue(db.restoreList(id));
             assertTrue(db.changeList(id,null));
             assertFalse(db.restoreList(id));
+            assertEquals(0,android.database.DatabaseUtils.longForQuery(db.getReadableDatabase(),
+                    "SELECT count(*) FROM saved_rows WHERE list_id=CAST(? AS INTEGER)",new String[]{Long.toString(id)}));
             assertEquals(67,db.searchResultCount());
         }finally{if(id>0)db.changeList(id,null);db.clearSearch();}
     }

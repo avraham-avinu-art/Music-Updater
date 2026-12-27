@@ -1686,7 +1686,7 @@ public final class Store extends SQLiteOpenHelper {
     private SQLiteDatabase savedListsDb(){
         SQLiteDatabase db=getWritableDatabase();
         db.execSQL("CREATE TABLE IF NOT EXISTS saved_lists(list_id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,query TEXT NOT NULL,ordering TEXT NOT NULL,search_state TEXT NOT NULL,sources TEXT NOT NULL)");
-        db.execSQL("CREATE TABLE IF NOT EXISTS saved_rows AS SELECT 0 AS list_id,r.*,s.source,s.published,s.published_end,s.archive_month FROM search_results r JOIN songs s ON s.id=r.id WHERE 0");
+        db.execSQL("CREATE TABLE IF NOT EXISTS saved_rows AS SELECT CAST(0 AS INTEGER) AS list_id,r.*,s.source,s.published,s.published_end,s.archive_month FROM search_results r JOIN songs s ON s.id=r.id WHERE 0");
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS saved_row_id ON saved_rows(list_id,id)");
         return db;
     }
@@ -1726,7 +1726,7 @@ public final class Store extends SQLiteOpenHelper {
         }
         db.beginTransaction();
         try{
-            db.delete("saved_rows","list_id=?",args);
+            db.execSQL("DELETE FROM saved_rows WHERE list_id=?",new Object[]{id});
             if(db.delete("saved_lists","list_id=?",args)!=1)return false;
             db.setTransactionSuccessful();
             return true;
@@ -1742,7 +1742,7 @@ public final class Store extends SQLiteOpenHelper {
             clearNativeGrouping(db);
             // Existing local URIs, successful downloads and failures always win.
             db.execSQL("INSERT INTO songs(id,source,json,published,updated,published_end,archive_month,catalog_active) SELECT id,source,json,published,?,published_end,archive_month,0 FROM saved_rows r WHERE list_id=? AND NOT EXISTS (SELECT 1 FROM songs s WHERE s.id=r.id)",new Object[]{System.currentTimeMillis(),id});
-            db.execSQL("INSERT INTO search_results("+RESULT_COLUMNS+") SELECT "+RESULT_COLUMNS+" FROM saved_rows WHERE list_id=?",args);
+            db.execSQL("INSERT INTO search_results("+RESULT_COLUMNS+") SELECT "+RESULT_COLUMNS+" FROM saved_rows WHERE list_id=?",new Object[]{id});
             if(android.database.DatabaseUtils.longForQuery(db,"SELECT changes()",null)==0)return false;
             pruneUnusedSearchRows(db);
             state("search",c.getString(0));state("searchSources",c.getString(1));
