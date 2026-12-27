@@ -1,4 +1,5 @@
 set -euo pipefail
+adb shell pm grant com.musicupdater.app android.permission.POST_NOTIFICATIONS
 adb shell wm size 1080x2800
 adb shell wm density 320
 result=0

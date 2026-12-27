@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/interactive-search-204]
-    paths: ['.github/workflows/qa-search-frame.yml', 'app/src/androidTest/java/com/musicupdater/app/SearchTimingTest.java']
+    paths: ['.github/catalog/search-frame.sh', '.github/workflows/qa-search-frame.yml', 'app/src/androidTest/java/com/musicupdater/app/SearchTimingTest.java']
 permissions:
   contents: read
 jobs:
