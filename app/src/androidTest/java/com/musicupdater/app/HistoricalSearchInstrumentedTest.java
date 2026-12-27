@@ -206,6 +206,42 @@ public final class HistoricalSearchInstrumentedTest {
             assertFalse(store.applySearchDetails(query,song,10000,9000,now,()->true));
         }finally{store.clearSearch();}
     }
+    @Test public void savedResultsIncludeEveryPageAndSurviveClearingAndRenaming() throws Exception {
+        Store db=Store.get(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        String query="qa saved list";
+        java.util.List<Song> all=new java.util.ArrayList<>();
+        for(int i=0;i<67;i++){
+            Song row=new Song();row.id="qa:snapshot-"+i;row.source="nigun";
+            row.title="Snapshot "+i;row.date=100+i;all.add(row);
+        }
+        long id=-1;
+        try{
+            db.beginSearch(query);
+            db.appendSearchResults(query,all,null,"");
+            assertFalse(db.saveList("unfinished",query,"oldest"));
+            db.mergeSearchResults(query,all,new org.json.JSONArray());
+            assertFalse(db.saveList("  ",query,"oldest"));
+            assertTrue(db.saveList("first",query,"oldest"));
+            id=db.savedLists().get(0).id;
+            assertTrue(db.changeList(id,"renamed"));
+            assertEquals("renamed",db.savedLists().get(0).name);
+            assertEquals("oldest",db.savedLists().get(0).sort);
+            db.clearSearch();
+            assertNull(db.song(all.get(66).id));
+            assertTrue(db.restoreList(id));
+            assertEquals(67,db.searchResultCount());
+            assertEquals(query,db.searchQuery());
+            assertEquals("Snapshot 66",db.song(all.get(66).id).title);
+            db.beginSearch("another query");
+            assertFalse(db.restoreList(id));
+            db.clearSearch();
+            assertTrue(db.restoreList(id));
+            assertTrue(db.changeList(id,null));
+            assertFalse(db.restoreList(id));
+            assertEquals(67,db.searchResultCount());
+        }finally{if(id>0)db.changeList(id,null);db.clearSearch();}
+    }
+
     @Test public void searchSortAndClearOnlyAffectSearchMembership() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Store store=Store.get(ctx);AppSettings settings=AppSettings.load(ctx);

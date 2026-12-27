@@ -1672,6 +1672,87 @@ public final class Store extends SQLiteOpenHelper {
         searchPageCache=null;uiChanged();
     }
 
+    static final class SavedList {
+        final long id;
+        final String name,query,sort;
+        SavedList(Cursor c){
+            id=c.getLong(0);name=c.getString(1);query=c.getString(2);sort=c.getString(3);
+        }
+    }
+
+    // Keep immutable membership separate from the working list, download history
+    // and mutable catalog. SQL copies every page, including alternative sources.
+    private static final String RESULT_COLUMNS="id,json,query,position,handled_sequence,sort_title,sort_artist,sort_album,sort_date,sort_size,sort_duration,group_key";
+    private SQLiteDatabase savedListsDb(){
+        SQLiteDatabase db=getWritableDatabase();
+        db.execSQL("CREATE TABLE IF NOT EXISTS saved_lists(list_id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,query TEXT NOT NULL,ordering TEXT NOT NULL,search_state TEXT NOT NULL,sources TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS saved_rows AS SELECT 0 AS list_id,r.*,s.source,s.published,s.published_end,s.archive_month FROM search_results r JOIN songs s ON s.id=r.id WHERE 0");
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS saved_row_id ON saved_rows(list_id,id)");
+        return db;
+    }
+    synchronized List<SavedList> savedLists(){
+        List<SavedList> lists=new ArrayList<>();
+        try(Cursor c=savedListsDb().rawQuery("SELECT list_id,name,query,ordering FROM saved_lists ORDER BY list_id DESC",null)){
+            while(c.moveToNext())lists.add(new SavedList(c));
+        }
+        return lists;
+    }
+    synchronized boolean saveList(String name,String query,String sort){
+        if(SavedSearches.title(name).isEmpty()||query.isEmpty())return false;
+        SQLiteDatabase db=savedListsDb();
+        db.beginTransaction();
+        try{
+            JSONObject snapshot=currentSearchState();
+            if(!query.equals(snapshot.optString("query"))||"running".equals(snapshot.optString("status")))return false;
+            long count=android.database.DatabaseUtils.longForQuery(db,"SELECT count(*) FROM search_results WHERE query=?",new String[]{query});
+            if(count==0)return false;
+            ContentValues v=new ContentValues();
+            v.put("name",SavedSearches.title(name));v.put("query",query);v.put("ordering",sort);
+            v.put("search_state",snapshot.toString());v.put("sources",readState("searchSources","[]"));
+            long id=db.insertOrThrow("saved_lists",null,v);
+            db.execSQL("INSERT INTO saved_rows SELECT ?,r.*,s.source,s.published,s.published_end,s.archive_month FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=?",new Object[]{id,query});
+            if(android.database.DatabaseUtils.longForQuery(db,"SELECT changes()",null)!=count)return false;
+            db.setTransactionSuccessful();
+            return true;
+        }finally{db.endTransaction();}
+    }
+    synchronized boolean changeList(long id,String name){
+        String[] args={Long.toString(id)};
+        SQLiteDatabase db=savedListsDb();
+        if(name!=null){
+            if(SavedSearches.title(name).isEmpty())return false;
+            ContentValues v=new ContentValues();v.put("name",SavedSearches.title(name));
+            return db.update("saved_lists",v,"list_id=?",args)==1;
+        }
+        db.beginTransaction();
+        try{
+            db.delete("saved_rows","list_id=?",args);
+            if(db.delete("saved_lists","list_id=?",args)!=1)return false;
+            db.setTransactionSuccessful();
+            return true;
+        }finally{db.endTransaction();}
+    }
+    synchronized boolean restoreList(long id){
+        SQLiteDatabase db=savedListsDb();
+        String[] args={Long.toString(id)};
+        db.beginTransaction();
+        try(Cursor c=db.rawQuery("SELECT search_state,sources FROM saved_lists WHERE list_id=?",args)){
+            if(!c.moveToFirst()||"running".equals(currentSearchState().optString("status")))return false;
+            db.delete("search_results",null,null);
+            clearNativeGrouping(db);
+            // Existing local URIs, successful downloads and failures always win.
+            db.execSQL("INSERT INTO songs(id,source,json,published,updated,published_end,archive_month,catalog_active) SELECT id,source,json,published,?,published_end,archive_month,0 FROM saved_rows r WHERE list_id=? AND NOT EXISTS (SELECT 1 FROM songs s WHERE s.id=r.id)",new Object[]{System.currentTimeMillis(),id});
+            db.execSQL("INSERT INTO search_results("+RESULT_COLUMNS+") SELECT "+RESULT_COLUMNS+" FROM saved_rows WHERE list_id=?",args);
+            if(android.database.DatabaseUtils.longForQuery(db,"SELECT changes()",null)==0)return false;
+            pruneUnusedSearchRows(db);
+            state("search",c.getString(0));state("searchSources",c.getString(1));
+            state("searchSelectedDownloads","[]");state("searchDownloadSync","{}");state("clearSearchAfterWork","0");
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        searchPageCache=null;uiChanged();
+        return true;
+    }
+
     /** Clear search membership only; preserve downloads and archive. */
     public synchronized void clearSearch() {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();

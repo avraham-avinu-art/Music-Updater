@@ -1133,48 +1133,66 @@ final class NativeUi {
                 ?AppText.format(AppText.saved_search_range,dateLabel(SongSearch.dateFrom(key),hebrew),dateLabel(SongSearch.dateTo(key),hebrew))
                 :SongSearch.displayQuery(key);
     }
-    private void updateBookmark(String key,boolean remove){
-        android.content.SharedPreferences prefs=host.getSharedPreferences("native_search",0);
-        String encoded=SavedSearches.update(prefs.getString("bookmarks","[]"),key,remove);
-        prefs.edit().putString("bookmarks",encoded).apply();
+    private void listAction(java.util.function.Predicate<Store> operation,Runnable success){
+        if(destroyed)return;
+        reader.execute(()->{
+            boolean done;
+            try{done=operation.test(Store.get(host));}
+            catch(RuntimeException failure){done=false;}
+            final boolean ok=done;
+            host.runOnUiThread(()->{
+                if(destroyed||!active||!"search".equals(screen))return;
+                if(ok)success.run();else message(AppText.saved_list_error,true);
+            });
+        });
     }
-    private void openBookmark(String key){
-        NativeDialogs.builder(host).setTitle(bookmarkLabel(key))
+    private void openBookmark(Store.SavedList item){
+        NativeDialogs.builder(host).setTitle(item.name)
             .setPositiveButton(AppText.saved_search_restore,(dialog,which)->{
-                if(busy||searchFormFields==null)return;
-                dateMode=SongSearch.isDateRequest(key);
-                if(dateMode){
-                    dateFrom=SongSearch.dateFrom(key);
-                    dateTo=SongSearch.dateTo(key);
-                }else searchText=key;
-                renderSearchFormFields();
+                if(busy||searchDownloading||clearingSearch){message(AppText.saved_list_busy,true);return;}
+                Runnable load=()->listAction(db->db.restoreList(item.id),()->{
+                    dateMode=SongSearch.isDateRequest(item.query);
+                    if(dateMode){
+                        dateFrom=SongSearch.dateFrom(item.query);
+                        dateTo=SongSearch.dateTo(item.query);
+                    }else searchText=item.query;
+                    sort=Arrays.asList(SORTS).contains(item.sort)?item.sort:"relevance";
+                    host.getSharedPreferences("native_search",0).edit().putString("sort",sort).apply();
+                    selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();
+                    restoredSearch=true;offset=0;searchOffset=0;epoch++;requestKey=item.query;
+                    rows=new JSONArray();idlePages.clear();renderSearchFormFields();refresh();
+                });
+                if(total>0)confirm(AppText.saved_list_replace,load);else load.run();
             })
-            .setNeutralButton(AppText.saved_search_delete,(dialog,which)->
-                confirm(AppText.format(AppText.saved_search_confirm,bookmarkLabel(key)),()->{
-                    updateBookmark(key,true);
-                    showBookmarks();
-                }))
-            .setNegativeButton(AppText.cancel,null).show();
+            .setNeutralButton(AppText.saved_list_rename,(d,w)->textEdit(AppText.saved_list_name,item.name,false,
+                    name->listAction(db->db.changeList(item.id,name),this::showBookmarks)))
+            .setNegativeButton(AppText.saved_search_delete,(dialog,which)->
+                confirm(AppText.format(AppText.saved_search_confirm,item.name),
+                    ()->listAction(db->db.changeList(item.id,null),this::showBookmarks)))
+            .show();
     }
     private void showBookmarks(){
-        String encoded=host.getSharedPreferences("native_search",0).getString("bookmarks","[]");
-        java.util.List<String> keys=SavedSearches.read(encoded);
-        AlertDialog.Builder builder=NativeDialogs.builder(host).setTitle(AppText.saved_searches)
-                .setNegativeButton(AppText.close,null);
-        if(keys.isEmpty())builder.setMessage(AppText.saved_search_empty);
-        else{
-            String[] labels=new String[keys.size()];
-            for(int i=0;i<labels.length;i++)labels[i]=bookmarkLabel(keys.get(i));
-            builder.setItems(labels,(dialog,index)->openBookmark(keys.get(index)));
-        }
-        builder.setPositiveButton(AppText.saved_search_add,(dialog,which)->{
-            try{
-                String key=dateMode?SongSearch.parseRequest(obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo))
-                        :SongSearch.validateQuery(searchText);
-                updateBookmark(key,false);
-                showBookmarks();
-            }catch(UserMessage.Input invalid){message(SyncWorker.friendly(invalid),true);}
-        }).show();
+        java.util.List<Store.SavedList> lists=new java.util.ArrayList<>();
+        listAction(db->{lists.addAll(db.savedLists());return true;},()->{
+            AlertDialog.Builder builder=NativeDialogs.builder(host).setTitle(AppText.saved_searches)
+                    .setNegativeButton(AppText.close,null);
+            if(lists.isEmpty())builder.setMessage(AppText.saved_search_empty);
+            else{
+                String[] labels=new String[lists.size()];
+                for(int i=0;i<labels.length;i++)labels[i]=lists.get(i).name;
+                builder.setItems(labels,(dialog,index)->openBookmark(lists.get(index)));
+            }
+            if(total>0&&!requestKey.isEmpty()&&!busy&&!clearingSearch&&!searchDownloading){
+                String key=requestKey,order=sort;
+                java.util.Set<String> names=new java.util.HashSet<>();
+                for(Store.SavedList list:lists)names.add(list.name);
+                String suggestion=SavedSearches.suggestion(bookmarkLabel(key),names);
+                builder.setPositiveButton(AppText.saved_search_add,(dialog,which)->
+                    textEdit(AppText.saved_list_name,suggestion,false,
+                        name->listAction(db->db.saveList(name,key,order),this::showBookmarks)));
+            }
+            builder.show();
+        });
     }
     private void buildSearch(){
         boolean compact=compactDesktopSearch();
