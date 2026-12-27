@@ -84,4 +84,30 @@ public class ResumeCheckpointTest {
         assertThrows(IOException.class,()->checkpoint.save(input,ResumePolicy.fromFull(200,URL,TAG,null,10),4,bad));
         assertNull(checkpoint.inspect());
     }
+
+    @Test public void shortReadsAreFlushedBeforeSnapshotAndInterruptedAppend() throws Exception {
+        File dir=folder.newFolder("partial-buffer"),stage=folder.newFile("in-progress"),restored=folder.newFile("resumed");
+        int cut=(int)ResumeCheckpoint.FIRST_PROGRESS+31;
+        byte[] data=new byte[cut+1437];
+        new java.util.Random(74).nextBytes(data);
+        ResumeCheckpoint checkpoint=new ResumeCheckpoint(dir,"staged-short-reads");
+        ResumePolicy.Validator validator=ResumePolicy.fromFull(200,URL,TAG,null,data.length);
+        MessageDigest rolling=ResumePolicy.digest();
+        try(java.io.BufferedOutputStream out=DownloadEngine.bufferedStage(new FileOutputStream(stage))){
+            for(int offset=0;offset<cut;offset+=1437){
+                int n=Math.min(cut-offset,1437);
+                out.write(data,offset,n);
+                rolling.update(data,offset,n);
+            }
+            out.flush();
+            assertTrue(checkpoint.saveProgress(stage,validator,cut,rolling));
+        }
+        checkpoint.restore(checkpoint.inspect(),restored,ResumePolicy.digest(),()->false);
+        try(java.io.BufferedOutputStream out=DownloadEngine.bufferedStage(new FileOutputStream(restored,true))){
+            out.write(data,cut,data.length-cut);
+            throw new java.io.InterruptedIOException();
+        }catch(java.io.InterruptedIOException expected){
+            assertArrayEquals(data,Files.readAllBytes(restored.toPath()));
+        }
+    }
 }

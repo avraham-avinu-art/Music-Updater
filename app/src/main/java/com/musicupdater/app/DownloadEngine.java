@@ -184,7 +184,8 @@ public final class DownloadEngine {
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
                          AppText.download_engine_check_11, 262144);
-                 FileOutputStream out = new FileOutputStream(file,resumed)) {
+                 FileOutputStream raw = new FileOutputStream(file,resumed);
+                 java.io.BufferedOutputStream out = bufferedStage(raw)) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 while (true) {
                     check(false);
@@ -209,6 +210,9 @@ public final class DownloadEngine {
                     // eligible strong-validator transfers pay for snapshots.
                     if(prefixDigest!=null&&validator!=null&&ResumeCheckpoint.progressDue(written,lastCheckpointAttempt,validator.total)){
                         lastCheckpointAttempt=written;
+                        // A checkpoint reads the staging file through another descriptor.
+                        // A staging write error must fail the transfer, not just the snapshot.
+                        out.flush();
                         try{checkpoint.saveProgress(file,validator,written,prefixDigest);}
                         catch(IOException unavailable){android.util.Log.w("MusicUpdater","Durable progress checkpoint unavailable",unavailable);}
                     }
@@ -217,7 +221,8 @@ public final class DownloadEngine {
                         if (dir.getUsableSpace() < 16 * 1024 * 1024L) throw new UserMessage.Io(AppText.download_engine_check_14);
                     }
                 }
-                out.getFD().sync();
+                out.flush();
+                raw.getFD().sync();
             } catch (TransferReader.QuotaExceededException exhausted) {
                 throw new QuotaException(exhausted.getMessage());
             }
@@ -241,6 +246,9 @@ public final class DownloadEngine {
                 throw new PausedTransferException();
             throw interruptedTransfer;
         } finally { HttpURLConnection connection = active; active = null; if (connection != null) {connection.disconnect();NetClient.releaseTracked(connection);} if (!completed) discardStagedFile(store,file); }
+    }
+    static java.io.BufferedOutputStream bufferedStage(FileOutputStream file) {
+        return new java.io.BufferedOutputStream(file,TransferReader.BLOCK_BYTES);
     }
     static boolean errorDocument(byte[] bytes,int count){
         String start=new String(bytes,0,Math.min(count,256),java.nio.charset.StandardCharsets.UTF_8)
