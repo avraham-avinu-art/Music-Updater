@@ -52,14 +52,26 @@ public class SearchTimingTest {
         String mode=InstrumentationRegistry.getArguments().getString("timing");
         org.junit.Assume.assumeTrue(mode!=null);
         ConnectivityManager cm=context.getSystemService(ConnectivityManager.class);
-        NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
-        assertEquals("online".equals(mode),caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));
+        long readyUntil=SystemClock.elapsedRealtime()+60000;
+        boolean online;
+        do{
+            NetworkCapabilities caps=cm.getNetworkCapabilities(cm.getActiveNetwork());
+            online=caps!=null&&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    &&caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+            if("online".equals(mode)?online:caps==null)break;
+            SystemClock.sleep(250);
+        }while(SystemClock.elapsedRealtime()<readyUntil);
+        if("online".equals(mode))assertTrue("Network unavailable before search",online);
+        else assertNull(cm.getActiveNetwork());
         Store store=Store.get(context);
         App.prepareData(context);
         store.clearSearch();
         MainActivity a=(MainActivity)ins.startActivitySync(new Intent(context,MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK));
         try{
+            long windowDeadline=SystemClock.elapsedRealtime()+15000;
+            while(!a.hasWindowFocus()&&SystemClock.elapsedRealtime()<windowDeadline)SystemClock.sleep(100);
+            assertTrue("Search screen obscured by another window",a.hasWindowFocus());
             click(a,AppText.search_title);
             ins.waitForIdleSync();
             EditText q=(EditText)view(a,x->x instanceof EditText);

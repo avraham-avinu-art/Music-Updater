@@ -1,4 +1,10 @@
 set -euo pipefail
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+adb shell cmd connectivity airplane-mode disable
+adb shell svc wifi enable
+adb shell svc data enable
 adb shell pm grant com.musicupdater.app android.permission.POST_NOTIFICATIONS
 adb shell wm size 1080x2800
 adb shell wm density 320
