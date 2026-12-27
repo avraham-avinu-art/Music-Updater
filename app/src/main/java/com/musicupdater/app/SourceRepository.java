@@ -203,7 +203,7 @@ public final class SourceRepository {
         scanBudgets=original.scanBudgets;
     }
 
-    /** Only update sessions opt in. Host refresh tools and streamed searches retain their existing execution policy. */
+    /** Each concurrent provider requires an independent quota reservation handle. */
     SourceRepository parallelUpdates(java.util.function.Supplier<NetClient.Budget> budgets) {
         scanBudgets=java.util.Objects.requireNonNull(budgets);return this;
     }
@@ -324,8 +324,11 @@ public final class SourceRepository {
                 localReady.publish(ready);
             }
         }
-        if(updating && progress==null && scanBudgets!=null && initialBlock.isEmpty()) {
-            loadParallel(result,local);
+        boolean publicNameSearch=nameSearch() && !retainSearchSongs && progress!=null && appContext!=null
+                && !settings.driveEnabled && !settings.anyPersonalSite();
+        if((updating && progress==null || publicNameSearch) && scanBudgets!=null && initialBlock.isEmpty()) {
+            if(progress!=null)progress.update(Collections.emptyList(),result.statuses,"");
+            loadParallel(result,local,progress);
         }else for (String id : settings.scanOrder()) {
             if (progress != null && settings.sourceEnabled(id)) {
                 String label = id.startsWith("site:")?PersonalSite.label(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
@@ -367,7 +370,7 @@ public final class SourceRepository {
      * between date windows, checkpoints and provider state. Only the caller
      * combines results, in configured priority order. No UI callback runs on
      * a provider thread. With little remaining quota, keep the serial path. */
-    private void loadParallel(Result result,Map<String,Batch> local) throws Exception {
+    private void loadParallel(Result result,Map<String,Batch> local,SearchProgress search) throws Exception {
         List<String> order=new ArrayList<>(settings.scanOrder());
         List<OrderedSourceScan.StreamTask<Result,List<Song>>> work=new ArrayList<>();
         for(String id:order) {
@@ -377,12 +380,30 @@ public final class SourceRepository {
             snapshot.botMonthPolicy.putAll(settings.botMonthPolicy);
             final SourceRepository worker=new SourceRepository(this,snapshot,searchKey);
             worker.recentPass=recentPass;
+            worker.retainSearchSongs=retainSearchSongs;
             work.add(emit->{
                 worker.earlyPageReady=liveReady==null?null:emit::accept;
                 NetClient.setBudget(scanBudgets.get());
                 try {
                     Result one=new Result();
-                    worker.loadSource(one,id,null,rows);
+                    // Live hits follow the already published local catalog. Only the
+                    // caller writes search results, preserving configured source order.
+                    List<Song> page=new ArrayList<>(32);
+                    SearchProgress stream=search==null?null:(hits,ignored,label)->{
+                        page.addAll(hits);
+                        if(page.size()<32)return;
+                        long start=System.nanoTime();
+                        try{emit.accept(new ArrayList<>(page));page.clear();}
+                        catch(Exception stopped){
+                            Thread.currentThread().interrupt();
+                            throw new java.util.concurrent.CancellationException();
+                        }finally{
+                            // Backpressure from a higher-priority source is not network latency.
+                            if(worker.liveNameDeadline!=0)worker.liveNameDeadline+=System.nanoTime()-start;
+                        }
+                    };
+                    worker.loadSource(one,id,stream,rows);
+                    if(!page.isEmpty())emit.accept(page);
                     NetClient.checkCancelled(cancelled);
                     if(appContext!=null)one.networkBlockedReason=worker.searchNetworkBlockedReason();
                     return one;
@@ -390,9 +411,13 @@ public final class SourceRepository {
             });
         }
         OrderedSourceScan.runStreaming(work,()->appContext==null || observationStore.remainingGeneralBytes(settings)>4L*TransferReader.BLOCK_BYTES,
-                cancelled,NetClient::cancelActive,page->{if(liveReady!=null)liveReady.publish(page);},one->{
+                cancelled,NetClient::cancelActive,page->{
+                    if(search!=null)search.update(page,null,"");
+                    else if(liveReady!=null)liveReady.publish(page);
+                },one->{
                     result.songs.addAll(one.songs);
                     for(int i=0;i<one.statuses.length();i++)result.statuses.put(one.statuses.get(i));
+                    if(search!=null)search.update(Collections.emptyList(),result.statuses,"");
                     result.botArchiveSnapshots.addAll(one.botArchiveSnapshots);
                     result.checkpoints.putAll(one.checkpoints);
                     result.liveIds.addAll(one.liveIds);

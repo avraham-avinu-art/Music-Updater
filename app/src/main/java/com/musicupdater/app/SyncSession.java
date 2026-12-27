@@ -260,7 +260,7 @@ public final class SyncSession {
                 List<Song> pendingSearchRows=new ArrayList<>();
                 long[] lastPublication={0};
                 boolean[] hasPublishedRows={false};
-                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).searchStreamed(songId,
+                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).parallelUpdates(catalogBudgets).searchStreamed(songId,
                         (sourceRows, statuses, activeLabel) -> {
                             if (cancelled()) return;
                             String message = activeLabel.isEmpty() ? AppText.sync_search_active
