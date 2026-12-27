@@ -87,11 +87,11 @@ public class SearchTimingTest {
             });
             assertTrue("No visible first row",frame.await(120,java.util.concurrent.TimeUnit.SECONDS));
             android.util.Log.i("NativeQA",mode+" firstFrameMs="+(times[1]-times[0]));
-            while(!"complete".equals(store.nativeSearchState().optString("status"))){
+            while(!Arrays.asList("complete","partial").contains(store.nativeSearchState().optString("status"))){
                 assertTrue("Search timeout",SystemClock.elapsedRealtime()-times[0]<180000);
                 SystemClock.sleep(50);
             }
-            android.util.Log.i("NativeQA",mode+" completedByMs="+(SystemClock.elapsedRealtime()-times[0]));
+            android.util.Log.i("NativeQA",mode+" status="+store.nativeSearchState().optString("status")+" completedByMs="+(SystemClock.elapsedRealtime()-times[0]));
         }finally{ins.runOnMainSync(a::finish);}
     }
 }

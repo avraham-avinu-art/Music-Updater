@@ -76,12 +76,13 @@ public final class Store extends SQLiteOpenHelper {
         uiChanged();
     }
     static long uiRevision() { return UI_REVISION.get(); }
-    private static final java.util.concurrent.CopyOnWriteArraySet<Runnable> uiObservers = new java.util.concurrent.CopyOnWriteArraySet<>();
-    static void observeUi(Runnable observer) { uiObservers.add(observer); }
-    static void forgetUi(Runnable observer) { uiObservers.remove(observer); }
-    static void uiChanged() {
+    private static final java.util.concurrent.CopyOnWriteArraySet<java.util.function.Consumer<Boolean>> uiObservers = new java.util.concurrent.CopyOnWriteArraySet<>();
+    static void observeUi(java.util.function.Consumer<Boolean> observer) { uiObservers.add(observer); }
+    static void forgetUi(java.util.function.Consumer<Boolean> observer) { uiObservers.remove(observer); }
+    static void uiChanged() { uiChanged(false); }
+    private static void uiChanged(boolean firstResults) {
         UI_REVISION.incrementAndGet();
-        for (Runnable observer : uiObservers) observer.run();
+        for (java.util.function.Consumer<Boolean> observer : uiObservers) observer.accept(firstResults);
     }
     synchronized void releaseInactiveUiPages(String screen,String journal) {
         if(!"home".equals(screen)) {
@@ -1728,6 +1729,7 @@ public final class Store extends SQLiteOpenHelper {
         JSONObject current = currentSearchState();
         if (!validated.equals(current.optString("query")) || !"running".equals(current.optString("status"))) return;
         if(!finalResult&&songs.isEmpty()&&statuses==null)return;
+        boolean firstResults=false;
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
             if (finalResult) db.execSQL("UPDATE search_results SET position=-1 WHERE query=?",new Object[]{validated});
@@ -1735,6 +1737,7 @@ public final class Store extends SQLiteOpenHelper {
             if (!finalResult&&!songs.isEmpty()) try (Cursor last = db.rawQuery("SELECT COALESCE(MAX(position),-1)+1 FROM search_results WHERE query=?", new String[]{validated})) {
                 if (last.moveToFirst()) position = last.getInt(0);
             }
+            firstResults=!finalResult && !songs.isEmpty() && position==0;
             for (Song raw : songs) {
                 Song song = raw == null ? null : withSourceObservation(db, raw);
                 if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
@@ -1806,7 +1809,7 @@ public final class Store extends SQLiteOpenHelper {
         if(finalResult||!songs.isEmpty())searchMembershipRevision++;
         // Search writes add only inactive placeholders and search membership.
         // They cannot invalidate the prepared Home list or visible history.
-        searchPageCache=null;uiChanged();
+        searchPageCache=null;uiChanged(firstResults);
     }
 
     // Read the exact search membership, not the possibly different automatic catalog record.
@@ -1909,7 +1912,7 @@ public final class Store extends SQLiteOpenHelper {
 
     private SongPage searchPageInternal(AppSettings settings,int requestedLimit,String requestedSort,int offset,boolean nativePage) {
         String order=searchOrder(requestedSort),sort="r.position".equals(order)?"relevance":requestedSort;
-        int limit=nativePage?Math.max(1,Math.min(40,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
+        int limit=nativePage?Math.max(1,Math.min(50,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
@@ -2424,7 +2427,7 @@ public final class Store extends SQLiteOpenHelper {
         return nativeSongPage(history,settings,query,offset,40);
     }
     synchronized SongPage nativeSongPage(boolean history,AppSettings settings,String query,int offset,int requestedLimit) {
-        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),Math.max(1,Math.min(40,requestedLimit)),true);
+        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),Math.max(1,Math.min(50,requestedLimit)),true);
     }
     private SongPage songPageInternal(boolean history,AppSettings settings,String query,String requestedFilter,int offset,int limit,boolean nativePage) {
         String originalQuery = query == null ? "" : query;

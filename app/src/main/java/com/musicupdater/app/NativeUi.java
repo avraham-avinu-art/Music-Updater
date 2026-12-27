@@ -47,28 +47,17 @@ final class NativeUi {
         // retained phone views without reducing the desktop page capacity.
         return width<=420&&height<900?COMPACT_LIBRARY_PAGE:LIBRARY_PAGE;
     }
-    // Small phones retain fewer expensive row layouts; large displays use
-    // longer pages so results still have a useful, naturally scrollable area.
-    static int searchPageForViewport(int width,int height){
-        if(height>=1400)return 40;
-        if(height>=1000)return 32;
-        if(width>=760)return 24;
-        if(height>=900)return 20;
-        return SEARCH_PAGE;
-    }
     private int effectiveViewportHeight(){
         int height=host.getResources().getConfiguration().screenHeightDp;
         try{height=Math.round(height/Math.max(.9f,Float.parseFloat(settings.displayScale)/100f));}catch(Exception ignored){}
         return height;
     }
     int searchPageSize(){
-        return "auto".equals(settings.searchPageSize)
-                ? searchPageForViewport(layoutWidth(),effectiveViewportHeight())
-                : Integer.parseInt(settings.searchPageSize);
+        return Integer.parseInt(settings.searchPageSize);
     }
-    private int resultPageSize(){return "search".equals(screen)?searchPageSize():"library".equals(screen)?libraryPageForViewport(layoutWidth(),effectiveViewportHeight()):PAGE;}
-    private static final String[] TABS={"home","search","library","journal","sources","settings"};
-    private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
+    private int resultPageSize(){return ("home".equals(screen)||"search".equals(screen))?searchPageSize():"library".equals(screen)?libraryPageForViewport(layoutWidth(),effectiveViewportHeight()):PAGE;}
+    private static final String[] TABS={"home","search","library","sources","journal","settings"};
+    private static final String[] TAB_LABELS={AppText.main_home,AppText.search_title,AppText.main_library,AppText.main_sources_2,AppText.journal_title,AppText.settings_title};
     private static final String[] SORTS={"relevance","newest","oldest","title","artist","source","longest","shortest","largest","smallest"};
     private static final String[] SORT_LABELS={AppText.search_sort_received,AppText.search_sort_newest,AppText.search_sort_oldest,AppText.search_sort_title,AppText.search_sort_artist,AppText.search_sort_source,AppText.search_sort_longest,AppText.search_sort_shortest,AppText.search_sort_largest,AppText.search_sort_smallest};
     static {for(int i=0;i<SORT_LABELS.length;i++)SORT_LABELS[i]=SORT_LABELS[i].replace('—','-').replace('–','-');}
@@ -117,7 +106,7 @@ final class NativeUi {
     private Button homePickDestination;
     private boolean clearingSearch;
     private static final int[] NAV_ICONS = {R.drawable.nav_home, R.drawable.nav_search,
-            R.drawable.nav_library, R.drawable.nav_journal, R.drawable.nav_sources, R.drawable.nav_settings};
+            R.drawable.nav_library, R.drawable.nav_sources, R.drawable.nav_journal, R.drawable.nav_settings};
     private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
     private AppSettings settings;
     private String screen="home", journal="duplicates", sort="relevance", filter="", requestKey="", settingsPage="";
@@ -401,8 +390,8 @@ final class NativeUi {
         lineGap(panel,caption(AppText.format(AppText.storage_permission_summary,permission)),12);
         divider(panel,0,12);
         Button external=button(AppText.storage_system_picker,()->{dialog.dismiss();system.run();});
+        lineGap(panel,caption(AppText.storage_system_access),8);
         external.setTag("storage-system");lineGap(panel,external,5);
-        lineGap(panel,caption(AppText.storage_system_access),0);
         if(RuntimePlatform.isDesktopRuntime()){
             divider(panel,0,12);
             Button computer=button(AppText.settings_storage_shared,()->{dialog.dismiss();shared.run();});
@@ -410,16 +399,11 @@ final class NativeUi {
         }
         return dialog;
     }
-    Button folderNavigation(String label,Runnable action){
-        Button navigation=button(label,action);
-        navigation.setTextSize(sp(14));
-        return navigation;
-    }
     android.graphics.drawable.Drawable folderGlyph(){return tintedIcon(R.drawable.entry_folder,accent,18);}
     private Button button(String label,Runnable action){
         Button b=new Button(host);b.setText(label);b.setTextSize(sp(15));b.setLetterSpacing(0);b.setAllCaps(false);b.setTextColor(foreground);
         b.setMinHeight(dp(44));b.setMinimumHeight(dp(44));
-        b.setIncludeFontPadding(false);b.setTypeface(Typeface.DEFAULT,Typeface.NORMAL);b.setMinWidth(0);b.setMinimumWidth(0);b.setSingleLine(false);b.setHorizontallyScrolling(false);
+        b.setIncludeFontPadding(false);b.setTypeface(Typeface.DEFAULT_BOLD);b.setMinWidth(0);b.setMinimumWidth(0);b.setSingleLine(false);b.setHorizontallyScrolling(false);
         styleButton(b,control,foreground,true);
         b.setPadding(dp(10),dp(5),dp(10),dp(5));
         b.setOnClickListener(v->action.run());return b;
@@ -510,7 +494,7 @@ final class NativeUi {
         int padding=layoutWidth()>=760?22:layoutWidth()<=330?12:layoutWidth()<=420?16:18;
         view.setPadding(dp(padding),dp(padding),dp(padding),dp(padding));
     }
-    private Button iconButton(int icon,String label,Runnable action){
+    Button iconButton(int icon,String label,Runnable action){
         Button button=button("",action);
         button.setContentDescription(label);
         button.setCompoundDrawables(null,tintedIcon(icon,accent,18),null,null);
@@ -1189,7 +1173,7 @@ final class NativeUi {
     }
     private void buildSearch(){
         boolean compact=compactDesktopSearch();
-        LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");
+        LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");panel.setBackground(gradient(accentSoft,surface,border,20));
         if(compact)panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
@@ -1354,7 +1338,7 @@ final class NativeUi {
                 Button tab=(Button)searchFormMode.getChildAt(i);
                 boolean chosen=(i==1)==dateMode;
                 tab.setSelected(chosen);
-                tab.setTypeface(Typeface.DEFAULT,chosen?Typeface.BOLD:Typeface.NORMAL);
+                tab.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
                 tab.setTextColor(chosen?accent:muted);
                 int fill=chosen?accentSoft:Color.TRANSPARENT;
                 tab.setBackground(new android.graphics.drawable.RippleDrawable(
@@ -1425,7 +1409,7 @@ final class NativeUi {
             option.setMinWidth(0);option.setMinimumWidth(0);
             option.setPadding(dp(6),dp(5),dp(6),dp(5));
             option.setSingleLine(false);option.setHorizontallyScrolling(false);option.setEllipsize(null);
-            option.setTypeface(Typeface.DEFAULT,choice==heb?Typeface.BOLD:Typeface.NORMAL);
+            option.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             segmentItem(group,option);
         }
         return group;
@@ -2710,10 +2694,10 @@ final class NativeUi {
         if("sources".equals(screen)){renderSourceSettings(p);return;}
         if(settingsPage.isEmpty()){
             settingsEntry(p,"schedule",AppText.settings_schedule_title,AppText.settings_schedule,R.drawable.action_refresh);
-            settingsEntry(p,"quotas",AppText.traffic_settings_title,AppText.traffic_settings_menu,R.drawable.entry_download);
             settingsEntry(p,"filter",AppText.filters_settings_title,AppText.filters_settings_menu,R.drawable.entry_download_preferences);
             settingsEntry(p,"duplicates",AppText.duplicate_settings,AppText.duplicate_settings_menu,R.drawable.entry_folder_scan);
             settingsEntry(p,"storage",AppText.settings_storage_title,AppText.settings_storage,R.drawable.entry_folder);
+            settingsEntry(p,"quotas",AppText.traffic_settings_title,AppText.traffic_settings_menu,R.drawable.entry_download);
             settingsEntry(p,"appearance",AppText.settings_appearance_title,AppText.settings_appearance,R.drawable.nav_settings);
             settingsEntry(p,"catalog",BuildConfig.PERSONAL_EDITION?AppText.apk_title:AppText.catalog_preferences,BuildConfig.PERSONAL_EDITION?AppText.personal_updates_summary:AppText.catalog_prefs_summary,R.drawable.entry_cloud_folder);
             settingsEntry(p,"guide",AppText.guide_title,AppText.guide_summary,R.drawable.entry_info);
@@ -2845,13 +2829,7 @@ final class NativeUi {
         }
         if("filter".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);
-            toggleWithHelp(p,AppText.include_archives,AppText.archive_policy_help,settings.includeArchives,v->save("includeArchives",v));
-            if(settings.includeArchives)
-                toggleWithHelp(p,AppText.extract_archives,AppText.extract_archives_help,settings.extractArchives,v->save("extractArchives",v));
-            if(settings.includeArchives && settings.extractArchives)
-                toggleWithHelp(p,AppText.discard_archive,AppText.discard_archive_help,settings.removeExtractedArchive,v->save("removeExtractedArchive",v));
-            divider(p,8,10);
-            lineGap(p,text(AppText.schedule_fresh_updates_policy,15,false),8);
+            lineGap(p,text(AppText.schedule_fresh_updates_policy,15,true),8);
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));
             for(String key:new String[]{"newFirst","continue"}){Button choice=button("newFirst".equals(key)?AppText.schedule_fresh_updates_policy_new_first:AppText.schedule_fresh_updates_policy_continue,()->save("freshUpdatesPolicy",key));segment(choice,key.equals(settings.freshUpdatesPolicy));choice.setPadding(dp(2),dp(4),dp(2),dp(4));fitMetric(choice,14);segmentItem(priority,choice);}lineGap(p,priority,8);
             help(p,AppText.schedule_priority_help);
@@ -2869,17 +2847,17 @@ final class NativeUi {
             toggle(p,AppText.fallback_download,settings.fallbackDownload,v->save("fallbackDownload",v));
             toggle(p,AppText.fallback_playback,settings.fallbackPlayback,v->save("fallbackPlayback",v));
             help(p,AppText.fallback_help);
-            p=settingsGroup(detailsPanel,AppText.search_retention,R.drawable.nav_search);
+            p=settingsGroup(detailsPanel,AppText.search_options,R.drawable.nav_search);
             lineGap(p,text(AppText.search_date_calendar,15,true),6);
             lineGap(p,calendarChoice(hebrew,AppText.search_calendar,this::setSearchCalendar),12);
             choice(p,AppText.search_retention,"searchRetention",settings.searchRetention,new String[]{"keep","screen","close"},new String[]{AppText.search_retention_keep,AppText.search_retention_screen,AppText.search_retention_close});
             help(p,AppText.search_retention_help);
-            divider(p,6,10);
+            p=settingsGroup(detailsPanel,AppText.page_options,R.drawable.nav_home);
             choice(p,AppText.search_page_count,"searchPageSize",settings.searchPageSize,
-                    new String[]{"auto","20","30","40"},new String[]{AppText.search_page_auto,"20","30","40"});
+                    new String[]{"20","30","40","50"},new String[]{"20","30","40","50"});
             p=settingsGroup(detailsPanel,AppText.file_metadata_title,R.drawable.entry_usage);
             toggle(p,AppText.lookup_search_sizes,settings.lookupSearchSizes,v->save("lookupSearchSizes",v));
-            divider(p,6,10);
+            p=settingsGroup(detailsPanel,AppText.page_options,R.drawable.nav_home);
             toggle(p,AppText.lookup_update_details,settings.lookupUpdateDetails,v->save("lookupUpdateDetails",v));
             help(p,AppText.file_metadata_help);
             p=settingsGroup(detailsPanel,AppText.schedule_h3,R.drawable.entry_download_preferences);
@@ -2891,16 +2869,24 @@ final class NativeUi {
             number(p,AppText.file_defer_limit,"deferFileMb",settings.deferFileMb,0,1024);
             help(p,AppText.schedule_p_6);divider(p,4,8);
             number(p,AppText.quotas_file_limit_mb,"maxFileMb",settings.maxFileMb,0,1024);help(p,AppText.quotas_p_4);
-            p=settingsGroup(detailsPanel,AppText.settings_download_title_filter,R.drawable.entry_word_filter);
-            help(p,AppText.quotas_p_5);
-            wordFilters(p);
-            help(p,AppText.quotas_p_6);
+            p=settingsGroup(detailsPanel,AppText.archive_title,R.drawable.entry_archive);
+            toggleWithHelp(p,AppText.include_archives,AppText.archive_policy_help,settings.includeArchives,v->save("includeArchives",v));
+            if(settings.includeArchives)
+                toggleWithHelp(p,AppText.extract_archives,AppText.extract_archives_help,settings.extractArchives,v->save("extractArchives",v));
+            if(settings.includeArchives && settings.extractArchives)
+                toggleWithHelp(p,AppText.discard_archive,AppText.discard_archive_help,settings.removeExtractedArchive,v->save("removeExtractedArchive",v));
         }
         if("guide".equals(settingsPage)){
+            p=settingsGroup(detailsPanel,AppText.guide_intro,R.drawable.entry_info);
+            p.setTag("full-width");
+            p.setBackground(gradient(accentSoft,surface,border,20));
+            lineGap(p,text(AppText.guide_purpose,16,true),8);
+            lineGap(p,caption(AppText.guide_steps),8);
             p=settingsGroup(detailsPanel,AppText.guide_start,R.drawable.entry_folder);
             lineGap(p,caption(AppText.guide_start_body),8);
             p=settingsGroup(detailsPanel,AppText.guide_sources,R.drawable.nav_sources);
             lineGap(p,caption(BuildConfig.PERSONAL_EDITION?AppText.personal_guide_sources:AppText.guide_sources_body),8);
+            lineGap(p,caption(AppText.sources_p_7),8);
             p=settingsGroup(detailsPanel,AppText.guide_manual,R.drawable.nav_home);
             lineGap(p,caption(AppText.guide_manual_body),8);
             p=settingsGroup(detailsPanel,AppText.guide_auto,R.drawable.entry_time);
@@ -2919,12 +2905,13 @@ final class NativeUi {
             toggle(p,AppText.duplicate_filter_enabled,settings.filterDuplicates,v->save("filterDuplicates",v));
             help(p,AppText.duplicate_filter_disabled_help);
             if(settings.filterDuplicates){
-            divider(p,6,10);
+            p=settingsGroup(detailsPanel,AppText.page_options,R.drawable.nav_home);
             choice(p,AppText.duplicate_level,"duplicateLevel",settings.duplicateLevel,
                     new String[]{"light","normal","strict"},new String[]{AppText.duplicate_light,AppText.duplicate_normal,AppText.duplicate_strict});
             help(p,AppText.duplicate_levels_help);
-            divider(p,6,10);
+            p=settingsGroup(detailsPanel,AppText.page_options,R.drawable.nav_home);
             toggle(p,AppText.duplicate_audio,settings.duplicateAudio,v->save("duplicateAudio",v));
+            lineGap(p,caption(AppText.audio_enabled_help),6);
             help(p,AppText.duplicate_audio_help);
             }
             p=settingsGroup(detailsPanel,AppText.reference_scan_title,R.drawable.entry_folder_scan);
@@ -2970,6 +2957,10 @@ final class NativeUi {
                 Button resetReference=resultLink(AppText.reference_reset,()->command("resetReferenceIndex"));
                 resetReference.setTag("reference-scan-reset");resetReference.setEnabled(!busy);lineGap(p,resetReference,0);
             }
+            p=settingsGroup(detailsPanel,AppText.settings_download_title_filter,R.drawable.entry_word_filter);
+            help(p,AppText.quotas_p_5);
+            wordFilters(p);
+            help(p,AppText.quotas_p_6);
         }
 
         // The original 1.0.38 schedule page uses full-width automatic and date
@@ -3018,9 +3009,10 @@ final class NativeUi {
             for(int i=0;i<usage.getChildCount();i++){View child=usage.getChildAt(i);if(child instanceof TextView){((TextView)child).setGravity(Gravity.CENTER);child.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);}}
             LinearLayout usageBreakdown=column();usageBreakdown.setPadding(dp(12),dp(4),dp(12),dp(4));line(panel,usageBreakdown);
             JSONObject breakdown=use.optJSONObject("breakdown");
-            String[][] purposes={{"saved",AppText.traffic_saved},{"scan",AppText.traffic_scan},{"search",AppText.traffic_search},{"metadata",AppText.traffic_metadata},{"preview",AppText.traffic_preview},{"failed",AppText.traffic_failed},{"duplicate",AppText.traffic_duplicate},{"interrupted",AppText.traffic_interrupted},{"filtered",AppText.traffic_filtered}};
+            String[][] purposes={{"saved",AppText.traffic_saved},{"scan",AppText.traffic_scan},{"search",AppText.traffic_search},{"metadata",AppText.traffic_metadata},{"preview",AppText.traffic_preview},{"failed",AppText.traffic_failed},{"filtered",AppText.traffic_filtered},{"duplicate",AppText.traffic_duplicate}};
             for(String[] purpose:purposes){
                 long amount=breakdown==null?0:breakdown.optLong(purpose[0]);
+                if(breakdown!=null&&"failed".equals(purpose[0]))amount+=breakdown.optLong("interrupted");
                 TextView amountLabel=text(trafficBytes(amount),14,true);
                 LinearLayout entry=row();
                 entry.addView(caption(purpose[1]),new LinearLayout.LayoutParams(0,-2,1));
@@ -3217,7 +3209,7 @@ final class NativeUi {
                 lineGap(sites,pair,12);
             }
         }
-        lineGap(siteColumn,orderPanel,12);help(siteColumn,AppText.sources_p_7);
+        lineGap(siteColumn,orderPanel,12);
         }
         section(driveColumn,AppText.sources_summary);
         LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
@@ -3710,7 +3702,7 @@ final class NativeUi {
             public View getView(int i,View reused,ViewGroup parent){
                 LinearLayout entry=row();entry.setPadding(dp(popupWidth<dp(118)?2:7),dp(8),dp(popupWidth<dp(118)?2:7),dp(8));entry.setMinimumHeight(dp(44));
                 boolean checked=i==selected;
-                TextView caption=text(labels[i],compactPhone()?14:16,checked);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){caption.setHorizontallyScrolling(false);}
+                TextView caption=text(labels[i],compactPhone()?14:16,true);caption.setId(R.id.reference_choice_option);caption.setGravity(Gravity.CENTER);caption.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);if("date-part-choice".equals(anchor.getTag())||"compact-choice".equals(anchor.getTag())){caption.setHorizontallyScrolling(false);}
                 caption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,optionTextSize);
                 if("search-sort-field".equals(anchor.getTag())){caption.setHorizontallyScrolling(false);caption.setEllipsize(null);}
                 caption.setTextColor(checked?accent:foreground);caption.setSelected(checked);
@@ -3831,7 +3823,7 @@ final class NativeUi {
             // and unit together rather than separating them by hundreds
             // of pixels on a desktop. Align the numeric text toward unit.
             LinearLayout unitGroup=row();unitGroup.setTag("numeric-value-unit");unitGroup.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-            input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setTypeface(Typeface.DEFAULT);
+            input.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);input.setTypeface(Typeface.DEFAULT_BOLD);
             // Let WRAP_CONTENT follow the actual digits. An em is wider than
             // a digit, so reserving one em per character separated the period.
             input.setPadding(0,dp(7),dp(2),dp(7));
@@ -3884,7 +3876,7 @@ final class NativeUi {
             if(action==android.view.MotionEvent.ACTION_CANCEL||action==android.view.MotionEvent.ACTION_UP)firstTap=false;
             return handled;
         }
-    };e.setBackground(bg(background,true));e.setPadding(dp(12),dp(7),dp(12),dp(7));e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setMinHeight(dp(52));e.setMinimumHeight(dp(52));if(secret){e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);e.setTypeface(Typeface.DEFAULT);}return e;}
+    };e.setBackground(bg(background,true));e.setPadding(dp(12),dp(7),dp(12),dp(7));e.setText(value);e.setTextColor(foreground);e.setHintTextColor(muted);e.setTextSize(sp(15));e.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);e.setMinHeight(dp(52));e.setMinimumHeight(dp(52));if(secret){e.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);}e.setTypeface(Typeface.DEFAULT_BOLD);return e;}
     private void textEdit(String label,String value,boolean secret,Consumer<String> save){
         EditText e=edit(value,secret);
         LinearLayout panel=column();panel.setTag("dialog-text-content");
@@ -3942,7 +3934,7 @@ final class NativeUi {
                     out.sync=new JSONObject(store.readState("sync","{}"));
                     out.prepared=SyncSession.hasPreparedCatalog(store,out.settings);
                     // Do not queue a full regrouping against an in-progress search.
-                    if(!out.searching){Store.SongPage p=store.nativeSongPage(false,out.settings,"",at);out.rows=p.rows;out.info=p.info;}
+                    if(!out.searching){Store.SongPage p=store.nativeSongPage(false,out.settings,"",at,requestedPageSize);out.rows=p.rows;out.info=p.info;}
                 }else if("search".equals(tab)){
                     JSONObject state=store.nativeSearchState();out.info=state;
                     String key=state.optString("query");out.sizes=SearchSizeResolver.info(key);out.sources=store.searchSourceStates();out.sync=new JSONObject(store.readState("searchDownloadSync","{}"));
@@ -4016,7 +4008,7 @@ final class NativeUi {
         settings=d.settings;busy="journal".equals(screen)?App.running||ManualUpdateService.isRequested():d.busy;referenceScanning=d.referenceScanning;libraryScanning=d.libraryScanning;homeRunning=d.homeRunning;searchDownloading=d.searchDownloading;awaitingPage=false;scanCounting=d.searching&&"search".equals(screen)||"home".equals(screen)&&d.homeRunning&&"catalog".equals(d.sync.optString("phase"));traffic=d.traffic;catalogState=d.catalogState;reference=d.reference;updateRepairNotice();
         boolean appearanceChanged=!oldAppearance.equals(settings.theme+"|"+settings.textScale+"|"+settings.displayScale+"|"+settings.listDensity);
         if(appearanceChanged){colors();rebuildNav();rebuildPreservingScroll();}
-        if(("search".equals(screen)||"library".equals(screen))&&d.info.has("limit")&&d.info.optInt("limit")!=resultPageSize()){
+        if(("home".equals(screen)||"search".equals(screen)||"library".equals(screen))&&d.info.has("limit")&&d.info.optInt("limit")!=resultPageSize()){
             // A resize or scale change occurred while the previous page was
             // loading. Re-page from the beginning rather than skip results.
             offset=0;epoch++;beginReplacementPage();refresh();return;

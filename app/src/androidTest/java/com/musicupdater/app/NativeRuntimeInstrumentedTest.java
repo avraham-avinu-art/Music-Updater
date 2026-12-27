@@ -38,13 +38,9 @@ public final class NativeRuntimeInstrumentedTest {
         assertFalse(NativeUi.resultDetails(row).contains("3:05"));
     }
     @Test public void boundedPhonePagesPreserveDesktopCapacity() {
-        assertEquals(NativeUi.SEARCH_PAGE,NativeUi.searchPageForViewport(393,780));
         assertEquals(24,NativeUi.libraryPageForViewport(393,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(800,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,1000));
-        assertEquals(20,NativeUi.searchPageForViewport(393,780));
-        assertEquals(40,NativeUi.searchPageForViewport(1280,1440));
-        assertEquals(24,NativeUi.searchPageForViewport(1000,800));
     }
 
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();

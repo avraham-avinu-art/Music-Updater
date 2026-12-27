@@ -865,7 +865,6 @@
     <string name="local_folder_picker_show">בחרו תיקייה במחשב לשמירת המוזיקה</string>
     <string name="local_folder_picker_show_2">בחרו תיקייה משותפת שהוגדרה באמולטור</string>
     <string name="local_folder_picker_show_3">בחרו תיקייה לשמירת המוזיקה</string>
-    <string name="local_folder_picker_show_4">מיקומים</string>
     <string name="local_folder_picker_show_5">תיקייה קודמת</string>
     <string name="local_folder_picker_show_6">שמירה כאן</string>
     <string name="local_folder_picker_show_7">תיקייה חדשה</string>
@@ -1024,8 +1023,8 @@
     <string name="range_historical_help">העדכון מתחיל בתאריך שנבחר וממשיך לכל השירים שיתפרסמו בהמשך.</string>
     <string name="traffic_settings_title">מכסות ונפח גלישה</string>
     <string name="traffic_settings_menu">מגבלות שימוש ופירוט לפי פעולה</string>
-    <string name="duplicate_settings">סינון כפילויות</string>
-    <string name="duplicate_settings_menu">בדיקת שמע וסריקת המוזיקה הקיימת</string>
+    <string name="duplicate_settings">סינון הורדות</string>
+    <string name="duplicate_settings_menu">מניעת כפילויות, סריקת תיקיות וסינון לפי מילים</string>
     <string name="duplicate_checks">בדיקות לזיהוי כפילויות</string>
     <string name="duplicate_filter_enabled">סינון כפילויות</string>
     <string name="duplicate_filter_disabled_help">כשהסינון כבוי, אפשר להוריד שוב גם שיר שכבר ירד. עדכון אוטומטי מוריד כל קובץ פעם אחת מכל מקור.</string>
@@ -1033,11 +1032,11 @@
     <string name="duplicate_light">קל</string>
     <string name="duplicate_normal">רגיל</string>
     <string name="duplicate_strict">מחמיר</string>
-    <string name="duplicate_levels_help">סינון קל בודק קבצים זהים. סינון רגיל משווה גם נתוני שירים והקלטות. סינון מחמיר בודק גם התאמות נוספות בשם השיר, באמן ובמשך ההקלטה.</string>
+    <string name="duplicate_levels_help">קל בודק זהות קבצים. רגיל בודק גם התאמה לפי פרטי השיר וההקלטה. מחמיר מסנן גם התאמות אפשריות כששם השיר והאמן זהים, הגרסה תואמת והפרש האורך הוא עד שנייה. רמה זו עלולה לסנן גם ביצועים דומים.</string>
     <string name="duplicate_audio">בדיקת שמע</string>
     <string name="duplicate_audio_help">כשהבדיקה כבויה, סריקת התיקייה מסתמכת על שמות הקבצים וגודלם בלי לקרוא את תוכנם. לאחר הפעלת הבדיקה מחדש, סרקו שוב כדי להשלים את נתוני השמע.</string>
-    <string name="filters_settings_title">העדפות וסינון הורדות</string>
-    <string name="filters_settings_menu">העדפות הורדה, מילות סינון וגודל קובץ</string>
+    <string name="filters_settings_title">העדפות חיפוש והורדות</string>
+    <string name="filters_settings_menu">חיפוש, תצוגת הרשימות, גודל קבצים וחילוץ</string>
     <string name="traffic_dashboard_title">ניצול נפח הגלישה</string>
     <string name="traffic_period_label">תקופת הדוח</string>
     <string name="traffic_cycle">מחזור נוכחי</string>
@@ -1049,7 +1048,7 @@
     <string name="traffic_search">חיפוש שירים יזום</string>
     <string name="traffic_metadata">קריאת פרטים וגודל קובץ</string>
     <string name="traffic_preview">השמעה מקדימה</string>
-    <string name="traffic_failed">הורדות שנכשלו</string>
+    <string name="traffic_failed">הורדות שנכשלו, נעצרו או נקטעו</string>
     <string name="traffic_duplicate">הורדות שסווגו ככפולות אחרי קריאת שמע</string>
     <string name="traffic_interrupted">הורדות שנעצרו או נקטעו</string>
     <string name="traffic_filtered">הורדות שנחסמו בסינון</string>
@@ -1076,7 +1075,7 @@
     <string name="time_minute">דקות</string>
     <string name="home_cancel_waiting">ביטול ההמתנה</string>
     <string name="reference_scan_title">סריקה למניעת כפילויות</string>
-    <string name="reference_help">אפשר לבחור תיקיות מוזיקה קיימות. כל תיקייה תיסרק מיד עם בחירתה. הנתונים נשמרים בזיכרון נפרד למניעת כפילויות בלבד ואינם מתווספים לספרייה. ניתן לסרוק תיקיות נוספות.</string>
+    <string name="reference_help">בחירת תיקייה מתחילה סריקה מיד. רמת הסינון ובדיקת השמע חלות גם על הקבצים האלה. עצירת הסריקה שומרת את הקבצים שכבר נבדקו. הרשומות משמשות למניעת כפילויות בלבד ואינן מתווספות לספרייה.</string>
     <string name="reference_count_label">שירים שנשמרו בזיכרון הסריקה</string>
     <string name="reference_no_folder">טרם נבחרה תיקייה לסריקה</string>
     <string name="reference_selected">תיקייה שנבחרה: {0}</string>
@@ -1121,8 +1120,7 @@
     <string name="search_sort_shortest">משך שמע — מהקצר לארוך</string>
     <string name="search_sort_longest">משך שמע — מהארוך לקצר</string>
     <string name="search_reset_results">ניקוי תוצאות החיפוש</string>
-    <string name="search_page_count">מספר תוצאות בעמוד חיפוש</string>
-    <string name="search_page_auto">לפי גודל המסך</string>
+    <string name="search_page_count">מספר שירים בעמוד במסך הבית ובחיפוש</string>
     <string name="search_retention">שמירת תוצאות החיפוש</string>
     <string name="search_retention_keep">לשמור עד לניקוי ידני</string>
     <string name="search_retention_screen">לנקות ביציאה ממסך החיפוש</string>
@@ -1251,7 +1249,7 @@
     <string name="reference_partial">" — סריקה חלקית"</string>
     <string name="reference_rescan">סריקה מחדש</string>
     <string name="reference_scanned">תיקיות שנסרקו</string>
-    <string name="reference_stopped">סריקת התיקייה נעצרה.</string>
+    <string name="reference_stopped">סריקת התיקייה נעצרה. קבצים שבדיקתם הושלמה נשמרו בזיכרון הסריקה.</string>
     <string name="scan_interrupted">הסריקה הופסקה.</string>
     <string name="scan_stop">עצירת הסריקה</string>
     <string name="scan_stopped">הסריקה נעצרה.</string>
@@ -1261,10 +1259,10 @@
     <string name="storage_current">תיקיית השמירה: {0}</string>
     <string name="storage_organization">סידור הקבצים</string>
     <string name="storage_permission_details">כדי להציג את התיקיות במכשיר ולשמור שירים בתיקייה שתבחרו, יש לאפשר לאפליקציה ״{0}״. ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שנבחרה.\n\nלאחר האישור חזרו לאפליקציה לבחירת התיקייה.</string>
-    <string name="storage_permission_summary">נדרשת הרשאת {0} המאפשרת גישה גם לקבצים מחוץ לתיקייה שתבחרו.</string>
+    <string name="storage_permission_summary">גישה ישירה מאפשרת שמירה מהירה ומחיקת קבצים בתיקייה. נדרשת הרשאת {0}, שמאפשרת גישה גם מחוץ לתיקייה שתבחרו.</string>
     <string name="storage_permission_title">הרשאה לעיון בתיקיות המכשיר</string>
     <string name="storage_replace">החלפת תיקיית השמירה</string>
-    <string name="storage_system_access">הסייר מאפשר לאשר גישה רק לתיקייה שתבחרו ולתיקיות שבתוכה.</string>
+    <string name="storage_system_access">בסייר המכשיר נותנים גישה רק לתיקייה שתבחרו ולתיקיות שבתוכה. השמירה עשויה להיות איטית יותר, ובחלק מהתיקיות הסייר אינו מאפשר לאפליקציה למחוק קבצים.</string>
     <string name="storage_system_picker">בחירה בסייר המכשיר</string>
 
     <!-- תאריכים ותזמון -->
@@ -1385,7 +1383,7 @@
     <string name="guide_search">איך מוצאים שיר מסוים?</string>
     <string name="guide_search_body">במסך החיפוש הקלידו שם שיר או אמן, או בחרו טווח תאריכים. לחצו על כפתור ההשמעה כדי להאזין. להורדת כמה שירים סמנו אותם ובחרו בהורדת הפריטים שנבחרו. בהגדרות אפשר לשנות את מספר התוצאות בעמוד.</string>
     <string name="guide_duplicates">מה עושים אם כבר יש לי מוזיקה?</string>
-    <string name="guide_duplicates_body">פתחו בהגדרות את ״סינון כפילויות״ ובחרו תיקייה לסריקה. הקבצים נשארים במקומם. לסריקה מהירה אפשר לכבות את בדיקת השמע. עם סינון כבוי, הורדה ידנית יכולה להוריד שוב שיר שכבר קיים.</string>
+    <string name="guide_duplicates_body">פתחו בהגדרות את ״סינון הורדות״ ובחרו תיקייה לסריקה. הקבצים נשארים במקומם. לסריקה מהירה אפשר לכבות את בדיקת השמע. עם סינון כבוי, הורדה ידנית יכולה להוריד שוב שיר שכבר קיים.</string>
     <string name="guide_library">איפה מוצאים את מה שירד?</string>
     <string name="guide_library_body">פתחו את הספרייה כדי לחפש שירים שנשמרו במכשיר ולהשמיע אותם. אם העברתם קובץ לתיקייה אחרת, סרקו את התיקייה החדשה כדי לעדכן את הרשימה.</string>
     <string name="guide_retry">מה עושים כשהורדה נכשלת?</string>
@@ -1449,4 +1447,11 @@
     <string name="drive_account_info">Google תבקש הרשאת קריאה לכל הקבצים ב־Drive. האפליקציה תסרוק דרך החשבון רק את התיקייה שנבחרה ותיקיות המשנה שלה. אפשר לנתק את התיקייה כאן ולבטל את ההרשאה בחשבון Google.</string>
     <string name="drive_account_disconnect">ניתוק התיקייה מהחשבון במכשיר</string>
     <string name="drive_account_error">לא ניתן לקבל גישה לתיקייה. בדקו את החיבור לחשבון Google ואת הרשאת הקריאה לתיקייה.</string>
+    <string name="archive_title">הורדה וחילוץ של קבצים דחוסים</string>
+    <string name="search_options">תאריכים ושמירת תוצאות</string>
+    <string name="page_options">תצוגת הרשימות</string>
+    <string name="guide_intro">איך מתחילים?</string>
+    <string name="guide_purpose">מעדכן מיוזיק מרכז שירים ממקורות שתבחרו, כדי שתוכלו לחפש שירים ולהוריד מוזיקה חדשה למכשיר.</string>
+    <string name="guide_steps">1. פתחו את ״מקורות״ ובחרו מאיפה לקבל שירים.\n2. בחרו תיקיית שמירה בהגדרות.\n3. רעננו את הרשימה במסך הבית או חפשו לפי שם או תאריך במסך החיפוש.\n4. סמנו את השירים שתרצו והורידו אותם. את השירים שנשמרו תמצאו בספרייה.</string>
+    <string name="audio_enabled_help">בסריקה האפליקציה קוראת את תוכן הקבצים כדי לזהות עותקים גם אם שמם שונה. בסינון רגיל ומחמיר היא יכולה גם להשוות את הצליל של הקלטות דומות. הבדיקה מאריכה את הסריקה.</string>
 </resources>

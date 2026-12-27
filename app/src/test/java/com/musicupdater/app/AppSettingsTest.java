@@ -153,11 +153,11 @@ public final class AppSettingsTest {
 
     @Test public void searchPageSizeIsBoundedAndPersists() throws Exception {
         AppSettings settings=new AppSettings();
-        assertEquals("auto",settings.searchPageSize);
-        for(String size:new String[]{"20","30","40","auto","99999","0"}){
+        assertEquals("20",settings.searchPageSize);
+        for(String size:new String[]{"20","30","40","50","auto","99999","0"}){
             settings.apply(new org.json.JSONObject().put("searchPageSize",size));
             settings.validate();
-            assertEquals(size.equals("99999")||size.equals("0")?"auto":size,settings.toJson().getString("searchPageSize"));
+            assertEquals(size.equals("99999")||size.equals("0")||size.equals("auto")?"20":size,settings.toJson().getString("searchPageSize"));
         }
     }
 

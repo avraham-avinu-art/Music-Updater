@@ -56,7 +56,7 @@ public final class AppSettings {
     // Optional remote header probes for newly discovered updates. Local and
     // source-supplied metadata is always used without extra network activity.
     public boolean lookupUpdateDetails = false;
-    public String searchPageSize = "auto";
+    public String searchPageSize = "20";
     public String searchRetention = "keep";
     // Stored automatic-update policies are continuous. A bounded policy is
     // still used by the independent manual date search and legacy fixtures.
@@ -382,7 +382,7 @@ public final class AppSettings {
         if (updateDays < 0 || updateDays > 127) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_3);
         if (scanIntervalMinutes != 30 && scanIntervalMinutes != 60 && scanIntervalMinutes != 120 && scanIntervalMinutes != 240 && scanIntervalMinutes != 1440)
             throw new UserMessage.Input(AppText.schedule_interval_invalid);
-        if (!Arrays.asList("auto","20","30","40").contains(searchPageSize)) searchPageSize="auto";
+        if (!Arrays.asList("20","30","40","50").contains(searchPageSize)) searchPageSize="20";
         if (!Arrays.asList("keep","screen","close").contains(searchRetention)) searchRetention="keep";
         if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_4);
         if (quotaResetDay < 1 || quotaResetDay > 31) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_5);

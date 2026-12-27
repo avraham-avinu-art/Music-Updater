@@ -123,7 +123,13 @@ public final class MainActivity extends Activity {
             if (nativeUi != null) nativeUi.refresh();
         }
     };
-    private final Runnable storeObserver = () -> {
+    private final java.util.function.Consumer<Boolean> storeObserver = firstResults -> {
+        if(firstResults){
+            refreshHandler.removeCallbacks(refreshChangedState);
+            refreshQueued.set(true);
+            refreshHandler.post(refreshChangedState);
+            return;
+        }
         if (refreshQueued.compareAndSet(false, true)) refreshHandler.postDelayed(refreshChangedState, 500);
     };
     @Override protected void onResume() {

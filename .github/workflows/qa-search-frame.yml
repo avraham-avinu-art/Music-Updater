@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 jobs:
-  recent:
+  visible:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:

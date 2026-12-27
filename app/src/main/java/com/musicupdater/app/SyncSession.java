@@ -259,6 +259,7 @@ public final class SyncSession {
                 state("searching", AppText.sync_search_active, 0, true);
                 List<Song> pendingSearchRows=new ArrayList<>();
                 long[] lastPublication={0};
+                boolean[] hasPublishedRows={false};
                 SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).searchStreamed(songId,
                         (sourceRows, statuses, activeLabel) -> {
                             if (cancelled()) return;
@@ -266,7 +267,8 @@ public final class SyncSession {
                                     : AppText.format(AppText.search_scanning_source, activeLabel);
                             pendingSearchRows.addAll(sourceRows);
                             long now=android.os.SystemClock.elapsedRealtime();
-                            if(statuses!=null || pendingSearchRows.size()>=128 || lastPublication[0]==0 || now-lastPublication[0]>=250) {
+                            if(statuses!=null || pendingSearchRows.size()>=128 || (!hasPublishedRows[0]&&!pendingSearchRows.isEmpty()) || now-lastPublication[0]>=250) {
+                                hasPublishedRows[0]|=!pendingSearchRows.isEmpty();
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
                                 if(searchSizes!=null)searchSizes.published(pendingSearchRows);
                                 pendingSearchRows.clear();lastPublication[0]=now;
