@@ -259,7 +259,7 @@ public final class SourceRepository {
     private boolean nameSearch() { return !searchKey.isEmpty() && !SongSearch.isDateRequest(searchKey); }
     static final String DATE_LIMIT=AppText.search_device_date_limit;
     private boolean publicDateSearch(String source) {
-        return appContext != null && !"drive".equals(source) && SongSearch.isDateRequest(searchKey);
+        return (appContext != null || source.startsWith("site:")) && !"drive".equals(source) && SongSearch.isDateRequest(searchKey);
     }
     private long queryStart(String source,boolean scan) {
         if(nameDeltaFrom>0)return nameDeltaFrom;
