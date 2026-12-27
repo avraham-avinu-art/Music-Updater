@@ -8,6 +8,25 @@ import java.util.List;
 import static org.junit.Assert.*;
 
 public final class UpdateQueueTest {
+    @Test public void albumTrackSurvivesMatchingSingleOnlyForCompleteRelease() throws Exception{
+        AppSettings settings=new AppSettings();
+        settings.driveAlbums=settings.completeAlbums=true;
+        Song a=song("first","news",2), b=song("second","news",1), c=song("third","news",1);
+        a.md5=b.md5="0123456789abcdef0123456789abcdef";
+        a.title=b.title="Same Recording";
+        a.observedMd5=b.observedMd5=a.md5;
+        a.size=b.size=123456; a.durationMs=b.durationMs=60000;
+        a.fileName=b.fileName="same.mp3";
+        a.fileEvidence=b.fileEvidence=new org.json.JSONObject().put("sha256",new org.json.JSONArray().put(a.md5+a.md5).put(a.size).put(a.md5));
+        assertNotNull(SourceFallback.mirrorKey(a));
+        assertEquals(SourceFallback.mirrorKey(a),SourceFallback.mirrorKey(b));
+        a.releaseId=c.releaseId="release";
+        a.releaseTitle=c.releaseTitle="Album";
+        a.releaseTracks=c.releaseTracks=2;
+        assertEquals(1,new UpdateQueue(Arrays.asList(a,b),settings).size());
+        assertEquals(3,new UpdateQueue(Arrays.asList(a,b,c),settings).size());
+    }
+
     @Test public void disabledFilteringRetainsIdenticalFilesFromDistinctSources() throws Exception {
         AppSettings settings=new AppSettings();
         Song a=song("first","news",2), b=song("second","nigun",1);

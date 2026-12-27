@@ -196,6 +196,7 @@ public final class SyncSession {
                 if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
                 journalSong = event.snapshotSong(); origin = event.origin;
             }
+            if(journalSong!=null&&!settings.acceptsFile(journalSong))throw new UserMessage.Input(AppText.archives_disabled);
             if (journalSong != null) { store.ensureRetrySong(journalSong); store.resetTechnicalFailures(journalSong.id); }
             boolean nameSearchDownload = "nameSearch".equals(origin);
             Storage storage = new Storage(ctx, store, settings, nameSearchDownload);
@@ -516,7 +517,7 @@ public final class SyncSession {
                 SourceFallback chain=new SourceFallback();
                 chain.tried(song);
                 String previousStatus = store.statusForSong(song.id);
-                boolean[] approved = {duplicateRetryId > 0 || !settings.filterDuplicates};
+                boolean[] approved = {duplicateRetryId > 0 || !settings.filterDuplicates || storage.albums.protectTrack(settings,song)};
                 while (true) {
                     try {
                         Song next=null;
@@ -921,6 +922,7 @@ public final class SyncSession {
         if(!settings.filterDuplicates)return;
         for (Song item : candidates) {
             check();
+            if(settings.completeAlbums&&settings.driveAlbums&&(!item.releaseId.isEmpty()||item.multiTrackFolder))continue;
             String uri = store.historicalUri(item);
             String kind = "exact", reason = AppText.store_duplicate_log;
             if (uri.isEmpty()) {
@@ -946,6 +948,7 @@ public final class SyncSession {
     }
     private TransferResult preflight(Song song, Storage storage, DuplicateDetector detector, boolean[] approved) throws Exception {
         check();
+        if(!settings.acceptsFile(song))throw new UserMessage.Input(AppText.archives_disabled);
         if (filteredRetryId <= 0 && settings.sizeBlocked(song)) throw new DownloadEngine.SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
         String known = approved[0] ? "" : store.knownUri(song);
         if (!known.isEmpty() && !known.startsWith("history:") && !(Store.referenceRef(known)?store.referenceAudio(known)!=null:storage.unchanged(store.audioFile(known)))) {
@@ -1058,6 +1061,16 @@ public final class SyncSession {
             if (hashes.size > store.remainingDownloadBytes(settings, java.time.LocalDate.now()))
                 throw new DownloadEngine.QuotaException(AppText.download_engine_check_12);
             state("saving", AppText.sync_session_state_27, 100, true);
+            if(archive && settings.extractArchives && ArchiveTracks.supports(hashes.extension)){
+                boolean verified=saveArchiveTracks(file,song,hashes,storage,detector);
+                check();
+                if(verified && settings.discardArchive(hashes.extension)){
+                    // Only the temporary transfer is removed by the existing finally block.
+                    store.completeExtracted(song,trafficId);
+                    usageResult=NetworkUsage.SAVED;
+                    return new TransferResult(true,"");
+                }
+            }
             String savedUri = storage.save(file, song, hashes, this::cancelled, metadata, acoustic, trafficId);
             usageResult = NetworkUsage.SAVED;
             detector.saved(song, savedUri, acoustic);
@@ -1081,11 +1094,69 @@ public final class SyncSession {
     }
     /** Look ahead only one item. The worker stages bytes but never publishes
      * or makes a duplicate decision. */
+    private boolean saveArchiveTracks(File file,Song parent,AudioHasher.Hashes archive,
+                                   Storage storage,DuplicateDetector detector) throws Exception {
+        ArchiveTracks staged;
+        try {
+            staged=ArchiveTracks.stage(file,ctx.getCacheDir(),this::cancelled);
+        } catch(java.io.IOException invalid){
+            check();
+            throw new UserMessage.Technical("archive",AppText.extract_archive_failed,invalid);
+        }
+        try(ArchiveTracks batch=staged){
+            List<Song> tracks=new ArrayList<>();
+            List<AudioHasher.Hashes> hashes=new ArrayList<>();
+            for(ArchiveTracks.Track entry:batch.tracks){
+                check();
+                Song track=ArchiveTracks.trackSong(parent,archive.fullSha256,tracks.size(),batch.tracks.size(),entry.name);
+                AudioHasher.Hashes hash=AudioHasher.hash(entry.file,this::cancelled);
+                track.size=hash.size;
+                track.mime=hash.mime;
+                track.md5=hash.md5;
+                track.recordFullHash(hash.fullSha256,hash.size,hash.md5,System.currentTimeMillis());
+                storage.albums.include(track);
+                tracks.add(track);
+                hashes.add(hash);
+            }
+            List<String> outputs=new ArrayList<>();
+            for(int i=0;i<tracks.size();i++){
+                check();
+                Song track=tracks.get(i);
+                AudioHasher.Hashes hash=hashes.get(i);
+                if(settings.filterDuplicates){
+                    String previous=store.knownUri(track);
+                    if(!storage.albums.protectTrack(settings,track) && !previous.isEmpty() && storage.unchanged(store.audioFile(previous))){outputs.add(previous);continue;}
+                    if(!storage.albums.protectTrack(settings,track)){
+                        String duplicate=store.duplicateUri(hash);
+                        if(!duplicate.isEmpty() && storage.unchanged(store.audioFile(duplicate))){outputs.add(duplicate);continue;}
+                    }
+                }
+                File audio=batch.tracks.get(i).file;
+                AudioMetadata.Value tags=AudioMetadata.read(audio,this::cancelled).fallback(track);
+                track.durationMs=tags.durationMs;
+                String uri=storage.save(audio,track,hash,this::cancelled,tags,null);
+                detector.saved(track,uri,null);
+                outputs.add(uri);
+            }
+            if(!settings.discardArchive(archive.extension) || outputs.isEmpty() || outputs.size()!=tracks.size())return false;
+            for(int i=0;i<outputs.size();i++){
+                check();
+                try {
+                    if(!storage.verifiedTrack(outputs.get(i),hashes.get(i),this::cancelled))return false;
+                } catch(java.io.IOException unavailable){
+                    check();
+                    return false;
+                }
+            }
+            return true;
+        }
+    }
+
     private void startPrefetch(Song first,Song next,long firstLength,File destination,Storage storage,DuplicateDetector detector,boolean scheduled){
         if(prefetched!=null||settings.parallelDownloads!=2||next==null||cancelled())return;
         try{
             if(!ParallelDownloadPolicy.canPair(first,next,firstLength,store.remainingBytes(settings))
-                    || settings.sizeBlocked(next))return;
+                    || !settings.acceptsFile(next)||settings.sizeBlocked(next))return;
             File disk=destination==null?ctx.getCacheDir():destination;
             if(disk.getUsableSpace()<firstLength+next.size+64L*1024*1024)return;
             if(settings.filterDuplicates&&(!store.knownUri(next).isEmpty()||!store.historicalUri(next).isEmpty()

@@ -271,6 +271,12 @@ public final class Storage {
         return true;
     }
 
+    boolean verifiedTrack(String uri, AudioHasher.Hashes expected, BooleanSupplier cancelled) throws Exception {
+        if(uri.isEmpty() || expected.fullSha256.isEmpty() || !unchanged(store.audioFile(uri)))return false;
+        AudioHasher.Hashes actual=hashDocument(Uri.parse(uri),cancelled);
+        return expected.size==actual.size && expected.fullSha256.equals(actual.fullSha256);
+    }
+
     private AudioHasher.Hashes hashDocument(Uri uri, BooleanSupplier cancelled) throws Exception {
         DocumentFile item=document(uri,false);
         String name=item.getName(), mime=item.getType();
@@ -358,6 +364,18 @@ public final class Storage {
         }
         if (!month.isEmpty()) folder = directory(folder, month, AppText.storage_save_2);
         if (album.present()) folder = directory(folder, albumName, AppText.storage_save_3);
+        // A matching single elsewhere must not leave a hole in a protected album.
+        // Reuse only a byte-identical copy in this exact destination directory.
+        if(settings.filterDuplicates && settings.completeAlbums && album.present()){
+            java.util.Set<String> candidates=store.exactCopies(hashes.fullSha256);
+            if(!candidates.isEmpty())for(DocumentFile existing:folder.listFiles()){
+                if(cancelled.getAsBoolean())throw new InterruptedException();
+                String uri=existing.getUri().toString();
+                if(!candidates.contains(uri)||!verifiedTrack(uri,hashes,cancelled))continue;
+                if(!song.id.startsWith("extracted:"))store.completeSaved(song,uri,transfer);
+                return uri;
+            }
+        }
         String originalTitle=song.sourceTitle.isEmpty()?song.title:song.sourceTitle;
         String stem = CoreRules.safeName(originalTitle.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
         if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(originalTitle));

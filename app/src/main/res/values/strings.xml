@@ -1462,4 +1462,14 @@
     <string name="apk_permission">כדי להתקין את העדכון שהורדתם מ־GitHub, יש לאפשר לאפליקציה לבקש התקנה ממקור זה. לאחר מתן ההרשאה חזרו לכאן לאישור ההתקנה.</string>
     <string name="apk_allow">פתיחת הגדרות ההרשאה</string>
     <string name="apk_permission_missing">ההתקנה בוטלה כי לא ניתנה הרשאה</string>
+    <string name="keep_album_complete">שמירת אלבום מלא גם כשיש כפילויות</string>
+    <string name="keep_album_help">כשכל רצועות האלבום נכללות בהורדה, יישמרו בתיקיית האלבום גם שירים שכבר קיימים כסינגלים.</string>
+    <string name="include_archives">הורדת קבצים דחוסים לצד קובצי שמע</string>
+    <string name="archive_policy_help">כשהאפשרות כבויה, ההורדה תכלול קובצי שמע בלבד.</string>
+    <string name="archives_disabled">הורדת קבצים דחוסים כבויה בהעדפות ההורדה</string>
+    <string name="extract_archives">חילוץ שירים מקבצים דחוסים</string>
+    <string name="extract_archives_help">שירים מתוך קובצי ZIP, RAR ו־7z יישמרו לפי הגדרות השמירה. קבצים מוגנים בסיסמה אינם נתמכים.</string>
+    <string name="extract_archive_failed">לא ניתן לחלץ את השירים. בדקו שהקובץ תקין, שאינו מוגן בסיסמה ושיש מספיק מקום פנוי.</string>
+    <string name="discard_archive">מחיקת הקובץ הדחוס לאחר החילוץ</string>
+    <string name="discard_archive_help">רק אחרי בדיקה שכל השירים נשמרו או כבר קיימים במכשיר, יישארו השירים בלבד. קבצים דחוסים שכבר היו במכשיר לא יימחקו.</string>
 </resources>

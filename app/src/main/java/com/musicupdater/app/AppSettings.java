@@ -15,6 +15,20 @@ public final class AppSettings {
     public boolean sourceNigun = true, sourceNews = true, sourceBot = true, sourceShmil = true;
     public boolean driveEnabled = false, driveRecursive = false, includeUndated = false;
     public boolean driveAlbums = true;
+    public boolean completeAlbums;
+    public boolean includeArchives=true;
+    public boolean extractArchives;
+    public boolean removeExtractedArchive;
+    boolean discardArchive(String extension){
+        return includeArchives && extractArchives && removeExtractedArchive && ArchiveTracks.supports(extension);
+    }
+    boolean acceptsFile(Song song){return includeArchives||!CompressedFile.is(song);}
+    boolean acceptsFile(JSONObject row){
+        if(includeArchives)return true;
+        String mime=row.optString("mime");
+        return !CompressedFile.is(row.optString("fileName"),mime)
+                &&!CompressedFile.is(row.optString("url"),mime)&&!CompressedFile.is(row.optString("title"),mime);
+    }
     public java.util.List<DriveSource> driveSources = new java.util.ArrayList<>();
     public String windowStart = "01:00", windowEnd = "07:00", dateMode = "new", folderMode = "hebrew";
     public String theme = "dark", duplicateMode = "smart", dateCalendar = "hebrew";
@@ -283,6 +297,10 @@ public final class AppSettings {
         sourceBot = j.optBoolean("sourceBot", sourceBot); sourceShmil = j.optBoolean("sourceShmil", sourceShmil);
         driveEnabled = j.optBoolean("driveEnabled", driveEnabled);
         driveRecursive = j.optBoolean("driveRecursive", driveRecursive); includeUndated = j.optBoolean("includeUndated", includeUndated);
+        completeAlbums=j.optBoolean("completeAlbums",completeAlbums);
+        removeExtractedArchive=j.optBoolean("removeExtractedArchive",removeExtractedArchive);
+        extractArchives=j.optBoolean("extractArchives",extractArchives);
+        includeArchives=j.optBoolean("includeArchives",includeArchives);
         driveAlbums = j.optBoolean("driveAlbums", driveAlbums);
         windowStart = j.optString("windowStart", windowStart).trim(); windowEnd = j.optString("windowEnd", windowEnd).trim();
         dateMode = j.optString("dateMode", dateMode); folderMode = j.optString("folderMode", folderMode);
@@ -407,7 +425,8 @@ public final class AppSettings {
                     .put("autoEverEnabled", autoEverEnabled)
                     .put("sourceNigun", sourceNigun).put("sourceNews", sourceNews).put("sourceBot", sourceBot).put("sourceShmil", sourceShmil)
                     .put("driveEnabled", driveEnabled).put("driveRecursive", driveRecursive).put("includeUndated", includeUndated)
-                    .put("driveAlbums", driveAlbums)
+                    .put("driveAlbums", driveAlbums).put("completeAlbums",completeAlbums).put("includeArchives",includeArchives).put("extractArchives",extractArchives)
+                    .put("removeExtractedArchive",removeExtractedArchive)
                     .put("windowStart", windowStart).put("windowEnd", windowEnd).put("dateMode", dateMode)
                     .put("dateFrom", dateFrom).put("dateTo", dateTo).put("dateCalendar", dateCalendar).put("folderMode", folderMode)
                     .put("theme", theme).put("textScale",textScale).put("displayScale",displayScale).put("listDensity",listDensity).put("duplicateMode", duplicateMode)
