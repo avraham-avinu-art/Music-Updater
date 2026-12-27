@@ -16,6 +16,14 @@ final class RecordingGroups {
         final Song song;
         final int number;
         MusicIdentity.Profile profile;
+        private CatalogDuplicateMatch.Recording recording;
+        private CatalogDuplicateMatch.Recording recording(){
+            if(recording==null)recording=new CatalogDuplicateMatch.Recording(song.title,song.artist);
+            return recording;
+        }
+        boolean matches(Member other){
+            return CatalogDuplicateMatch.compatible(song,profile(),other.song,other.profile(),recording(),other.recording());
+        }
         Member(Song s,int n){song=s;number=n;}
         MusicIdentity.Profile profile(){if(profile==null)profile=CatalogAnalysis.profile(song);return profile;}
     }
@@ -107,6 +115,9 @@ final class RecordingGroups {
         // edges, and recheck every cross-pair before joining two components.
         Map<String,List<Member>> artists=new HashMap<>(),titles=new HashMap<>();
         List<Edge> edges=new ArrayList<>();
+        // Member numbers are unique and 1-based. A generation stamp avoids
+        // allocating two hash sets for every intersection of posting lists.
+        int[] candidates=new int[records.size()+1];
         for(Member member:records){
             PageRead.checkpoint();
             Group initial=smartFor.get(member);
@@ -116,14 +127,14 @@ final class RecordingGroups {
             }
             Set<String> ak=CatalogDuplicateMatch.artistKeys(member.song,member.profile());
             Set<String> tk=CatalogDuplicateMatch.titleKeys(member.song,member.profile());
-            Set<Member> hits=new HashSet<>();
-            for(String k:ak)hits.addAll(artists.getOrDefault(k,Collections.emptyList()));
-            Set<Member> visited=new HashSet<>();
+            for(String k:ak)for(Member hit:artists.getOrDefault(k,Collections.emptyList()))
+                candidates[hit.number]=member.number;
             for(String k:tk)for(Member other:titles.getOrDefault(k,Collections.emptyList())){
-                if(!hits.contains(other)||!visited.add(other))continue;
+                if(candidates[other.number]!=member.number)continue;
+                candidates[other.number]=0;
                 Group opposite=smartFor.get(other);
                 if(initial==opposite||initial.prepared&&opposite.prepared)continue;
-                if(CatalogDuplicateMatch.compatible(member.song,member.profile(),other.song,other.profile()))
+                if(member.matches(other))
                     edges.add(new Edge(member,other));
             }
             for(String k:ak)artists.computeIfAbsent(k,key->new ArrayList<>()).add(member);
@@ -148,7 +159,7 @@ final class RecordingGroups {
      * groups so a missing year cannot bridge contradictory editions. */
     private static boolean compatible(Group a,Group b){
         for(Member left:a.members)for(Member right:b.members){
-            if(!CatalogDuplicateMatch.compatible(left.song,left.profile(),right.song,right.profile())
+            if(!left.matches(right)
                     &&!a.alias(right,left)&&!b.alias(left,right))return false;
         }
         return true;

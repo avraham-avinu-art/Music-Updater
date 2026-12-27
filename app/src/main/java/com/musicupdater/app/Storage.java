@@ -192,10 +192,15 @@ public final class Storage {
                     try{
                         if(!file.canRead()){result.failed++;continue;}
                         String uri=file.getUri().toString();long size=file.length(),modified=file.lastModified();
-                        if(!store.stageUnchangedReference(uri,tree,name,size,modified)){
-                            AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
-                            AudioMetadata.Value tags=CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri,cancelled);
-                            store.stageReference(tree,uri,name,hash.size,modified,hash,tags);result.hashed++;
+                        if(!store.stageUnchangedReference(uri,tree,name,size,modified,settings.duplicateAudio)){
+                            if(settings.duplicateAudio){
+                                AudioHasher.Hashes hash=hashDocument(file.getUri(),cancelled);
+                                AudioMetadata.Value tags=CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri,cancelled);
+                                store.stageReference(tree,uri,name,hash.size,modified,hash,tags);
+                                result.hashed++;
+                            }else{
+                                store.stageReference(tree,uri,name,size,modified,new AudioHasher.Hashes(),AudioMetadata.empty());
+                            }
                         }
                         result.accepted++;
                         if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));
@@ -240,6 +245,32 @@ public final class Storage {
         if (checked == null || !checked.isFile()) throw new UserMessage.Io(AppText.storage_metadata);
         return "file".equals(uri.getScheme()) ? AcousticFingerprint.read(localFile(uri, false), cancelled) : AcousticFingerprint.read(ctx, uri, cancelled);
     }
+    boolean removeVerifiedCopy(String id,String target,String keep,BooleanSupplier cancelled) throws Exception {
+        if(target.isEmpty()||keep.isEmpty()||target.equals(keep)||!target.equals(store.uriForSong(id))
+                ||!keep.equals(store.otherLibraryCopy(target)))return false;
+        Uri a=Uri.parse(target),b=Uri.parse(keep);
+        if(!java.util.Objects.equals(a.getScheme(),b.getScheme()))return false;
+        if("file".equals(a.getScheme())){
+            if(localFile(a,false).getCanonicalFile().equals(localFile(b,false).getCanonicalFile()))return false;
+        }else if("content".equals(a.getScheme())){
+            if(!java.util.Objects.equals(a.getAuthority(),b.getAuthority())
+                    ||!android.provider.DocumentsContract.isDocumentUri(ctx,a)
+                    ||!android.provider.DocumentsContract.isDocumentUri(ctx,b)
+                    ||android.provider.DocumentsContract.getDocumentId(a).equals(android.provider.DocumentsContract.getDocumentId(b)))return false;
+        }else return false;
+        DocumentFile selected=document(a,false);
+        Store.AudioFile first=store.audioFile(target),second=store.audioFile(keep);
+        if(selected==null||!selected.isFile()||!selected.canWrite()||!unchanged(first)||!unchanged(second))return false;
+        AudioHasher.Hashes retained=hashDocument(b,cancelled),removed=hashDocument(a,cancelled);
+        if(cancelled.getAsBoolean()||removed.size<=0||removed.size!=retained.size||removed.fullSha256.isEmpty()
+                ||!removed.fullSha256.equals(retained.fullSha256)||!store.matchesIndexedContent(target,removed.fullSha256)
+                ||!unchanged(first)||!unchanged(second)
+                ||!target.equals(store.uriForSong(id))||!keep.equals(store.otherLibraryCopy(target)))return false;
+        if(!selected.delete())return false;
+        store.forgetUnavailableFile(target);
+        return true;
+    }
+
     private AudioHasher.Hashes hashDocument(Uri uri, BooleanSupplier cancelled) throws Exception {
         DocumentFile item=document(uri,false);
         String name=item.getName(), mime=item.getType();

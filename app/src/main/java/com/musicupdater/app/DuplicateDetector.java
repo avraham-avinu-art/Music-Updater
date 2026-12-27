@@ -48,7 +48,11 @@ public final class DuplicateDetector {
     private final Map<String,String> signatures = new LinkedHashMap<String,String>(32,.75f,true) {
         @Override protected boolean removeEldestEntry(Map.Entry<String,String> eldest) { return size() > 32; }
     };
+    private final boolean compareAudio, compareMetadata, strict;
     public DuplicateDetector(Store store, Storage storage, AppSettings settings, BooleanSupplier cancelled) throws InterruptedException {
+        compareMetadata=settings.filterDuplicates&&!"light".equals(settings.duplicateLevel);
+        compareAudio=compareMetadata&&settings.duplicateAudio;
+        strict="strict".equals(settings.duplicateLevel);
         this.store = store; this.storage = storage; this.cancelled = cancelled; check();
     }
     private void check() throws InterruptedException {
@@ -73,7 +77,7 @@ public final class DuplicateDetector {
     }
     public Match beforeDownload(Song song) throws InterruptedException {
         check();
-        if(CompressedFile.is(song))return NONE;
+        if(!compareMetadata||CompressedFile.is(song))return NONE;
         long epoch=store.duplicateEvidenceEpoch();evidenceEpoch(epoch);
         String key=preflightKey(song);
         Preflight cached=preflights.get(key);
@@ -108,7 +112,7 @@ public final class DuplicateDetector {
     }
     private Match metadataMatch(Song song, AudioMetadata.Value tags,Set<String> examined) throws InterruptedException {
         check();
-        if(CompressedFile.is(song))return NONE;
+        if(!compareMetadata||CompressedFile.is(song))return NONE;
         List<MusicIdentity.Profile> profiles = incoming(song,tags);
         long duration = tags.durationMs > 0 ? tags.durationMs : song.matchingDuration();
         Set<String> titleKeys = MusicIdentity.evidenceTitleKeys(profiles);
@@ -130,6 +134,7 @@ public final class DuplicateDetector {
             check(); Evidence c = store.duplicateEvidence(ref);
             if (c == null || CompressedFile.is(c.file.name,"")
                     || !(MusicIdentity.strongEvidenceMatch(profiles,c.profiles)
+                        || (strict && MusicIdentity.sameNamedRecording(profiles,c.profiles,duration,c.file.metadata.durationMs))
                         || MusicIdentity.recordingEvidenceMatch(profiles,c.profiles,duration,c.file.metadata.durationMs,incoming,c.origin,c.file.size))
                     || !valid(c)) continue;
             return new Match(ref,"metadata",c.reference()?AppText.reference_duplicate_reason:c.historical()?AppText.duplicate_detector_match:AppText.duplicate_detector_match_2);
@@ -138,6 +143,7 @@ public final class DuplicateDetector {
     }
     /** Returns only uncertain title candidates capable of yielding acoustic evidence. */
     public List<String> acousticCandidates(Song song, AudioMetadata.Value tags) throws InterruptedException {
+        if(!compareAudio)return java.util.Collections.emptyList();
         check();
         if(CompressedFile.is(song))return java.util.Collections.emptyList();
         List<MusicIdentity.Profile> profiles = incoming(song,tags);

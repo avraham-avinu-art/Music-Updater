@@ -12,6 +12,23 @@ public final class BuildDuplicateIndexTest {
         Song s=new Song();s.id=id;s.source=source;s.artist=artist;s.title=title;s.durationMs=duration;
         s.url="https://example.com/"+id+".mp3";s.size=2097152;return s;
     }
+    @Test public void serialFastPathRequiresDistinctNumbersAndNoEvidence(){
+        Song a=song("a","news","","weekly-1001",0),b=song("b","news","","weekly-1002",0);
+        a.size=b.size=0;
+        assertTrue(CatalogDuplicateMatch.distinctSerials(a,b));
+        b.title="weekly-01001";
+        assertFalse(CatalogDuplicateMatch.distinctSerials(a,b));
+        b.title="weekly-1002";
+        a.durationMs=185000;
+        assertFalse(CatalogDuplicateMatch.distinctSerials(a,b));
+        a.durationMs=0;
+        b.source="nigun";
+        assertFalse(CatalogDuplicateMatch.distinctSerials(a,b));
+        b.source=a.source;
+        a.md5=b.md5="0123456789abcdef0123456789abcdef";
+        assertFalse(CatalogDuplicateMatch.distinctSerials(a,b));
+    }
+
     @Test public void sameRecordingAcrossSearchSizes(){
         List<Song> songs=new java.util.ArrayList<>();
         Song a=song("a","news","אברהם כהן","שירת המלך",120000);

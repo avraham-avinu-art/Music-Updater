@@ -455,6 +455,18 @@ public final class MainActivity extends Activity {
                 if (!blocked.isEmpty()) throw new IllegalArgumentException(blocked);
                 runOnUiThread(() -> showDuplicateRetryChoice(event)); break;
             }
+            case "removeLibraryCopy": {
+                if(ManualUpdateService.isRequested()||!App.SYNC_LOCK.tryLock()){
+                    message(AppText.main_activity_enqueue,true);break;
+                }
+                try{
+                    Storage storage=new Storage(this,Store.get(this),AppSettings.load(this));
+                    boolean removed=storage.removeVerifiedCopy(payload.getString("id"),payload.getString("target"),
+                            payload.getString("keep"),()->destroyed||Thread.currentThread().isInterrupted());
+                    message(removed?AppText.library_copy_removed:AppText.library_copy_unchanged,!removed);
+                }finally{App.SYNC_LOCK.unlock();Store.uiChanged();}
+                break;
+            }
             case "retryFailure": enqueueJournalRetry(eventId(payload), "failure"); break;
             case "retryFiltered": enqueueJournalRetry(eventId(payload), "filtered"); break;
             case "pickReferenceFolder": runOnUiThread(this::pickReferenceFolder); break;
