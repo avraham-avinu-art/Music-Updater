@@ -187,7 +187,7 @@ jobs:
               echo 'Signed with the original permanent Music Updater certificate (v1/v2/v3).'
               echo 'The APK payload was checked against the exact built artifact.'
               if [ -f deliver/qa-responsive.json ]; then
-                echo 'Routine UI coverage: dark theme on all 14 Android/viewport profiles. Legacy visual comparisons and alternate themes are opt-in.'
+                echo 'Routine UI coverage: dark theme on all 14 Android/viewport profiles. Alternate themes are opt-in.'
                 jq -r 'if .reuse_run == "" then "Responsive QA: executed in this run." else "Responsive QA: verified identical inputs from successful run " + .reuse_run + "." end' deliver/qa-responsive.json
               fi
               if [ "$SHIRBOT_DEFERRED" = true ]; then
