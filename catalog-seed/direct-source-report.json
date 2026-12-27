@@ -1,11 +1,18 @@
 {
   "sources": {
+    "shmil": {
+      "rows": 979,
+      "secondaryRequests": 0
+    },
     "nigun": {
       "rows": 9763,
       "secondaryRequests": 0,
       "duplicateCandidates": 35,
       "missingAnySize": 100,
       "missingDuration": 1
+    },
+    "news": {
+      "rows": 5202
     }
   },
   "nigunUnresolved": [
@@ -1690,5 +1697,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1798273938527
+  "checkedAt": 1798334961582
 }
