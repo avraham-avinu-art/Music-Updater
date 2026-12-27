@@ -213,7 +213,7 @@ public final class Storage {
         }catch(InterruptedException stopped){
             // Merge only fully staged files. A partial traversal cannot prove deletions.
             if(result.accepted>0){
-                store.finishReferenceScan(tree,false);
+                store.finishReferenceScan(tree,false,result.accepted);
                 committed=true;
             }
             throw stopped;

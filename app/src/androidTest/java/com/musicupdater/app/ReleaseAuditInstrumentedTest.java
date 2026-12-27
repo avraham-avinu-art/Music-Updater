@@ -106,6 +106,7 @@ public final class ReleaseAuditInstrumentedTest {
             AtomicInteger progress=new AtomicInteger();
             try{storage.indexReference(tree,()->progress.get()>0,x->progress.incrementAndGet());fail();}
             catch(InterruptedException stopped){assertEquals(10,store.referenceCount());}
+            assertEquals(10,store.referenceStatus().getInt("lastCount"));
             assertFalse(store.referenceStatus().getJSONArray("folders").getJSONObject(0).getBoolean("complete"));
             assertEquals(12,storage.indexReference(tree,()->false,x->{}).accepted);
             assertEquals(12,store.referenceCount());

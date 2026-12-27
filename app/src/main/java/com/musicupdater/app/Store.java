@@ -388,6 +388,9 @@ public final class Store extends SQLiteOpenHelper {
     }
     /** Replace only the selected external folder; partial scans keep earlier evidence. */
     synchronized void finishReferenceScan(String tree,boolean complete) {
+        finishReferenceScan(tree,complete,-1);
+    }
+    synchronized void finishReferenceScan(String tree,boolean complete,int stoppedCount) {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             // Discard only decisions whose actual remembered file was removed or changed.
@@ -401,6 +404,11 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("INSERT OR IGNORE INTO reference_files SELECT * FROM reference_stage");
             db.execSQL("UPDATE reference_files SET modified=(SELECT modified FROM reference_stage WHERE uri=reference_files.uri),size=(SELECT size FROM reference_stage WHERE uri=reference_files.uri) WHERE uri IN (SELECT uri FROM reference_stage)");
             db.delete("reference_stage",null,null);
+            if(stoppedCount>=0){
+                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('referenceLastScan',?),('referenceLastCount',?),('referenceLastResult',?)",
+                        new Object[]{Long.toString(System.currentTimeMillis()),Integer.toString(stoppedCount),
+                                AppText.format(AppText.reference_scan_stopped_count,stoppedCount)});
+            }
             try{
                 long count=0;
                 try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM reference_files WHERE tree_uri=?",new String[]{tree})){if(c.moveToFirst())count=c.getLong(0);}
