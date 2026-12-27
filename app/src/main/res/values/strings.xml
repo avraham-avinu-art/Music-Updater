@@ -1259,10 +1259,10 @@
     <string name="storage_current">תיקיית השמירה: {0}</string>
     <string name="storage_organization">סידור הקבצים</string>
     <string name="storage_permission_details">כדי להציג את התיקיות במכשיר ולשמור שירים בתיקייה שתבחרו, יש לאפשר לאפליקציה ״{0}״. ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שנבחרה.\n\nלאחר האישור חזרו לאפליקציה לבחירת התיקייה.</string>
-    <string name="storage_permission_summary">גישה ישירה מאפשרת שמירה מהירה ומחיקת קבצים בתיקייה. נדרשת הרשאת {0}, שמאפשרת גישה גם מחוץ לתיקייה שתבחרו.</string>
+    <string name="storage_permission_summary">שמירה מהירה ומחיקה ישירה דורשות הרשאת {0}.</string>
     <string name="storage_permission_title">הרשאה לעיון בתיקיות המכשיר</string>
     <string name="storage_replace">החלפת תיקיית השמירה</string>
-    <string name="storage_system_access">בסייר המכשיר נותנים גישה רק לתיקייה שתבחרו ולתיקיות שבתוכה. השמירה עשויה להיות איטית יותר, ובחלק מהתיקיות הסייר אינו מאפשר לאפליקציה למחוק קבצים.</string>
+    <string name="storage_system_access">בסייר הגישה מוגבלת לתיקייה שתבחרו. השמירה עלולה להיות איטית יותר והמחיקה לא תמיד אפשרית.</string>
     <string name="storage_system_picker">בחירה בסייר המכשיר</string>
 
     <!-- תאריכים ותזמון -->

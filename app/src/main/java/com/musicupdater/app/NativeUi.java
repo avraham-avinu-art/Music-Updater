@@ -372,6 +372,11 @@ final class NativeUi {
         return t;
     }
     private TextView caption(String label){TextView t=text(label,14,false);t.setTextColor(muted);t.setLineSpacing(dp(3),1.13f);return t;}
+    private void destinationNote(LinearLayout panel,String note){
+        TextView label=caption(note);
+        if(shortPhone())label.setLineSpacing(0,1.04f);
+        lineGap(panel,label,shortPhone()?5:10);
+    }
     AlertDialog destinationDialog(boolean automatic,Runnable browse,Runnable system,Runnable shared,Runnable cancel){
         LinearLayout panel=column();
         panel.setPadding(dp(18),dp(6),dp(18),dp(4));
@@ -387,10 +392,10 @@ final class NativeUi {
         Button local=button(AppText.storage_span,()->{dialog.dismiss();browse.run();});
         local.setTag("storage-local");lineGap(panel,local,5);
         String permission=android.os.Build.VERSION.SDK_INT>=30?AppText.storage_access:AppText.main_activity_browse_folders;
-        lineGap(panel,caption(AppText.format(AppText.storage_permission_summary,permission)),12);
-        divider(panel,0,12);
+        destinationNote(panel,AppText.format(AppText.storage_permission_summary,permission));
+        divider(panel,0,shortPhone()?5:12);
         Button external=button(AppText.storage_system_picker,()->{dialog.dismiss();system.run();});
-        lineGap(panel,caption(AppText.storage_system_access),8);
+        destinationNote(panel,AppText.storage_system_access);
         external.setTag("storage-system");lineGap(panel,external,5);
         if(RuntimePlatform.isDesktopRuntime()){
             divider(panel,0,12);
