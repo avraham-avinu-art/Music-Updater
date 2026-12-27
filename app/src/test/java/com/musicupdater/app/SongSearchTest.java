@@ -5,6 +5,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class SongSearchTest {
+    @Test public void liveAliasesRequireMatchingIdentityFields() throws Exception {
+        Song song=new Song();song.title="Morning Waves";song.artist="Daniel Moran";song.album="Sunrise";
+        song.sourceTitle="Daniel Moran - Morning Waves";
+        JSONObject saved=CatalogAnalysis.archiveItem(song);
+        assertTrue(SongSearch.sameDocumentInputs(song,saved));
+        for(String field:new String[]{"title","artist","album","fileName","sourceTitle"})
+            assertFalse(field,SongSearch.sameDocumentInputs(song,new JSONObject(saved.toString()).put(field,"changed")));
+    }
     @Test public void namesRemainPlainAndTrimmed() throws Exception {
         assertEquals("Artist Track", SongSearch.parseRequest(new JSONObject().put("query", "  Artist Track  ")));
         assertEquals("א", SongSearch.validateQuery("א"));
@@ -75,5 +83,32 @@ public final class SongSearchTest {
         }
         try { SongSearch.parseRequest(new JSONObject().put("mode", "anything").put("query", "Track")); fail(); }
         catch (IllegalArgumentException expected) { /* Expected. */ }
+    }
+
+    @Test public void candidateFilterPreservesSpellingVariantsAndWholeWords() {
+        for(String word:new String[]{"ציפורים","שוואקי","מוזיקה","אהבה","שלום","רוזנברג","אברהם"}){
+            SongSearch.Query query=new SongSearch.Query(word);
+            String normalized=word.replace('ם','מ');
+            java.util.List<String> variants=new java.util.ArrayList<>();
+            variants.add(normalized);
+            for(int at=1;at<normalized.length();at++){
+                for(char added:new char[]{'ו','י'})
+                    variants.add(normalized.substring(0,at)+added+normalized.substring(at));
+                if(normalized.length()>4 && "וי".indexOf(normalized.charAt(at))>=0)
+                    variants.add(normalized.substring(0,at)+normalized.substring(at+1));
+            }
+            if(word.equals("מוזיקה"))variants.add("מוסיקה");
+            for(String variant:variants){
+                String doc="\nאמן אחר\n"+variant+" שיר";
+                assertTrue(variant,query.matchesDocument(doc));
+                String[] fragments=query.requiredFragments();
+                assertTrue(variant,fragments.length==0||java.util.Arrays.stream(fragments).anyMatch(doc::contains));
+                assertFalse(query.matchesDocument("א"+variant+"ב"));
+            }
+        }
+        assertArrayEquals(new String[]{"live"},new SongSearch.Query("Live שוואקי").requiredFragments());
+        assertEquals(0,new SongSearch.Query("א").requiredFragments().length);
+        assertFalse(new SongSearch.Query("שוואקי").matchesDocument("שוו אקי"));
+        assertTrue(new SongSearch.Query("שוואקי").matchesDocument("שוואקית שוואקי"));
     }
 }

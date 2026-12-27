@@ -38,13 +38,9 @@ public final class NativeRuntimeInstrumentedTest {
         assertFalse(NativeUi.resultDetails(row).contains("3:05"));
     }
     @Test public void boundedPhonePagesPreserveDesktopCapacity() {
-        assertEquals(NativeUi.SEARCH_PAGE,NativeUi.searchPageForViewport(393,780));
         assertEquals(24,NativeUi.libraryPageForViewport(393,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(800,780));
         assertEquals(NativeUi.LIBRARY_PAGE,NativeUi.libraryPageForViewport(393,1000));
-        assertEquals(20,NativeUi.searchPageForViewport(393,780));
-        assertEquals(40,NativeUi.searchPageForViewport(1280,1440));
-        assertEquals(24,NativeUi.searchPageForViewport(1000,800));
     }
 
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
@@ -63,6 +59,12 @@ public final class NativeRuntimeInstrumentedTest {
             }
             store.beginSearch(key);
             store.mergeSearchResults(key,items,new JSONArray().put(new JSONObject().put("id","news").put("status","ok")));
+            for(int size:new int[]{20,30,40,50}){
+                Store.SongPage a=store.nativeSearchPage(settings,0,"relevance",size);
+                Store.SongPage b=store.nativeSearchPage(settings,size,"relevance",size);
+                assertEquals(size,a.rows.length());assertEquals(size,b.rows.length());
+                assertNotEquals(a.rows.getJSONObject(size-1).getString("id"),b.rows.getJSONObject(0).getString("id"));
+            }
             for(String sort:new String[]{"relevance","title","artist","newest","smallest","longest"}){
                 Store.SongPage full=store.searchPage(settings,5000,sort);
                 assertEquals(513,full.info.optInt("total"));

@@ -76,12 +76,13 @@ public final class Store extends SQLiteOpenHelper {
         uiChanged();
     }
     static long uiRevision() { return UI_REVISION.get(); }
-    private static final java.util.concurrent.CopyOnWriteArraySet<Runnable> uiObservers = new java.util.concurrent.CopyOnWriteArraySet<>();
-    static void observeUi(Runnable observer) { uiObservers.add(observer); }
-    static void forgetUi(Runnable observer) { uiObservers.remove(observer); }
-    static void uiChanged() {
+    private static final java.util.concurrent.CopyOnWriteArraySet<java.util.function.Consumer<Boolean>> uiObservers = new java.util.concurrent.CopyOnWriteArraySet<>();
+    static void observeUi(java.util.function.Consumer<Boolean> observer) { uiObservers.add(observer); }
+    static void forgetUi(java.util.function.Consumer<Boolean> observer) { uiObservers.remove(observer); }
+    static void uiChanged() { uiChanged(false); }
+    private static void uiChanged(boolean firstResults) {
         UI_REVISION.incrementAndGet();
-        for (Runnable observer : uiObservers) observer.run();
+        for (java.util.function.Consumer<Boolean> observer : uiObservers) observer.accept(firstResults);
     }
     synchronized void releaseInactiveUiPages(String screen,String journal) {
         if(!"home".equals(screen)) {
@@ -387,6 +388,9 @@ public final class Store extends SQLiteOpenHelper {
     }
     /** Replace only the selected external folder; partial scans keep earlier evidence. */
     synchronized void finishReferenceScan(String tree,boolean complete) {
+        finishReferenceScan(tree,complete,-1);
+    }
+    synchronized void finishReferenceScan(String tree,boolean complete,int stoppedCount) {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try {
             // Discard only decisions whose actual remembered file was removed or changed.
@@ -400,6 +404,11 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("INSERT OR IGNORE INTO reference_files SELECT * FROM reference_stage");
             db.execSQL("UPDATE reference_files SET modified=(SELECT modified FROM reference_stage WHERE uri=reference_files.uri),size=(SELECT size FROM reference_stage WHERE uri=reference_files.uri) WHERE uri IN (SELECT uri FROM reference_stage)");
             db.delete("reference_stage",null,null);
+            if(stoppedCount>=0){
+                db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('referenceLastScan',?),('referenceLastCount',?),('referenceLastResult',?)",
+                        new Object[]{Long.toString(System.currentTimeMillis()),Integer.toString(stoppedCount),
+                                AppText.format(AppText.reference_scan_stopped_count,stoppedCount)});
+            }
             try{
                 long count=0;
                 try(Cursor c=db.rawQuery("SELECT COUNT(*) FROM reference_files WHERE tree_uri=?",new String[]{tree})){if(c.moveToFirst())count=c.getLong(0);}
@@ -412,6 +421,16 @@ public final class Store extends SQLiteOpenHelper {
             db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
+        songsChanged();
+    }
+    synchronized void recheckReferenceMatches(){
+        SQLiteDatabase db=getWritableDatabase();
+        db.beginTransaction();
+        try{
+            invalidateReferenceDecisions(db,"",new String[0]);
+            db.execSQL("INSERT OR REPLACE INTO state(key,value) VALUES('preparedCatalogAt','0')");
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
         songsChanged();
     }
     synchronized void discardReferenceStage() {getWritableDatabase().delete("reference_stage",null,null);}
@@ -451,9 +470,9 @@ public final class Store extends SQLiteOpenHelper {
         }
     }
     synchronized String referenceMd5Uri(String hash) {return referenceHash("md5",hash);}
-    synchronized String referenceDuplicateUri(AudioHasher.Hashes hashes) {
+    synchronized String referenceDuplicateUri(AudioHasher.Hashes hashes,boolean compareAudio) {
         String full=referenceHash("full_hash",hashes.fullSha256);
-        return !full.isEmpty()?full:referenceHash("audio_hash",hashes.audioSha256);
+        return !compareAudio||!full.isEmpty()?full:referenceHash("audio_hash",hashes.audioSha256);
     }
 
     private static void checkLookup(java.util.function.BooleanSupplier cancelled) throws InterruptedException {
@@ -1653,6 +1672,87 @@ public final class Store extends SQLiteOpenHelper {
         searchPageCache=null;uiChanged();
     }
 
+    static final class SavedList {
+        final long id;
+        final String name,query,sort;
+        SavedList(Cursor c){
+            id=c.getLong(0);name=c.getString(1);query=c.getString(2);sort=c.getString(3);
+        }
+    }
+
+    // Keep immutable membership separate from the working list, download history
+    // and mutable catalog. SQL copies every page, including alternative sources.
+    private static final String RESULT_COLUMNS="id,json,query,position,handled_sequence,sort_title,sort_artist,sort_album,sort_date,sort_size,sort_duration,group_key";
+    private SQLiteDatabase savedListsDb(){
+        SQLiteDatabase db=getWritableDatabase();
+        db.execSQL("CREATE TABLE IF NOT EXISTS saved_lists(list_id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,query TEXT NOT NULL,ordering TEXT NOT NULL,search_state TEXT NOT NULL,sources TEXT NOT NULL)");
+        db.execSQL("CREATE TABLE IF NOT EXISTS saved_rows AS SELECT CAST(0 AS INTEGER) AS list_id,r.*,s.source,s.published,s.published_end,s.archive_month FROM search_results r JOIN songs s ON s.id=r.id WHERE 0");
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS saved_row_id ON saved_rows(list_id,id)");
+        return db;
+    }
+    synchronized List<SavedList> savedLists(){
+        List<SavedList> lists=new ArrayList<>();
+        try(Cursor c=savedListsDb().rawQuery("SELECT list_id,name,query,ordering FROM saved_lists ORDER BY list_id DESC",null)){
+            while(c.moveToNext())lists.add(new SavedList(c));
+        }
+        return lists;
+    }
+    synchronized boolean saveList(String name,String query,String sort){
+        if(SavedSearches.title(name).isEmpty()||query.isEmpty())return false;
+        SQLiteDatabase db=savedListsDb();
+        db.beginTransaction();
+        try{
+            JSONObject snapshot=currentSearchState();
+            if(!query.equals(snapshot.optString("query"))||"running".equals(snapshot.optString("status")))return false;
+            long count=android.database.DatabaseUtils.longForQuery(db,"SELECT count(*) FROM search_results WHERE query=?",new String[]{query});
+            if(count==0)return false;
+            ContentValues v=new ContentValues();
+            v.put("name",SavedSearches.title(name));v.put("query",query);v.put("ordering",sort);
+            v.put("search_state",snapshot.toString());v.put("sources",readState("searchSources","[]"));
+            long id=db.insertOrThrow("saved_lists",null,v);
+            db.execSQL("INSERT INTO saved_rows SELECT ?,r.*,s.source,s.published,s.published_end,s.archive_month FROM search_results r JOIN songs s ON s.id=r.id WHERE r.query=?",new Object[]{id,query});
+            if(android.database.DatabaseUtils.longForQuery(db,"SELECT changes()",null)!=count)return false;
+            db.setTransactionSuccessful();
+            return true;
+        }finally{db.endTransaction();}
+    }
+    synchronized boolean changeList(long id,String name){
+        String[] args={Long.toString(id)};
+        SQLiteDatabase db=savedListsDb();
+        if(name!=null){
+            if(SavedSearches.title(name).isEmpty())return false;
+            ContentValues v=new ContentValues();v.put("name",SavedSearches.title(name));
+            return db.update("saved_lists",v,"list_id=?",args)==1;
+        }
+        db.beginTransaction();
+        try{
+            db.execSQL("DELETE FROM saved_rows WHERE list_id=?",new Object[]{id});
+            if(db.delete("saved_lists","list_id=?",args)!=1)return false;
+            db.setTransactionSuccessful();
+            return true;
+        }finally{db.endTransaction();}
+    }
+    synchronized boolean restoreList(long id){
+        SQLiteDatabase db=savedListsDb();
+        String[] args={Long.toString(id)};
+        db.beginTransaction();
+        try(Cursor c=db.rawQuery("SELECT search_state,sources FROM saved_lists WHERE list_id=?",args)){
+            if(!c.moveToFirst()||"running".equals(currentSearchState().optString("status")))return false;
+            db.delete("search_results",null,null);
+            clearNativeGrouping(db);
+            // Existing local URIs, successful downloads and failures always win.
+            db.execSQL("INSERT INTO songs(id,source,json,published,updated,published_end,archive_month,catalog_active) SELECT id,source,json,published,?,published_end,archive_month,0 FROM saved_rows r WHERE list_id=? AND NOT EXISTS (SELECT 1 FROM songs s WHERE s.id=r.id)",new Object[]{System.currentTimeMillis(),id});
+            db.execSQL("INSERT INTO search_results("+RESULT_COLUMNS+") SELECT "+RESULT_COLUMNS+" FROM saved_rows WHERE list_id=?",new Object[]{id});
+            if(android.database.DatabaseUtils.longForQuery(db,"SELECT changes()",null)==0)return false;
+            pruneUnusedSearchRows(db);
+            state("search",c.getString(0));state("searchSources",c.getString(1));
+            state("searchSelectedDownloads","[]");state("searchDownloadSync","{}");state("clearSearchAfterWork","0");
+            db.setTransactionSuccessful();
+        }finally{db.endTransaction();}
+        searchPageCache=null;uiChanged();
+        return true;
+    }
+
     /** Clear search membership only; preserve downloads and archive. */
     public synchronized void clearSearch() {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
@@ -1728,6 +1828,7 @@ public final class Store extends SQLiteOpenHelper {
         JSONObject current = currentSearchState();
         if (!validated.equals(current.optString("query")) || !"running".equals(current.optString("status"))) return;
         if(!finalResult&&songs.isEmpty()&&statuses==null)return;
+        boolean firstResults=false;
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
             if (finalResult) db.execSQL("UPDATE search_results SET position=-1 WHERE query=?",new Object[]{validated});
@@ -1735,6 +1836,7 @@ public final class Store extends SQLiteOpenHelper {
             if (!finalResult&&!songs.isEmpty()) try (Cursor last = db.rawQuery("SELECT COALESCE(MAX(position),-1)+1 FROM search_results WHERE query=?", new String[]{validated})) {
                 if (last.moveToFirst()) position = last.getInt(0);
             }
+            firstResults=!finalResult && !songs.isEmpty() && position==0;
             for (Song raw : songs) {
                 Song song = raw == null ? null : withSourceObservation(db, raw);
                 if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
@@ -1806,7 +1908,7 @@ public final class Store extends SQLiteOpenHelper {
         if(finalResult||!songs.isEmpty())searchMembershipRevision++;
         // Search writes add only inactive placeholders and search membership.
         // They cannot invalidate the prepared Home list or visible history.
-        searchPageCache=null;uiChanged();
+        searchPageCache=null;uiChanged(firstResults);
     }
 
     // Read the exact search membership, not the possibly different automatic catalog record.
@@ -1909,7 +2011,7 @@ public final class Store extends SQLiteOpenHelper {
 
     private SongPage searchPageInternal(AppSettings settings,int requestedLimit,String requestedSort,int offset,boolean nativePage) {
         String order=searchOrder(requestedSort),sort="r.position".equals(order)?"relevance":requestedSort;
-        int limit=nativePage?Math.max(1,Math.min(40,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
+        int limit=nativePage?Math.max(1,Math.min(50,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
         for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
@@ -1954,13 +2056,13 @@ public final class Store extends SQLiteOpenHelper {
                             .put("technicalFailures", c.getInt(8)).put("autoBlocked", c.getInt(8) >= FailureLog.MAX_ATTEMPTS)
                             .put("updateBlockedByWord", TitleFilter.matchedWord(song.optString("title", ""), settings.excludedTitleWords))
                             .put("selectionEligible", canSelect).put("downloadAllowed", reason.isEmpty())
-                            .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(c.getString(2)));
+                            .put("downloadBlockedReason", reason).put("sourceLabel", sourceLabel(settings,c.getString(2)));
                     JSONArray other=new JSONArray();
                     try(Cursor alt=getReadableDatabase().rawQuery("SELECT r.json FROM "+NATIVE_GROUP_TABLE+" a JOIN search_results r ON r.id=a.id WHERE a.representative=? AND a.priority>=0 AND r.query=? ORDER BY a.priority",new String[]{c.getString(0),query})){
                         while(alt.moveToNext()){
                             JSONObject row=new JSONObject(alt.getString(0));
                             row.remove("url");row.remove("resourceKey");row.remove("catalogAnalysis");
-                            row.put("sourceLabel",sourceLabel(row.optString("source")));other.put(row);
+                            row.put("sourceLabel",sourceLabel(settings,row.optString("source")));other.put(row);
                         }
                     }
                     if(other.length()>0)song.put("catalogAlternatives",other);
@@ -1988,6 +2090,9 @@ public final class Store extends SQLiteOpenHelper {
         }
     }
     private void ensureNativeGrouping(AppSettings settings,String query,String sourcePolicy) {
+        ensureNativeGrouping(settings,query,sourcePolicy,true);
+    }
+    private void ensureNativeGrouping(AppSettings settings,String query,String sourcePolicy,boolean releaseAfterGrouping) {
         String groupingKey=query+"|"+searchMembershipRevision+"|"+sourcePolicy+"|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb;
         PageRead.checkpoint();
         if(groupingKey.equals(nativeGroupingKey))return;
@@ -2002,12 +2107,12 @@ public final class Store extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
         nativeGroupingHiddenCount=count;nativeGroupingKey=groupingKey;
-        // Scratch-table cursors and statements are now closed. Release native
-        // page-cache memory even if the user stays on the same search screen.
-        SQLiteDatabase.releaseMemory();
+        // Page readers immediately query this table. Trim after the page,
+        // not between building the grouping and consuming it.
+        if(releaseAfterGrouping)SQLiteDatabase.releaseMemory();
     }
     private SongPage readNativeSearchPage(AppSettings settings,int offset,int limit,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
-        ensureNativeGrouping(settings,query,sourcePolicy);
+        ensureNativeGrouping(settings,query,sourcePolicy,false);
         final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         JSONArray rows=new JSONArray();
         // Sort only the representative IDs and sort keys; attach the wide JSON
@@ -2033,7 +2138,7 @@ public final class Store extends SQLiteOpenHelper {
                     .put("technicalFailures",c.getInt(8)).put("autoBlocked",c.getInt(8)>=FailureLog.MAX_ATTEMPTS)
                     .put("updateBlockedByWord",TitleFilter.matchedWord(song.optString("title",""),settings.excludedTitleWords))
                     .put("selectionEligible",selectable).put("downloadAllowed",reason.isEmpty()).put("downloadBlockedReason",reason)
-                    .put("sourceLabel",sourceLabel(c.getString(2))).put("catalogAlternativeCount",c.getInt(9)).put("handledSequence",c.getLong(10));
+                    .put("sourceLabel",sourceLabel(settings,c.getString(2))).put("catalogAlternativeCount",c.getInt(9)).put("handledSequence",c.getLong(10));
                 rows.put(song);
             }catch(org.json.JSONException malformed){}
         }
@@ -2050,9 +2155,9 @@ public final class Store extends SQLiteOpenHelper {
                 .put("status",state.optString("status","idle")).put("message",state.optString("message",""));
         }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
         searchPageCache=new PageCache(key,songRevision,page);
-        // All result cursors are closed. Release native SQLite memory once
-        // per genuinely new page; a cached-page refresh does not perform I/O.
-        SQLiteDatabase.releaseMemory();
+        // Preserve hot SQLite pages while matching and inserting the next batch.
+        // Large result sets still get bounded intermediate memory reclamation.
+        if(rawTotal>=1000 || !"running".equals(state.optString("status")))SQLiteDatabase.releaseMemory();
         return page;
     }
     // Outside a search, narrow the scan before applying the normal duplicate policy.
@@ -2126,7 +2231,7 @@ public final class Store extends SQLiteOpenHelper {
                 boolean eligible=settings.acceptsFile(item)&&searchSelectionEligible(item.optString("source"),"new",true,item.optString("url"),item.optString("driveSourceId"),settings)
                         &&!"queued".equals(c.getString(3))&&!"downloading".equals(c.getString(3));
                 item.remove("url");item.remove("resourceKey");item.remove("catalogAnalysis");
-                item.put("sourceLabel",sourceLabel(item.optString("source"))).put("selectionEligible",eligible)
+                item.put("sourceLabel",sourceLabel(settings,item.optString("source"))).put("selectionEligible",eligible)
                         .put("handledSequence",c.getLong(1)).put("localUri",c.getString(2));rows.put(item);
             }catch(org.json.JSONException malformed){}
         }
@@ -2264,14 +2369,14 @@ public final class Store extends SQLiteOpenHelper {
         try { return new JSONObject().put("query", query).put("status", status).put("message", message); }
         catch (org.json.JSONException impossible) { throw new IllegalStateException(impossible); }
     }
-    private static String sourceLabel(String source) {
+    private static String sourceLabel(AppSettings settings,String source) {
         switch (source) {
             case "nigun": return AppText.source_nigun;
             case "news": return AppText.source_news;
             case "bot": return AppText.source_bot;
             case "shmil": return AppText.source_shmil;
             case "drive": return AppText.source_drive;
-            default: return PersonalSite.label(source);
+            default: return settings.siteLabel(source);
         }
     }
 
@@ -2424,7 +2529,7 @@ public final class Store extends SQLiteOpenHelper {
         return nativeSongPage(history,settings,query,offset,40);
     }
     synchronized SongPage nativeSongPage(boolean history,AppSettings settings,String query,int offset,int requestedLimit) {
-        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),Math.max(1,Math.min(40,requestedLimit)),true);
+        return songPageInternal(history,settings,query,history?"all":"new",Math.max(0,offset),Math.max(1,Math.min(50,requestedLimit)),true);
     }
     private SongPage songPageInternal(boolean history,AppSettings settings,String query,String requestedFilter,int offset,int limit,boolean nativePage) {
         String originalQuery = query == null ? "" : query;
@@ -3052,11 +3157,6 @@ public final class Store extends SQLiteOpenHelper {
         java.time.ZoneId zone = java.time.ZoneId.systemDefault();
         return Math.min(settings.activeDailyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeDailyLimit(), savedBytes(day, day, zone)),
                 settings.activeMonthlyLimit() == Long.MAX_VALUE ? Long.MAX_VALUE : CoreRules.remaining(settings.activeMonthlyLimit(), savedBytes(AppSettings.quotaCycleStart(day, settings.quotaResetDay), day, zone)));
-    }
-    private long usageColumn(String day, boolean download) {
-        try (Cursor c = getReadableDatabase().rawQuery("SELECT " + (download ? "download_bytes" : "bytes") + " FROM usage WHERE day=?", new String[]{day})) {
-            return c.moveToFirst() ? c.getLong(0) : 0L;
-        }
     }
     private long monthColumn(LocalDate day, int resetDay, boolean download) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT COALESCE(SUM(" + (download ? "download_bytes" : "bytes") + "),0) FROM usage WHERE day BETWEEN ? AND ?",

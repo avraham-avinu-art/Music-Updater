@@ -1,0 +1,42 @@
+name: Check ten recent ShirBot downloads
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/recent-shirbot-201]
+    paths: ['.github/workflows/qa-current-shirbot.yml', 'app/src/androidTest/java/com/musicupdater/app/BotMediaInstrumentedTest.java']
+permissions:
+  contents: read
+jobs:
+  recent:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        api: [35, 30]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          sudo chmod 666 /dev/kvm
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          script: |
+            mkdir -p online
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            bash .github/catalog/test-live-bot.sh

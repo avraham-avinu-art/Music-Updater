@@ -210,6 +210,13 @@ public final class Storage {
             if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
             store.finishReferenceScan(tree,!result.incomplete&&result.failed==0);
             committed=true;return result;
+        }catch(InterruptedException stopped){
+            // Merge only fully staged files. A partial traversal cannot prove deletions.
+            if(result.accepted>0){
+                store.finishReferenceScan(tree,false,result.accepted);
+                committed=true;
+            }
+            throw stopped;
         }finally{if(!committed)store.discardReferenceStage();}
     }
 

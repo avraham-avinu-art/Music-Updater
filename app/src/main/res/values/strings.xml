@@ -327,7 +327,6 @@
     <!-- מסכי ההגדרות -->
     <string name="settings_title">הגדרות</string>
     <string name="settings_schedule_title">עדכונים ותזמון</string>
-    <string name="settings_quotas_title">מכסות וסינון</string>
     <string name="settings_storage_title">אחסון ושמירה</string>
     <string name="settings_appearance_title">תצוגה</string>
     <string name="settings_download_preferences">העדפות הורדה</string>
@@ -345,7 +344,6 @@
     <string name="settings_theme_dark">כהה</string>
     <string name="settings_back_aria_label">חזרה להגדרות</string>
     <string name="settings_schedule">מועדים, טווח עדכונים ותנאי חיבור</string>
-    <string name="settings_quotas">נפח שימוש, גודל ומילים</string>
     <string name="settings_storage">תיקייה וסידור קבצים</string>
     <string name="settings_appearance">ערכת צבעים</string>
     <string name="settings_save_settings">שמירת ההגדרות</string>
@@ -369,11 +367,8 @@
     <string name="sync_paused">העדכון מושהה</string>
     <string name="sync_stopped">העדכון נעצר</string>
     <string name="sync_invalid_action">פעולת העדכון אינה תקינה</string>
-    <string name="sync_index_duplicates">מעדכן את אינדקס הקבצים שבתיקיית השמירה</string>
     <string name="sync_search_active">מחפש שירים במקורות שבחרת</string>
     <string name="search_scanning_source">מחפש במקור: {0}</string>
-    <string name="search_catalog_match">התאמת שם ואמן — מקורות חלופיים לבדיקה</string>
-    <string name="search_estimated_size">כ־{0} (משוער)</string>
     <string name="search_cancelled">החיפוש נעצר. התוצאות שכבר נמצאו נשמרו.</string>
     <string name="search_local_archive">התוצאות התקבלו מהארכיון השמור במכשיר</string>
     <string name="search_local_archive_only">התוצאות מהארכיון המקומי בלבד. {0}</string>
@@ -432,10 +427,8 @@
     <string name="sync_session_state_14">בודק מה חדש במקורות שבחרת</string>
     <string name="sync_session_state_15">מכסת השימוש הכללית נוצלה בזמן בדיקת המקורות. השירים שכבר נמצאו נשמרו ברשימה</string>
     <string name="sync_session_state_16">לא הצלחנו לקרוא את המקורות שבחרת. פירוט השגיאות מופיע במסך המקורות</string>
-    <string name="sync_session_check_2">יש יותר מדי קבצים בתיקייה לסריקה אחת. כדאי לבחור תיקייה קטנה יותר</string>
     <string name="sync_session_state_17">בודק אם נוספו שירים חדשים לפני המשך ההורדה</string>
     <string name="sync_session_unfinished">החיבור להורדה נקטע. השיר לא נספר ככישלון טכני ואפשר להמשיך כשהחיבור יחזור</string>
-    <string name="sync_session_unfinished_2">ההורדה לא הצליחה אחרי 3 ניסיונות. אפשר לנסות שוב מיומן הפעילות</string>
     <string name="sync_session_unfinished_7">. לשאר הקבצים לא נשאר מספיק נפח במכסת העדכון</string>
     <string name="sync_session_unfinished_9">לא נמצאו שירים חדשים לפי ההגדרות שבחרת</string>
     <string name="sync_session_unfinished_10">לא נשארו שירים זמינים להורדה מתוך הבחירה שלך</string>
@@ -453,7 +446,6 @@
     <string name="sync_session_check_7">תוכן הקובץ זהה לקובץ שכבר קיים</string>
     <string name="sync_session_transfer_result">תוכן הקובץ זהה לשיר שהורד בעבר דרך האפליקציה</string>
     <string name="sync_session_state_25">משווה את השיר הנוכחי לקבצים שבאינדקס</string>
-    <string name="sync_session_state_26">שומר פרטי זיהוי למניעת הורדות חוזרות</string>
     <string name="sync_session_state_27">שומר את הקובץ בתיקייה שבחרת</string>
     <string name="sync_session_state_28">נמצא שיר דומה. צריך לבחור אם להוריד אותו בכל זאת</string>
     <string name="sync_worker_sync_worker">מתחיל עדכון אוטומטי</string>
@@ -467,9 +459,7 @@
     <string name="update_pause_decorate">הפעלה מחדש</string>
 
     <!-- הגדרות · תזמון, תאריכים והעדפות הורדה -->
-    <string name="schedule_h2">עדכון אוטומטי וחיבור לרשת</string>
     <string name="schedule_strong">עדכון אוטומטי</string>
-    <string name="schedule_small">הורדת שירים גם כשהאפליקציה סגורה</string>
     <string name="schedule_button">א׳</string>
     <string name="schedule_button_2">ב׳</string>
     <string name="schedule_button_3">ג׳</string>
@@ -478,28 +468,17 @@
     <string name="schedule_button_6">ו׳</string>
     <string name="schedule_button_7">ש׳</string>
     <string name="schedule_p">העדכון האוטומטי יפעל רק ביום שסומן, גם כשהטווח עובר את חצות.</string>
-    <string name="schedule_label">שעות העדכון</string>
     <string name="schedule_window_start">משעה</string>
     <string name="schedule_window_end">עד שעה</string>
     <string name="schedule_p_2">אפשר לבחור שעות שעוברות את חצות. אם שתי השעות זהות, אפשר לעדכן בכל שעה. Android לפעמים דוחה עדכונים בגלל הסוללה או החיבור. לחיצה על ״עדכון עכשיו״ מאפשרת לעדכן גם מחוץ לשעות האלה, לפי מגבלת הנפח ותנאי החיבור שבחרתם.</string>
     <string name="schedule_strong_2">Wi-Fi או כבל רשת</string>
-    <string name="schedule_small_2">הורדה רק בחיבור שלא מוגדר כמוגבל בנפח</string>
     <string name="schedule_strong_3">רק בזמן טעינה</string>
-    <string name="schedule_small_3">הורדה רק כשהמכשיר מחובר למטען</string>
-    <string name="schedule_background_updates_title">עדכונים ברקע</string>
-    <string name="schedule_background_updates_card">Android עשוי להגביל עדכונים אוטומטיים כשהאפליקציה סגורה או כשהמסך כבוי. אם זה קורה, כדאי לבדוק את הגדרות הסוללה. כשהעדכונים עובדים כרגיל, אין צורך לשנות דבר.</string>
     <string name="schedule_open_battery_settings">בדיקת הגדרות הסוללה</string>
-    <string name="schedule_background_updates_card_2">מה נפתח ואיך לבדוק?</string>
-    <string name="schedule_background_updates_card_3">תיפתח רשימת ייעול הסוללה של Android. חפשו את ״</string>
-    <string name="schedule_background_updates_card_4">״ ובדקו את ההגבלה שלה. אם יש מסנן, בחרו ״כל האפליקציות״. אם הרשימה לא זמינה, ייפתחו פרטי האפליקציה; היכנסו שם לסעיף הסוללה, אם הוא קיים, ובדקו אם אפשר לאפשר פעילות ברקע. שמות האפשרויות משתנים בין מכשירים, וגם אחרי שינוי Android עשוי לדחות עדכונים.</string>
     <string name="schedule_h2_2">מאילו תאריכים להוריד?</string>
     <string name="schedule_p_3">לפי התאריך שמופיע באתר או בתיקייה</string>
     <string name="schedule_date_mode_aria_label">בחירת טווח העדכון</string>
     <string name="schedule_new">מהיום והלאה</string>
-    <string name="schedule_recent">ימים קודמים והלאה</string>
-    <string name="schedule_range">מתאריך והלאה</string>
     <string name="schedule_new_updates_help">העדכון כולל את כל השירים מיום הפעלת האפשרות ואילך, גם אם האפליקציה לא פעלה במשך כמה ימים.</string>
-    <string name="schedule_lookback_days">כמה ימים לכלול גם לפני תחילת העדכון?</string>
     <string name="schedule_lookback_field">ימים</string>
     <string name="schedule_date_range_fields_aria_label">לוח תאריכים לעדכון</string>
     <string name="schedule_date_range_fields">כל השירים מהתאריך שנבחר ואילך, כולל השלמה של ימים שלא בוצע בהם עדכון.</string>
@@ -508,7 +487,6 @@
     <string name="schedule_fresh_updates_policy_continue">המשך התור הנוכחי</string>
     <string name="schedule_fresh_updates_policy_new_first">העדפת שירים חדשים</string>
     <string name="schedule_p_5">בהעדפת שירים חדשים, האפליקציה בודקת אם נוספו שירים לכל היותר פעם בעשר דקות, בין קבצים. היא מסיימת את הקובץ הנוכחי ואז מקדימה שירים חדשים שמתאימים לטווח התאריכים ולמגבלת הנפח. בבחירה ידנית יורדים רק השירים שסומנו.</string>
-    <string name="settings_search_preferences">חיפוש ושמירת תוצאות</string>
     <string name="schedule_h3">בחירת גרסה וסינון לפי נפח</string>
     <string name="schedule_strong_4">להעדיף גרסה בנפח קטן יותר</string>
     <string name="schedule_small_4">כשנמצאות כמה גרסאות של אותו שיר ונפחן ידוע, תועדף הגרסה הקטנה. מגבלת הנפח להורדה נקבעת בנפרד בהמשך.</string>
@@ -629,8 +607,6 @@
     <string name="dialog_status_markup_11">ממתין להורדה</string>
     <string name="dialog_provider_label">מקור לא ידוע</string>
     <string name="new_updates_help">כל השירים מיום הפעלת האפשרות ואילך, גם לאחר ימים שבהם לא בוצע עדכון.</string>
-    <string name="new_updates_help_2">כולל ימים קודמים כפי שנבחרו, בנוסף לכל העדכונים העתידיים.</string>
-    <string name="new_updates_help_3">כולל את טווח העבר שנבחר, בנוסף לכל העדכונים העתידיים.</string>
     <string name="dialog_receive">לא התקבל אישור לשמירה. שנו שוב את הערך כדי לנסות מחדש.</string>
     <string name="dialog_action">ממתין לשמירה אוטומטית של ההגדרות.</string>
     <string name="dialog_action_2">להתחיל בלי לשמור?</string>
@@ -646,7 +622,6 @@
     <string name="dialog_action_12">הקבצים שכבר נשמרו יישארו בתיקייה. אפשר להפעיל את העדכון שוב מאוחר יותר.</string>
 
     <!-- הורדה, השמעה ותוצאות · הודעות Android -->
-    <string name="album_unknown_artist">אמן לא ידוע</string>
     <string name="calendar_month_tishrei">תשרי</string>
     <string name="calendar_month_cheshvan">חשוון</string>
     <string name="calendar_month_kislev">כסלו</string>
@@ -684,11 +659,7 @@
     <string name="download_selection_illegal_argument_exception_2">בחירת השירים לא תקינה. אפשר לרענן את הרשימה ולסמן אותם שוב</string>
     <string name="inline_player_show">טוען את השיר…</string>
     <string name="inline_player_show_2">השהיה</string>
-    <string name="inline_player_show_3">לא הצלחנו להשמיע את הקובץ</string>
-    <string name="inline_player_on_stop_tracking_touch">לא הצלחנו להשמיע את הקובץ. בדקו את הקישור ואת מכסת השימוש הכללית.</string>
-    <string name="inline_player_on_stop_tracking_touch_2">לא הצלחנו לפתוח את השיר. בדקו את הקישור ואת מכסת השימוש הכללית.</string>
     <string name="inline_player_publish">השמעה</string>
-    <string name="quota_preview_source_open">המקור לא מאפשר השמעה ישירה</string>
     <string name="quota_preview_source_ioexception">המקור לא החזיר קובץ שמע</string>
     <string name="quota_preview_source_ioexception_2">קובץ השמע גדול מדי</string>
     <string name="quota_preview_source_refund">מכסת השימוש הכללית נוצלה</string>
@@ -735,7 +706,6 @@
     <string name="app_settings_validate_4">ההגדרות לא נשמרו. אפשר לנסות שוב</string>
     <string name="app_settings_illegal_argument_exception_18">צריך לסדר את כל המקורות ברשימה</string>
     <string name="app_settings_illegal_argument_exception_19">כל מקור צריך להופיע פעם אחת בסדר העדכונים</string>
-    <string name="main_activity_message">הבקשה גדולה מדי. אפשר לצמצם את הבחירה ולנסות שוב</string>
     <string name="main_activity_publish">העדכון הפעיל נעצר עקב שינוי הגדרות. אפשר להתחיל אותו שוב</string>
     <string name="main_activity_illegal_argument_exception">תוצאות החיפוש השתנו. צריך לבחור שוב את השירים מהרשימה הנוכחית</string>
     <string name="main_activity_illegal_argument_exception_2">הבקשה הזאת כבר נסגרה. אפשר לבדוק את המצב המעודכן במסך</string>
@@ -750,11 +720,6 @@
     <string name="main_activity_message_3">לאפס את רשימת הספרייה?</string>
     <string name="main_activity_message_4">הרשימה תתרוקן. קובצי המוזיקה יישארו בתיקיות שלהם, ומניעת הכפילויות תמשיך לפעול. אפשר להציג את הקבצים שוב בלחיצה על סריקת התיקייה.</string>
     <string name="main_activity_message_5">רשימת הספרייה אופסה</string>
-    <string name="main_activity_run_on_ui_thread_6">לכלול את שיר בוט?</string>
-    <string name="main_activity_run_on_ui_thread_7">בשיר בוט תאריכי פרסום רבים ידועים לפי חודש בלבד. בטווח שבחרתם עדיין אין מספיק תצפיות באפליקציה כדי לזהות את ימי הפרסום. הכללה עלולה להציג גם שירים מימים אחרים באותו חודש.</string>
-    <string name="main_activity_run_on_ui_thread_8">לכלול</string>
-    <string name="main_activity_run_on_ui_thread_9">לא לכלול</string>
-    <string name="main_activity_run_on_ui_thread_10">הפעולה לא בוצעה</string>
     <string name="main_activity_enqueue">כבר יש עדכון פעיל. אפשר לחכות שיסתיים או לעצור אותו</string>
     <string name="main_activity_ask_bot_range">צריך להפעיל לפחות מקור אחד במסך המקורות</string>
     <string name="main_activity_illegal_argument_exception_4">השירים שבחרת אינם זמינים כרגע להורדה. אפשר לחפש שוב ולבדוק את המקורות</string>
@@ -770,11 +735,7 @@
     <string name="main_activity_show_picker_alternatives_2">תיקיות המחשב ב־Gesher</string>
     <string name="main_activity_show_picker_alternatives_3">ניסיון נוסף עם בורר Windows</string>
     <string name="main_activity_show_picker_alternatives_4">ניסיון נוסף עם בורר Android</string>
-    <string name="main_activity_explanation">אפשר לשמור בתיקיית Music של האפליקציה בלי לפתוח את בורר התיקיות. הקבצים יהיו זמינים דרך הספרייה באפליקציה.</string>
-    <string name="main_activity_show_managed_folder_choice">תיקיית האפליקציה</string>
-    <string name="main_activity_show_managed_folder_choice_2">\n\nהקבצים בתיקייה הזו יימחקו אם תסירו את האפליקציה.</string>
     <string name="main_activity_browse_folders">קריאה וכתיבה באחסון</string>
-    <string name="main_activity_browse_folders_2">גישה לתיקיות</string>
     <string name="main_activity_browse_folders_5">פתיחת ההרשאה</string>
     <string name="main_activity_browse_folders_6">אפשר לבחור תיקייה במחשב באמצעות בורר Windows.\n\nלעיון בכוננים מתוך האפליקציה, פתחו את מרכז הבקרה של Gesher והפעילו PC Storage, אם האפשרות קיימת בגרסה המותקנת. בחרו שם את הכוננים שתרצו להציג, ואשרו לאפליקציה ניהול כל הקבצים.</string>
     <string name="main_activity_browse_folders_7">לא נמצאה כרגע תיקייה משותפת. פתחו את הגדרות השיתוף של האמולטור ובחרו שם תיקייה במחשב. לאחר מכן אפשר לחזור לכאן ולבחור אותה.\n\nהאפליקציה יכולה לגשת לתיקיות שהאמולטור חושף ל־Android.</string>
@@ -784,7 +745,6 @@
     <string name="main_activity_message_13">אפשר לשנות את הרשאת האחסון בהגדרות Android</string>
     <string name="main_activity_message_14">הגישה לקבצים מאושרת</string>
     <string name="main_activity_message_15">ההרשאה לא אושרה. אפשר להשתמש בבורר Android דרך הגדרות האחסון</string>
-    <string name="main_activity_save_destination">תיקיית האפליקציה · Music</string>
     <string name="main_activity_message_16">תיקיית השמירה נבחרה.</string>
     <string name="main_activity_save_destination_2">תיקיית המוזיקה</string>
     <string name="native_calendar_error">צריך לבחור תאריך תקין</string>
@@ -815,16 +775,11 @@
     <string name="drive_source_illegal_argument_exception">שם תיקיית Drive יכול להכיל עד 80 תווים</string>
     <string name="drive_source_illegal_argument_exception_2">שם תיקיית Drive צריך להיות בשורה אחת</string>
     <string name="drive_source_illegal_argument_exception_3">צריך להדביק קישור https לתיקייה ב־Google Drive, או את מזהה התיקייה</string>
-    <string name="music_shmil_parse_catalog">הרשימה של מיוזיק שמיל גדולה ממגבלת הסריקה. ננסה שוב בעדכון הבא</string>
     <string name="music_shmil_ioexception">הרשימה של מיוזיק שמיל השתנתה או לא נטענה במלואה. ננסה שוב בעדכון הבא</string>
     <string name="source_repository_load">תיקיות Google Drive</string>
     <string name="source_repository_load_2">סדר המקורות לא תקין. צריך לשמור שוב את ההגדרות</string>
     <string name="source_repository_message">המקור לא ענה בזמן. ננסה שוב בעדכון הבא</string>
-    <string name="source_repository_load_one">הגענו ל־5,000 שירים במקור הזה. אפשר לבחור טווח תאריכים קצר יותר</string>
-    <string name="source_repository_load_one_2">הגענו ל־5,000 תוצאות במקור הזה. אפשר לצמצם את החיפוש</string>
     <string name="source_repository_ioexception">רשימת השירים באתר שיר חדש השתנתה, ואי אפשר לקרוא אותה כרגע</string>
-    <string name="source_repository_ioexception_2">החיפוש נעשה ברשימה ובעמודים שהאתר מציג. האתר לא מספק כאן ארכיון מלא של כל השירים</string>
-    <string name="source_repository_ioexception_3">האתר מציג רק את השירים האחרונים. ייתכן ששירים ישנים יותר בטווח שבחרת חסרים ברשימה</string>
     <string name="source_repository_ioexception_4">חלק מהעמודים הישנים לא נסרקו. אפשר לבחור טווח תאריכים קצר יותר</string>
     <string name="source_repository_ioexception_5">רשימת השירים באתר חדשות המוזיקה השתנתה, ואי אפשר לקרוא אותה כרגע</string>
     <string name="source_repository_ioexception_6">נסרק רק חלק מעמודי תוצאות החיפוש באתר. אפשר לצמצם את החיפוש</string>
@@ -834,7 +789,6 @@
     <string name="source_repository_note_2">נבדק המאגר הציבורי לפי שם. חיפוש זה אינו מוגבל לחודשי העדכון</string>
     <string name="source_repository_note_3">בארכיון הציבורי של שיר בוט אין חודשים שחופפים לטווח שנבחר. המאגר המלא זמין בחיפוש לפי שם</string>
     <string name="source_repository_ioexception_8">לא הצלחנו לקרוא את חודשי הארכיון של שיר בוט. ננסה שוב בעדכון הבא</string>
-    <string name="source_repository_ioexception_12">. חלק מהארכיון לא נסרק בגלל מגבלת הרשימה; אפשר לבחור טווח קצר יותר</string>
     <string name="source_repository_note_5">נבדקה הרשימה הציבורית המלאה של מיוזיק שמיל. התאריכים הם ימי ההעלאה למקור; רשומות ללא קובץ שמע לא נכללות</string>
     <string name="source_repository_message_2">התיקייה כבויה</string>
     <string name="source_repository_load_drive_api">התיקייה נסרקה. התאריכים הם תאריכי העדכון של הקבצים ב־Drive</string>
@@ -842,7 +796,6 @@
     <string name="source_repository_note_7">לא הצלחנו לקרוא את תיקיות Drive. פרטי התקלה מופיעים ליד כל תיקייה</string>
     <string name="source_repository_note_8">נסרק רק חלק מהתיקיות או מהקבצים ב־Drive. הפרטים מופיעים ליד כל תיקייה</string>
     <string name="source_repository_note_9">תיקיות Drive נסרקו. התאריכים הם תאריכי העדכון של הקבצים</string>
-    <string name="source_repository_drive_limit_message">הגענו למגבלת הסריקה המשותפת לתיקיות Drive. חלק מהקבצים לא נסרקו; אפשר לכבות תיקיות או לבחור תיקיות קטנות יותר</string>
     <string name="source_repository_drive_failure">Drive לא ענה בזמן. הקבצים שכבר התקבלו נשארו ברשימה; ננסה שוב בעדכון הבא</string>
     <string name="source_repository_load_drive_api_3">אי אפשר לקרוא את הרשימה שהתקבלה מ־Drive</string>
     <string name="source_repository_attach_drive_context">Drive החזיר רק חלק מהקבצים. ייתכן שחסרים שירים ברשימה</string>
@@ -912,7 +865,6 @@
     <string name="local_folder_picker_show">בחרו תיקייה במחשב לשמירת המוזיקה</string>
     <string name="local_folder_picker_show_2">בחרו תיקייה משותפת שהוגדרה באמולטור</string>
     <string name="local_folder_picker_show_3">בחרו תיקייה לשמירת המוזיקה</string>
-    <string name="local_folder_picker_show_4">מיקומים</string>
     <string name="local_folder_picker_show_5">תיקייה קודמת</string>
     <string name="local_folder_picker_show_6">שמירה כאן</string>
     <string name="local_folder_picker_show_7">תיקייה חדשה</string>
@@ -988,16 +940,12 @@
     <string name="sync_index_complete">הסריקה הסתיימה: נקראו {0} קבצים; בספרייה מוצגים {1} שירים.</string>
     <string name="sync_index_unreadable">. {0} קבצים לא נפתחו לבדיקה</string>
     <string name="sync_search_found">נמצאו {0} שירים. אפשר לבחור מה להוריד במסך החיפוש</string>
-    <string name="sync_local_catalog_progress">נמצאו {0} שירים בארכיון המקומי. בודק אם יש תוספות ברשת</string>
     <string name="sync_local_catalog_waiting">נמצאו {0} שירים לפי הנתונים השמורים במכשיר. לא ניתן לבדוק תוספות או להוריד כעת: {1}</string>
     <string name="song_duration_label">משך השמע</string>
-    <string name="sync_refresh_complete">הרשימה עודכנה: {0} שירים לפי ההגדרות שבחרת</string>
-    <string name="sync_index_warning">לא היה אפשר לבדוק {0} קבצים קיימים</string>
     <string name="sync_retry_progress">ההורדה של {0} לא הצליחה. ניסיון {1} מתוך 3</string>
     <string name="sync_downloads_saved">נשמרו {0} שירים חדשים</string>
     <string name="sync_duplicates_skipped">. דילגנו על {0} שירים שכבר קיימים</string>
     <string name="sync_download_failures">. {0} הורדות לא הצליחו. אפשר לנסות שוב</string>
-    <string name="sync_duplicate_files_unreadable">. {0} קבצים בתיקייה לא נפתחו לבדיקת כפילויות</string>
     <string name="sync_size_check_progress">בודק נפחי קבצים: {0} / {1}</string>
     <string name="sync_current_download">מוריד: {0}</string>
     <string name="source_bot_scanned_months">נבדקו {0} חודשי ארכיון. התאריכים במקור הם ברמת חודש בלבד</string>
@@ -1014,7 +962,6 @@
     <string name="folder_picker_shared_storage_path">אחסון משותף\n{0}</string>
     <string name="folder_picker_shared_windows_path">תיקייה משותפת עם Windows\n{0}</string>
     <string name="folder_picker_storage_volume_path">אחסון נוסף\n{0}</string>
-    <string name="folder_picker_permission_prompt">כדי לבחור תיקייה מתוך האפליקציה, צריך לאפשר {0}. כך אפשר לשמור גם באחסון המשותף ובכרטיס זיכרון.</string>
     <string name="journal_filtered_size_reason">גודל הקובץ חורג מהמגבלה: {0}</string>
     <string name="journal_filtered_word_reason">דילגנו על השיר כי השם שלו מכיל את הביטוי שסיננת: {0}</string>
     <!-- ממשק האפליקציה · הודעות ונגישות עם ערכים משתנים -->
@@ -1076,8 +1023,8 @@
     <string name="range_historical_help">העדכון מתחיל בתאריך שנבחר וממשיך לכל השירים שיתפרסמו בהמשך.</string>
     <string name="traffic_settings_title">מכסות ונפח גלישה</string>
     <string name="traffic_settings_menu">מגבלות שימוש ופירוט לפי פעולה</string>
-    <string name="duplicate_settings">סינון כפילויות</string>
-    <string name="duplicate_settings_menu">בדיקת שמע וסריקת המוזיקה הקיימת</string>
+    <string name="duplicate_settings">סינון הורדות</string>
+    <string name="duplicate_settings_menu">מניעת כפילויות, סריקת תיקיות וסינון לפי מילים</string>
     <string name="duplicate_checks">בדיקות לזיהוי כפילויות</string>
     <string name="duplicate_filter_enabled">סינון כפילויות</string>
     <string name="duplicate_filter_disabled_help">כשהסינון כבוי, אפשר להוריד שוב גם שיר שכבר ירד. עדכון אוטומטי מוריד כל קובץ פעם אחת מכל מקור.</string>
@@ -1085,11 +1032,11 @@
     <string name="duplicate_light">קל</string>
     <string name="duplicate_normal">רגיל</string>
     <string name="duplicate_strict">מחמיר</string>
-    <string name="duplicate_levels_help">סינון קל בודק קבצים זהים. סינון רגיל משווה גם נתוני שירים והקלטות. סינון מחמיר בודק גם התאמות נוספות בשם השיר, באמן ובמשך ההקלטה.</string>
+    <string name="duplicate_levels_help">קל בודק זהות קבצים. רגיל בודק גם התאמה לפי פרטי השיר וההקלטה. מחמיר מסנן גם התאמות אפשריות כששם השיר והאמן זהים, הגרסה תואמת והפרש האורך הוא עד שנייה. רמה זו עלולה לסנן גם ביצועים דומים.</string>
     <string name="duplicate_audio">בדיקת שמע</string>
     <string name="duplicate_audio_help">כשהבדיקה כבויה, סריקת התיקייה מסתמכת על שמות הקבצים וגודלם בלי לקרוא את תוכנם. לאחר הפעלת הבדיקה מחדש, סרקו שוב כדי להשלים את נתוני השמע.</string>
-    <string name="filters_settings_title">העדפות וסינון הורדות</string>
-    <string name="filters_settings_menu">העדפות הורדה, מילות סינון וגודל קובץ</string>
+    <string name="filters_settings_title">העדפות חיפוש והורדות</string>
+    <string name="filters_settings_menu">חיפוש, תצוגת הרשימות, גודל קבצים וחילוץ</string>
     <string name="traffic_dashboard_title">ניצול נפח הגלישה</string>
     <string name="traffic_period_label">תקופת הדוח</string>
     <string name="traffic_cycle">מחזור נוכחי</string>
@@ -1101,7 +1048,7 @@
     <string name="traffic_search">חיפוש שירים יזום</string>
     <string name="traffic_metadata">קריאת פרטים וגודל קובץ</string>
     <string name="traffic_preview">השמעה מקדימה</string>
-    <string name="traffic_failed">הורדות שנכשלו</string>
+    <string name="traffic_failed">הורדות שנכשלו, נעצרו או נקטעו</string>
     <string name="traffic_duplicate">הורדות שסווגו ככפולות אחרי קריאת שמע</string>
     <string name="traffic_interrupted">הורדות שנעצרו או נקטעו</string>
     <string name="traffic_filtered">הורדות שנחסמו בסינון</string>
@@ -1127,9 +1074,8 @@
     <string name="time_hour">שעה</string>
     <string name="time_minute">דקות</string>
     <string name="home_cancel_waiting">ביטול ההמתנה</string>
-    <string name="home_waiting_cancelled">במנוחה</string>
     <string name="reference_scan_title">סריקה למניעת כפילויות</string>
-    <string name="reference_help">אפשר לבחור תיקיות מוזיקה קיימות. כל תיקייה תיסרק מיד עם בחירתה. הנתונים נשמרים בזיכרון נפרד למניעת כפילויות בלבד ואינם מתווספים לספרייה. ניתן לסרוק תיקיות נוספות.</string>
+    <string name="reference_help">בחירת תיקייה מתחילה סריקה מיד. רמת הסינון ובדיקת השמע חלות גם על הקבצים האלה. עצירת הסריקה שומרת את הקבצים שכבר נבדקו. הרשומות משמשות למניעת כפילויות בלבד ואינן מתווספות לספרייה.</string>
     <string name="reference_count_label">שירים שנשמרו בזיכרון הסריקה</string>
     <string name="reference_no_folder">טרם נבחרה תיקייה לסריקה</string>
     <string name="reference_selected">תיקייה שנבחרה: {0}</string>
@@ -1158,7 +1104,6 @@
     <string name="lookup_search_sizes">בירור נפח ומשך בתוצאות החיפוש</string>
     <string name="lookup_search_sizes_hint">בירור פרטים חסרים לאחר הצגת התוצאות, עד 64 בדיקות קצרות במשך דקה, בהתאם למכסת הגלישה. הבדיקה אינה מורידה את השירים בשלמותם. מידע שלא ניתן לברר נשאר חסר.</string>
     <string name="lookup_update_details">בירור נפח ומשך בזמן עדכון</string>
-    <string name="lookup_update_details_hint">כבוי כברירת מחדל לחיסכון במשאבים. בהפעלה יתבצעו בדיקות כותרות קצרות לרשומות חדשות שחסר בהן מידע, עד 64 בדיקות בדקה. מידע שכבר קיים במאגר או שמגיע מהמקור מוצג תמיד. בדיקות נפח הנדרשות לסינון או למכסות אינן מתבטלות.</string>
     <string name="drive_quota_later">מכסת ההורדות של המקור מוצתה. אפשר לנסות שוב מאוחר יותר.</string>
     <string name="link_not_found">קישור ההורדה לא נמצא (404).</string>
     <string name="search_live_spelling_partial">הוצגו גם התאמות מהמאגר השמור. חיפוש השרת אינו מבטיח איתור של כל צורות הכתיב החדשות.</string>
@@ -1175,8 +1120,7 @@
     <string name="search_sort_shortest">משך שמע — מהקצר לארוך</string>
     <string name="search_sort_longest">משך שמע — מהארוך לקצר</string>
     <string name="search_reset_results">ניקוי תוצאות החיפוש</string>
-    <string name="search_page_count">מספר תוצאות בעמוד חיפוש</string>
-    <string name="search_page_auto">לפי גודל המסך</string>
+    <string name="search_page_count">מספר שירים בעמוד במסך הבית ובחיפוש</string>
     <string name="search_retention">שמירת תוצאות החיפוש</string>
     <string name="search_retention_keep">לשמור עד לניקוי ידני</string>
     <string name="search_retention_screen">לנקות ביציאה ממסך החיפוש</string>
@@ -1305,7 +1249,7 @@
     <string name="reference_partial">" — סריקה חלקית"</string>
     <string name="reference_rescan">סריקה מחדש</string>
     <string name="reference_scanned">תיקיות שנסרקו</string>
-    <string name="reference_stopped">סריקת התיקייה נעצרה.</string>
+    <string name="reference_stopped">סריקת התיקייה נעצרה. קבצים שבדיקתם הושלמה נשמרו בזיכרון הסריקה.</string>
     <string name="scan_interrupted">הסריקה הופסקה.</string>
     <string name="scan_stop">עצירת הסריקה</string>
     <string name="scan_stopped">הסריקה נעצרה.</string>
@@ -1313,19 +1257,15 @@
     <string name="storage_album_help">ב־Drive תישמר תיקיית משנה ייעודית עם כמה שירים. באתרים תיווצר תיקייה בשם הפרסום רק אם הוא מסומן כאלבום וכל רצועותיו נבחרו להורדה.</string>
     <string name="storage_choose_destination">בחירת תיקיית שמירה</string>
     <string name="storage_current">תיקיית השמירה: {0}</string>
-    <string name="storage_help">הסבר על שמירת שירים</string>
     <string name="storage_organization">סידור הקבצים</string>
     <string name="storage_permission_details">כדי להציג את התיקיות במכשיר ולשמור שירים בתיקייה שתבחרו, יש לאפשר לאפליקציה ״{0}״. ההרשאה מאפשרת לקרוא ולכתוב קבצים גם מחוץ לתיקייה שנבחרה.\n\nלאחר האישור חזרו לאפליקציה לבחירת התיקייה.</string>
-    <string name="storage_permission_summary">נדרשת הרשאת {0} המאפשרת גישה גם לקבצים מחוץ לתיקייה שתבחרו.</string>
+    <string name="storage_permission_summary">שמירה מהירה ומחיקה ישירה דורשות הרשאת {0}.</string>
     <string name="storage_permission_title">הרשאה לעיון בתיקיות המכשיר</string>
     <string name="storage_replace">החלפת תיקיית השמירה</string>
-    <string name="storage_save_songs">שמירת שירים</string>
-    <string name="storage_system_access">הסייר מאפשר לאשר גישה רק לתיקייה שתבחרו ולתיקיות שבתוכה.</string>
+    <string name="storage_system_access">בסייר הגישה מוגבלת לתיקייה שתבחרו. השמירה עלולה להיות איטית יותר והמחיקה לא תמיד אפשרית.</string>
     <string name="storage_system_picker">בחירה בסייר המכשיר</string>
 
     <!-- תאריכים ותזמון -->
-    <string name="calendar_invalid">תאריך אינו נתמך</string>
-    <string name="calendar_pick_hebrew">בחירת תאריך עברי</string>
     <string name="schedule_charging">עדכון בזמן טעינה בלבד</string>
     <string name="schedule_charging_help">העדכון האוטומטי יפעל רק כשהמכשיר מחובר למטען.</string>
     <string name="schedule_disabled_help">לאחר ההפעלה, האפליקציה תבדוק ותוריד שירים חדשים באופן אוטומטי בימים, בשעות ובתנאים שתבחרו.</string>
@@ -1383,7 +1323,6 @@
     <!-- תצוגה, פעולות משותפות ונגישות -->
     <string name="cancel_action">בטל</string>
     <string name="choice_prompt">בחרו אפשרות</string>
-    <string name="choose_action">בחר</string>
     <string name="confirm_ok">אישור</string>
     <string name="disclosure_closed">סגור</string>
     <string name="disclosure_open">פתוח</string>
@@ -1442,9 +1381,9 @@
     <string name="guide_auto">איך מעדכנים אוטומטית?</string>
     <string name="guide_auto_body">פתחו את ״עדכונים ותזמון״, הפעילו עדכון אוטומטי ובחרו ימים ושעות. ודאו שבחרתם תיקיית שמירה. אם הגדרתם הורדה רק בחיבור אלחוטי או בזמן טעינה, העדכון ימתין עד שיתקיימו גם התנאים האלה.</string>
     <string name="guide_search">איך מוצאים שיר מסוים?</string>
-    <string name="guide_search_body">במסך החיפוש הקלידו שם שיר או אמן, או בחרו טווח תאריכים. לחצו על כפתור ההשמעה כדי להאזין. להורדת כמה שירים סמנו אותם ובחרו בהורדת הפריטים שנבחרו. בהגדרות אפשר לשנות את מספר התוצאות בעמוד.</string>
+    <string name="guide_search_body">במסך החיפוש הקלידו שם שיר או אמן, או בחרו טווח תאריכים. לחצו על כפתור ההשמעה כדי להאזין. להורדת כמה שירים סמנו אותם ובחרו בהורדת הפריטים שנבחרו. ב״העדפות חיפוש והורדות״ בוחרים כמה שירים יופיעו בעמוד במסך הבית ובחיפוש — 20, 30, 40 או 50.</string>
     <string name="guide_duplicates">מה עושים אם כבר יש לי מוזיקה?</string>
-    <string name="guide_duplicates_body">פתחו בהגדרות את ״סינון כפילויות״ ובחרו תיקייה לסריקה. הקבצים נשארים במקומם. לסריקה מהירה אפשר לכבות את בדיקת השמע. עם סינון כבוי, הורדה ידנית יכולה להוריד שוב שיר שכבר קיים.</string>
+    <string name="guide_duplicates_body">פתחו בהגדרות את ״סינון הורדות״ ובחרו תיקייה לסריקה. הקבצים נשארים במקומם. לסריקה מהירה אפשר לכבות את בדיקת השמע. עם סינון כבוי, הורדה ידנית יכולה להוריד שוב שיר שכבר קיים.</string>
     <string name="guide_library">איפה מוצאים את מה שירד?</string>
     <string name="guide_library_body">פתחו את הספרייה כדי לחפש שירים שנשמרו במכשיר ולהשמיע אותם. אם העברתם קובץ לתיקייה אחרת, סרקו את התיקייה החדשה כדי לעדכן את הרשימה.</string>
     <string name="guide_retry">מה עושים כשהורדה נכשלת?</string>
@@ -1472,21 +1411,27 @@
     <string name="extract_archive_failed">לא ניתן לחלץ את השירים. בדקו שהקובץ תקין, שאינו מוגן בסיסמה ושיש מספיק מקום פנוי.</string>
     <string name="discard_archive">מחיקת הקובץ הדחוס לאחר החילוץ</string>
     <string name="discard_archive_help">רק אחרי בדיקה שכל השירים נשמרו או כבר קיימים במכשיר, יישארו השירים בלבד. קבצים דחוסים שכבר היו במכשיר לא יימחקו.</string>
-    <string name="saved_searches">חיפושים שמורים</string>
-    <string name="saved_search_add">שמירת החיפוש הנוכחי</string>
-    <string name="saved_search_empty">אפשר לשמור שם או טווח תאריכים שהזנתם ולבחור בהם שוב בהמשך.</string>
-    <string name="saved_search_restore">טעינה לשדה החיפוש</string>
+    <string name="saved_searches">רשימות תוצאות שמורות</string>
+    <string name="saved_search_add">שמירת כל התוצאות</string>
+    <string name="saved_search_empty">בסיום החיפוש אפשר לשמור כאן את התוצאות מכל העמודים ולפתוח אותן גם בלי רשת. קובצי השמע עצמם אינם נשמרים ברשימה.</string>
+    <string name="saved_search_restore">פתיחה</string>
     <string name="saved_search_delete">הסרה</string>
-    <string name="saved_search_confirm">להסיר את ״{0}״ מהחיפושים השמורים?</string>
+    <string name="saved_search_confirm">להסיר את הרשימה ״{0}״? קבצים שהורדתם יישארו במכשיר.</string>
+    <string name="saved_list_name">שם הרשימה</string>
+    <string name="saved_list_rename">שינוי שם</string>
+    <string name="saved_list_error">לא ניתן להשלים את הפעולה. בדקו ששם הרשימה אינו ריק ושהחיפוש הסתיים.</string>
+    <string name="saved_list_busy">אפשר לפתוח רשימה לאחר סיום הפעולה הנוכחית.</string>
+    <string name="saved_list_replace">להחליף את התוצאות המוצגות ברשימה השמורה? תוצאות שלא שמרתם ייעלמו.</string>
     <string name="saved_search_range">מ־{0} עד {1}</string>
     <string name="personal_sites">אתרים אישיים</string>
     <string name="personal_site_help">הוסיפו כתובת ציבורית של רשימת שירים. האפליקציה תבדוק גם עמודי המשך ועמודי שירים מקושרים באתר. שירים ללא תאריך באתר יופיעו בחיפוש לפי שם בלבד.</string>
-    <string name="personal_site_invalid">הזינו כתובת מלאה של עמוד ציבורי שמתחילה ב־https://</string>
+    <string name="personal_site_invalid">הזינו כתובת תקינה של אתר התומך בחיבור מאובטח.</string>
     <string name="personal_site_duplicate">העמוד הזה כבר נמצא ברשימה.</string>
     <string name="personal_site_empty">לא נמצאו בעמוד קישורים ישירים לקובצי שמע או נגני שמע נתמכים.</string>
     <string name="personal_site_remove">הסרת האתר</string>
     <string name="personal_site_confirm">להסיר את {0} מרשימת המקורות? השירים שהורדתם יישארו במכשיר.</string>
     <string name="personal_site_add">הוספת אתר</string>
+    <string name="personal_site_name">שם האתר (לא חובה)</string>
     <string name="personal_site_address">כתובת העמוד</string>
     <string name="personal_site_partial">הסריקה טרם הושלמה. הבדיקה הבאה תמשיך מהעמודים שנותרו.</string>
     <string name="personal_site_limit">האתר חורג ממגבלת 5,000 העמודים לסריקה. כדי לקבל תוצאות מלאות הוסיפו כתובת של מדור מצומצם יותר.</string>
@@ -1500,4 +1445,21 @@
     <string name="site_no_session">לא נמצאה עוגיית התחברות באתר. אפשר לנסות שוב לאחר הכניסה.</string>
     <string name="site_no_profile">כניסה מבודדת לאתר אינה זמינה. כדאי לעדכן את Android System WebView.</string>
     <string name="site_account_info">היכנסו באתר עצמו ואשרו שימוש בעוגיות האתר לחיפוש, להשמעה ולהורדה. כניסה דרך אתר חיצוני אינה נתמכת כאן. ניתוק ישאיר את השירים שכבר נשמרו בקטלוג המקומי.</string>
+    <string name="drive_shared_help">אפשר להוסיף קישור לתיקייה ציבורית או לתיקייה ששותפה איתכם, גם אם היא לא נמצאת באחסון שלכם. לאחר השמירה בחרו ״חיבור תיקייה לחשבון Google״ והיכנסו לחשבון שקיבל גישה.</string>
+    <string name="drive_account_check">בודקים אם החשבון יכול לקרוא את תוכן התיקייה…</string>
+    <string name="drive_account_denied">התיקייה לא נמצאה או שאין לחשבון שנבחר גישה לתוכן שלה. בחרו בחשבון שקיבל גישה או בקשו מבעל התיקייה לשתף אותה איתכם.</string>
+    <string name="drive_account_connected">התיקייה מחוברת לחשבון Google</string>
+    <string name="drive_account_connect">חיבור תיקייה לחשבון Google</string>
+    <string name="drive_account_info">Google תבקש הרשאת קריאה לכל הקבצים ב־Drive. האפליקציה תסרוק דרך החשבון רק את התיקייה שנבחרה ותיקיות המשנה שלה. אפשר לנתק את התיקייה כאן ולבטל את ההרשאה בחשבון Google.</string>
+    <string name="drive_account_disconnect">ניתוק התיקייה מהחשבון במכשיר</string>
+    <string name="drive_account_error">לא ניתן לקבל גישה לתיקייה. בדקו את החיבור לחשבון Google ואת הרשאת הקריאה לתיקייה.</string>
+    <string name="archive_title">הורדה וחילוץ של קבצים דחוסים</string>
+    <string name="search_options">תאריכים ושמירת תוצאות</string>
+    <string name="page_options">תצוגת הרשימות</string>
+    <string name="guide_intro">איך מתחילים?</string>
+    <string name="guide_purpose">מעדכן מיוזיק מרכז שירים ממקורות שתבחרו, כדי שתוכלו לחפש שירים ולהוריד מוזיקה חדשה למכשיר.</string>
+    <string name="guide_steps">1. פתחו את ״מקורות״ ובחרו מאיפה לקבל שירים.\n2. בחרו תיקיית שמירה בהגדרות.\n3. רעננו את הרשימה במסך הבית או חפשו לפי שם או תאריך במסך החיפוש.\n4. סמנו את השירים שתרצו והורידו אותם. את השירים שנשמרו תמצאו בספרייה.</string>
+    <string name="audio_enabled_help">בסריקה האפליקציה קוראת את תוכן הקבצים כדי לזהות עותקים גם אם שמם שונה. בסינון רגיל ומחמיר היא יכולה גם להשוות את הצליל של הקלטות דומות. הבדיקה מאריכה את הסריקה.</string>
+    <string name="reference_scan_stopped_count">עד העצירה נשמרו בזיכרון הסריקה {0} קבצים.</string>
+    <string name="search_source_timeout">בדיקת המקור לא הסתיימה בזמן. התוצאות שכבר התקבלו נשארו ברשימה.</string>
 </resources>

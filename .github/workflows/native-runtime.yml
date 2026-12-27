@@ -12,6 +12,8 @@ on:
         type: boolean
         default: true
         required: true
+env:
+  ORG_GRADLE_PROJECT_driveOAuth: ${{ vars.DRIVE_OAUTH_ENABLED == 'true' }}
 permissions:
   contents: read
   actions: read
@@ -129,6 +131,9 @@ jobs:
           cp app/build-personal/outputs/apk/debug/app-debug.apk deliver/personal-debug.apk
           cp app/build-personal/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/personal-tests.apk
           python3 scripts/verify-personal-edition.py deliver/personal-release.apk
+          if [ "$ORG_GRADLE_PROJECT_driveOAuth" != "true" ]; then
+            ./gradlew --no-daemon -PpersonalEdition=true -PdriveOAuth=true assembleDebug lintDebug testDebugUnitTest --tests "*DriveAccessTest" --tests "*SiteAccountTest" --tests "*PersonalSiteTest"
+          fi
           cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk

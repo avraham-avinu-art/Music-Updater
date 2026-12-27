@@ -34,7 +34,7 @@ final class LocalFolderPicker {
     private final List<File> entries = new ArrayList<>();
     private AlertDialog dialog, createDialog;
     private TextView path, status;
-    private Button locations, up;
+    private Button up;
     private LinearLayout navigation;
     private ListView list;
     private File current;
@@ -71,18 +71,12 @@ final class LocalFolderPicker {
         path = label(13); path.setTextDirection(View.TEXT_DIRECTION_LTR);
         path.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL); path.setMaxLines(2); path.setEllipsize(TextUtils.TruncateAt.MIDDLE);
         path.setTextIsSelectable(true);
-        content.addView(path);
-
         navigation = new LinearLayout(activity);
-        navigation.setOrientation(LinearLayout.HORIZONTAL);
-        locations = ui.folderNavigation(AppText.local_folder_picker_show_4,()->load(null));
-        up = ui.folderNavigation(AppText.local_folder_picker_show_5,this::goUp);
-        navigation.addView(locations, new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0,-2,1);
-        second.setMarginStart(dp(8));
-        navigation.addView(up,second);
-        navigation.setVisibility(View.GONE);
-        navigation.setPadding(0,dp(8),0,0);
+        navigation.setGravity(Gravity.CENTER_VERTICAL);
+        up = ui.iconButton(R.drawable.entry_up,AppText.local_folder_picker_show_5,this::goUp);
+        navigation.addView(up,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        navigation.addView(path,new LinearLayout.LayoutParams(0,-2,1));
+        content.addView(navigation);
 
         int screenHeight = activity.getResources().getConfiguration().screenHeightDp;
         int listHeight = dp(Math.max(110, Math.min(340, screenHeight - 360)));
@@ -98,7 +92,6 @@ final class LocalFolderPicker {
         content.addView(list, new LinearLayout.LayoutParams(-1,-2));
         status = label(14); status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
-        content.addView(navigation);
         list.setOnItemClickListener((parent, view, position, id) -> {
             if (!busy && position >= 0 && position < entries.size()) load(entries.get(position));
         });
@@ -126,7 +119,7 @@ final class LocalFolderPicker {
     }
 
     private void setBusy(boolean value) {
-        busy = value; list.setEnabled(!value); locations.setEnabled(!value); up.setEnabled(!value && current != null);
+        busy = value; list.setEnabled(!value); up.setEnabled(!value && current != null);
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(!value && current != null);
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(!value && current != null);
     }
@@ -184,7 +177,7 @@ final class LocalFolderPicker {
                 };
                 list.setAdapter(adapter);
                 list.setVisibility(found.isEmpty()?View.GONE:View.VISIBLE);
-                navigation.setVisibility(current==null?View.GONE:View.VISIBLE);
+                up.setVisibility(current==null?View.GONE:View.VISIBLE);
                 path.setVisibility(View.VISIBLE);
                 status.setVisibility(found.isEmpty()?View.VISIBLE:View.GONE);
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setVisibility(current==null?View.GONE:View.VISIBLE);
@@ -248,7 +241,7 @@ final class LocalFolderPicker {
 
     private void newDirectory() {
         if (closed || busy || current == null) return;
-        EditText name = new EditText(activity); name.setSingleLine(true); name.setTextSize(16); name.setHint(AppText.local_folder_picker_new_directory);
+        EditText name = new EditText(activity); name.setSingleLine(true); name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); name.setTextSize(16); name.setHint(AppText.local_folder_picker_new_directory);
         name.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);

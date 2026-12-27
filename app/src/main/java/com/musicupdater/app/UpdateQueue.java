@@ -30,7 +30,7 @@ final class UpdateQueue {
     UpdateQueue(List<Song> initial, AppSettings settings) {this(initial,settings,true,true);}
     private UpdateQueue(List<Song> initial,AppSettings settings,boolean buildQueue,boolean buildRepresentativeGroups){
         this.settings=settings;this.buildQueue=buildQueue;this.buildRepresentativeGroups=buildRepresentativeGroups;
-        sourceOrder=new ArrayList<>(settings.sourceOrder);
+        sourceOrder=new ArrayList<>(settings.scanOrder());
         if(buildQueue)for(Song song:initial)seen.add(identity(song));
         replace(initial,false);
     }

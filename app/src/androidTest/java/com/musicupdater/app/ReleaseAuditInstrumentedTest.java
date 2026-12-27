@@ -69,6 +69,49 @@ public final class ReleaseAuditInstrumentedTest {
         }
     }
 
+    @Test public void homePageSizesDoNotLoseRowsAtFifty() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("home-page-limit")){
+            Store store=fixture.open();
+            AppSettings policy=new AppSettings();
+            policy.sourceNews=true;
+            policy.filterDuplicates=false;
+            policy.dateMode="recent";
+            policy.lookbackDays=1;
+            java.util.List<Song> songs=new java.util.ArrayList<>();
+            for(int i=0;i<101;i++)songs.add(song("news:page"+i,"news","Recording "+i));
+            store.merge(songs);
+            for(int size:new int[]{20,30,40,50}){
+                java.util.Set<String> seen=new java.util.HashSet<>();
+                for(int at=0;at<101;at+=size){
+                    Store.SongPage page=store.nativeSongPage(false,policy,"",at,size);
+                    assertEquals(Math.min(size,101-at),page.rows.length());
+                    for(int n=0;n<page.rows.length();n++)assertTrue(seen.add(page.rows.getJSONObject(n).getString("id")));
+                }
+                assertEquals(101,seen.size());
+            }
+        }
+    }
+
+    @Test public void partialScanKeepsOnlyCompletedFilesAndCanResume() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("partial-index")){
+            Context ctx=new ContextWrapper(fixture.context){
+                @Override public File getExternalFilesDir(String type){return null;}
+                @Override public File getFilesDir(){return new File(fixture.directory,"partial");}
+            };
+            Store store=fixture.open(); File root=ManagedMusicDirectory.create(ctx);
+            for(int i=0;i<12;i++)Files.write(new File(root,i+".mp3").toPath(),new byte[]{1,2,3});
+            String tree=Uri.fromFile(root).toString();
+            AppSettings settings=new AppSettings();settings.duplicateAudio=false;
+            Storage storage=new Storage(ctx,store,settings);
+            AtomicInteger progress=new AtomicInteger();
+            try{storage.indexReference(tree,()->progress.get()>0,x->progress.incrementAndGet());fail();}
+            catch(InterruptedException stopped){assertEquals(10,store.referenceCount());}
+            assertEquals(10,store.referenceStatus().getInt("lastCount"));
+            assertFalse(store.referenceStatus().getJSONArray("folders").getJSONObject(0).getBoolean("complete"));
+            assertEquals(12,storage.indexReference(tree,()->false,x->{}).accepted);
+            assertEquals(12,store.referenceCount());
+        }
+    }
     @Test public void externalScanReusesFilesRollsBackCancellationAndResetsOnlyReferenceEvidence() throws Exception {
         try (StoreTestFixture fixture = new StoreTestFixture("external-index")) {
             Context ctx=new ContextWrapper(fixture.context) {
@@ -95,13 +138,18 @@ public final class ReleaseAuditInstrumentedTest {
             AtomicInteger checks=new AtomicInteger();
             try {
                 storage.indexReference(tree,()->checks.incrementAndGet()>=3,ignored->{});
-                fail("Cancelled scans must discard staged entries");
+                fail("Cancelled scans must report interruption");
             } catch (InterruptedException expected) { assertEquals(2,store.referenceCount()); }
             assertTrue(second.delete());
             assertEquals(1,storage.indexReference(tree,()->false,ignored->{}).checked);
             assertEquals(1,store.referenceCount());
             assertEquals(reference,store.referenceMd5Uri(checksum));
             assertEquals("duplicate",store.statusForSong(duplicate.id));
+            store.recheckReferenceMatches();
+            assertEquals("new",store.statusForSong(duplicate.id));
+            assertEquals(reference,store.referenceMd5Uri(checksum));
+            assertFalse(store.historicalUri(delivery).isEmpty());
+            store.complete(duplicate,reference,true);
             store.clearReferenceIndex();
             assertEquals(0,store.referenceCount()); assertEquals("new",store.statusForSong(duplicate.id));
             assertFalse(store.historicalUri(delivery).isEmpty());assertEquals(checksum,AudioHasher.hash(first,()->false).md5);

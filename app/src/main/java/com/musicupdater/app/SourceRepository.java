@@ -57,6 +57,15 @@ public final class SourceRepository {
 
     private final AppSettings settings;
     private final BooleanSupplier cancelled;
+    private long liveNameDeadline;
+    private void livePageReceived(){
+        // A productive source can legitimately send many pages. Its parsing
+        // time must not cut off later matches from the same catalog.
+        if(liveNameDeadline!=0)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(12);
+    }
+    private boolean liveNameExpired(){
+        return liveNameDeadline!=0 && System.nanoTime()-liveNameDeadline>=0;
+    }
     private final SharedPreferences history;
     private final Context appContext;
     private final TextFetcher textFetcher;
@@ -194,12 +203,12 @@ public final class SourceRepository {
     private SourceRepository(SourceRepository original, AppSettings settings, String searchKey) {
         this.settings = settings; this.searchKey = searchKey;
         appContext = original.appContext;
-        cancelled = original.cancelled; history = original.history; textFetcher = original.textFetcher;
+        cancelled = ()->original.cancelled.getAsBoolean()||liveNameExpired(); history = original.history; textFetcher = original.textFetcher;
         botMonthBounds = original.botMonthBounds; observationStore = original.observationStore;
         scanBudgets=original.scanBudgets;
     }
 
-    /** Only update sessions opt in. Host refresh tools and streamed searches retain their existing execution policy. */
+    /** Each concurrent provider requires an independent quota reservation handle. */
     SourceRepository parallelUpdates(java.util.function.Supplier<NetClient.Budget> budgets) {
         scanBudgets=java.util.Objects.requireNonNull(budgets);return this;
     }
@@ -302,7 +311,7 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 Batch batch = newBatch(id);
                 if (!retainSearchSongs && progress != null && !"bot".equals(id)) batch.streamedIds = new HashSet<>();
-                String label = id.startsWith("site:")?PersonalSite.label(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
+                String label = id.startsWith("site:")?settings.siteLabel(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : AppText.source_shmil;
                 if (progress != null) batch.onDiscovered = song -> progress.update(Collections.singletonList(song), null, label);
                 try { readLocal(id,batch,queryStart(id,false),queryEnd(id),updating); }
@@ -320,11 +329,14 @@ public final class SourceRepository {
                 localReady.publish(ready);
             }
         }
-        if(updating && progress==null && scanBudgets!=null && initialBlock.isEmpty()) {
-            loadParallel(result,local);
+        boolean publicNameSearch=nameSearch() && !retainSearchSongs && progress!=null && appContext!=null
+                && !settings.driveEnabled && !settings.anyPersonalSite();
+        if((updating && progress==null || publicNameSearch) && scanBudgets!=null && initialBlock.isEmpty()) {
+            if(progress!=null)progress.update(Collections.emptyList(),result.statuses,"");
+            loadParallel(result,local,progress);
         }else for (String id : settings.scanOrder()) {
             if (progress != null && settings.sourceEnabled(id)) {
-                String label = id.startsWith("site:")?PersonalSite.label(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
+                String label = id.startsWith("site:")?settings.siteLabel(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : "shmil".equals(id) ? AppText.source_shmil : AppText.source_drive;
                 progress.update(java.util.Collections.emptyList(), result.statuses, label);
             }
@@ -341,7 +353,7 @@ public final class SourceRepository {
     private void loadSource(Result result,String id,SearchProgress progress,Batch localRows) throws Exception {
         PersonalSite custom=settings.site(id);
         if(custom!=null){
-            loadOne(result,id,custom.host,custom.enabled,batch->loadPersonalSite(custom,batch),progress,localRows);
+            loadOne(result,id,custom.name,custom.enabled,batch->loadPersonalSite(custom,batch),progress,localRows);
             return;
         }
         if(BuildConfig.PERSONAL_EDITION){
@@ -363,7 +375,7 @@ public final class SourceRepository {
      * between date windows, checkpoints and provider state. Only the caller
      * combines results, in configured priority order. No UI callback runs on
      * a provider thread. With little remaining quota, keep the serial path. */
-    private void loadParallel(Result result,Map<String,Batch> local) throws Exception {
+    private void loadParallel(Result result,Map<String,Batch> local,SearchProgress search) throws Exception {
         List<String> order=new ArrayList<>(settings.scanOrder());
         List<OrderedSourceScan.StreamTask<Result,List<Song>>> work=new ArrayList<>();
         for(String id:order) {
@@ -373,12 +385,30 @@ public final class SourceRepository {
             snapshot.botMonthPolicy.putAll(settings.botMonthPolicy);
             final SourceRepository worker=new SourceRepository(this,snapshot,searchKey);
             worker.recentPass=recentPass;
+            worker.retainSearchSongs=retainSearchSongs;
             work.add(emit->{
                 worker.earlyPageReady=liveReady==null?null:emit::accept;
                 NetClient.setBudget(scanBudgets.get());
                 try {
                     Result one=new Result();
-                    worker.loadSource(one,id,null,rows);
+                    // Live hits follow the already published local catalog. Only the
+                    // caller writes search results, preserving configured source order.
+                    List<Song> page=new ArrayList<>(32);
+                    SearchProgress stream=search==null?null:(hits,ignored,label)->{
+                        page.addAll(hits);
+                        if(page.size()<32)return;
+                        long start=System.nanoTime();
+                        try{emit.accept(new ArrayList<>(page));page.clear();}
+                        catch(Exception stopped){
+                            Thread.currentThread().interrupt();
+                            throw new java.util.concurrent.CancellationException();
+                        }finally{
+                            // Backpressure from a higher-priority source is not network latency.
+                            if(worker.liveNameDeadline!=0)worker.liveNameDeadline+=System.nanoTime()-start;
+                        }
+                    };
+                    worker.loadSource(one,id,stream,rows);
+                    if(!page.isEmpty())emit.accept(page);
                     NetClient.checkCancelled(cancelled);
                     if(appContext!=null)one.networkBlockedReason=worker.searchNetworkBlockedReason();
                     return one;
@@ -386,9 +416,13 @@ public final class SourceRepository {
             });
         }
         OrderedSourceScan.runStreaming(work,()->appContext==null || observationStore.remainingGeneralBytes(settings)>4L*TransferReader.BLOCK_BYTES,
-                cancelled,NetClient::cancelActive,page->{if(liveReady!=null)liveReady.publish(page);},one->{
+                cancelled,NetClient::cancelActive,page->{
+                    if(search!=null)search.update(page,null,"");
+                    else if(liveReady!=null)liveReady.publish(page);
+                },one->{
                     result.songs.addAll(one.songs);
                     for(int i=0;i<one.statuses.length();i++)result.statuses.put(one.statuses.get(i));
+                    if(search!=null)search.update(Collections.emptyList(),result.statuses,"");
                     result.botArchiveSnapshots.addAll(one.botArchiveSnapshots);
                     result.checkpoints.putAll(one.checkpoints);
                     result.liveIds.addAll(one.liveIds);
@@ -421,7 +455,7 @@ public final class SourceRepository {
                 case "drive": label=AppText.source_drive;break;
                 default:
                     if(settings.site(id)==null)throw new UserMessage.Input(AppText.source_repository_load_2);
-                    label=PersonalSite.label(id);break;
+                    label=settings.siteLabel(id);break;
             }
             Batch batch=newBatch(id);batch.streamedIds=new HashSet<>();
             String status="disabled",message=AppText.sources_disabled;
@@ -550,7 +584,17 @@ public final class SourceRepository {
                         from=queryStart(id,true);
                     }
                     result.networkAttempted=true;attemptedLive=true;
-                    loader.load(batch);
+                    // Limit only foreground public name lookups. Preserve the complete
+                    // local set and never mark an interrupted live pass as coverage.
+                    boolean bounded=name && !retainSearchSongs && appContext!=null
+                            && !"drive".equals(id) && !id.startsWith("site:");
+                    // Allow the first connection to finish DNS, TLS and response headers.
+                    // Subsequent transfers renew the shorter idle timer as data arrives.
+                    if(bounded)liveNameDeadline=System.nanoTime()+java.util.concurrent.TimeUnit.SECONDS.toNanos(25);
+                    try{
+                        loader.load(batch);
+                        NetClient.checkCancelled(cancelled);
+                    }finally{liveNameDeadline=0;}
                     if (archive != null) {
                         boolean complete = (search || localHistory) && (!name||nameDeltaFrom>0) && !batch.partial
                                 && batch.successfulPages > 0 && !"bot".equals(id);
@@ -581,7 +625,7 @@ public final class SourceRepository {
                 NetClient.checkCancelled(cancelled);
                 status = batch.count() == 0 ? "error" : "partial";
                 String blocked = searchNetworkBlockedReason();
-                message = blocked.isEmpty() ? AppText.source_repository_message
+                message = blocked.isEmpty() ? (searchKey.isEmpty()?AppText.source_repository_message:AppText.search_source_timeout)
                         : AppText.format(AppText.search_online_skipped,blocked);
             } catch (Exception error) {
                 if (appContext != null) android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName() + ")");
@@ -657,8 +701,16 @@ public final class SourceRepository {
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
         try{
-            if(headers.containsKey("Cookie"))return NetClient.getText(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
-            return textFetcher.get(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
+            NetClient.CatalogProgress stop=new NetClient.CatalogProgress(){
+                @Override public boolean getAsBoolean(){
+                    return cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty();
+                }
+                @Override public void receivedBytes(){livePageReceived();}
+            };
+            String response=headers.containsKey("Cookie")||headers.containsKey("Authorization")
+                    ?NetClient.getText(url,headers,limit,stop):textFetcher.get(url,headers,limit,stop);
+            livePageReceived();
+            return response;
         }catch(IOException failure){
             nextSearchNetworkCheck=0;searchNetworkBlockedReason();
             throw failure;
@@ -673,10 +725,6 @@ public final class SourceRepository {
         return appContext == null || "drive".equals(source) ? null : SearchArchive.get(appContext);
     }
 
-    private boolean networkAvailable() {
-        android.net.ConnectivityManager manager=(android.net.ConnectivityManager)appContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-        return manager == null || manager.getActiveNetwork() != null;
-    }
 
     private void readLocal(String source,Batch batch) throws Exception {
         readLocal(source,batch,queryStart(source,false),queryEnd(source),false);
@@ -1249,6 +1297,12 @@ public final class SourceRepository {
 
     private void publishBotPage(Batch batch,Map<String,Song> matchedFiles,List<Song> page) throws Exception {
         List<Song> changed=new ArrayList<>();
+        SearchArchive saved=archive("bot");
+        Map<String,String> documents=Collections.emptyMap();
+        if(saved!=null&&batch.query!=null&&!retainSearchSongs){
+            for(Song item:page)CatalogRecordPolicy.normalize(item);
+            documents=saved.botDocuments(page,cancelled);
+        }
         for(Song song:page) {
             NetClient.checkCancelled(cancelled);
 
@@ -1261,6 +1315,8 @@ public final class SourceRepository {
                     changed.add(previous);
                     if(batch.onDiscovered!=null)batch.onDiscovered.accept(previous);
                 }
+            }else if(documents.containsKey(song.id)&&!batch.query.matchesDocument(documents.get(song.id))){
+                batch.scanned++;
             }else if(batch.add(song)){
                 matchedFiles.put(song.botKey(),song);
                 changed.add(song);
@@ -1269,6 +1325,7 @@ public final class SourceRepository {
         // Do not classify thousands of unrelated archive entries while the
         // search UI waits. Daily full snapshots remain the host's responsibility.
         if(!changed.isEmpty())rememberPage("bot",changed);
+        livePageReceived();
     }
 
     // Keep the selected alias and URL. Only file evidence can cross serials.
@@ -1473,6 +1530,7 @@ public final class SourceRepository {
             if (files.contains(identity)) { batch.scanned++; continue; }
             if (batch.add(song)) files.add(identity);
         }
+        livePageReceived();
     }
 
     private void loadDrive(Batch batch) throws Exception {
@@ -1491,10 +1549,12 @@ public final class SourceRepository {
                 enabled++;
                 own.streamedIds = new HashSet<>();
                 Folder root = new Folder(source.folderId(), source.resourceKey(), source.name, 0);
-                if (!settings.useDriveKey || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
+                if (!DriveAccess.account(appContext,source.id).isEmpty())
+                    loadDriveApi(root, source, driveResults, own,true);
+                else if (!settings.useDriveKey || settings.driveApiKey == null || settings.driveApiKey.trim().isEmpty())
                     loadPublicDrive(root, source, driveResults, own);
                 else {
-                    loadDriveApi(root, source, driveResults, own);
+                    loadDriveApi(root, source, driveResults, own,false);
                     if(own.successfulPages==0 && own.failures>0 && own.count()==0){
                         NetClient.checkCancelled(cancelled);
                         Batch fallback=newBatch("drive");
@@ -1597,7 +1657,7 @@ public final class SourceRepository {
                 : friendlyError(failure));
     }
 
-    private void loadDriveApi(Folder root, DriveSource source, DriveResults driveResults, Batch batch) throws Exception {
+    private void loadDriveApi(Folder root, DriveSource source, DriveResults driveResults, Batch batch,boolean privateFolder) throws Exception {
         ArrayDeque<Folder> folders = new ArrayDeque<>();
         folders.add(root);
         Set<String> scheduled = new HashSet<>(); scheduled.add(root.id);
@@ -1610,7 +1670,8 @@ public final class SourceRepository {
                 do {
                     NetClient.checkCancelled(cancelled);
                     Map<String, String> headers = new HashMap<>();
-                    headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
+                    if(privateFolder)headers.put("Authorization",DriveOAuth.authorization(appContext,source.id));
+                    else headers.put("X-Goog-Api-Key", settings.driveApiKey.trim());
                     if (!folder.key.isEmpty()) headers.put("X-Goog-Drive-Resource-Keys", folder.id + "/" + folder.key);
                     String query = "'" + folder.id + "' in parents and trashed = false";
                     String url = "https://www.googleapis.com/drive/v3/files?q=" + encode(query)

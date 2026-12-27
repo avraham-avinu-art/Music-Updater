@@ -70,7 +70,8 @@ public final class DownloadEngine {
                   java.util.function.LongConsumer admitted,long parallelExpected) throws Exception {
         check(true);
         if (enforceSize && settings.sizeBlocked(song)) throw new SizeBlockedException(Math.max(song.catalogSize(), song.sizeLowerBound), song.size > 0);
-        String address=SourceRepository.publicTransfer(song,cancelled);
+        String transferSource=DriveAccess.source(ctx,song);
+        String address=DriveAccess.privateSource(transferSource)?DriveAccess.media(song.driveId):SourceRepository.publicTransfer(song,cancelled);
         boolean direct=destinationDirectory!=null;
         File dir = direct?destinationDirectory:new File(ctx.getCacheDir(), "staging");
         if (!dir.isDirectory() && (direct||(!dir.mkdirs()&&!dir.isDirectory()))) throw new UserMessage.Io(AppText.download_engine_check_2);
@@ -79,7 +80,7 @@ public final class DownloadEngine {
         long pauseSerial = UpdatePause.serial();
         ResumeCheckpoint checkpoint=new ResumeCheckpoint(new File(ctx.getCacheDir(),"download-resume"),
                 new org.json.JSONArray().put(song.source).put(song.id).put(song.url).put(song.driveId)
-                        .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString()+SiteAccount.profile(ctx,song.source));
+                        .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString()+SiteAccount.profile(ctx,song.source)+(DriveAccess.privateSource(transferSource)?SourceRepository.shortHash(transferSource+DriveAccess.account(ctx,transferSource)):""));
         ResumePolicy.Validator validator=null;
         java.security.MessageDigest prefixDigest=null;
         long received=0,written=0;
@@ -98,7 +99,7 @@ public final class DownloadEngine {
                     received=written=0;
                 }
             }
-            java.util.Map<String,String> headers=new java.util.HashMap<>(SiteAccount.headers(ctx,song.source,address));
+            java.util.Map<String,String> headers=new java.util.HashMap<>(DriveAccess.headers(ctx,transferSource,address,song.resourceKey));
             if(prior!=null){
                 headers.put("Range","bytes="+prior.count+"-");
                 headers.put("If-Range",prior.validator.tag);
@@ -115,7 +116,7 @@ public final class DownloadEngine {
                 // gets exactly one ordinary GET, never a blind append.
                 if(prior!=null&&(code==206||code==416)){
                     connection.disconnect();NetClient.releaseTracked(connection);active=null;
-                    connection=NetClient.open(address,SiteAccount.headers(ctx,song.source,address),cancelled);active=connection;
+                    connection=NetClient.open(address,DriveAccess.headers(ctx,transferSource,address,song.resourceKey),cancelled);active=connection;
                     code=NetClient.responseCode(connection);
                 }
                 if(code==206||connection.getHeaderField("Content-Range")!=null&&code>=200&&code<300)
@@ -183,7 +184,8 @@ public final class DownloadEngine {
             try (InputStream in = NetClient.responseBody(connection);
                  TransferReader reader = new TransferReader(in, transferBudget, length,
                          AppText.download_engine_check_11, 262144);
-                 FileOutputStream out = new FileOutputStream(file,resumed)) {
+                 FileOutputStream raw = new FileOutputStream(file,resumed);
+                 java.io.BufferedOutputStream out = bufferedStage(raw)) {
                 byte[] buffer = new byte[TransferReader.BLOCK_BYTES];
                 while (true) {
                     check(false);
@@ -208,6 +210,9 @@ public final class DownloadEngine {
                     // eligible strong-validator transfers pay for snapshots.
                     if(prefixDigest!=null&&validator!=null&&ResumeCheckpoint.progressDue(written,lastCheckpointAttempt,validator.total)){
                         lastCheckpointAttempt=written;
+                        // A checkpoint reads the staging file through another descriptor.
+                        // A staging write error must fail the transfer, not just the snapshot.
+                        out.flush();
                         try{checkpoint.saveProgress(file,validator,written,prefixDigest);}
                         catch(IOException unavailable){android.util.Log.w("MusicUpdater","Durable progress checkpoint unavailable",unavailable);}
                     }
@@ -216,7 +221,8 @@ public final class DownloadEngine {
                         if (dir.getUsableSpace() < 16 * 1024 * 1024L) throw new UserMessage.Io(AppText.download_engine_check_14);
                     }
                 }
-                out.getFD().sync();
+                out.flush();
+                raw.getFD().sync();
             } catch (TransferReader.QuotaExceededException exhausted) {
                 throw new QuotaException(exhausted.getMessage());
             }
@@ -240,6 +246,9 @@ public final class DownloadEngine {
                 throw new PausedTransferException();
             throw interruptedTransfer;
         } finally { HttpURLConnection connection = active; active = null; if (connection != null) {connection.disconnect();NetClient.releaseTracked(connection);} if (!completed) discardStagedFile(store,file); }
+    }
+    static java.io.BufferedOutputStream bufferedStage(FileOutputStream file) {
+        return new java.io.BufferedOutputStream(file,TransferReader.BLOCK_BYTES);
     }
     static boolean errorDocument(byte[] bytes,int count){
         String start=new String(bytes,0,Math.min(count,256),java.nio.charset.StandardCharsets.UTF_8)

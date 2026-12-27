@@ -46,6 +46,28 @@ public class PersonalSiteTest {
         assertEquals("https://music.example/first.mp3",result.songs.get(0).url);
         assertTrue(repo.load().songs.isEmpty());
     }
+    @Test public void customNameAndPriorityRoundTripAndRemoval() throws Exception {
+        PersonalSite a=PersonalSite.entered(" Music.example/list/ "," מוזיקה ");
+        assertEquals(site.id,a.id);
+        assertEquals("מוזיקה",a.name);
+        assertEquals("music.example",PersonalSite.entered("music.example","").name);
+        assertThrows(UserMessage.Input.class,()->PersonalSite.entered("http://music.example",""));
+        AppSettings settings=new AppSettings();
+        settings.personalSites.add(a);
+        settings.sourceOrder.add(0,a.id);
+        AppSettings copy=AppSettings.fromPersistedJson(settings.toJson());
+        assertEquals("מוזיקה",copy.siteLabel(a.id));
+        assertEquals(a.id,copy.scanOrder().get(0));
+        assertEquals(1,Collections.frequency(copy.scanOrder(),a.id));
+        SourceRepository repo=new SourceRepository(copy,()->false,(url,headers,limit,stop)->"<audio src='/demo.mp3' title='מנגינה חדשה'></audio>");
+        copy.sourceNigun=copy.sourceNews=copy.sourceBot=copy.sourceShmil=copy.driveEnabled=false;
+        SourceRepository.Result result=repo.search("מנגינה");
+        assertEquals(a.id,result.statuses.getJSONObject(0).getString("id"));
+        assertEquals(a.name,result.statuses.getJSONObject(0).getString("label"));
+        copy.apply(new org.json.JSONObject().put("personalSites",new org.json.JSONArray()));
+        assertFalse(copy.scanOrder().contains(a.id));
+        assertFalse(copy.sourceOrder.contains(a.id));
+    }
     @Test public void ignoresPrivateAndNonHttpsAddresses(){
         for(String address:new String[]{"https://127.0.0.1/","https://user:pass@example.org","http://example.org",
                 "https://example.local/path","file:///song.mp3","https://[::1]/"})

@@ -1408,7 +1408,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     else if(section==2){
                         checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_time,seen);
-                        checkPanelIcon(root,"שמירת תוצאות החיפוש",R.drawable.nav_search,seen);
+                        checkPanelIcon(root,AppText.search_options,R.drawable.nav_search,seen);
                         checkPanelIcon(root,"בירור נפח ומשך הקבצים",R.drawable.entry_usage,seen);
                         checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_download_preferences,seen);
                         View merged=tagged(root,"version-and-size-preferences");
@@ -1418,7 +1418,8 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertNotNull("Queue size must be in combined card",find(merged,v->label(v,"דחייה לסוף התור מעל (MB)")));
                         assertNotNull("Maximum size must be in combined card",find(merged,v->label(v,AppText.quotas_max_file_mb+" (MB)")));
                         assertNull("Old independent size card remains",find(root,v->label(v,"סדר וסינון לפי נפח קובץ")));
-                        checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
+                        checkPanelIcon(root,AppText.archive_title,R.drawable.entry_archive,seen);
+                        checkPanelIcon(root,AppText.page_options,R.drawable.nav_home,seen);
                     }
                     else if(section==3){
                         checkPanelIcon(root,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder,seen);assertEquals("Duplicate storage card",1,countTagged(root,"storage-destination-card"));
@@ -1477,6 +1478,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertNotNull(find(root,v->label(v,AppText.guide_start)));
                         assertNotNull(find(root,v->label(v,AppText.guide_retry_body)));
                     }else if(section==5){
+                        checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
                         checkPanelIcon(root,AppText.duplicate_checks,R.drawable.entry_shield,seen);
                         checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
@@ -1510,7 +1512,8 @@ public final class ResponsiveNativeInstrumentedTest {
                         captureControl(a,dir,"month-folder-card");
                         captureControl(a,dir,"album-folder-card");
                     }
-                    if(section==2){
+                    if(section==2)captureControl(a,dir,"version-and-size-preferences");
+                    if(section==5){
                         captureControl(a,dir,"word-disclosure");
                         ViewGroup collapsed=(ViewGroup)waitView(a,v->"word-list".equals(v.getTag()));
                         assertEquals(3,collapsed.getChildCount());
@@ -1533,7 +1536,6 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertEquals(words.getChildAt(0).getTop(),words.getChildAt(1).getTop());
                         ins.runOnMainSync(waitView(a,v->"word-disclosure".equals(v.getTag()))::performClick);
 
-                        captureControl(a,dir,"version-and-size-preferences");
                     }
                 }
                 if(section==1||section==2){

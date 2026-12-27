@@ -56,7 +56,7 @@ public final class AppSettings {
     // Optional remote header probes for newly discovered updates. Local and
     // source-supplied metadata is always used without extra network activity.
     public boolean lookupUpdateDetails = false;
-    public String searchPageSize = "auto";
+    public String searchPageSize = "20";
     public String searchRetention = "keep";
     // Stored automatic-update policies are continuous. A bounded policy is
     // still used by the independent manual date search and legacy fixtures.
@@ -316,6 +316,8 @@ public final class AppSettings {
         }
         if(j.has("personalSites"))personalSites=PersonalSite.parse(j.optJSONArray("personalSites"));
         if (j.has("sourceOrder")) sourceOrder = parseSourceOrder(j.optJSONArray("sourceOrder"));
+        if(j.has("personalSites")||j.has("sourceOrder"))
+            sourceOrder.removeIf(id->id.startsWith("site:")&&site(id)==null);
         freshUpdatesPolicy = j.optString("freshUpdatesPolicy", freshUpdatesPolicy);
         if (j.has("excludedTitleWords")) excludedTitleWords = TitleFilter.parse(j.optJSONArray("excludedTitleWords"));
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
@@ -382,7 +384,7 @@ public final class AppSettings {
         if (updateDays < 0 || updateDays > 127) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_3);
         if (scanIntervalMinutes != 30 && scanIntervalMinutes != 60 && scanIntervalMinutes != 120 && scanIntervalMinutes != 240 && scanIntervalMinutes != 1440)
             throw new UserMessage.Input(AppText.schedule_interval_invalid);
-        if (!Arrays.asList("auto","20","30","40").contains(searchPageSize)) searchPageSize="auto";
+        if (!Arrays.asList("20","30","40","50").contains(searchPageSize)) searchPageSize="20";
         if (!Arrays.asList("keep","screen","close").contains(searchRetention)) searchRetention="keep";
         if (!Arrays.asList("hebrew", "size").contains(duplicatePriority)) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_4);
         if (quotaResetDay < 1 || quotaResetDay > 31) throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_5);
@@ -543,15 +545,16 @@ public final class AppSettings {
     public long limitBytes() { return dailyLimitMb * 1024L * 1024L; }
     private static java.util.List<String> parseSourceOrder(org.json.JSONArray value) {
         java.util.List<String> known = Arrays.asList("nigun", "news", "bot", "drive", "shmil");
-        if (value == null || value.length() != known.size())
+        if (value == null || value.length() < known.size())
             throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_18);
         java.util.List<String> order = new java.util.ArrayList<>();
         for (int i = 0; i < value.length(); i++) {
             Object item = value.opt(i);
-            if (!(item instanceof String) || !known.contains(item) || order.contains(item))
+            if (!(item instanceof String) || (!known.contains(item) && !((String)item).matches("site:[a-z0-9.-]+:[a-f0-9]{24}")) || order.contains(item))
                 throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_19);
             order.add((String) item);
         }
+        if(!order.containsAll(known))throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_19);
         return order;
     }
     /** Read old installations without losing their configured single folder. New saves use the source array. */
@@ -577,11 +580,16 @@ public final class AppSettings {
         for(PersonalSite site:personalSites)if(site.enabled)return true;
         return false;
     }
+    String siteLabel(String id){
+        PersonalSite entry=site(id);
+        return entry==null?PersonalSite.label(id):entry.name;
+    }
     java.util.List<String> scanOrder(){
-        java.util.List<String> ids=BuildConfig.PERSONAL_EDITION
-                ? new java.util.ArrayList<>(java.util.Collections.singletonList("drive"))
-                : new java.util.ArrayList<>(sourceOrder);
-        for(PersonalSite site:personalSites)ids.add(site.id);
+        java.util.List<String> ids=new java.util.ArrayList<>();
+        for(String id:sourceOrder){
+            if(id.startsWith("site:")?site(id)!=null:!BuildConfig.PERSONAL_EDITION||"drive".equals(id))ids.add(id);
+        }
+        for(PersonalSite site:personalSites)if(!ids.contains(site.id))ids.add(site.id);
         return ids;
     }
     public boolean sourceEnabled(String source) {

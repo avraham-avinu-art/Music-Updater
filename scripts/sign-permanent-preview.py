@@ -44,7 +44,7 @@ def payload(path):
 def identity(aapt, path, expected_package=PACKAGE):
     info = run([aapt, "dump", "badging", str(path)]).decode()
     m = re.search(r"(?m)^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", info)
-    if not m or m[1] != expected_package or not re.fullmatch(r"1\.0\.\d+-native-preview", m[3]):
+    if not m or m[1] != expected_package or not re.fullmatch(r"1\.0\.\d+(?:-native-preview)?", m[3]):
         raise ValueError("Unexpected application/version")
     if "application-debuggable" in info:
         raise ValueError("Debuggable APK cannot be published")

@@ -7,7 +7,7 @@ import java.net.URLDecoder;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** One public Drive folder. Credentials belong to encrypted application settings, never this model. */
+/** One Drive folder identified by link, including folders shared with the selected account. Credentials belong to encrypted application settings, never this model. */
 public final class DriveSource {
     private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{10,200}");
     private static final Pattern FOLDER_PATH = Pattern.compile("/(?:drive/(?:u/[0-9]+/)?)?folders/([A-Za-z0-9_-]{10,200})/?");

@@ -259,14 +259,16 @@ public final class SyncSession {
                 state("searching", AppText.sync_search_active, 0, true);
                 List<Song> pendingSearchRows=new ArrayList<>();
                 long[] lastPublication={0};
-                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).searchStreamed(songId,
+                boolean[] hasPublishedRows={false};
+                SourceRepository.Result search = new SourceRepository(ctx, settings, this::cancelled).parallelUpdates(catalogBudgets).searchStreamed(songId,
                         (sourceRows, statuses, activeLabel) -> {
                             if (cancelled()) return;
                             String message = activeLabel.isEmpty() ? AppText.sync_search_active
                                     : AppText.format(AppText.search_scanning_source, activeLabel);
                             pendingSearchRows.addAll(sourceRows);
                             long now=android.os.SystemClock.elapsedRealtime();
-                            if(statuses!=null || pendingSearchRows.size()>=128 || lastPublication[0]==0 || now-lastPublication[0]>=250) {
+                            if(statuses!=null || pendingSearchRows.size()>=128 || (!hasPublishedRows[0]&&!pendingSearchRows.isEmpty()) || now-lastPublication[0]>=250) {
+                                hasPublishedRows[0]|=!pendingSearchRows.isEmpty();
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
                                 if(searchSizes!=null)searchSizes.published(pendingSearchRows);
                                 pendingSearchRows.clear();lastPublication[0]=now;
@@ -842,6 +844,7 @@ public final class SyncSession {
             Long cached=song.size<=0?store.cachedProbe(song,now):null;
             if(cached!=null&&cached>0){song.size=cached;store.recordProbedSize(song);SearchArchive.rememberSize(ctx,song,cached);}
             if(!durationDue&&(!song.needsSizeProbe()||cached!=null||store.recentMissingProbe(song,false,now)))continue;
+            if(DriveAccess.skipPublicProbe(ctx,song))continue;
             probes++;
             try{
                 if(durationDue){
@@ -904,6 +907,7 @@ public final class SyncSession {
                 if (store.remainingGeneralBytes(settings) <= 0) break;
                 if (checked == 0 || checked % 10 == 0)
                     state("catalog".equals(phase)?"sizes":phase, AppText.format(AppText.sync_size_check_progress, checked, total), checked * 100 / total, true);
+                if(DriveAccess.skipPublicProbe(ctx,song))continue;
                 requests++;
                 try { song.size = NetClient.probeAudioSize(SourceRepository.publicTransfer(song,this::cancelled), this::cancelled); }
                 catch (java.io.IOException unavailable) { check();store.cacheProbe(song,now);
@@ -1030,7 +1034,7 @@ public final class SyncSession {
                 usageResult = NetworkUsage.DUPLICATE;
                 return new TransferResult(false, historical);
             }
-            String referenceHash=approved[0]?"":store.referenceDuplicateUri(hashes);
+            String referenceHash=approved[0]?"":store.referenceDuplicateUri(hashes,settings.duplicateAudio&&!"light".equals(settings.duplicateLevel));
             if(!referenceHash.isEmpty()&&skipDuplicate(song,referenceHash,"exact",AppText.reference_duplicate_reason,approved)){
                 usageResult=NetworkUsage.DUPLICATE;return new TransferResult(false,referenceHash);
             }

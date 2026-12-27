@@ -52,6 +52,12 @@ def catalog_entries(snapshot, inventory):
         if row.get("source") not in SOURCE_ORDER:continue
         k=REC["key"](row)
         ident=P["identity"](row)
+        # Nigun publishes the Google file id in /d/<id>/<filename>.
+        # Keep the catalog key unchanged; never infer ids from /dl/ post links.
+        if not ident and row["source"]=="nigun" and row.get("driveId"):
+            fid=row["driveId"]
+            if row["url"].startswith("https://nigun.pages.dev/d/"+fid+"/"):
+                ident=P["identity"]({**row,"url":"https://drive.google.com/file/d/"+fid+"/view"})
         if not ident:
             resolved=attempts.get(k,{}).get("driveMetadataUrl")
             if resolved:ident=P["identity"]({**row,"url":resolved})
@@ -208,6 +214,13 @@ def main():
     print(json.dumps(report,sort_keys=True))
 
 class Tests(unittest.TestCase):
+    def test_nigun_provider_id_requires_exact_published_path(self):
+        row={"source":"nigun","id":"n:1","url":"https://nigun.pages.dev/d/abcdefghijk/file.mp3","driveId":"abcdefghijk"}
+        inventory={"observations":[]}
+        def lookup(r):return catalog_entries({"items":[r]},inventory)
+        self.assertEqual(lookup(row)[REC["key"](row)][1],("abcdefghijk",""))
+        self.assertFalse(lookup(dict(row,driveId="differentid")))
+        self.assertFalse(lookup(dict(row,url=row["url"].replace("/d/","/dl/"))))
     def test_stage_provenance_and_conflict(self):
         k=("bot","1","https://drive.google.com/file/d/abcdefghij/view","")
         ident=("abcdefghij","")

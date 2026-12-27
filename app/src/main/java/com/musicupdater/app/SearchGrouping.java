@@ -24,8 +24,8 @@ final class SearchGrouping {
     private static String sourceOrder(AppSettings settings){
         StringBuilder sql=new StringBuilder("CASE s.source");
         int rank=0;
-        for(String source:settings.sourceOrder){
-            if(java.util.Arrays.asList("nigun","news","bot","shmil","drive").contains(source))
+        for(String source:settings.scanOrder()){
+            if(settings.site(source)!=null||java.util.Arrays.asList("nigun","news","bot","shmil","drive").contains(source))
                 sql.append(" WHEN '").append(source).append("' THEN ").append(rank++);
         }
         return sql.append(" ELSE 100 END").toString();

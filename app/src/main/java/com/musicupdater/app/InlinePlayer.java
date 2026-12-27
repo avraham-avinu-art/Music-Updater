@@ -43,8 +43,8 @@ final class InlinePlayer implements AutoCloseable {
     private java.util.function.BiConsumer<Long,Long> metadataObserver;
     private long reportedDuration,reportedSize;
     InlinePlayer(Activity activity) { this.activity = activity; }
-    void show(String title, Uri local, String url) {show(title,local,url,null,"","");}
-    void show(String title, Uri local, String url, java.util.function.BiConsumer<Long,Long> metadata,String botId,String sourceId) {
+    void show(String title, Uri local, String url) {show(title,local,url,null,"","","");}
+    void show(String title, Uri local, String url, java.util.function.BiConsumer<Long,Long> metadata,String botId,String sourceId,String resourceKey) {
         metadataObserver=metadata;
         thread.start(); player = new Handler(thread.getLooper());
         AlertDialog.Builder builder=NativeDialogs.builder(activity,false);
@@ -121,7 +121,7 @@ final class InlinePlayer implements AutoCloseable {
                 media = new MediaPlayer();
                 media.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
                 if (local != null) media.setDataSource(activity, local);
-                else { remote = new QuotaPreviewSource(activity, url,sourceId); if (closed) { remote.close(); return; } media.setDataSource(remote); }
+                else { remote = new QuotaPreviewSource(activity,url,sourceId,resourceKey); if (closed) { remote.close(); return; } media.setDataSource(remote); }
                 media.setOnPreparedListener(mp -> {
                     if(closed)return;
                     ready=true;mp.start();publish();

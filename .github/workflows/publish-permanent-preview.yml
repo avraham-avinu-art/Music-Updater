@@ -175,35 +175,22 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$SOURCE_SHA"
           if ! gh release view "$tag" >/dev/null 2>&1; then
             {
-              echo 'Native development preview. Not a final or fully visually verified release.'
+              echo "## מה חדש בגרסה $version"
+              echo
+              jq -er --arg v "$version" '.[$v] | if type=="array" and length>0 then .[] | "- " + . else error("Missing release notes") end' docs/releases/he.json
+              echo
+              echo 'להתקנה רגילה בחרו בקובץ ה־APK ללא המילה Personal. המהדורה האישית מתחילה ללא מקורות וקטלוג מובנים.'
+              echo
+              echo '<!--'
               echo "Source commit: $SOURCE_SHA"
               echo "Catalog input: $(cat deliver/catalog-inputs/catalog-commit.txt)"
               echo "Catalog snapshot SHA-256: $(sha256sum deliver/catalog-inputs/verified-live.json.gz | cut -d ' ' -f 1)"
-              echo "Source refresh at build time: $(jq -c '.bySource' deliver/catalog-inputs/catalog-refresh-report.json)"
-              echo 'The live catalog may continue advancing during QA; this release contains the exact verified build snapshot.'
               echo "APK coverage report: catalog-coverage.json"
               echo "APK coverage SHA-256: $(sha256sum publication/catalog-coverage.json | cut -d ' ' -f 1)"
-              echo "Exact packaged coverage: $(jq -c '.bySource' publication/catalog-coverage.json)"
               echo "Build and tests: https://github.com/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
-              if [ -f deliver/catalog-inputs/scan-commit.txt ]; then
-                echo "Daily scan input commit: $(cat deliver/catalog-inputs/scan-commit.txt)"
-                echo "Merged inventory SHA-256: $(sha256sum deliver/catalog-inputs/file-details-20261203.json.gz | cut -d ' ' -f 1)"
-              fi
-              echo 'Signed with the original permanent Music Updater certificate (v1/v2/v3).'
-              echo 'מהדורה אישית ללא מקורות וקטלוג מובנים נמצאת בקובץ ששמו כולל Personal.'
-              echo 'The APK payload was checked against the exact built artifact.'
-              if [ -f deliver/qa-responsive.json ]; then
-                echo 'Routine UI coverage: dark theme on all 14 Android/viewport profiles. Alternate themes are opt-in.'
-                jq -r 'if .reuse_run == "" then "Responsive QA: executed in this run." else "Responsive QA: verified identical inputs from successful run " + .reuse_run + "." end' deliver/qa-responsive.json
-              fi
-              if [ "$SHIRBOT_DEFERRED" = true ]; then
-                echo 'Known verification limitation: actual public ShirBot download was deferred at the owner request for this 1.0.168 release after HTTP 404 responses. It has NOT been verified; no claim of live download success. Other required QA, including controlled audio transfers and source parser tests, passed.'
-              fi
-              echo 'Test status at publication:'
-              jq -r '.jobs[] | "- " + .name + ": " + (.conclusion // .status)' jobs.json
-              echo 'A previously installed test-signed preview has a different signing identity and may require migration/reinstallation; preserve your data before changing signing identities.'
+              echo '-->'
             } > release-notes.md
-            gh release create "$tag" --verify-tag --draft --prerelease --title "$version - permanent-signed test build" --notes-file release-notes.md
+            gh release create "$tag" --verify-tag --draft --prerelease --title "מעדכן מיוזיק $version · גרסת בדיקה" --notes-file release-notes.md
           fi
           release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
           for file in "$apk" "publication/Music-Updater-Personal-$version.apk" publication/SHA256SUMS.txt publication/signing-verification.txt publication/catalog-coverage.json; do

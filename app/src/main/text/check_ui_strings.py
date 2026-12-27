@@ -27,6 +27,6 @@ def violations(path):
 
 
 if __name__ == "__main__":
-    errors = [message for path in sorted(Path(sys.argv[1]).rglob("*.java")) for message in violations(path)]
+    errors = [message for root in sys.argv[1:] for path in sorted(Path(root).rglob("*.java")) for message in violations(path)]
     if errors:
         sys.exit("\n".join(errors))

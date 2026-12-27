@@ -115,6 +115,7 @@ final class SearchSizeResolver {
                 public int reserve(int requested){reservation=store.reserve(requested,settings,NetworkUsage.METADATA,"");return reservation.amount;}
                 public void refund(int unused){store.refund(reservation,unused);}
             });
+            if(DriveAccess.skipPublicProbe(context,song))return;
             attempted=true;
             String address=SourceRepository.publicTransfer(song,this::stopped);
             if(duration){

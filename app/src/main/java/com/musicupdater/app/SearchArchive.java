@@ -7,7 +7,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import org.json.JSONObject;
 import java.time.LocalDate;
-import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -406,12 +405,6 @@ final class SearchArchive extends SQLiteOpenHelper {
             }
         }catch(RuntimeException invalid){android.util.Log.w("CatalogQA","Retained archive marker unreadable",invalid);}
         return "";
-    }
-    private static long freeBytes(SQLiteDatabase db){
-        long pages=0,size=0;
-        try(Cursor c=db.rawQuery("PRAGMA freelist_count",null)){if(c.moveToFirst())pages=c.getLong(0);}
-        try(Cursor c=db.rawQuery("PRAGMA page_size",null)){if(c.moveToFirst())size=c.getLong(0);}
-        return pages*size;
     }
     /** Per-generation diagnostics, not periodic sampling or background polling. */
     private static void upgradeMemory(String phase){
@@ -841,6 +834,31 @@ final class SearchArchive extends SQLiteOpenHelper {
         }
     }
 
+    /** A live bot page has at most 256 items. Reuse search aliases only when
+     * all their inputs still match. Never call a publisher under the DB lock. */
+    Map<String,String> botDocuments(List<Song> page,BooleanSupplier cancelled) throws java.io.InterruptedIOException {
+        Map<String,String> documents=new HashMap<>();
+        if(page.isEmpty()||page.size()>256)return documents;
+        Map<String,Song> unique=new HashMap<>();
+        for(Song song:page)if(unique.put(song.id,song)!=null)return documents;
+        String[] ids=unique.keySet().toArray(new String[0]);
+        String marks=String.join(",",java.util.Collections.nCopies(ids.length,"?"));
+        access.readLock().lock();
+        try(Cursor rows=getReadableDatabase().rawQuery("SELECT id,item,words FROM items WHERE source='bot' AND id IN ("+marks+")",ids)){
+            while(rows.moveToNext()){
+                NetClient.checkCancelled(cancelled);
+                String words=rows.getString(2);
+                if(!SongSearch.preparedDocument(words))continue;
+                String id=rows.getString(0);
+                try{
+                    if(SongSearch.sameDocumentInputs(unique.get(id),new JSONObject(rows.getString(1))))documents.put(id,words);
+                }catch(org.json.JSONException ignored){ /* Fall back to the live song. */ }
+            }
+        }catch(android.database.sqlite.SQLiteException unavailable){documents.clear();}
+        finally{access.readLock().unlock();}
+        return documents;
+    }
+
     private static String words(Song song) {
         return SongSearch.document(song);
     }
@@ -850,11 +868,6 @@ final class SearchArchive extends SQLiteOpenHelper {
         db.execSQL("INSERT OR REPLACE INTO coverage VALUES(?,?,?,?)",new Object[]{source,from,to,checked});
     }
 
-    private void monthCoverage(SQLiteDatabase db,String source,YearMonth month,long checked) {
-        long from=month.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli();
-        long to=month.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()-1;
-        coverage(db,source,from,to,checked);
-    }
 
     private boolean marker(SQLiteDatabase db,String source) {
         try(Cursor c=db.rawQuery("SELECT version FROM seed_imports WHERE source=?",new String[]{source})) {
@@ -1208,9 +1221,17 @@ final class SearchArchive extends SQLiteOpenHelper {
             } else {
                 SongSearch.Query matcher=new SongSearch.Query(query);
                 // Scan the small name documents once. Only materialize matched songs.
-                String sql="SELECT id,words,CASE WHEN substr(words,1,1)<>char(10) THEN item END FROM items WHERE source=? ORDER BY start DESC,id";
+                String sql="SELECT id,words,CASE WHEN substr(words,1,1)<>char(10) THEN item END FROM items WHERE source=?";
+                String[] fragments=matcher.requiredFragments();
+                if(fragments.length>0){
+                    // Legacy rows still need their JSON decoded to discover aliases.
+                    sql+=" AND (instr(words,?)>0"+(fragments.length==2?" OR instr(words,?)>0":"")
+                            +" OR substr(words,1,1)<>char(10))";
+                    java.util.Collections.addAll(args,fragments);
+                }
                 List<String> hits=new ArrayList<>(32);
-                try(Cursor rows=getReadableDatabase().rawQuery(sql,new String[]{source})){
+                NetClient.checkCancelled(cancelled);
+                try(Cursor rows=getReadableDatabase().rawQuery(sql+" ORDER BY start DESC,id",args.toArray(new String[0]))){
                     while(!full.getAsBoolean()&&rows.moveToNext()){
                         NetClient.checkCancelled(cancelled);
                         String text=rows.getString(1);

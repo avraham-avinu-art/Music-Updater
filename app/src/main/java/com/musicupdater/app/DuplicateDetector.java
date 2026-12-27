@@ -132,6 +132,10 @@ public final class DuplicateDetector {
         for (String ref : store.duplicateRefs(titles,artists,cancelled)) {
             if (!examined.add(ref)) continue;
             check(); Evidence c = store.duplicateEvidence(ref);
+            if(c!=null && c.reference() && !compareAudio){
+                Store.AudioFile file=c.file;
+                c=new Evidence(new Store.AudioFile(file.uri,file.name,AudioMetadata.empty(),0,file.size,file.modified),null);
+            }
             if (c == null || CompressedFile.is(c.file.name,"")
                     || !(MusicIdentity.strongEvidenceMatch(profiles,c.profiles)
                         || (strict && MusicIdentity.sameNamedRecording(profiles,c.profiles,duration,c.file.metadata.durationMs))

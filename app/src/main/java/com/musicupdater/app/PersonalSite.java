@@ -10,9 +10,10 @@ import java.time.*;
 import java.util.*;
 
 final class PersonalSite {
-    final String url,id,host;
+    final String url,id,host,name;
     final boolean enabled;
-    PersonalSite(String address,boolean enabled){
+    PersonalSite(String address,boolean enabled){this(address,enabled,"");}
+    PersonalSite(String address,boolean enabled,String label){
         try {
             URI parsed=URI.create(address.trim()).normalize();
             host=parsed.getHost().toLowerCase(Locale.ROOT);
@@ -25,7 +26,13 @@ final class PersonalSite {
             url="https://"+host+(path.isEmpty()?"/":path)+(parsed.getRawQuery()==null?"":"?"+parsed.getRawQuery());
             id="site:"+host+":"+SourceRepository.shortHash(url);
             this.enabled=enabled;
+            name=label.trim().isEmpty()?host:label.trim();
         }catch(RuntimeException invalid){throw new UserMessage.Input(AppText.personal_site_invalid);}
+    }
+    static PersonalSite entered(String value,String name){
+        String url=value.trim();
+        if(!url.matches("^[a-zA-Z][a-zA-Z0-9+.-]*:.*"))url="https://"+url;
+        return new PersonalSite(url,true,name);
     }
     static String label(String key){
         return key.startsWith("site:") && key.lastIndexOf(':')>5 ? key.substring(5,key.lastIndexOf(':')):key;
@@ -36,7 +43,7 @@ final class PersonalSite {
         for(int i=0;i<array.length();i++){
             JSONObject row=array.optJSONObject(i);
             if(row==null)throw new UserMessage.Input(AppText.personal_site_invalid);
-            PersonalSite site=new PersonalSite(row.optString("url"),row.optBoolean("enabled",true));
+            PersonalSite site=new PersonalSite(row.optString("url"),row.optBoolean("enabled",true),row.optString("name"));
             if(unique.put(site.id,site)!=null)throw new UserMessage.Input(AppText.personal_site_duplicate);
         }
         return new ArrayList<>(unique.values());
@@ -45,7 +52,7 @@ final class PersonalSite {
         JSONArray array=new JSONArray();
         for(PersonalSite site:sites){
             Map<String,Object> row=new LinkedHashMap<>();
-            row.put("url",site.url);
+            row.put("url",site.url);row.put("name",site.name);
             row.put("enabled",site.enabled);
             array.put(new JSONObject(row));
         }

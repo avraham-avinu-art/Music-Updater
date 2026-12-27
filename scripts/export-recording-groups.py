@@ -31,7 +31,7 @@ def latest(directory):
     releases = json.loads(subprocess.check_output(
         ["gh", "api", f"repos/{repo}/releases?per_page=100"]))
     candidates = [r for r in releases if not r["draft"] and
-                  re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-native-preview", r["tag_name"])]
+                  re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+(?:-native-preview)?", r["tag_name"])]
     release = max(candidates, key=lambda r: r["published_at"])
     tag = release["tag_name"]
     name = f"Music-Updater-{tag[1:]}.apk"

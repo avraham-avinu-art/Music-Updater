@@ -51,6 +51,35 @@ public final class DuplicateDetectorInstrumentedTest {
         }
     }
 
+    @Test public void personalScanHonorsLevelAndAudioWithoutReusingDisabledTags() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("personal-levels")){
+            Store store=fixture.open();
+            Context context=storageContext(fixture);
+            AppSettings policy=settings(context);
+            Storage storage=new Storage(context,store,policy);
+            String uri="content://fixture/reference/untitled";
+            store.beginReferenceScan();
+            store.stageReference("content://fixture/reference",uri,"001.wav",175000,1,
+                    new AudioHasher.Hashes(),new AudioMetadata.Value("Morning Waves","Daniel Moran","",160000));
+            store.finishReferenceScan("content://fixture/reference",true);
+            store.prepareDuplicateLookup(()->false);
+            Song incoming=song("Morning Waves","Daniel Moran",160000);
+            for(String level:new String[]{"light","normal","strict"}){
+                policy.duplicateLevel=level;
+                for(boolean audio:new boolean[]{true,false}){
+                    policy.duplicateAudio=audio;
+                    DuplicateDetector detector=new DuplicateDetector(store,storage,policy,()->false);
+                    DuplicateDetector.Match match=detector.beforeDownload(incoming);
+                    assertEquals(level+" audio="+audio,audio&&!"light".equals(level),match.found());
+                    if(match.found())assertEquals("reference:"+uri,match.uri);
+                }
+            }
+            policy.filterDuplicates=false;
+            policy.duplicateAudio=true;
+            assertFalse(new DuplicateDetector(store,storage,policy,()->false).beforeDownload(incoming).found());
+        }
+    }
+
     @Test public void realIndexEnablesMetadataPreflightRejectsArtistDurationConflictsAndKeepsLegacyModeSafe() throws Exception {
         try (StoreTestFixture fixture = new StoreTestFixture("duplicate-metadata")) {
             Store store = fixture.open(); Context context = storageContext(fixture); AppSettings settings = settings(context);

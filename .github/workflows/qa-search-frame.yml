@@ -1,0 +1,55 @@
+name: Search click to visible frame
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/interactive-search-204]
+    paths: ['.github/catalog/search-frame.sh', '.github/workflows/qa-search-frame.yml', 'app/src/androidTest/java/com/musicupdater/app/SearchTimingTest.java']
+permissions:
+  contents: read
+jobs:
+  visible:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        api: [35]
+        revision: [baseline, current]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - if: matrix.revision == 'baseline'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 7e74991d7dab5ef5a558f3926d85844e4d86808d
+          path: baseline
+      - if: matrix.revision == 'baseline'
+        run: |
+          cp app/src/androidTest/java/com/musicupdater/app/SearchTimingTest.java baseline/app/src/androidTest/java/com/musicupdater/app/
+          cp .github/catalog/search-frame.sh baseline/.github/catalog/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: |
+          if [ "${{ matrix.revision }}" = baseline ]; then cd baseline; fi
+          sudo chmod 666 /dev/kvm
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+          if [ "${{ matrix.revision }}" = baseline ]; then mkdir -p ../app/build/outputs; cp -r app/build/outputs/apk ../app/build/outputs/; fi
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disable-animations: true
+          script: |
+            mkdir -p online
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            bash .github/catalog/search-frame.sh

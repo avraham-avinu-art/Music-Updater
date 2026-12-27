@@ -354,7 +354,7 @@ try:
             assert not any(n.get("class")=="android.webkit.WebView" for n in tree.iter("node"))
             (out/(screen+".png")).write_bytes(subprocess.check_output(["adb","exec-out","screencap","-p"]))
         for section,label in [("schedule","עדכונים ותזמון"),("quotas","מכסות ונפח גלישה"),
-                              ("filter","העדפות וסינון הורדות"),("storage","אחסון ושמירה"),
+                              ("filter","העדפות חיפוש והורדות"),("storage","אחסון ושמירה"),
                               ("appearance","תצוגה")]:
             click(label,scroll_menu=True)
             tree=dump()
