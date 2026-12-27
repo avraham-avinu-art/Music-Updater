@@ -1139,12 +1139,70 @@ final class NativeUi {
         catalogSize=caption("");catalogRange=caption(AppText.home_catalog_range);lineGap(catalog,catalogSize,8);lineGap(catalog,catalogRange,12);
         if(!wide)line(body,catalog);buildList(catalog);
     }
+    private String bookmarkLabel(String key){
+        return SongSearch.isDateRequest(key)
+                ?AppText.format(AppText.saved_search_range,dateLabel(SongSearch.dateFrom(key),hebrew),dateLabel(SongSearch.dateTo(key),hebrew))
+                :SongSearch.displayQuery(key);
+    }
+    private void updateBookmark(String key,boolean remove){
+        android.content.SharedPreferences prefs=host.getSharedPreferences("native_search",0);
+        String encoded=SavedSearches.update(prefs.getString("bookmarks","[]"),key,remove);
+        prefs.edit().putString("bookmarks",encoded).apply();
+    }
+    private void openBookmark(String key){
+        NativeDialogs.builder(host).setTitle(bookmarkLabel(key))
+            .setPositiveButton(AppText.saved_search_restore,(dialog,which)->{
+                if(busy||searchFormFields==null)return;
+                dateMode=SongSearch.isDateRequest(key);
+                if(dateMode){
+                    dateFrom=SongSearch.dateFrom(key);
+                    dateTo=SongSearch.dateTo(key);
+                }else searchText=key;
+                renderSearchFormFields();
+            })
+            .setNeutralButton(AppText.saved_search_delete,(dialog,which)->
+                confirm(AppText.format(AppText.saved_search_confirm,bookmarkLabel(key)),()->{
+                    updateBookmark(key,true);
+                    showBookmarks();
+                }))
+            .setNegativeButton(AppText.cancel,null).show();
+    }
+    private void showBookmarks(){
+        String encoded=host.getSharedPreferences("native_search",0).getString("bookmarks","[]");
+        java.util.List<String> keys=SavedSearches.read(encoded);
+        AlertDialog.Builder builder=NativeDialogs.builder(host).setTitle(AppText.saved_searches)
+                .setNegativeButton(AppText.close,null);
+        if(keys.isEmpty())builder.setMessage(AppText.saved_search_empty);
+        else{
+            String[] labels=new String[keys.size()];
+            for(int i=0;i<labels.length;i++)labels[i]=bookmarkLabel(keys.get(i));
+            builder.setItems(labels,(dialog,index)->openBookmark(keys.get(index)));
+        }
+        builder.setPositiveButton(AppText.saved_search_add,(dialog,which)->{
+            try{
+                String key=dateMode?SongSearch.parseRequest(obj("mode","dates","dateFrom",dateFrom,"dateTo",dateTo))
+                        :SongSearch.validateQuery(searchText);
+                updateBookmark(key,false);
+                showBookmarks();
+            }catch(UserMessage.Input invalid){message(SyncWorker.friendly(invalid),true);}
+        }).show();
+    }
     private void buildSearch(){
         boolean compact=compactDesktopSearch();
         LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");
         if(compact)panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
+        LinearLayout heading=(LinearLayout)panel.getChildAt(panel.getChildCount()-1);
+        ImageView bookmarks=new ImageView(host);
+        bookmarks.setImageDrawable(tintedIcon(R.drawable.action_bookmark,accent,22));
+        bookmarks.setScaleType(ImageView.ScaleType.CENTER);
+        bookmarks.setBackground(bg(control,true));
+        bookmarks.setContentDescription(AppText.saved_searches);
+        bookmarks.setTag("saved-searches");
+        bookmarks.setFocusable(true);
+        bookmarks.setOnClickListener(v->showBookmarks());
+        heading.addView(bookmarks,new LinearLayout.LayoutParams(dp(48),dp(48)));
         LinearLayout mode=row();searchFormMode=mode;
         mode.setBackground(gradient(control,control,controlLine,12));
         mode.setTag("reference-search-mode");

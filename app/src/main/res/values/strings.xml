@@ -1472,4 +1472,11 @@
     <string name="extract_archive_failed">לא ניתן לחלץ את השירים. בדקו שהקובץ תקין, שאינו מוגן בסיסמה ושיש מספיק מקום פנוי.</string>
     <string name="discard_archive">מחיקת הקובץ הדחוס לאחר החילוץ</string>
     <string name="discard_archive_help">רק אחרי בדיקה שכל השירים נשמרו או כבר קיימים במכשיר, יישארו השירים בלבד. קבצים דחוסים שכבר היו במכשיר לא יימחקו.</string>
+    <string name="saved_searches">חיפושים שמורים</string>
+    <string name="saved_search_add">שמירת החיפוש הנוכחי</string>
+    <string name="saved_search_empty">אפשר לשמור שם או טווח תאריכים שהזנתם ולבחור בהם שוב בהמשך.</string>
+    <string name="saved_search_restore">טעינה לשדה החיפוש</string>
+    <string name="saved_search_delete">הסרה</string>
+    <string name="saved_search_confirm">להסיר את ״{0}״ מהחיפושים השמורים?</string>
+    <string name="saved_search_range">מ־{0} עד {1}</string>
 </resources>
