@@ -2798,7 +2798,7 @@ final class NativeUi {
         }
         if("catalog".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.apk_title,R.drawable.entry_download);
-            lineGap(p,caption(AppText.format(AppText.app_version,BuildConfig.VERSION_NAME)),8);
+            lineGap(p,caption(AppText.format(AppText.app_version,android.text.BidiFormatter.getInstance(true).unicodeWrap(BuildConfig.VERSION_NAME,android.text.TextDirectionHeuristics.LTR))),8);
             line(p,settingButton(AppText.apk_check,()->command("checkAppUpdate")));
             p=settingsGroup(detailsPanel,AppText.catalog_local,R.drawable.entry_cloud_folder);
             long stamp=catalogState.optLong("stamp");

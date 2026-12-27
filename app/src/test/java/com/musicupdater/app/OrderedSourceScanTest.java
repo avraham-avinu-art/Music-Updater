@@ -52,6 +52,24 @@ public class OrderedSourceScanTest {
                 ignored->fail("No later source may publish before the first source"),ignored->fail("Cancelled source published")));
         assertEquals(0,active.get());
     }
+    @Test public void refillsFreeSlotWhileSecondProviderIsStillBusy() throws Exception {
+        CountDownLatch thirdStarted=new CountDownLatch(1);
+        List<Integer> results=new ArrayList<>();
+        List<Callable<Integer>> tasks=Arrays.asList(
+                ()->1,
+                ()->{assertTrue(thirdStarted.await(3,TimeUnit.SECONDS));return 2;},
+                ()->{thirdStarted.countDown();return 3;});
+        OrderedSourceScan.run(tasks,()->true,()->false,()->{},results::add);
+        assertEquals(Arrays.asList(1,2,3),results);
+    }
+    @Test public void fallingQuotaPreventsRefillUntilSecondResultIsCommitted() throws Exception {
+        AtomicInteger published=new AtomicInteger();
+        List<Callable<Integer>> tasks=Arrays.asList(()->1,()->2,()->{
+            assertEquals(2,published.get());return 3;
+        });
+        OrderedSourceScan.run(tasks,()->published.get()==0,()->false,()->{},n->published.incrementAndGet());
+        assertEquals(3,published.get());
+    }
     @Test public void lowQuotaPolicyUsesOneWorkerAtATime() throws Exception {
         AtomicInteger active=new AtomicInteger(),peak=new AtomicInteger();
         List<Callable<Integer>> tasks=new ArrayList<>();

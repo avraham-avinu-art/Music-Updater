@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 
-/** At most two provider tasks, dispatched in priority batches. Results and
+/** At most two provider tasks, dispatched in a sliding priority window. Results and
  * durable update-list publication remain on the caller thread in source order.
  * A canceled session never releases its outer lock while a provider is alive. */
 final class OrderedSourceScan {
@@ -33,12 +33,16 @@ final class OrderedSourceScan {
         ExecutorService executor=Executors.newFixedThreadPool(2);
         boolean complete=false;
         try {
-            for(int next=0;next<sources.size();) {
+            java.util.ArrayDeque<Pending<T,P>> pending=new java.util.ArrayDeque<>(2);
+            int next=0;
+            while(next<sources.size() || !pending.isEmpty()){
                 check(cancelled);
-                int end=Math.min(sources.size(),next+(allowPair.getAsBoolean()?2:1));
-                List<Pending<T,P>> pending=new ArrayList<>(2);
-                for(;next<end;next++){
-                    StreamTask<T,P> source=sources.get(next);
+                // Only refill after the preceding result has been committed by the caller.
+                // Recheck the remaining quota before allowing another concurrent request.
+                int limit=next<sources.size() && allowPair.getAsBoolean()?2:1;
+                while(next<sources.size() && pending.size()<limit){
+                    check(cancelled);
+                    StreamTask<T,P> source=sources.get(next++);
                     Pending<T,P> slot=new Pending<>();
                     FutureTask<T> task=new FutureTask<T>(()->source.call(page->{
                         java.util.Objects.requireNonNull(page);
@@ -53,27 +57,26 @@ final class OrderedSourceScan {
                     };
                     slot.future=task;pending.add(slot);executor.execute(task);
                 }
-                for(Pending<T,P> slot:pending) {
-                    for(;;) {
-                        check(cancelled);
-                        if(!slot.changed.tryAcquire(200,TimeUnit.MILLISECONDS))continue;
-                        check(cancelled);
-                        P page=slot.pages.poll();
-                        if(page!=null){preview.accept(page);continue;}
-                        if(slot.future.isDone()){
-                            T value;
-                            try{value=slot.future.get();}
-                            catch(ExecutionException failure){
-                                Throwable cause=failure.getCause();
-                                if(cause instanceof Exception)throw (Exception)cause;
-                                if(cause instanceof Error)throw (Error)cause;
-                                throw new IllegalStateException(cause);
-                            }
-                            // A worker may have enqueued a page between the
-                            // empty poll and the completion observation.
-                            while((page=slot.pages.poll())!=null){check(cancelled);preview.accept(page);}
-                            check(cancelled);accept.accept(value);break;
+                Pending<T,P> slot=pending.removeFirst();
+                for(;;) {
+                    check(cancelled);
+                    if(!slot.changed.tryAcquire(200,TimeUnit.MILLISECONDS))continue;
+                    check(cancelled);
+                    P page=slot.pages.poll();
+                    if(page!=null){preview.accept(page);continue;}
+                    if(slot.future.isDone()){
+                        T value;
+                        try{value=slot.future.get();}
+                        catch(ExecutionException failure){
+                            Throwable cause=failure.getCause();
+                            if(cause instanceof Exception)throw (Exception)cause;
+                            if(cause instanceof Error)throw (Error)cause;
+                            throw new IllegalStateException(cause);
                         }
+                        // A worker may have enqueued a page between the
+                        // empty poll and the completion observation.
+                        while((page=slot.pages.poll())!=null){check(cancelled);preview.accept(page);}
+                        check(cancelled);accept.accept(value);break;
                     }
                 }
             }
