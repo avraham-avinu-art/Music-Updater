@@ -773,6 +773,7 @@ jobs:
     needs: [verification-gate, merge-verified]
     permissions:
       contents: write
+      pull-requests: read
       actions: read
     uses: ./.github/workflows/publish-permanent-preview.yml
     with:
