@@ -126,18 +126,14 @@ jobs:
             fi
             sleep $((60 * attempt))
           done
-          ./gradlew --no-daemon -PpersonalEdition=true lintDebug assembleDebug assembleDebugAndroidTest assembleRelease
-          cp app/build-personal/outputs/apk/release/app-release.apk deliver/personal-release.apk
-          cp app/build-personal/outputs/apk/debug/app-debug.apk deliver/personal-debug.apk
-          cp app/build-personal/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/personal-tests.apk
-          python3 scripts/verify-personal-edition.py deliver/personal-release.apk
-          if [ "$ORG_GRADLE_PROJECT_driveOAuth" != "true" ]; then
-            ./gradlew --no-daemon -PpersonalEdition=true -PdriveOAuth=true assembleDebug lintDebug testDebugUnitTest --tests "*DriveAccessTest" --tests "*SiteAccountTest" --tests "*PersonalSiteTest"
-          fi
           cp app/build/outputs/apk/release/app-release.apk deliver/Music-Updater-native-preview.apk
           cp app/build/outputs/apk/debug/app-debug.apk deliver/native-debug.apk
           cp app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk deliver/native-tests.apk
           if [ "$GITHUB_REF_NAME" = "fix/dec14-reported-regressions" ] || [ "$GITHUB_REF_NAME" = "qa/music-schmil-70-review" ]; then cp app/build/outputs/apk/compatibility/app-compatibility.apk deliver/compatibility.apk; fi
+          if [ "$ORG_GRADLE_PROJECT_driveOAuth" != "true" ]; then
+            cp -r app/build/reports/tests app/build/reports/standard-tests
+            ./gradlew --no-daemon -PdriveOAuth=true assembleDebug lintDebug testDebugUnitTest --tests "*DriveAccessTest" --tests "*SiteAccountTest" --tests "*PersonalSiteTest"
+          fi
           python3 scripts/check-packaged-ui.py deliver/Music-Updater-native-preview.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs deliver/Music-Updater-native-preview.apk > deliver/signing.txt
           for apk in deliver/*.apk; do
@@ -197,6 +193,7 @@ jobs:
           name: native-unit-test-reports
           path: |
             app/build/reports/tests/
+            app/build/reports/standard-tests/
             app/build/reports/lint-results-debug.*
       # Keep actual Android artifacts available even if a live external check
       # fails; the independently required live-source job still blocks release.

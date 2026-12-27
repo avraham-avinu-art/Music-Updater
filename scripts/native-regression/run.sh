@@ -68,7 +68,7 @@ for class in "${classes[@]}"; do
 done
 test "$failures" -eq 0
 
-if [[ "$1" == storage ]]; then
+if [[ "$1" == storage && -f deliver/personal-release.apk ]]; then
   adb install -r -t deliver/personal-debug.apk
   adb install -r -t deliver/personal-tests.apk
   adb shell pm clear com.musicupdater.app.personal

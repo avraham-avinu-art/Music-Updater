@@ -128,10 +128,6 @@ jobs:
             python3 scripts/sign-permanent-preview.py deliver/Music-Updater-native-preview.apk publication
           fi
           version=$(cat publication/version.txt)
-          EXPECTED_VERSION="$version" python3 scripts/sign-permanent-preview.py deliver/personal-release.apk personal-publication --personal
-          python3 scripts/verify-personal-edition.py "personal-publication/Music-Updater-Personal-$version.apk"
-          cp personal-publication/*.apk publication/
-          cat personal-publication/SHA256SUMS.txt >> publication/SHA256SUMS.txt
       - name: Audit the actual permanently signed APK catalog
         if: steps.existing.outputs.reused != 'true'
         run: |
@@ -187,7 +183,6 @@ jobs:
               echo
               jq -er --arg v "$version" '.[$v] | if type=="array" and length>0 then .[] | "- " + . else error("Missing release notes") end' docs/releases/he.json
               echo
-              echo 'להתקנה רגילה בחרו בקובץ ה־APK ללא המילה Personal. המהדורה האישית מתחילה ללא מקורות וקטלוג מובנים.'
               echo
               echo '<!--'
               echo "Source commit: $SOURCE_SHA"
@@ -201,7 +196,7 @@ jobs:
             gh release create "$tag" --verify-tag --draft --prerelease --title "מעדכן מיוזיק $version · גרסת בדיקה" --notes-file release-notes.md
           fi
           release_id=$(gh release view "$tag" --json databaseId --jq .databaseId)
-          for file in "$apk" "publication/Music-Updater-Personal-$version.apk" publication/SHA256SUMS.txt publication/signing-verification.txt publication/catalog-coverage.json; do
+          for file in "$apk" publication/SHA256SUMS.txt publication/signing-verification.txt publication/catalog-coverage.json; do
             filename=$(basename "$file")
             expected="sha256:$(sha256sum "$file" | cut -d ' ' -f 1)"
             actual=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" --jq ".[] | select(.name==\"$filename\") | .digest")

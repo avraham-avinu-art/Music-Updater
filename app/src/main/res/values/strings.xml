@@ -1348,8 +1348,8 @@
     <string name="songs_available">{0} להורדה</string>
     <string name="theme_color">צבע תצוגה</string>
     <string name="theme_help">בחירת ערכת צבעים לכל מסכי האפליקציה.</string>
-    <string name="catalog_preferences">עדכוני אפליקציה וקטלוג</string>
-    <string name="catalog_prefs_summary">בדיקת גרסה חדשה ועדכון הקטלוג</string>
+    <string name="catalog_preferences">עידכון גיבוי ויבוא</string>
+    <string name="catalog_prefs_summary">עדכון האפליקציה והקטלוג, גיבוי ויבוא נתונים</string>
     <string name="catalog_local">הקטלוג שבמכשיר</string>
     <string name="catalog_published_at">תאריך האימות האחרון המשותף לכל המקורות: {0}</string>
     <string name="catalog_date_missing">לא ידוע</string>
@@ -1465,4 +1465,16 @@
     <string name="current_apk_version">הגרסה הנוכחית: גרסה {0}</string>
     <string name="saved_search_open">חיפושים שמורים</string>
     <string name="saved_list_none">עדיין לא שמרתם חיפושים.</string>
+    <string name="backup_title">גיבוי ויבוא</string>
+    <string name="backup_export">שמירת גיבוי</string>
+    <string name="backup_import">יבוא מגיבוי</string>
+    <string name="backup_settings">הגדרות האפליקציה</string>
+    <string name="backup_sites">קטלוגים אישיים</string>
+    <string name="backup_note">בחרו מה לשמור או לייבא בכל פעם — הגדרות, חיפושים שמורים או קטלוגים אישיים. הגיבוי אינו כולל שירים, סיסמאות או את הקטלוג הציבורי. הקובץ עשוי להכיל קישורים אישיים, לכן שמרו אותו במקום פרטי וייבאו רק גיבוי שלכם.</string>
+    <string name="backup_apply_settings">להחליף את ההעדפות הנוכחיות בהגדרות מהגיבוי? תיקיית השמירה, החשבונות, מפתחות הגישה ומצב ההפעלה של העדכון האוטומטי יישארו כפי שהם.</string>
+    <string name="backup_apply_lists">להוסיף את הרשימות מהגיבוי? אם השם כבר קיים, הרשימה החדשה תישמר עם מספר נוסף.</string>
+    <string name="backup_apply_sites">להוסיף את הקטלוגים האישיים בלי להחליף שירים קיימים? תוכלו להפעיל את האתרים החדשים במסך מקורות.</string>
+    <string name="backup_failed">הפעולה לא הושלמה. בדקו שיש גישה לקובץ ושהוא מתאים לסוג הגיבוי שנבחר.</string>
+    <string name="backup_written">הגיבוי נשמר</string>
+    <string name="backup_restored">היבוא הושלם</string>
 </resources>

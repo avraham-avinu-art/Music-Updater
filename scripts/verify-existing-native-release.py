@@ -67,7 +67,9 @@ def main():
             "Original publication was not verified")
     filename = "Music-Updater-"+version+".apk"
     personal="Music-Updater-Personal-"+version+".apk"
-    names = {filename,personal,"SHA256SUMS.txt","signing-verification.txt"}
+    dual = pathlib.Path("deliver/personal-release.apk").is_file()
+    names = {filename,"SHA256SUMS.txt","signing-verification.txt"}
+    if dual: names.add(personal)
     has_coverage = "APK coverage report: catalog-coverage.json" in body.splitlines()
     if has_coverage:
         names.add("catalog-coverage.json")
@@ -79,13 +81,14 @@ def main():
             subprocess.run(["gh","release","download",tag,"--repo",REPO,"--pattern",name,"--dir",td],check=True)
             require(assets[name].get("digest")=="sha256:"+digest(root/name), "Published asset digest mismatch: "+name)
         checksum = (root/"SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
-        require(checksum == [digest(root/filename)+"  "+filename,digest(root/personal)+"  "+personal], "Published APK checksum mismatch")
+        require(checksum == [digest(root/filename)+"  "+filename]+([digest(root/personal)+"  "+personal] if dual else []), "Published APK checksum mismatch")
         require(SIGN["identity"](str(SDK/"aapt"),root/filename)==identity, "Published APK identity mismatch")
         SIGN["verify"](str(SDK/"apksigner"),root/filename)
-        personal_id=SIGN["identity"](str(SDK/"aapt"),root/personal,identity[0]+".personal")
-        require(personal_id[1:]==identity[1:], "Personal edition version mismatch")
-        SIGN["verify"](str(SDK/"apksigner"),root/personal)
-        require(SIGN["payload"](root/personal)==SIGN["payload"](pathlib.Path("deliver/personal-release.apk")), "Personal edition payload mismatch")
+        if dual:
+            personal_id=SIGN["identity"](str(SDK/"aapt"),root/personal,identity[0]+".personal")
+            require(personal_id[1:]==identity[1:], "Personal edition version mismatch")
+            SIGN["verify"](str(SDK/"apksigner"),root/personal)
+            require(SIGN["payload"](root/personal)==SIGN["payload"](pathlib.Path("deliver/personal-release.apk")), "Personal edition payload mismatch")
         if has_coverage:
             report_path = root/"catalog-coverage.json"
             require("APK coverage SHA-256: "+digest(report_path) in body.splitlines(), "Coverage report digest mismatch")

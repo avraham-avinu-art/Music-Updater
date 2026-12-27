@@ -2875,6 +2875,10 @@ final class NativeUi {
                         "network".equals(state)?AppText.catalog_network:"failed".equals(state)?AppText.catalog_update_failed:"";
                 if(!notice.isEmpty())lineGap(p,caption(notice),6);
             }
+            p=settingsGroup(detailsPanel,AppText.backup_title,R.drawable.entry_folder);
+            lineGap(p,caption(AppText.backup_note),6);
+            line(p,settingButton(AppText.backup_export,()->host.chooseBackup(false)));
+            line(p,settingButton(AppText.backup_import,()->host.chooseBackup(true)));
         }
         if("filter".equals(settingsPage)){
             p=settingsGroup(detailsPanel,AppText.settings_download_preferences,R.drawable.entry_time);

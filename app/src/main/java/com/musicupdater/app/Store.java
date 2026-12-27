@@ -1691,6 +1691,15 @@ public final class Store extends SQLiteOpenHelper {
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS saved_row_id ON saved_rows(list_id,id)");
         return db;
     }
+    synchronized void exportLists(PortableBackup file)throws Exception{
+        file.exportLists(savedListsDb());
+    }
+    synchronized void importLists(PortableBackup file)throws Exception{
+        SQLiteDatabase db=savedListsDb();db.beginTransaction();
+        try{file.importLists(db);db.setTransactionSuccessful();}
+        finally{db.endTransaction();}
+        uiChanged();
+    }
     synchronized List<SavedList> savedLists(){
         List<SavedList> lists=new ArrayList<>();
         try(Cursor c=savedListsDb().rawQuery("SELECT list_id,name,query,ordering FROM saved_lists ORDER BY list_id DESC",null)){
