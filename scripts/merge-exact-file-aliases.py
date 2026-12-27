@@ -109,7 +109,10 @@ if __name__=="__main__":
         target=ROOT/"file-details-20261203.json.gz"
         inventory=recover["load_gzip"](target.read_bytes())
         observations,report=aliases(catalog,inventory)
-        merged=recover["merge"](catalog,[inventory,{"version":1,"observations":observations,"attempts":[]}])
+        # A prior route may no longer be advertised. Preserve its evidence,
+        # but only the current catalog participates in alias matching.
+        known=catalog+inventory["observations"]+inventory.get("attempts",[])
+        merged=recover["merge"](known,[inventory,{"version":1,"observations":observations,"attempts":[]}])
         before={key(r):r for r in inventory["observations"]}
         after={key(r):r for r in merged["observations"]}
         for k,r in before.items():

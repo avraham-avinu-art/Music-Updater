@@ -481,7 +481,8 @@ def run(args):
         next_active=active
         write(pathlib.Path("fresh-observations.gz"),{"version":1,"observations":observations,"attempts":attempts})
         if final:
-            merged=REC["merge"](list(rows.values()),[prior,{"version":1,"observations":observations,"attempts":attempts}])
+            known=list(rows.values())+prior["observations"]+prior.get("attempts",[])
+            merged=REC["merge"](known,[prior,{"version":1,"observations":observations,"attempts":attempts}])
             after={KEY(r):r for r in merged["observations"]}
             for k,r in rows.items():
                 c=counts[r["source"]];prev=old.get(k,{});new=after.get(k,{})
