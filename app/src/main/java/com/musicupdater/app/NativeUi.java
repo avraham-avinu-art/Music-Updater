@@ -3342,7 +3342,7 @@ final class NativeUi {
             logo.setContentDescription(AppText.personal_site_remove+" "+site.name);
             logo.setFocusable(true);
             logo.setOnClickListener(v->confirm(AppText.format(AppText.personal_site_confirm,site.name),()->saveSite(site,null)));
-            logo.setOnTouchListener((v,event)->{v.setAlpha(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN?0.65f:1f);return false;});
+            logo.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf((accent&0xffffff)|0x32000000),logo.getBackground(),null));
             top.post(()->{
                 android.graphics.Rect bounds=new android.graphics.Rect();
                 logo.getHitRect(bounds);bounds.inset(-dp(5),-dp(5));
