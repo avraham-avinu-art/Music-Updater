@@ -460,7 +460,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                                 checkReplacement(cancelled);
                                 try {
                                     Song song=Song.fromJson(new JSONObject(rows.getString(0)));
-                                    if(!CatalogAnalysis.publicSource(song.source)||song.id.isEmpty()||CatalogRecordPolicy.excluded(song))continue;
+                                    if(!retainedSource(song)||song.id.isEmpty()||CatalogRecordPolicy.excluded(song))continue;
                                     if("bot".equals(song.source)&&validBotDriveId(song.botKey())){
                                         String canonical=packagedBotIds.get(song.botKey());
                                         if(canonical!=null&&!canonical.isEmpty()&&!canonical.equals(song.id)){
@@ -606,6 +606,13 @@ final class SearchArchive extends SQLiteOpenHelper {
             // Activation happens separately, under the short reader lock.
     }
 
+    // A signed catalog contains only built-in sources. Personal rows belong
+    // to the device and must survive both legacy migration and delta replay.
+    private static boolean retainedSource(Song song) {
+        return CatalogAnalysis.publicSource(song.source)
+                || (song.source.startsWith("site:") && song.id.startsWith("web:"));
+    }
+
     private static void replayLocalDelta(SQLiteDatabase db,BooleanSupplier cancelled) throws Exception {
         java.util.Set<String> wanted=new java.util.HashSet<>();
         try(Cursor c=db.rawQuery("SELECT d.item FROM previous."+CatalogLocalDelta.TABLE+" d LEFT JOIN main.items n ON n.source=d.source AND n.id=d.id WHERE d.source='bot' AND n.id IS NULL",null)){
@@ -622,7 +629,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             while(c.moveToNext()){
                 checkReplacement(cancelled);
                 Song local=Song.fromJson(new JSONObject(c.getString(0)));
-                if(CatalogRecordPolicy.excluded(local)||!CatalogAnalysis.publicSource(local.source))continue;
+                if(CatalogRecordPolicy.excluded(local)||!retainedSource(local))continue;
                 if(!c.isNull(1))applyFileInfo(local,c.getString(1),c.getString(2),c.getLong(3),c.getLong(4),c.getLong(5),c.getLong(6),c.getString(7),c.getString(8),true);
                 Song seed=null;
                 try(Cursor r=db.rawQuery("SELECT item FROM main.items WHERE source=? AND id=?",new String[]{local.source,local.id})){
