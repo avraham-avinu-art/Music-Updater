@@ -43,7 +43,17 @@ public final class AlbumGroupingTest {
         assertEquals(2,first.releaseTracks);
         plan.include(first);plan.include(first);plan.include(songs.get(2));
         assertFalse(plan.identify(first).present());
+        AppSettings preferences=new AppSettings();
+        preferences.completeAlbums=true;
+        assertFalse(plan.protectTrack(preferences,first));
         plan.include(songs.get(1));
+        assertTrue(plan.protectTrack(preferences,first));
+        assertFalse(plan.protectTrack(preferences,songs.get(2)));
+        preferences.includeArchives=false;
+        assertTrue(preferences.acceptsFile(first));
+        assertFalse(preferences.acceptsFile(songs.get(2)));
+        preferences.driveAlbums=false;
+        assertFalse(plan.protectTrack(preferences,first));
         assertEquals("יואלי דוידוביץ - עננים (אלבום EP)",plan.identify(first).name);
         assertEquals(plan.identify(first).key,plan.identify(songs.get(1)).key);
         assertFalse(plan.identify(songs.get(2)).present());

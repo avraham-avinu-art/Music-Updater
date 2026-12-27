@@ -38,6 +38,8 @@ final class UpdateQueue {
     /** Replace only pending work; failed/deferred items are attempted once per session. */
     void refresh(List<Song> current) { replace(current, true); }
 
+    private final Set<String> protectedTracks=new HashSet<>();
+
     private void replace(List<Song> current, boolean promote) {
         LinkedHashMap<String, Song> unique = new LinkedHashMap<>();
         Set<String> identities = new HashSet<>();
@@ -56,6 +58,12 @@ final class UpdateQueue {
                         fresh.contains(song.id) && song.observedNew ? song.firstSeenAt : song.date).reversed())
                 .thenComparing(song -> song.id);
         ordered.sort(priority);
+        protectedTracks.clear();
+        if(buildQueue && settings.driveAlbums && settings.completeAlbums){
+            AlbumGrouping.Plan plan=new AlbumGrouping.Plan();
+            for(Song song:ordered)plan.include(song);
+            for(Song song:ordered)if(plan.protectTrack(settings,song))protectedTracks.add(song.id);
+        }
         List<Group> groups=new ArrayList<>();
         Map<String,Group> prepared=new HashMap<>();
         List<Song> unresolved=new ArrayList<>();
@@ -115,13 +123,13 @@ final class UpdateQueue {
             if(group.size()>1)group.sort(priority);
             Song representative=preferredRepresentative(group,settings);
             for (Song item : group) {
-                if(buildQueue && settings.fallbackDownload && group.size()>1)fallbackRoots.put(item.id,representative.id);
+                if(buildQueue && !protectedTracks.contains(item.id) && settings.fallbackDownload && group.size()>1)fallbackRoots.put(item.id,representative.id);
                 if (item != representative) {
                     alternatives.add(item.id);
                     if(buildRepresentativeGroups)representativeGroups.computeIfAbsent(representative.id,unused->new ArrayList<>()).add(item);
                 }
                 if(buildQueue){
-                    List<String> file=settings.filterDuplicates?SourceFallback.mirrorKey(item):null;
+                    List<String> file=settings.filterDuplicates&&!protectedTracks.contains(item.id)?SourceFallback.mirrorKey(item):null;
                     if(file!=null){
                         if(handledFiles.contains(file))continue;
                         ArrayDeque<Song> mirrors=backupLinks.putIfAbsent(file,new ArrayDeque<>());
@@ -199,6 +207,7 @@ final class UpdateQueue {
     void includeAlbums(AlbumGrouping.Plan plan){for(Song item:pending)plan.include(item);}
     Song peek() { return pending.peekFirst(); }
     Song takeAlternative(Song original,SourceFallback chain){
+        if(protectedTracks.contains(original.id))return null;
         List<String> file=SourceFallback.mirrorKey(original);
         ArrayDeque<Song> mirrors=file==null?null:backupLinks.get(file);
         while(mirrors!=null&&!mirrors.isEmpty()){
@@ -220,7 +229,7 @@ final class UpdateQueue {
         if (pending.isEmpty()) return null;
         Song next = pending.removeFirst();
         List<String> file=SourceFallback.mirrorKey(next);
-        if(file!=null)handledFiles.add(file);
+        if(file!=null&&!protectedTracks.contains(next.id))handledFiles.add(file);
         attempted.add(identity(next)); fresh.remove(next.id);
         return next;
     }

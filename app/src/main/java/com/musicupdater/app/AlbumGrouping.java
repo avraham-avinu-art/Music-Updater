@@ -34,6 +34,9 @@ final class AlbumGrouping {
             if(song.releaseTracks>1&&!song.releaseId.isEmpty()&&!song.id.isEmpty())
                 included.computeIfAbsent(song.releaseId,k->new HashSet<>()).add(song.id);
         }
+        boolean protectTrack(AppSettings settings,Song song){
+            return settings.driveAlbums&&settings.completeAlbums&&identify(song).present();
+        }
         Group identify(Song song){
             if(song==null||CompressedFile.is(song))return new Group("","");
             if("drive".equals(song.source)){
