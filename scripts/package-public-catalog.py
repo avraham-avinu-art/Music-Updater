@@ -37,7 +37,8 @@ with a.db.open("rb") as source,packed.open("wb") as target:
 def sha(path):
     with path.open("rb") as stream:return hashlib.file_digest(stream,"sha256").hexdigest()
 if not 0<packed.stat().st_size<=128*1024**2:raise ValueError("Invalid compressed size")
-manifest={"format":"music-updater-catalog-v1","schema":match[1],"generation":generation,
+verified=min(snapshot.get("weeklySourceCheckedAt",{}).get(source,0) for source in ("news","nigun","shmil","bot"))
+manifest={"verifiedAt":verified,"format":"music-updater-catalog-v1","schema":match[1],"generation":generation,
           "publishedAt":int(time.time()*1000),"rows":len(rows),"dbBytes":size,"dbSha256":sha(a.db),
           "gzipBytes":packed.stat().st_size,"gzipSha256":sha(packed),"catalogCommit":a.catalog_commit,
           "scanCommit":a.scan_commit,"buildCommit":a.build_commit}

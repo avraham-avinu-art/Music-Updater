@@ -47,6 +47,7 @@ def generateHistoricalCatalog = tasks.register('generateHistoricalCatalog', Java
     outputs.file(catalogDatabase)
     outputs.file(generatedCatalogAssets.map { it.file('catalog-version.txt') })
     outputs.file(generatedCatalogAssets.map { it.file('catalog-built-at.txt') })
+    outputs.file(generatedCatalogAssets.map { it.file('catalog-verified-at.txt') })
     outputs.file(layout.buildDirectory.file("generated/catalog/news-archive-audit.json"))
     args catalogInputs.absolutePath, catalogDatabase.get().asFile.absolutePath
 }
@@ -105,8 +106,8 @@ android {
         applicationId 'com.musicupdater.app'
         minSdk 26
         targetSdk 35
-        versionCode 191
-        versionName '1.0.190-native-preview'
+        versionCode 192
+        versionName '1.0.191-native-preview'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }

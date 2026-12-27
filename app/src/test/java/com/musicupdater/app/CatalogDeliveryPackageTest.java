@@ -36,7 +36,14 @@ public final class CatalogDeliveryPackageTest {
         byte[] bytes={1,2,3},packed=pack(bytes);
         JSONObject doc=manifest(bytes,packed,now);KeyPair pair=key();
         CatalogDeliveryPackage.Manifest m=signed(doc,pair);
-        assertTrue(m.packageUrl().startsWith(CatalogDeliveryPackage.RELEASE_BASE+"catalog-"));
+        assertEquals(0,m.verifiedAt);
+        assertEquals(now-1000,signed(doc.put("verifiedAt",now-1000),pair).verifiedAt);
+        try{
+            signed(doc.put("verifiedAt",now+1),pair);
+            fail("Verification cannot postdate publication");
+        }catch(java.security.GeneralSecurityException expected){assertNotNull(expected.getMessage());}
+        doc.remove("verifiedAt");
+        assertEquals(CatalogDeliveryPackage.RELEASE_BASE+"catalog-latest/catalog.sqlite.gz",m.packageUrl());
         assertTrue(CatalogDeliveryPackage.newer(m,"older",now-1,0));
         assertFalse(CatalogDeliveryPackage.newer(m,"older",now,0));
         assertFalse(CatalogDeliveryPackage.newer(m,"older",0,now+1));

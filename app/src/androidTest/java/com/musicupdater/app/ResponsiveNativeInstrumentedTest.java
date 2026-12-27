@@ -34,7 +34,7 @@ public final class ResponsiveNativeInstrumentedTest {
     private final Instrumentation ins=InstrumentationRegistry.getInstrumentation();
     private final Context context=ins.getTargetContext();
     private static final String[] NAV={AppText.main_home,AppText.search_title,AppText.main_library,AppText.journal_title,AppText.main_sources_2,AppText.settings_title};
-    private static final String[] DETAILS={AppText.settings_schedule_title,AppText.traffic_settings_title,AppText.filters_settings_title,AppText.settings_storage_title,AppText.settings_appearance_title};
+    private static final String[] DETAILS={AppText.settings_schedule_title,AppText.traffic_settings_title,AppText.filters_settings_title,AppText.settings_storage_title,AppText.settings_appearance_title,AppText.catalog_preferences};
     private static View find(View v,Predicate<View> pred){
         if(v.isShown()&&pred.test(v))return v;
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++){View hit=find(g.getChildAt(i),pred);if(hit!=null)return hit;}}
@@ -92,7 +92,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     }
                     assertEquals("Menu row not centered",cards.getWidth()/2,(left+right)/2,2);
                 }
-                assertEquals("Settings entries lost",5,totalTiles);
+                assertEquals("Settings entries lost",DETAILS.length,totalTiles);
                 assertTrue("Unexpected desktop menu row count",tileRows==1||tileRows==2||tileRows==3);
             }else if(footer!=null&&tagged(root,"wide-settings-card-row")!=null)
                 assertEquals("Wide settings footer not centered",((View)footer.getParent()).getWidth()/2,(footer.getLeft()+footer.getRight())/2,2);
@@ -1463,6 +1463,8 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertEquals(android.view.Gravity.CENTER_HORIZONTAL,compact.getGravity()&android.view.Gravity.HORIZONTAL_GRAVITY_MASK);
                         View number=find(unitGroup,v->v instanceof EditText);assertNotNull(number);
                         assertTrue("Number and unit must be adjacent",Math.abs(number.getRight()-unit.getLeft())<=2);
+                    }else if(section==5){
+                        assertNotNull(tagged(root,"catalog-update-button"));
                     }else if(section==2){
                         checkCompactSettingsRows(root,current,"compact-numeric-row",360);
                         horizontalGroup(root,"parallel-download-options",2);

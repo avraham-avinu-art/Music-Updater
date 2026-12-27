@@ -153,7 +153,7 @@ public final class AppSettingsTest {
 
     @Test public void searchPreferencesKeepPreparedUpdates(){
         AppSettings a=new AppSettings(),b=new AppSettings();
-        b.searchRetention="close"; b.lookupSearchSizes=true; b.fallbackPlayback=true;
+        b.catalogAuto=true; b.searchRetention="close"; b.lookupSearchSizes=true; b.fallbackPlayback=true;
         assertTrue(a.sameUpdateConfiguration(b));
         assertEquals(a.catalogPreparationKey(),b.catalogPreparationKey());
         b.driveAlbums=!a.driveAlbums;

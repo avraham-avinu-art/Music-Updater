@@ -8,6 +8,9 @@ on:
     # UTC: 00:10/01:10 in Israel. Late-night recovery reads retained state first.
     - cron: '10 22 * * *'
     - cron: '10 2 * * *'
+    # Retry only stale sources after provider cooldowns, without backdating night observations.
+    - cron: '37 12 * * *'
+    - cron: '37 17 * * *'
 permissions:
   contents: write
 concurrency:
@@ -19,8 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      NIGHTLY_CATALOG: ${{ github.event_name == 'schedule' }}
-      NIGHT_RECOVERY: ${{ github.event_name == 'push' || github.event.schedule == '10 2 * * *' }}
+      NIGHTLY_CATALOG: ${{ github.event_name == 'schedule' && github.event.schedule != '37 12 * * *' && github.event.schedule != '37 17 * * *' }}
+      NIGHT_RECOVERY: ${{ github.event_name == 'push' || (github.event_name == 'schedule' && github.event.schedule != '10 22 * * *') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -53,6 +56,7 @@ jobs:
           pathlib.Path("catalog-seed/verified-live.json").write_bytes(gzip.decompress(raw))
           PY
           git fetch --depth=1 origin refs/heads/scan/fresh-missing-20261206
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/scan-sha"
           git show FETCH_HEAD:fresh-scan-report.json > "$RUNNER_TEMP/fresh-scan-report.json"
           git show FETCH_HEAD:catalog-seed/file-details-20261203.json.gz > "$RUNNER_TEMP/current-inventory.json.gz"
           python3 - <<'PY' >> "$GITHUB_ENV"
@@ -329,3 +333,65 @@ jobs:
             git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m "Retain validated recent public catalog and coverage"
             git push origin HEAD:catalog-data
           fi
+      - name: Package the verified database and its exact source revisions
+        if: steps.due.outputs.run == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/package-public-catalog.py \
+            --db daily-catalog/catalog-ready-20261203.db --version daily-catalog/catalog-version.txt \
+            --snapshot daily-catalog/verified-live.json.gz --out distribution \
+            --catalog-commit "$(git -C "$RUNNER_TEMP/catalog-publish" rev-parse HEAD)" \
+            --scan-commit "$(cat "$RUNNER_TEMP/scan-sha")" --build-commit "$GITHUB_SHA"
+      - name: Authenticate the catalog for the Android client
+        if: steps.due.outputs.run == 'true'
+        env:
+          MUSIC_UPDATER_SIGNING_BACKUP_B64: ${{ secrets.MUSIC_UPDATER_SIGNING_BACKUP_B64 }}
+        run: python3 scripts/sign-public-catalog.py
+      - name: Publish the download separately from Android releases
+        if: steps.due.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd distribution
+          title="קטלוג מעדכן מיוזיק • $(TZ=Asia/Jerusalem date +%F)"
+          notes="להורדה ידנית של מסד הנתונים בחרו בקובץ catalog.sqlite.gz. הקובץ catalog.json מכיל את החתימה הדיגיטלית. מועדי האימות לכל מקור מפורטים בדוח המצורף."
+          cp ../daily-catalog/catalog-refresh-report.json .
+          if gh release view catalog-latest >/dev/null 2>&1; then
+            gh release upload catalog-latest catalog.sqlite.gz catalog-refresh-report.json --clobber
+            gh release upload catalog-latest catalog.json --clobber
+            gh release edit catalog-latest --title "$title" --notes "$notes" --prerelease
+          else
+            gh release create catalog-latest catalog.sqlite.gz catalog-refresh-report.json catalog.json \
+              --title "$title" --notes "$notes" --prerelease --latest=false --target "$GITHUB_SHA"
+          fi
+          gh release download catalog-latest -D downloaded
+          for file in catalog.sqlite.gz catalog.json catalog-refresh-report.json; do cmp "$file" "downloaded/$file"; done
+      - name: Report source coverage in Israel time
+        if: success()
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, pathlib, zoneinfo
+          zone = zoneinfo.ZoneInfo('Asia/Jerusalem')
+          today = datetime.datetime.now(zone).date()
+          path = pathlib.Path('daily-catalog/catalog-refresh-report.json')
+          if not path.exists():
+              path = pathlib.Path(os.environ['RUNNER_TEMP']) / 'prior-catalog-report.json'
+          rows = json.loads(path.read_text())['bySource']
+          stale = []
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print('| Source | Last verified (Israel) | Today |\n|---|---|---|', file=out)
+              for name in ('bot', 'shmil', 'news', 'nigun'):
+                  row = rows.get(name, {})
+                  stamp = datetime.datetime.fromtimestamp(row.get('lastVerifiedAt', 0)/1000, zone)
+                  ok = stamp.date() == today and row.get('refresh') == 'verified'
+                  if not ok:
+                      stale.append(name)
+                  print(f"| {name} | {stamp:%Y-%m-%d %H:%M} | {'verified' if ok else 'pending'} |", file=out)
+          if stale:
+              print('::warning::Pending sources: ' + ', '.join(stale))
+              if os.environ.get('FINAL_CHECK') == 'true':
+                  raise SystemExit('Daily coverage incomplete after recovery')
+          PY
+        env:
+          FINAL_CHECK: ${{ github.event.schedule == '37 17 * * *' }}
