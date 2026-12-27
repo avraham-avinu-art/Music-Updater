@@ -1322,6 +1322,12 @@ public final class ResponsiveNativeInstrumentedTest {
                     checkOfflineCancelWaiting(a,chosen);
                 }
                 if(i==1){
+                    View bookmark=waitView(a,v->"saved-searches".equals(v.getTag()));
+                    ins.runOnMainSync(()->{
+                        assertTrue(bookmark.isClickable());
+                        assertEquals(AppText.saved_searches,bookmark.getContentDescription());
+                        assertTrue(bookmark.getWidth()>=48*bookmark.getResources().getDisplayMetrics().density-1);
+                    });
                     View modes=waitView(a,v->"reference-search-mode".equals(v.getTag()));
                     ins.runOnMainSync(()->{
                         assertTrue(((ViewGroup)modes).getChildAt(0).isSelected());
