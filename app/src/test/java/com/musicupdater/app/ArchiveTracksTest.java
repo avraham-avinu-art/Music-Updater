@@ -18,6 +18,23 @@ public final class ArchiveTracksTest {
         assertFalse(ArchiveTracks.supports(".apk"));
     }
 
+    @Test public void discardRequiresExtractionAndSupportedFormat() throws Exception {
+        AppSettings settings=new AppSettings();
+        settings.extractArchives=true;
+        assertFalse(settings.discardArchive(".zip"));
+        settings.removeExtractedArchive=true;
+        AppSettings restored=new AppSettings();
+        restored.apply(settings.toJson());
+        assertTrue(restored.discardArchive(".rar"));
+        assertTrue(restored.discardArchive(".7z"));
+        assertFalse(restored.discardArchive(".tar"));
+        restored.includeArchives=false;
+        assertFalse(restored.discardArchive(".zip"));
+        restored.includeArchives=true;
+        restored.extractArchives=false;
+        assertFalse(restored.discardArchive(".zip"));
+    }
+
     @Test public void onlySafeLeafNames() throws IOException {
         assertEquals("01.mp3",ArchiveTracks.leaf("album/disc1/01.mp3"));
         for(String path:new String[]{"../song","/song","a/../song","a\\song","C:/song","a//song","a/","a\0song"})

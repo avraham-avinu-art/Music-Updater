@@ -2824,6 +2824,8 @@ final class NativeUi {
             toggleWithHelp(p,AppText.include_archives,AppText.archive_policy_help,settings.includeArchives,v->save("includeArchives",v));
             if(settings.includeArchives)
                 toggleWithHelp(p,AppText.extract_archives,AppText.extract_archives_help,settings.extractArchives,v->save("extractArchives",v));
+            if(settings.includeArchives && settings.extractArchives)
+                toggleWithHelp(p,AppText.discard_archive,AppText.discard_archive_help,settings.removeExtractedArchive,v->save("removeExtractedArchive",v));
             divider(p,8,10);
             lineGap(p,text(AppText.schedule_fresh_updates_policy,15,false),8);
             LinearLayout priority=row();priority.setTag("fresh-updates-policy-buttons");priority.setBackground(gradient(control,control,controlLine,12));priority.setPadding(dp(4),dp(4),dp(4),dp(4));

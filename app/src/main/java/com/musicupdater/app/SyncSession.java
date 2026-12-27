@@ -1062,8 +1062,14 @@ public final class SyncSession {
                 throw new DownloadEngine.QuotaException(AppText.download_engine_check_12);
             state("saving", AppText.sync_session_state_27, 100, true);
             if(archive && settings.extractArchives && ArchiveTracks.supports(hashes.extension)){
-                saveArchiveTracks(file,song,hashes,storage,detector);
+                boolean verified=saveArchiveTracks(file,song,hashes,storage,detector);
                 check();
+                if(verified && settings.discardArchive(hashes.extension)){
+                    // Only the temporary transfer is removed by the existing finally block.
+                    store.completeExtracted(song,trafficId);
+                    usageResult=NetworkUsage.SAVED;
+                    return new TransferResult(true,"");
+                }
             }
             String savedUri = storage.save(file, song, hashes, this::cancelled, metadata, acoustic, trafficId);
             usageResult = NetworkUsage.SAVED;
@@ -1088,7 +1094,7 @@ public final class SyncSession {
     }
     /** Look ahead only one item. The worker stages bytes but never publishes
      * or makes a duplicate decision. */
-    private void saveArchiveTracks(File file,Song parent,AudioHasher.Hashes archive,
+    private boolean saveArchiveTracks(File file,Song parent,AudioHasher.Hashes archive,
                                    Storage storage,DuplicateDetector detector) throws Exception {
         ArchiveTracks staged;
         try {
@@ -1112,16 +1118,17 @@ public final class SyncSession {
                 tracks.add(track);
                 hashes.add(hash);
             }
+            List<String> outputs=new ArrayList<>();
             for(int i=0;i<tracks.size();i++){
                 check();
                 Song track=tracks.get(i);
                 AudioHasher.Hashes hash=hashes.get(i);
                 if(settings.filterDuplicates){
                     String previous=store.knownUri(track);
-                    if(!previous.isEmpty() && storage.unchanged(store.audioFile(previous)))continue;
+                    if(!storage.albums.protectTrack(settings,track) && !previous.isEmpty() && storage.unchanged(store.audioFile(previous))){outputs.add(previous);continue;}
                     if(!storage.albums.protectTrack(settings,track)){
                         String duplicate=store.duplicateUri(hash);
-                        if(!duplicate.isEmpty() && storage.unchanged(store.audioFile(duplicate)))continue;
+                        if(!duplicate.isEmpty() && storage.unchanged(store.audioFile(duplicate))){outputs.add(duplicate);continue;}
                     }
                 }
                 File audio=batch.tracks.get(i).file;
@@ -1129,7 +1136,19 @@ public final class SyncSession {
                 track.durationMs=tags.durationMs;
                 String uri=storage.save(audio,track,hash,this::cancelled,tags,null);
                 detector.saved(track,uri,null);
+                outputs.add(uri);
             }
+            if(!settings.discardArchive(archive.extension) || outputs.isEmpty() || outputs.size()!=tracks.size())return false;
+            for(int i=0;i<outputs.size();i++){
+                check();
+                try {
+                    if(!storage.verifiedTrack(outputs.get(i),hashes.get(i),this::cancelled))return false;
+                } catch(java.io.IOException unavailable){
+                    check();
+                    return false;
+                }
+            }
+            return true;
         }
     }
 

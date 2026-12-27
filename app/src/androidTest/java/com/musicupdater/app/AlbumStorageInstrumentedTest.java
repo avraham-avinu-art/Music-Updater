@@ -19,6 +19,42 @@ import static org.junit.Assert.*;
 /** Real filesystem and persisted SQLite routing; later tracks must not split an album by month. */
 @RunWith(AndroidJUnit4.class)
 public final class AlbumStorageInstrumentedTest {
+    @Test public void extractedTracksRemainVisibleAndRequireExactBytes() throws Exception {
+        try(StoreTestFixture fixture=new StoreTestFixture("archive-output")){
+            Context context=storageContext(fixture);
+            Store store=fixture.open();
+            File root=ManagedMusicDirectory.create(context);
+            File input=wave(new File(fixture.directory,"input.wav"));
+            AppSettings settings=new AppSettings();
+            settings.treeUri=Uri.fromFile(root).toString();
+            Storage storage=new Storage(context,store,settings);
+            Song archive=song("archive","Artist Name - Album Name",11,1);
+            archive.driveId="fixture-archive";
+            archive.fileName="album.zip";
+            archive.mime="application/zip";
+            store.merge(Collections.singletonList(archive));
+            AudioHasher.Hashes hash=AudioHasher.hash(input,()->false);
+            Song track=ArchiveTracks.trackSong(archive,"fixture",0,1,"song.wav");
+            track.size=hash.size;
+            track.mime=hash.mime;
+            String uri=storage.save(input,track,hash,()->false);
+            assertTrue(store.hasSavedFile(uri));
+            assertTrue(storage.verifiedTrack(uri,hash,()->false));
+            settings.completeAlbums=true;
+            Song direct=song("direct","Artist Name - Album Name",11,1);
+            store.merge(Collections.singletonList(direct));
+            assertEquals(uri,storage.save(input,direct,hash,()->false));
+            assertEquals(uri,store.knownUri(direct));
+            store.completeExtracted(archive,"");
+            assertEquals("",store.knownUri(archive));
+            assertEquals(uri,store.knownUri(track));
+            byte[] data=Files.readAllBytes(asFile(uri).toPath());
+            data[data.length-1]^=1;
+            Files.write(asFile(uri).toPath(),data);
+            assertFalse(storage.verifiedTrack(uri,hash,()->false));
+        }
+    }
+
     @Test public void laterTracksKeepTheirAlbumDirectoryAfterReopenAndMonthChange() throws Exception {
         try (StoreTestFixture fixture = new StoreTestFixture("album-storage")) {
             Context context = storageContext(fixture); Store store = fixture.open();

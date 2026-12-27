@@ -2683,6 +2683,15 @@ public final class Store extends SQLiteOpenHelper {
         if (hash == null || hash.isEmpty()) return "";
         try (Cursor c = getReadableDatabase().rawQuery("SELECT uri FROM files WHERE " + column + "=? LIMIT 1", new String[]{hash})) { return c.moveToFirst() ? c.getString(0) : ""; }
     }
+    synchronized java.util.Set<String> exactCopies(String hash){
+        java.util.Set<String> result=new java.util.HashSet<>();
+        if(hash!=null && hash.length()==64){
+            try(Cursor c=getReadableDatabase().rawQuery("SELECT uri FROM files WHERE full_hash=?",new String[]{hash})){
+                while(c.moveToNext())result.add(c.getString(0));
+            }
+        }
+        return result;
+    }
     public synchronized String duplicateUri(AudioHasher.Hashes hashes) {
         String full = hashUri("full_hash", hashes.fullSha256);
         return !full.isEmpty() ? full : hashUri("audio_hash", hashes.audioSha256);
@@ -2878,12 +2887,22 @@ public final class Store extends SQLiteOpenHelper {
     synchronized void completeSaved(Song song, String uri, String transfer) {
         complete(song, uri, false, "", "", transfer);
     }
+    synchronized void completeExtracted(Song song,String transfer){
+        if(!CompressedFile.is(song))throw new IllegalArgumentException();
+        complete(song,"",false,"","",transfer,true);
+    }
     private void complete(Song song, String uri, boolean duplicate, String kind, String reason, String transfer) {
+        complete(song,uri,duplicate,kind,reason,transfer,false);
+    }
+    private void complete(Song song, String uri, boolean duplicate, String kind, String reason, String transfer,boolean extracted) {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         boolean resolvedFailure = false, resolvedDuplicate = false, resolvedFilter = false;
         try {
             song = withSourceObservation(db, song);
             boolean preserveSaved = false;
+            if(extracted)try(Cursor prior=db.rawQuery("SELECT local_uri FROM songs WHERE id=?",new String[]{song.id})){
+                if(prior.moveToFirst()&&!prior.getString(0).isEmpty())uri=prior.getString(0);
+            }
             if (duplicate) try (Cursor prior = db.rawQuery("SELECT status,local_uri FROM songs WHERE id=?", new String[]{song.id})) {
                 preserveSaved = prior.moveToFirst() && savedStatus(prior.getString(0)) && uri.equals(prior.getString(1));
             }
@@ -2896,16 +2915,28 @@ public final class Store extends SQLiteOpenHelper {
                 v.put("published", song.date); v.put("published_end", song.dateEnd); v.put("archive_month", song.archiveMonthId);
             }
             if (!duplicate) v.put("technical_failures", 0);
-            if (!preserveSaved) db.update("songs", v, "id=?", new String[]{song.id});
+            if(song.id.startsWith("extracted:") && song.url.isEmpty() && !duplicate){
+                // Each saved copy belongs in the library, independently of the catalog source.
+                Song local=Song.fromJson(song.toJson());
+                local.source="local";
+                local.id="local:extracted:"+java.util.UUID.randomUUID();
+                v.put("id",local.id);
+                v.put("source",local.source);
+                v.put("json",local.toJson().toString());
+                v.put("published",local.date);
+                v.put("updated",completedAt);
+                v.put("catalog_active",0);
+                db.insertOrThrow("songs",null,v);
+            } else if (!preserveSaved) db.update("songs", v, "id=?", new String[]{song.id});
             // Only a completed app save creates successful-delivery history. Local
             // indexing and skipped duplicates (including history refs) never do.
-            if (!duplicate) insertDownloadedHistory(db, song, uri, completedAt, false);
+            if (!duplicate && !extracted) insertDownloadedHistory(db, song, uri, completedAt, false);
             ContentValues resolved = new ContentValues(); resolved.put("resolution", duplicate ? "existing" : "downloaded");
             resolved.put("retry_uri", uri);
             resolvedFailure = db.update("failure_events", resolved, "song_id=? AND resolution='failed'", new String[]{song.id}) > 0;
             resolvedFilter = db.update("filtered_events", resolved, "song_id=? AND resolution='blocked'", new String[]{song.id}) > 0;
             if (!duplicate) resolvedDuplicate = db.update("duplicate_events", resolved, "song_id=? AND resolution='skipped'", new String[]{song.id}) > 0;
-            for (String identity : new String[]{"id:" + song.id, remoteIdentity(song)}) {
+            if(!extracted) for (String identity : new String[]{"id:" + song.id, remoteIdentity(song)}) {
                 ContentValues i = new ContentValues(); i.put("identity", identity); i.put("song_id", song.id); i.put("uri", uri);
                 db.insertWithOnConflict("identities", null, i, SQLiteDatabase.CONFLICT_REPLACE);
             }
