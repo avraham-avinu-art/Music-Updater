@@ -2009,6 +2009,9 @@ public final class Store extends SQLiteOpenHelper {
         }
     }
     private void ensureNativeGrouping(AppSettings settings,String query,String sourcePolicy) {
+        ensureNativeGrouping(settings,query,sourcePolicy,true);
+    }
+    private void ensureNativeGrouping(AppSettings settings,String query,String sourcePolicy,boolean releaseAfterGrouping) {
         String groupingKey=query+"|"+searchMembershipRevision+"|"+sourcePolicy+"|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb;
         PageRead.checkpoint();
         if(groupingKey.equals(nativeGroupingKey))return;
@@ -2023,12 +2026,12 @@ public final class Store extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
         nativeGroupingHiddenCount=count;nativeGroupingKey=groupingKey;
-        // Scratch-table cursors and statements are now closed. Release native
-        // page-cache memory even if the user stays on the same search screen.
-        SQLiteDatabase.releaseMemory();
+        // Page readers immediately query this table. Trim after the page,
+        // not between building the grouping and consuming it.
+        if(releaseAfterGrouping)SQLiteDatabase.releaseMemory();
     }
     private SongPage readNativeSearchPage(AppSettings settings,int offset,int limit,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
-        ensureNativeGrouping(settings,query,sourcePolicy);
+        ensureNativeGrouping(settings,query,sourcePolicy,false);
         final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         JSONArray rows=new JSONArray();
         // Sort only the representative IDs and sort keys; attach the wide JSON
@@ -2071,9 +2074,9 @@ public final class Store extends SQLiteOpenHelper {
                 .put("status",state.optString("status","idle")).put("message",state.optString("message",""));
         }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
         searchPageCache=new PageCache(key,songRevision,page);
-        // All result cursors are closed. Release native SQLite memory once
-        // per genuinely new page; a cached-page refresh does not perform I/O.
-        SQLiteDatabase.releaseMemory();
+        // Preserve hot SQLite pages while matching and inserting the next batch.
+        // Large result sets still get bounded intermediate memory reclamation.
+        if(rawTotal>=1000 || !"running".equals(state.optString("status")))SQLiteDatabase.releaseMemory();
         return page;
     }
     // Outside a search, narrow the scan before applying the normal duplicate policy.
