@@ -3290,6 +3290,12 @@ final class NativeUi {
             lineGap(personal,active,8);
             lineGap(personal,caption(java.net.URI.create(site.url).getPath()),4);
             statusForSource(personal,site.id);
+            if(SiteAccount.profile(host,site.id).isEmpty())
+                line(personal,settingButton(AppText.site_sign_in,()->SiteAccount.show(host,site,this::renderSettingsContent)));
+            else line(personal,settingButton(AppText.site_sign_out,()->{
+                SiteAccount.disconnect(host,site.id);
+                renderSettingsContent();
+            }));
             line(personal,settingButton(AppText.personal_site_remove,()->confirm(
                     AppText.format(AppText.personal_site_confirm,site.host),()->saveSite(site,null))));
             divider(personal,8,10);
@@ -3305,6 +3311,7 @@ final class NativeUi {
         if(replacement!=null)sites.add(replacement);
         JSONArray rows=PersonalSite.encode(sites);
         PersonalSite.parse(rows);
+        if(old!=null&&replacement==null)SiteAccount.disconnect(host,old.id);
         save("personalSites",rows);
     }
     private void sourceCard(LinearLayout parent,String source,boolean enabled,Consumer<Boolean> change){

@@ -41,7 +41,10 @@ final class QuotaPreviewSource extends MediaDataSource {
     private boolean ended, opened;
     private final byte[] scratch = new byte[TransferReader.BLOCK_BYTES];
 
-    QuotaPreviewSource(Context context, String url) throws IOException {
+    private final String sourceId;
+    QuotaPreviewSource(Context context, String url) throws IOException {this(context,url,"");}
+    QuotaPreviewSource(Context context, String url,String sourceId) throws IOException {
+        this.sourceId=sourceId;
         this.context = context.getApplicationContext(); this.url = NetClient.validatedUrl(url).toString();
         temp = File.createTempFile("preview-", ".audio", context.getCacheDir()); cache = new RandomAccessFile(temp, "rw");
     }
@@ -52,7 +55,7 @@ final class QuotaPreviewSource extends MediaDataSource {
         settings.manualNetwork=true;
         String blocked = UpdateConditions.blockedReason(context, settings, false);
         if (!blocked.isEmpty()) throw new UserMessage.Io(blocked);
-        connection = NetClient.openDetached(url, Collections.emptyMap(), () -> closed);
+        connection = NetClient.openDetached(url, SiteAccount.headers(context,sourceId,url), () -> closed);
         if (closed) { connection.disconnect(); throw new IOException("Preview closed"); }
         int code = NetClient.responseCode(connection);
         if (code < 200 || code >= 300) throw new UserMessage.Io(code==403?AppText.preview_forbidden:code==404||code==410?AppText.format(AppText.preview_not_found,code):code==429?AppText.preview_rate_limit:AppText.format(AppText.preview_http_error,code));
@@ -89,7 +92,7 @@ final class QuotaPreviewSource extends MediaDataSource {
         if(validator==null || position<=buffered+TransferReader.BLOCK_BYTES)return false;
         if(seekReader==null || position<seekStart || position>seekEnd+TransferReader.BLOCK_BYTES){
             endSeek();
-            java.util.Map<String,String> headers=new java.util.HashMap<>();
+            java.util.Map<String,String> headers=new java.util.HashMap<>(SiteAccount.headers(context,sourceId,url));
             headers.put("Range","bytes="+position+"-");
             headers.put("If-Range",validator.tag);
             try{

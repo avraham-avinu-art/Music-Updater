@@ -79,7 +79,7 @@ public final class DownloadEngine {
         long pauseSerial = UpdatePause.serial();
         ResumeCheckpoint checkpoint=new ResumeCheckpoint(new File(ctx.getCacheDir(),"download-resume"),
                 new org.json.JSONArray().put(song.source).put(song.id).put(song.url).put(song.driveId)
-                        .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString());
+                        .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString()+SiteAccount.profile(ctx,song.source));
         ResumePolicy.Validator validator=null;
         java.security.MessageDigest prefixDigest=null;
         long received=0,written=0;
@@ -98,9 +98,8 @@ public final class DownloadEngine {
                     received=written=0;
                 }
             }
-            java.util.Map<String,String> headers=Collections.emptyMap();
+            java.util.Map<String,String> headers=new java.util.HashMap<>(SiteAccount.headers(ctx,song.source,address));
             if(prior!=null){
-                headers=new java.util.HashMap<>();
                 headers.put("Range","bytes="+prior.count+"-");
                 headers.put("If-Range",prior.validator.tag);
             }
@@ -116,7 +115,7 @@ public final class DownloadEngine {
                 // gets exactly one ordinary GET, never a blind append.
                 if(prior!=null&&(code==206||code==416)){
                     connection.disconnect();NetClient.releaseTracked(connection);active=null;
-                    connection=NetClient.open(address,Collections.emptyMap(),cancelled);active=connection;
+                    connection=NetClient.open(address,SiteAccount.headers(ctx,song.source,address),cancelled);active=connection;
                     code=NetClient.responseCode(connection);
                 }
                 if(code==206||connection.getHeaderField("Content-Range")!=null&&code>=200&&code<300)
