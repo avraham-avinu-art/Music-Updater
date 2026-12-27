@@ -1189,9 +1189,17 @@ final class SearchArchive extends SQLiteOpenHelper {
             } else {
                 SongSearch.Query matcher=new SongSearch.Query(query);
                 // Scan the small name documents once. Only materialize matched songs.
-                String sql="SELECT id,words,CASE WHEN substr(words,1,1)<>char(10) THEN item END FROM items WHERE source=? ORDER BY start DESC,id";
+                String sql="SELECT id,words,CASE WHEN substr(words,1,1)<>char(10) THEN item END FROM items WHERE source=?";
+                String[] fragments=matcher.requiredFragments();
+                if(fragments.length>0){
+                    // Legacy rows still need their JSON decoded to discover aliases.
+                    sql+=" AND (instr(words,?)>0"+(fragments.length==2?" OR instr(words,?)>0":"")
+                            +" OR substr(words,1,1)<>char(10))";
+                    java.util.Collections.addAll(args,fragments);
+                }
                 List<String> hits=new ArrayList<>(32);
-                try(Cursor rows=getReadableDatabase().rawQuery(sql,new String[]{source})){
+                NetClient.checkCancelled(cancelled);
+                try(Cursor rows=getReadableDatabase().rawQuery(sql+" ORDER BY start DESC,id",args.toArray(new String[0]))){
                     while(!full.getAsBoolean()&&rows.moveToNext()){
                         NetClient.checkCancelled(cancelled);
                         String text=rows.getString(1);
