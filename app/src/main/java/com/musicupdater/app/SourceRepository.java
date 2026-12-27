@@ -344,6 +344,11 @@ public final class SourceRepository {
             loadOne(result,id,custom.host,custom.enabled,batch->loadPersonalSite(custom,batch),progress,localRows);
             return;
         }
+        if(BuildConfig.PERSONAL_EDITION){
+            if(!"drive".equals(id))throw new UserMessage.Input(AppText.source_repository_load_2);
+            loadOne(result,id,AppText.source_repository_load,settings.driveEnabled,this::loadDrive,progress,localRows);
+            return;
+        }
         switch (id) {
             case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun, progress, localRows); break;
             case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews, progress, localRows); break;
@@ -1847,7 +1852,7 @@ public final class SourceRepository {
     /** Use ShirBot's currently advertised public download entry point.
      * Keep the stored identity URL unchanged for inventory/metadata joins. */
     static String publicTransfer(Song song,BooleanSupplier cancelled) throws IOException {
-        if(!"bot".equals(song.source))return transferAddress(song);
+        if(BuildConfig.PERSONAL_EDITION || !"bot".equals(song.source))return transferAddress(song);
         song.normalizeBotLink();
         if(song.botIdentity.isEmpty()&&song.botRevision.isEmpty()&&!song.url.equals(botPage(song.id))
                 &&driveFileId(song.url).isEmpty())return transferAddress(song);
@@ -1903,6 +1908,7 @@ public final class SourceRepository {
     }
 
     static String botPage(String id) {
+        if(BuildConfig.PERSONAL_EDITION)return "";
         if(id==null||!id.matches("s:[0-9]{1,12}"))return "";
         return "https://shir-bot.ze-kal.top/song/"+id.substring(2)+"/";
     }

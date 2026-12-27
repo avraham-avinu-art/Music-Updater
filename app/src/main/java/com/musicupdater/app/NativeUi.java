@@ -766,7 +766,7 @@ final class NativeUi {
                 switch(settingsPage){
                     case "schedule":heading=AppText.settings_schedule_title;break;
                     case "quotas":heading=AppText.traffic_settings_title;break;
-                    case "catalog":heading=AppText.catalog_preferences;break;
+                    case "catalog":heading=BuildConfig.PERSONAL_EDITION?AppText.apk_title:AppText.catalog_preferences;break;
                     case "guide":heading=AppText.guide_title;break;
                     case "duplicates":heading=AppText.duplicate_settings;break;
                     case "filter":heading=AppText.filters_settings_title;break;
@@ -2750,7 +2750,7 @@ final class NativeUi {
             settingsEntry(p,"duplicates",AppText.duplicate_settings,AppText.duplicate_settings_menu,R.drawable.entry_folder_scan);
             settingsEntry(p,"storage",AppText.settings_storage_title,AppText.settings_storage,R.drawable.entry_folder);
             settingsEntry(p,"appearance",AppText.settings_appearance_title,AppText.settings_appearance,R.drawable.nav_settings);
-            settingsEntry(p,"catalog",AppText.catalog_preferences,AppText.catalog_prefs_summary,R.drawable.entry_cloud_folder);
+            settingsEntry(p,"catalog",BuildConfig.PERSONAL_EDITION?AppText.apk_title:AppText.catalog_preferences,BuildConfig.PERSONAL_EDITION?AppText.personal_updates_summary:AppText.catalog_prefs_summary,R.drawable.entry_cloud_folder);
             settingsEntry(p,"guide",AppText.guide_title,AppText.guide_summary,R.drawable.entry_info);
             equalizeSettingsTiles(p);arrangeSettingsMenu(p);
             LinearLayout brandFooter=column();
@@ -2858,6 +2858,7 @@ final class NativeUi {
             p=settingsGroup(detailsPanel,AppText.apk_title,R.drawable.entry_download);
             lineGap(p,caption(AppText.format(AppText.app_version,android.text.BidiFormatter.getInstance(true).unicodeWrap(BuildConfig.VERSION_NAME,android.text.TextDirectionHeuristics.LTR))),8);
             line(p,settingButton(AppText.apk_check,()->command("checkAppUpdate")));
+            if(BuildConfig.PERSONAL_EDITION)return;
             p=settingsGroup(detailsPanel,AppText.catalog_local,R.drawable.entry_cloud_folder);
             long stamp=catalogState.optLong("stamp");
             String date=stamp>0?gregorianLabel(Instant.ofEpochMilli(stamp).atZone(ZoneId.systemDefault()).toLocalDate()):AppText.catalog_date_missing;
@@ -2934,7 +2935,7 @@ final class NativeUi {
             p=settingsGroup(detailsPanel,AppText.guide_start,R.drawable.entry_folder);
             lineGap(p,caption(AppText.guide_start_body),8);
             p=settingsGroup(detailsPanel,AppText.guide_sources,R.drawable.nav_sources);
-            lineGap(p,caption(AppText.guide_sources_body),8);
+            lineGap(p,caption(BuildConfig.PERSONAL_EDITION?AppText.personal_guide_sources:AppText.guide_sources_body),8);
             p=settingsGroup(detailsPanel,AppText.guide_manual,R.drawable.nav_home);
             lineGap(p,caption(AppText.guide_manual_body),8);
             p=settingsGroup(detailsPanel,AppText.guide_auto,R.drawable.entry_time);
@@ -3231,6 +3232,7 @@ final class NativeUi {
         if(wide){LinearLayout.LayoutParams slot=new LinearLayout.LayoutParams(0,-2,desktop?2:1);slot.setMarginEnd(wideGap());sourceColumns.addView(siteColumn,slot);sourceColumns.addView(driveColumn,new LinearLayout.LayoutParams(0,-2,1));}
         else{line(sourceColumns,siteColumn);line(sourceColumns,driveColumn);}
         line(parent,sourceColumns);
+        if(!BuildConfig.PERSONAL_EDITION){
         section(siteColumn,AppText.sources_p_3);
         LinearLayout sites=column();
         line(siteColumn,sites);
@@ -3255,6 +3257,7 @@ final class NativeUi {
             }
         }
         lineGap(siteColumn,orderPanel,12);help(siteColumn,AppText.sources_p_7);
+        }
         section(driveColumn,AppText.sources_summary);
         LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
         Switch driveToggle=settingSwitch(AppText.source_drive,settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);

@@ -243,7 +243,7 @@ public final class NetClient {
     static final class SizeProbeScope {
         final java.util.Map<String,Long> modified=new java.util.concurrent.ConcurrentHashMap<>();
         void observe(String address,HttpURLConnection response){
-            if(address.startsWith("https://media.shir-bot.ze-kal.top/download/")
+            if(!BuildConfig.PERSONAL_EDITION && address.startsWith("https://media.shir-bot.ze-kal.top/download/")
                     &&address.equals(response.getURL().toString())&&response.getLastModified()>0)
                 modified.put(address,response.getLastModified());
         }

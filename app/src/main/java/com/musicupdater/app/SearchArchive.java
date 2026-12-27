@@ -69,6 +69,11 @@ final class SearchArchive extends SQLiteOpenHelper {
     static synchronized SearchArchive get(Context context) {
         if(instance==null){
             Context app=context.getApplicationContext();
+            if(BuildConfig.PERSONAL_EDITION){
+                instance=new SearchArchive(app,"personal");
+                PreparedDuplicates.setGeneration("personal");
+                return instance;
+            }
             java.io.File target=app.getDatabasePath("search-archive.db");
             String version=packagedVersion(app),active=version;
             try{
@@ -87,11 +92,12 @@ final class SearchArchive extends SQLiteOpenHelper {
             instance=new SearchArchive(app,active);
             PreparedDuplicates.setGeneration(active);
         }
-        instance.requestPackagedUpgrade();
+        if(!BuildConfig.PERSONAL_EDITION)instance.requestPackagedUpgrade();
         return instance;
     }
 
     static void scheduleExistingUpgrade(Context context){
+        if(BuildConfig.PERSONAL_EDITION)return;
         if(context.getApplicationContext().getDatabasePath("search-archive.db").isFile())get(context);
     }
 
@@ -240,6 +246,7 @@ final class SearchArchive extends SQLiteOpenHelper {
     /** Read only a small local marker if a previously delivered catalog
      * exists. No first-launch copy, indexing, or network work at startup. */
     static synchronized void restoreInstalledGeneration(Context context){
+        if(BuildConfig.PERSONAL_EDITION)return;
         if(instance!=null){PreparedDuplicates.setGeneration(instance.activeVersion);return;}
         java.io.File target=context.getApplicationContext().getDatabasePath("search-archive.db");
         if(target.isFile())PreparedDuplicates.setGeneration(retainedGeneration(target));
@@ -313,6 +320,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         return CatalogDeliveryPackage.newer(manifest,activeVersion,packagedBuiltAt(context),installed==null?0:installed.publishedAt);
     }
     static long catalogVerificationDate(Context context){
+        if(BuildConfig.PERSONAL_EDITION)return 0;
         try {
             java.io.File target=context.getDatabasePath("search-archive.db");
             DeliveryState installed=target.isFile()?installedDelivery(target):null;
@@ -780,6 +788,7 @@ final class SearchArchive extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE coverage(source TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,checked_at INTEGER NOT NULL,PRIMARY KEY(source,start,end))");
         db.execSQL("CREATE INDEX coverage_dates ON coverage(source,start,end)");
         createMeta(db);
+        if(BuildConfig.PERSONAL_EDITION)CatalogLocalDelta.create(db);
     }
 
     private static void createMeta(SQLiteDatabase db) {

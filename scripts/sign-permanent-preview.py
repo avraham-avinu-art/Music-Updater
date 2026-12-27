@@ -41,10 +41,10 @@ def payload(path):
         return {n: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist()
                 if not re.match(r"(?i)^META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC)|SIG-[^/]+)$", n)}
 
-def identity(aapt, path):
+def identity(aapt, path, expected_package=PACKAGE):
     info = run([aapt, "dump", "badging", str(path)]).decode()
     m = re.search(r"(?m)^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", info)
-    if not m or m[1] != PACKAGE or not re.fullmatch(r"1\.0\.\d+-native-preview", m[3]):
+    if not m or m[1] != expected_package or not re.fullmatch(r"1\.0\.\d+-native-preview", m[3]):
         raise ValueError("Unexpected application/version")
     if "application-debuggable" in info:
         raise ValueError("Debuggable APK cannot be published")
@@ -56,11 +56,12 @@ def main():
     sdk=pathlib.Path(os.environ["ANDROID_HOME"])/"build-tools/35.0.0"
     signer=str(sdk/"apksigner")
     aapt=str(sdk/"aapt")
-    package,code,version=identity(aapt,source)
+    personal = len(sys.argv)==4 and sys.argv[3]=="--personal"
+    package,code,version=identity(aapt,source,PACKAGE+".personal" if personal else PACKAGE)
     expected=os.environ.get("EXPECTED_VERSION","")
     if expected and version!=expected:
         raise ValueError("Source APK does not match requested version")
-    if len(sys.argv)==4:
+    if len(sys.argv)==4 and not personal:
         # Publish the actual Gesher-tested bytes, not a second signing output.
         import shutil
         tested=pathlib.Path(sys.argv[3])
@@ -107,7 +108,7 @@ def main():
             print("Original signing certificate verified",flush=True)
             stage="sign-apk"
             out.mkdir(exist_ok=True)
-            signed=out/f"Music-Updater-{version}.apk"
+            signed=out/(f"Music-Updater-Personal-{version}.apk" if personal else f"Music-Updater-{version}.apk")
             run([signer,"sign","--ks",str(key),"--ks-key-alias",alias,
                  "--ks-pass","env:SIGNING_PASS","--key-pass","env:SIGNING_KEY_PASS",
                  "--v1-signing-enabled","true","--v2-signing-enabled","true",
@@ -117,7 +118,7 @@ def main():
             report=verify(signer,signed)
             print("All original-certificate signature schemes verified",flush=True)
             stage="verify-unchanged-apk-payload"
-            if identity(aapt,signed)!=(package,code,version) or payload(source)!=payload(signed):
+            if identity(aapt,signed,package)!=(package,code,version) or payload(source)!=payload(signed):
                 raise ValueError("APK application content or version changed during signing")
             (out/"signing-verification.txt").write_text(report,encoding="utf-8")
             (out/"SHA256SUMS.txt").write_text(hashlib.sha256(signed.read_bytes()).hexdigest()+"  "+signed.name+"\n",encoding="ascii")

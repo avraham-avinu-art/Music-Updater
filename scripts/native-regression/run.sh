@@ -67,3 +67,13 @@ for class in "${classes[@]}"; do
   fi
 done
 test "$failures" -eq 0
+
+if [[ "$1" == storage ]]; then
+  adb install -r -t deliver/personal-debug.apk
+  adb install -r -t deliver/personal-tests.apk
+  adb shell pm clear com.musicupdater.app.personal
+  adb shell am instrument -w -r -e class com.musicupdater.app.PersonalEditionInstrumentedTest \
+    com.musicupdater.app.personal.test/androidx.test.runner.AndroidJUnitRunner | tee regression/personal.txt
+  grep -Eq '^OK \(1 test[s]?\)' regression/personal.txt
+  ! grep -E 'AssumptionViolatedException|INSTRUMENTATION_FAILED|FAILURES!!!' regression/personal.txt
+fi
