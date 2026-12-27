@@ -241,7 +241,7 @@ final class LocalFolderPicker {
 
     private void newDirectory() {
         if (closed || busy || current == null) return;
-        EditText name = new EditText(activity); name.setSingleLine(true); name.setTextSize(16); name.setHint(AppText.local_folder_picker_new_directory);
+        EditText name = new EditText(activity); name.setSingleLine(true); name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD); name.setTextSize(16); name.setHint(AppText.local_folder_picker_new_directory);
         name.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
