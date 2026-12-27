@@ -650,7 +650,7 @@ public final class MainActivity extends Activity {
         if("sync".equals(mode)&&ManualUpdateService.requestPreparedDownload()){Store.uiChanged();publish();return;}
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
-        if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
+        if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled && !settings.anyPersonalSite()) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         if(SyncSession.reuseBlockedPreparedCatalog(this,mode)){publish();return;}
         requestUpdateNotifications();
         Scheduler.enqueue(this, mode, id); publish();

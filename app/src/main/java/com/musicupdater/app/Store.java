@@ -1227,6 +1227,7 @@ public final class Store extends SQLiteOpenHelper {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
         key+="|"+offset+"|"+limit;
@@ -1346,6 +1347,7 @@ public final class Store extends SQLiteOpenHelper {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
         key+="|"+offset+"|"+limit;
@@ -1463,6 +1465,7 @@ public final class Store extends SQLiteOpenHelper {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
         key+="|"+offset+"|"+limit;
@@ -1602,6 +1605,7 @@ public final class Store extends SQLiteOpenHelper {
     // Source switches govern discovery and automatic updates, not explicit actions
     // on a retained search result. A removed Drive root is still unavailable.
     static boolean retainedSearchSource(AppSettings settings,String source,String driveSourceId) {
+        if(source!=null && source.startsWith("site:"))return settings.site(source)!=null;
         if ("nigun".equals(source)||"news".equals(source)||"bot".equals(source)||"shmil".equals(source)) return true;
         if (!"drive".equals(source)) return false;
         for (DriveSource root:settings.effectiveDriveSources())
@@ -1908,6 +1912,7 @@ public final class Store extends SQLiteOpenHelper {
         int limit=nativePage?Math.max(1,Math.min(40,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
+        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = query + "\u0000" + state + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords) + "\u0000" + limit + "\u0000" + sort;
         key+="|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb+"|"+offset+"|"+nativePage;
@@ -2076,6 +2081,7 @@ public final class Store extends SQLiteOpenHelper {
         if(query.isEmpty()||!query.equals(searchQuery())||!general&&!chain.hasBackupProof())return null;
         Song ordinary=null;
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
+        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
         SQLiteDatabase db=getReadableDatabase();
@@ -2106,6 +2112,7 @@ public final class Store extends SQLiteOpenHelper {
     synchronized SongPage nativeSearchAlternatives(AppSettings settings,String query,String representative,int offset){
         if(!query.equals(searchQuery()))return new SongPage(new JSONArray(),"",0);
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
+        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
         JSONArray rows=new JSONArray();int total=0;
@@ -2133,6 +2140,7 @@ public final class Store extends SQLiteOpenHelper {
     synchronized List<String> nativeAllSearchIds(AppSettings settings,String query,JSONArray alternatives){
         if(!query.equals(searchQuery())||"running".equals(currentSearchState().optString("status")))return Collections.emptyList();
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
+        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
         SQLiteDatabase db=getReadableDatabase();
@@ -2263,7 +2271,7 @@ public final class Store extends SQLiteOpenHelper {
             case "bot": return AppText.source_bot;
             case "shmil": return AppText.source_shmil;
             case "drive": return AppText.source_drive;
-            default: return source;
+            default: return PersonalSite.label(source);
         }
     }
 
@@ -2277,7 +2285,7 @@ public final class Store extends SQLiteOpenHelper {
     }
     private static List<String> enabledSources(AppSettings settings) {
         List<String> enabled = new ArrayList<>();
-        for (String source : new String[]{"nigun","news","bot","drive","shmil"}) if (settings.sourceEnabled(source)) enabled.add(source);
+        for(String source:settings.scanOrder())if(settings.sourceEnabled(source))enabled.add(source);
         return enabled;
     }
     private static String sourcePredicate(List<String> enabled) {

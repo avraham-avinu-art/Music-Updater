@@ -310,6 +310,7 @@ public final class AppSettings {
             if (!(j.opt("dateCalendar") instanceof String)) throw new UserMessage.Input(AppText.app_settings_apply);
             dateCalendar = (String) j.opt("dateCalendar");
         }
+        if(j.has("personalSites"))personalSites=PersonalSite.parse(j.optJSONArray("personalSites"));
         if (j.has("sourceOrder")) sourceOrder = parseSourceOrder(j.optJSONArray("sourceOrder"));
         freshUpdatesPolicy = j.optString("freshUpdatesPolicy", freshUpdatesPolicy);
         if (j.has("excludedTitleWords")) excludedTitleWords = TitleFilter.parse(j.optJSONArray("excludedTitleWords"));
@@ -447,6 +448,7 @@ public final class AppSettings {
             org.json.JSONArray sources = new org.json.JSONArray();
             for (DriveSource source : effectiveDriveSources()) sources.put(source.toJson());
             j.put("driveSources", sources);
+            j.put("personalSites",PersonalSite.encode(personalSites));
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }
         return j;
     }
@@ -562,7 +564,25 @@ public final class AppSettings {
             if (!current.get(i).toJson().toString().equals(previous.get(i).toJson().toString())) return false;
         return true;
     }
+    java.util.List<PersonalSite> personalSites=new java.util.ArrayList<>();
+    PersonalSite site(String id){
+        for(PersonalSite site:personalSites)if(site.id.equals(id))return site;
+        return null;
+    }
+    boolean anyPersonalSite(){
+        for(PersonalSite site:personalSites)if(site.enabled)return true;
+        return false;
+    }
+    java.util.List<String> scanOrder(){
+        java.util.List<String> ids=new java.util.ArrayList<>(sourceOrder);
+        for(PersonalSite site:personalSites)ids.add(site.id);
+        return ids;
+    }
     public boolean sourceEnabled(String source) {
+        if(source.startsWith("site:")){
+            PersonalSite entry=site(source);
+            return entry!=null && entry.enabled;
+        }
         switch (source) { case "nigun": return sourceNigun; case "news": return sourceNews; case "bot": return sourceBot; case "shmil": return sourceShmil; case "drive": return driveEnabled; default: return false; }
     }
 }

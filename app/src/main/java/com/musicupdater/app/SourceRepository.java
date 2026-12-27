@@ -297,12 +297,12 @@ public final class SourceRepository {
         // All enabled public sources are read before initial network requests.
         // A periodic fresh-items poll already has the local backlog in Store.
         if (appContext != null && !recentPass) {
-            for (String id : settings.sourceOrder) {
+            for (String id : settings.scanOrder()) {
                 if (!settings.sourceEnabled(id) || "drive".equals(id)) continue;
                 NetClient.checkCancelled(cancelled);
                 Batch batch = newBatch(id);
                 if (!retainSearchSongs && progress != null && !"bot".equals(id)) batch.streamedIds = new HashSet<>();
-                String label = "nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
+                String label = id.startsWith("site:")?PersonalSite.label(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : AppText.source_shmil;
                 if (progress != null) batch.onDiscovered = song -> progress.update(Collections.singletonList(song), null, label);
                 try { readLocal(id,batch,queryStart(id,false),queryEnd(id),updating); }
@@ -315,16 +315,16 @@ public final class SourceRepository {
             }
             if(localReady!=null) {
                 List<Song> ready=new ArrayList<>();
-                for(String id:settings.sourceOrder)if(local.containsKey(id))ready.addAll(local.get(id).songs.values());
+                for(String id:settings.scanOrder())if(local.containsKey(id))ready.addAll(local.get(id).songs.values());
                 NetClient.checkCancelled(cancelled);
                 localReady.publish(ready);
             }
         }
         if(updating && progress==null && scanBudgets!=null && initialBlock.isEmpty()) {
             loadParallel(result,local);
-        }else for (String id : settings.sourceOrder) {
+        }else for (String id : settings.scanOrder()) {
             if (progress != null && settings.sourceEnabled(id)) {
-                String label = "nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
+                String label = id.startsWith("site:")?PersonalSite.label(id):"nigun".equals(id) ? AppText.source_nigun : "news".equals(id) ? AppText.source_news
                         : "bot".equals(id) ? AppText.source_bot : "shmil".equals(id) ? AppText.source_shmil : AppText.source_drive;
                 progress.update(java.util.Collections.emptyList(), result.statuses, label);
             }
@@ -339,6 +339,11 @@ public final class SourceRepository {
     }
 
     private void loadSource(Result result,String id,SearchProgress progress,Batch localRows) throws Exception {
+        PersonalSite custom=settings.site(id);
+        if(custom!=null){
+            loadOne(result,id,custom.host,custom.enabled,batch->loadPersonalSite(custom,batch),progress,localRows);
+            return;
+        }
         switch (id) {
             case "nigun": loadOne(result, id, AppText.source_nigun, settings.sourceNigun, this::loadNigun, progress, localRows); break;
             case "news": loadOne(result, id, AppText.source_news, settings.sourceNews, this::loadNews, progress, localRows); break;
@@ -354,7 +359,7 @@ public final class SourceRepository {
      * combines results, in configured priority order. No UI callback runs on
      * a provider thread. With little remaining quota, keep the serial path. */
     private void loadParallel(Result result,Map<String,Batch> local) throws Exception {
-        List<String> order=new ArrayList<>(settings.sourceOrder);
+        List<String> order=new ArrayList<>(settings.scanOrder());
         List<OrderedSourceScan.StreamTask<Result,List<Song>>> work=new ArrayList<>();
         for(String id:order) {
             final Batch rows=local.remove(id);
@@ -400,7 +405,7 @@ public final class SourceRepository {
     private Result loadOfflineStreamed(SearchProgress progress,String blocked) throws Exception {
         Result result=new Result();
         result.networkBlockedReason=blocked;
-        for(String id:settings.sourceOrder) {
+        for(String id:settings.scanOrder()) {
             NetClient.checkCancelled(cancelled);
             String label;
             switch(id) {
@@ -409,7 +414,9 @@ public final class SourceRepository {
                 case "bot": label=AppText.source_bot;break;
                 case "shmil": label=AppText.source_shmil;break;
                 case "drive": label=AppText.source_drive;break;
-                default: throw new UserMessage.Input(AppText.source_repository_load_2);
+                default:
+                    if(settings.site(id)==null)throw new UserMessage.Input(AppText.source_repository_load_2);
+                    label=PersonalSite.label(id);break;
             }
             Batch batch=newBatch(id);batch.streamedIds=new HashSet<>();
             String status="disabled",message=AppText.sources_disabled;
@@ -552,7 +559,7 @@ public final class SourceRepository {
                                 if(complete)archive.markNameObservation(id,"",observationTime);
                                 if(complete&&archive.coversName(id,searchKey,false))batch.note=AppText.search_recent_observation;
                                 else batch.warn(AppText.search_recent_observation);
-                            }else if("bot".equals(id)||"shmil".equals(id))archive.markName(id,searchKey);
+                            }else if("bot".equals(id)||"shmil".equals(id)||id.startsWith("site:"))archive.markName(id,searchKey);
                             else{
                                 archive.markNameObservation(id,searchKey,observationTime);
                                 batch.warn(AppText.search_live_spelling_partial);
@@ -671,12 +678,12 @@ public final class SourceRepository {
     private void readLocal(String source,Batch batch,long from,long to,boolean update) throws Exception {
         SearchArchive archive=archive(source);
         if(archive==null) return;
-        try { archive.ensureSeed(source,cancelled); }
+        try { if(!source.startsWith("site:"))archive.ensureSeed(source,cancelled); }
         catch(Exception unavailable) {
             NetClient.checkCancelled(cancelled);
             android.util.Log.w("MusicUpdater","Packaged catalog unavailable: "+source,unavailable);
         }
-        boolean includeUndated=update&&settings.includeUndated&&!settings.newOnly()&&!settings.continuousUpdates&&!"bot".equals(source);
+        boolean includeUndated=!source.startsWith("site:")&&update&&settings.includeUndated&&!settings.newOnly()&&!settings.continuousUpdates&&!"bot".equals(source);
         archive.read(source,from,to,nameSearch()?searchKey:"",includeUndated,cancelled,song->{
             if("bot".equals(source) && !nameSearch()) {
                 song=observationStore.observedBotSong(song);
@@ -1345,6 +1352,78 @@ public final class SourceRepository {
         String compressedMime=CompressedFile.guessedMime(suppliedName,mime);
         if(!compressedMime.isEmpty()){song.fileName=suppliedName;song.mime=compressedMime;song.durationMs=0;}
         return CatalogRecordPolicy.excluded(song)?null:song;
+    }
+
+    private void loadPersonalSite(PersonalSite site,Batch batch) throws Exception {
+        // Fetch a bounded slice, preserving the queue for the next scan. Always check the
+        // entry page, so a deep backlog never hides new releases.
+        String key="web-progress-"+site.id;
+        java.util.LinkedHashMap<String,Boolean> pending=new java.util.LinkedHashMap<>();
+        Set<String> seen=new HashSet<>();
+        pending.put(site.url,true);
+        if(history!=null&&!recentPass){
+            try{
+                JSONObject state=new JSONObject(history.getString(key,"{}"));
+                JSONArray todo=state.optJSONArray("todo"),done=state.optJSONArray("done");
+                if(todo!=null)for(int i=0;i<todo.length();i++){
+                    JSONObject entry=todo.getJSONObject(i);
+                    PersonalSite saved=new PersonalSite(entry.getString("url"),true);
+                    if(site.host.equals(saved.host))pending.put(saved.url,entry.optBoolean("follow"));
+                }
+                if(done!=null)for(int i=0;i<done.length();i++)seen.add(done.getString(i));
+            }catch(org.json.JSONException|UserMessage.Input ignored){pending.clear();pending.put(site.url,true);seen.clear();}
+        }
+        int discovered=0;
+        long start=System.nanoTime();
+        java.util.LinkedHashMap<String,Boolean> retry=new java.util.LinkedHashMap<>();
+        int limit=recentPass?1:24;
+        for(int count=0;count<limit&&!pending.isEmpty();count++){
+            NetClient.checkCancelled(cancelled);
+            if(count>0&&System.nanoTime()-start>java.util.concurrent.TimeUnit.SECONDS.toNanos(15))break;
+            String address=pending.keySet().iterator().next();
+            boolean follow=pending.remove(address);
+            seen.add(address);
+            String content;
+            try{content=fetch(address,2*1024*1024);}
+            catch(InterruptedIOException stop){throw stop;}
+            catch(IOException failure){
+                if(address.equals(site.url))throw failure;
+                retry.put(address,follow);
+                if(failure instanceof NetClient.HttpFailure)break;
+                continue;
+            }
+            PersonalSite.Page page=site.parsePage(address,content,PUBLIC_CALENDAR_ZONE,follow);
+            if(!page.tracks.isEmpty())rememberPage(site.id,page.tracks);
+            discovered+=page.tracks.size();
+            for(Song track:page.tracks){
+                NetClient.checkCancelled(cancelled);
+                if(!nameSearch()&&!CoreRules.inDateRange(track,queryStart(site.id,true),queryEnd(site.id),false)){
+                    batch.scanned++;
+                    continue;
+                }
+                batch.add(track);
+            }
+            for(String next:page.pages)if(!seen.contains(next))pending.put(next,true);
+            for(String post:page.posts)if(!seen.contains(post))pending.putIfAbsent(post,false);
+            if(seen.size()+pending.size()>5000){
+                batch.warn(AppText.personal_site_partial);
+                break;
+            }
+        }
+        if(recentPass)return;
+        pending.putAll(retry);
+        if(!pending.isEmpty()){
+            batch.warn(AppText.personal_site_partial);
+            if(history!=null&&pending.size()+seen.size()<=5000){
+                JSONArray todo=new JSONArray();
+                for(Map.Entry<String,Boolean> entry:pending.entrySet())
+                    todo.put(new JSONObject().put("url",entry.getKey()).put("follow",entry.getValue()));
+                history.edit().putString(key,new JSONObject().put("todo",todo).put("done",new JSONArray(seen)).toString()).apply();
+            }
+        }else{
+            if(history!=null)history.edit().remove(key).apply();
+            if(discovered==0 && seen.size()==1)throw new UserMessage.Technical("media_type",AppText.personal_site_empty);
+        }
     }
 
     private void loadShmil(Batch batch) throws Exception {
@@ -2092,7 +2171,7 @@ public final class SourceRepository {
         try { return URLEncoder.encode(value, "UTF-8"); } catch (Exception impossible) { throw new IllegalStateException(impossible); }
     }
 
-    private static String shortHash(String value) {
+    static String shortHash(String value) {
         try {
             byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder result = new StringBuilder(24);
