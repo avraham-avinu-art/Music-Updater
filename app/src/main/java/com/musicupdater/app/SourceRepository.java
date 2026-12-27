@@ -657,6 +657,7 @@ public final class SourceRepository {
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
         try{
+            if(headers.containsKey("Cookie"))return NetClient.getText(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
             return textFetcher.get(url,headers,limit,()->cancelled.getAsBoolean() || !searchNetworkBlockedReason().isEmpty());
         }catch(IOException failure){
             nextSearchNetworkCheck=0;searchNetworkBlockedReason();
@@ -1389,7 +1390,7 @@ public final class SourceRepository {
             boolean follow=pending.remove(address);
             seen.add(address);
             String content;
-            try{content=fetch(address,2*1024*1024);}
+            try{content=getText(address,SiteAccount.headers(appContext,site.id,address),2*1024*1024);}
             catch(InterruptedIOException stop){throw stop;}
             catch(IOException failure){
                 if(address.equals(site.url))throw failure;
@@ -1410,16 +1411,18 @@ public final class SourceRepository {
             }
             for(String next:page.pages)if(!seen.contains(next))pending.put(next,true);
             for(String post:page.posts)if(!seen.contains(post))pending.putIfAbsent(post,false);
-            if(seen.size()+pending.size()>5000){
-                batch.warn(AppText.personal_site_partial);
-                break;
-            }
+            if(seen.size()+pending.size()>5000)break;
         }
         if(recentPass)return;
         pending.putAll(retry);
+        if(seen.size()+pending.size()>5000){
+            if(history!=null)history.edit().remove(key).apply();
+            batch.warn(AppText.personal_site_limit);
+            return;
+        }
         if(!pending.isEmpty()){
             batch.warn(AppText.personal_site_partial);
-            if(history!=null&&pending.size()+seen.size()<=5000){
+            if(history!=null){
                 JSONArray todo=new JSONArray();
                 for(Map.Entry<String,Boolean> entry:pending.entrySet())
                     todo.put(new JSONObject().put("url",entry.getKey()).put("follow",entry.getValue()));

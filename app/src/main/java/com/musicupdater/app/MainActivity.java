@@ -592,7 +592,7 @@ public final class MainActivity extends Activity {
                 }
                 runOnUiThread(() -> {
                     if(destroyed||prior!=null&&(prior!=inlinePlayer||prior.isClosed()))return;
-                    playInline(song.title, local, local==null?remoteAddress:null,"bot".equals(song.source)?song.id:"",
+                    playInline(song.title, local, local==null?remoteAddress:null,song.source,"bot".equals(song.source)?song.id:"",
                         local==null?(length,duration)->{
                             if(destroyed||duration<=0||duration>=86400000L)return;
                             try{commands.execute(()->{
@@ -637,11 +637,11 @@ public final class MainActivity extends Activity {
             });}catch(java.util.concurrent.RejectedExecutionException ignored){}
         };
     }
-    private void playInline(String title, Uri local, String url) {playInline(title,local,url,"",null);}
-    private void playInline(String title, Uri local, String url, String botId, java.util.function.BiConsumer<Long,Long> metadata) {
+    private void playInline(String title, Uri local, String url) {playInline(title,local,url,"","",null);}
+    private void playInline(String title, Uri local, String url, String source, String botId, java.util.function.BiConsumer<Long,Long> metadata) {
         if (destroyed) return;
         if (inlinePlayer != null) inlinePlayer.close();
-        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url, metadata,botId);
+        inlinePlayer = new InlinePlayer(this); inlinePlayer.show(title, local, url, metadata,botId,source);
     }
     private interface CheckedAction { void run() throws Exception; }
     private void enqueue(String mode, String id) throws Exception {

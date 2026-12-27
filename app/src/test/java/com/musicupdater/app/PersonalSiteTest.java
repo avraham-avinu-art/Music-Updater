@@ -28,7 +28,8 @@ public class PersonalSiteTest {
         assertTrue(Store.retainedSearchSource(restored,site.id,""));
         assertFalse(Store.retainedSearchSource(new AppSettings(),site.id,""));
         assertEquals(5,restored.sourceOrder.size());
-        assertEquals(6,restored.scanOrder().size());
+        if(BuildConfig.PERSONAL_EDITION)assertEquals(Arrays.asList("drive",site.id),restored.scanOrder());
+        else assertEquals(6,restored.scanOrder().size());
         assertEquals(site.url,restored.site(site.id).url);
         assertThrows(UserMessage.Input.class,()->PersonalSite.parse(PersonalSite.encode(Arrays.asList(site,site))));
     }
