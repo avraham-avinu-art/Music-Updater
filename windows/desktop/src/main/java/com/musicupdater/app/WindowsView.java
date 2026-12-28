@@ -38,6 +38,7 @@ final class WindowsView extends JPanel {
     final Map<String,JButton> actions=new LinkedHashMap<>(),navigation=new LinkedHashMap<>();
     final Map<String,JCheckBox> sources=new LinkedHashMap<>();
     final JToggleButton[] weekdays=new JToggleButton[7];
+    final JComboBox<String> months=new JComboBox<>(new String[]{tr("same_folder"),tr("gregorian_folder"),tr("hebrew_folder")});
     final JComboBox<String> startAt=new JComboBox<>(),endAt=new JComboBox<>(),period=new JComboBox<>();
     void schedule(WindowsSchedule schedule){
         for(int i=0;i<7;i++)weekdays[i].setSelected((schedule.mask()&(1<<i))!=0);
@@ -50,6 +51,8 @@ final class WindowsView extends JPanel {
         return new WindowsSchedule(mask,startAt.getSelectedIndex(),endAt.getSelectedIndex(),
                 WindowsSchedule.PERIODS.get(period.getSelectedIndex()));
     }
+    final JCheckBox dailyCatalog=check("daily_catalog");
+    final JLabel catalogDate=label(tr("no_catalog"),FAINT,15);
     final JCheckBox auto=check("auto"),startup=check("startup"),filter=check("filter");
     final JTextField query=new JTextField(19);
     final JSpinner from=date(),to=date(),days=new JSpinner(new SpinnerNumberModel(1,0,365,1));
@@ -324,6 +327,21 @@ final class WindowsView extends JPanel {
         JPanel detail=column();detail.add(band(back));detail.add(Box.createVerticalStrut(10));detail.add(pane);
         preferencePages.add(topAligned(detail),key);
     }
+    private static JPanel guide(){
+        JPanel guide=column();
+        String[] icons={"nav_home","entry_folder","nav_search","nav_library","entry_time","nav_journal"};
+        for(int n=0;n<icons.length;n++){
+            JPanel item=card();
+            item.add(band(section("guide_title_"+n,icons[n])));
+            JTextArea text=new JTextArea(tr("guide_body_"+n),2,1);
+            text.setLineWrap(true);text.setWrapStyleWord(true);text.setEditable(false);
+            text.setOpaque(false);text.setFont(BASE.deriveFont(16f));text.setForeground(FAINT);
+            text.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+            item.add(band(text));guide.add(item);
+            guide.add(Box.createVerticalStrut(10));
+        }
+        return guide;
+    }
     WindowsView(){
         super(new BorderLayout(0,4));setBackground(BG);
         JPanel rail=new JPanel(new GridLayout(1,6,6,0));
@@ -505,7 +523,7 @@ final class WindowsView extends JPanel {
         }
         for(int minutes:WindowsSchedule.PERIODS)period.addItem(tr("period_"+minutes));
         period.setSelectedIndex(1);
-        for(var choice:List.of(startAt,endAt,period)){
+        for(var choice:List.of(startAt,endAt,period,months)){
             choice.setBackground(BG);choice.setForeground(INK);choice.setFont(BOLD);
             var renderer=new DefaultListCellRenderer();renderer.setHorizontalAlignment(SwingConstants.CENTER);
             choice.setRenderer(renderer);
@@ -520,15 +538,36 @@ final class WindowsView extends JPanel {
         storage.add(band(section("storage","entry_folder")));
         storage.add(band(button("choose")));folder.setHorizontalAlignment(SwingConstants.CENTER);
         storage.add(band(folder));
+        storage.add(Box.createVerticalStrut(12));
+        storage.add(band(label(tr("monthly_folders"),INK,16),months));
+        storage.add(band(scheduleHint("months_help")));
+        JLabel example=label(" ",ACCENT,15);
+        example.setHorizontalAlignment(SwingConstants.RIGHT);
+        Runnable updateExample=()->{
+            var selected=WindowsMonths.values()[months.getSelectedIndex()];
+            example.setText(selected==WindowsMonths.NONE?" ":tr("month_example",selected.folder(System.currentTimeMillis())));
+            storage.revalidate();storage.repaint();
+        };
+        months.addActionListener(e->updateExample.run());
+        storage.add(band(example));updateExample.run();
         computer.add(band(section("computer","nav_settings")));line(computer,startup);
         duplicates.add(band(section("filtering","entry_download")));line(duplicates,filter);
         duplicates.add(band(hint("duplicate_help")));
-        JPanel menu=new JPanel(new GridLayout(2,2,14,14));menu.setOpaque(false);
+        JPanel catalogPanel=card();
+        catalogPanel.add(band(section("catalog_options","action_refresh")));
+        catalogDate.setHorizontalAlignment(SwingConstants.RIGHT);
+        catalogPanel.add(band(catalogDate));
+        line(catalogPanel,dailyCatalog);
+        catalogPanel.add(band(scheduleHint("daily_catalog_help")));
+        catalogPanel.add(band(button("check_catalog")));
+        JPanel menu=new JPanel(new GridLayout(3,2,14,14));menu.setOpaque(false);
         preferencePages.setOpaque(false);preferencePages.add(topAligned(menu),"menu");
         preference(menu,"schedule","entry_time",updates);
         preference(menu,"storage","entry_folder",storage);
         preference(menu,"filtering","entry_download",duplicates);
         preference(menu,"computer","nav_settings",computer);
+        preference(menu,"catalog_options","action_refresh",catalogPanel);
+        preference(menu,"guide","action_bookmark",guide());
         pages.add(preferencePages,"settings");
         JPanel src=column();
         src.add(band(section("sources_caption","nav_sources")));
@@ -670,13 +709,19 @@ final class WindowsView extends JPanel {
         if(!names.isEmpty())SwingUtilities.invokeLater(()->savedDetails.scrollRectToVisible(
                 new Rectangle(0,0,savedDetails.getWidth(),savedDetails.getHeight())));
     }
+    void catalogVerified(long timestamp){
+        String date=timestamp<=0?tr("no_catalog"):tr("catalog",java.time.Instant.ofEpochMilli(timestamp)
+                .atZone(WindowsCatalog.ZONE).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        version.setText(date);
+        catalogDate.setText(date);
+    }
     void automatic(boolean enabled){
         actions.get("auto_toggle").setText(tr(enabled?"pause_auto":"auto_toggle"));
         actions.get("update_now").setVisible(!enabled);
     }
     void busy(boolean value){
         actions.get("stop").setVisible(value);
-        for(String key:List.of("update_now","refresh","find","select","all","retry"))
+        for(String key:List.of("update_now","refresh","find","select","all","retry","check_catalog"))
             actions.get(key).setEnabled(!value);
         downloadBar.setVisible(value||(screen.equals("journal")&&showCompleted?history.getModel().getSize():rows.getRowCount())>0);
         downloadBar.revalidate();downloadBar.repaint();

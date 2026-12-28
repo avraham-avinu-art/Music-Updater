@@ -63,8 +63,11 @@ final class WindowsDownloads {
         }
     }
     static Path publish(Path temp,String base)throws IOException{
+        return publish(temp,base,temp.getParent());
+    }
+    static Path publish(Path temp,String base,Path folder)throws IOException{
         for(int i=1;i<=10000;i++){
-            Path target=temp.resolveSibling(safeName(base)+(i==1?"":" ("+i+")")+".mp3");
+            Path target=folder.resolve(safeName(base)+(i==1?"":" ("+i+")")+".mp3");
             try{return Files.move(temp,target);}
             catch(FileAlreadyExistsException occupied){/* Never replace a user's existing recording. */}
         }
@@ -91,7 +94,7 @@ final class WindowsDownloads {
             return temp;
         }finally{if(!ok)Files.deleteIfExists(temp);}
     }
-    static Path save(WindowsCatalog.Track track,WindowsDestination destination,BooleanSupplier stop)throws IOException{
+    static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,BooleanSupplier stop)throws IOException{
         if(!"audio/mpeg".equals(track.mime()))throw new IOException("Unsupported media");
         String address=resolve(track,stop);
         Path folder=destination.locate(WindowsDestination.SYSTEM).orElseThrow(IOException::new);
@@ -103,7 +106,9 @@ final class WindowsDownloads {
             mp3(temp);
             if(stop.getAsBoolean())throw new InterruptedIOException();
             if(!destination.locate(WindowsDestination.SYSTEM).filter(folder::equals).isPresent())throw new IOException("Volume disconnected");
-            return publish(temp,track.name());
+            Path directory=months.directory(folder,track.date());
+            if(stop.getAsBoolean())throw new InterruptedIOException();
+            return publish(temp,track.name(),directory);
         }finally{
             if(destination.locate(WindowsDestination.SYSTEM).filter(folder::equals).isPresent())Files.deleteIfExists(temp);
         }

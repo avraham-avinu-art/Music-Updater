@@ -25,4 +25,12 @@ public class WindowsScheduleTest {
         assertEquals(new WindowsSchedule(127,0,0,60),s);
         for(int h=0;h<168;h++)assertTrue(s.allows(sunday.plusHours(h)));
     }
+    @Test public void dailyCatalogRespectsSuccessAndFailureCooldowns(){
+        long now=2_000_000_000_000L;
+        assertTrue(WindowsApp.catalogDue(now,0,0));
+        assertFalse(WindowsApp.catalogDue(now,now-86_399_999,0));
+        assertTrue(WindowsApp.catalogDue(now,now-86_400_000,0));
+        assertFalse(WindowsApp.catalogDue(now,0,now+3_600_000));
+        assertTrue(WindowsApp.catalogDue(now,now+1,now+3_600_001));
+    }
 }
