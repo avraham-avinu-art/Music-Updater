@@ -1446,6 +1446,14 @@ final class SearchArchive extends SQLiteOpenHelper {
         } finally { endMutation(); }
     }
 
+    long personalCount(PersonalSite site){
+        access.readLock().lock();
+        try{
+            return android.database.DatabaseUtils.longForQuery(getReadableDatabase(),
+                    "SELECT COUNT(*) FROM items WHERE source=?",new String[]{site.id});
+        }finally{access.readLock().unlock();}
+    }
+
     void exportSites(PortableBackup file,java.util.List<PersonalSite> sites)throws Exception{
         file.write(new JSONObject().put("sites",PersonalSite.encode(sites)));
         access.readLock().lock();

@@ -87,6 +87,7 @@ public final class AppSettings {
         return end?day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1
                 :day.atStartOfDay(zone).toInstant().toEpochMilli();
     }
+    boolean referenceNameOnly(){return filterDuplicates&&!duplicateAudio&&"light".equals(duplicateLevel);}
     public boolean matchesUpdate(Song song) {
         if(song!=null&&"publication".equals(song.dateKind)&&("news".equals(song.source)||"nigun".equals(song.source)))
             return CoreRules.inDateRange(song,publicationBoundary(earliestDate(),false),

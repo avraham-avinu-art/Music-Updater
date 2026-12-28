@@ -233,6 +233,7 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reference_files'", null)) {
             referenceExists = row.moveToFirst();
         }
+        if(referenceExists)db.execSQL("CREATE INDEX IF NOT EXISTS reference_name_size ON reference_files(name,size)");
         if (exists && lookupExists && referenceExists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
             if (row.moveToFirst() && "1".equals(row.getString(0))) {ensureDuplicateEvidenceEpoch(db);return;}
         }
@@ -329,6 +330,7 @@ public final class Store extends SQLiteOpenHelper {
         String columns = "(uri TEXT PRIMARY KEY,tree_uri TEXT NOT NULL,name TEXT NOT NULL,size INTEGER NOT NULL,modified INTEGER NOT NULL,full_hash TEXT NOT NULL,audio_hash TEXT NOT NULL,md5 TEXT NOT NULL,metadata_json TEXT NOT NULL,duration_ms INTEGER NOT NULL,acoustic_signature TEXT NOT NULL DEFAULT '',acoustic_version INTEGER NOT NULL DEFAULT 0)";
         db.execSQL("CREATE TABLE IF NOT EXISTS reference_files"+columns);
         db.execSQL("CREATE TABLE IF NOT EXISTS reference_stage"+columns);
+        db.execSQL("CREATE INDEX IF NOT EXISTS reference_name_size ON reference_files(name,size)");
         for (String column : new String[]{"tree_uri","full_hash","audio_hash","md5"})
             db.execSQL("CREATE INDEX IF NOT EXISTS reference_"+column+" ON reference_files("+column+")");
         db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_insert AFTER INSERT ON reference_files BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES('reference:'||NEW.uri); END");
@@ -508,6 +510,13 @@ public final class Store extends SQLiteOpenHelper {
     private String referenceHash(String column,String hash) {
         if(hash==null||hash.isEmpty())return "";
         try(Cursor c=getReadableDatabase().rawQuery("SELECT uri FROM reference_files WHERE "+column+"=? LIMIT 1",new String[]{hash})){
+            return c.moveToFirst()?"reference:"+c.getString(0):"";
+        }
+    }
+    synchronized String referenceNameSize(String name,long bytes){
+        if(name==null||name.isEmpty()||bytes<=0)return "";
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT uri FROM reference_files WHERE name=? AND size=? LIMIT 1",
+                new String[]{name,Long.toString(bytes)})){
             return c.moveToFirst()?"reference:"+c.getString(0):"";
         }
     }
@@ -1570,7 +1579,7 @@ public final class Store extends SQLiteOpenHelper {
         String where;
         String[] args;
         if(automatic){
-            String range="((published>0 AND MAX(published,published_end)>="+earliest+" AND published<="+latest+")"
+            String range="("+publishedRange(earliest,latest)
                     +(!settings.continuousUpdates&&!settings.newOnly()&&settings.includeUndated?" OR (published<=0 AND source<>'bot')":"")+")";
             // Observation timestamps, rather than the publication interval, can
             // qualify Bot records for continuous or new-arrivals-only updates.
@@ -2434,9 +2443,21 @@ public final class Store extends SQLiteOpenHelper {
     public synchronized JSONArray songList(boolean history, AppSettings settings) {
         return songPage(history, settings, "").rows;
     }
+    // SQL is a prefilter. A publication day starts at Israeli midnight even
+    // on a device west of Israel. The precise dateKind policy runs on the row.
+    static String publishedRange(long from,long to){
+        String local="(published>0 AND MAX(published,published_end)>="+from+" AND published<="+to+")";
+        long first=AppSettings.publicationBoundary(from,false),last=AppSettings.publicationBoundary(to,true);
+        if(first==from&&last==to)return local;
+        return "("+local+" OR (source IN ('nigun','news') AND published>0 AND MAX(published,published_end)>="+first+" AND published<="+last+"))";
+    }
+    private static boolean shiftedPublicationDays(AppSettings settings){
+        long start=settings.earliestDate(),end=settings.latestDate();
+        return start!=AppSettings.publicationBoundary(start,false)||end!=AppSettings.publicationBoundary(end,true);
+    }
     private static String datePredicate(AppSettings settings) {
         if (settings.newOnly()) return "1"; // observation dates live in source JSON
-        return "((published>0 AND MAX(published,published_end)>=" + settings.earliestDate() + " AND published<=" + settings.latestDate() + ")"
+        return "("+publishedRange(settings.earliestDate(),settings.latestDate())
                 + (settings.includeUndated ? " OR (published<=0 AND source<>'bot')" : "") + ")";
     }
     private static List<String> enabledSources(AppSettings settings) {
@@ -2595,7 +2616,7 @@ public final class Store extends SQLiteOpenHelper {
         String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
-        boolean inspectTitles = !history && (!settings.includeArchives || !settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot || settings.driveEnabled);
+        boolean inspectTitles = !history && (shiftedPublicationDays(settings) || !settings.includeArchives || !settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot || settings.driveEnabled);
         Set<String> alternatives = history ? Collections.emptySet() : pendingAlternatives(settings, policy);
         boolean inspectRows = inspectTitles || !search.isEmpty() || !alternatives.isEmpty();
         int total = 0, all = 0, fresh = 0, downloaded = 0;

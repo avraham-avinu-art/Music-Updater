@@ -863,7 +863,7 @@ final class NativeUi {
         rows=new JSONArray();if(adapter!=null)adapter.refreshIfChanged();
         if(!"keep".equals(settings.searchRetention)){idlePages.remove(idlePageKey("search",journal,sort,"",0,searchPageSize()));selected.clear();alternateChoices.clear();alternateLabels.clear();alternateSequences.clear();requestKey="";}
     }
-    void destroy(){pause();destroyed=true;reader.shutdownNow();body.removeAllViews();rowIcons.clear();idlePages.clear();}
+    void destroy(){pause();destroyed=true;siteWorker.shutdownNow();reader.shutdownNow();body.removeAllViews();rowIcons.clear();idlePages.clear();}
     private void connectivity(){
         cm=host.getSystemService(ConnectivityManager.class);
         if(cm!=null&&networkCallback==null){
@@ -1214,7 +1214,15 @@ final class NativeUi {
     }
     private void buildSearch(){
         boolean compact=compactDesktopSearch();
-        LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");panel.setBackground(gradient(accentSoft,surface,border,20));
+        LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");
+        boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
+        GradientDrawable searchHero=new GradientDrawable(GradientDrawable.Orientation.TR_BL,
+                light?new int[]{0xffeee6fb,0xffedf0fc,0xffe3f2ec}:
+                dim?new int[]{0xff403951,0xff2f394f,0xff28474a}:
+                    new int[]{0xff302443,0xff202a41,0xff163438});
+        searchHero.setCornerRadius(dp(22));
+        searchHero.setStroke(dp(1),light?0xffc6cce5:dim?0xff626987:0xff475779);
+        panel.setBackground(searchHero);
         if(compact)panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
@@ -2961,7 +2969,7 @@ final class NativeUi {
             divider(p,14,8);
             choice(p,AppText.duplicate_level,"duplicateLevel",settings.duplicateLevel,
                     new String[]{"light","normal","strict"},new String[]{AppText.duplicate_light,AppText.duplicate_normal,AppText.duplicate_strict});
-            help(p,AppText.duplicate_levels_help);
+            lineGap(p,caption(AppText.duplicate_levels_help),6);
             divider(p,14,8);
             toggle(p,AppText.duplicate_audio,settings.duplicateAudio,v->save("duplicateAudio",v));
             lineGap(p,caption(AppText.audio_enabled_help),6);
@@ -3271,7 +3279,7 @@ final class NativeUi {
         lineGap(siteColumn,orderPanel,12);
         section(driveColumn,AppText.sources_summary);
         LinearLayout personal=settingsGroup(driveColumn,AppText.personal_sites,R.drawable.nav_sources);
-        help(personal,AppText.personal_site_help);
+        lineGap(personal,caption(AppText.personal_site_help),8);
         line(personal,settingButton(AppText.personal_site_add,this::addSiteDialog));
         LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
         Switch driveToggle=settingSwitch(AppText.source_drive,settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);
@@ -3296,6 +3304,35 @@ final class NativeUi {
         keyDetails.setVisibility(enabled?View.VISIBLE:View.GONE);
         line(keyDetails,settingButton(settings.driveApiKey.isEmpty()?AppText.drive_key_enter:AppText.drive_key_edit,()->textEdit(AppText.drive_key_label,settings.driveApiKey,true,v->save("driveApiKey",v))));
         help(keyDetails,AppText.drive_key_help);
+    }
+    private final ExecutorService siteWorker=MainActivity.shortExecutor("personal-catalog");
+    private void scanPersonalSite(PersonalSite site){
+        java.util.concurrent.atomic.AtomicBoolean stop=new java.util.concurrent.atomic.AtomicBoolean();
+        AlertDialog dialog=NativeDialogs.builder(host).setTitle(site.name)
+                .setMessage(AppText.format(AppText.personal_catalog_progress,0))
+                .setNegativeButton(AppText.scan_stop,null).show();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.setOnDismissListener(ignored->stop.set(true));
+        AppSettings config=settings;
+        siteWorker.execute(()->{
+            String result;
+            try{
+                SourceRepository repository=new SourceRepository(host,config,()->stop.get()||Thread.currentThread().isInterrupted());
+                result=repository.buildPersonalCatalog(site,pages->host.runOnUiThread(()->{
+                    if(dialog.isShowing())dialog.setMessage(AppText.format(AppText.personal_catalog_progress,pages));
+                }));
+                result+="\n"+AppText.format(AppText.personal_catalog_count,SearchArchive.get(host).personalCount(site));
+            }catch(Exception e){result=SyncWorker.friendly(e);}
+            String message=result;
+            host.runOnUiThread(()->{
+                if(destroyed)return;
+                if(dialog.isShowing()){
+                    dialog.setMessage(message);
+                    dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setText(AppText.confirm_ok);
+                }
+                if(active&&"sources".equals(screen))renderSettingsContent();
+            });
+        });
     }
     private void addSiteDialog(){
         LinearLayout panel=column();panel.setPadding(dp(20),dp(12),dp(20),dp(8));
@@ -3363,6 +3400,25 @@ final class NativeUi {
         cardBody.addView(top);divider(cardBody,14,10);
         statusForSource(cardBody,source);
         if(site!=null){
+            TextView personalCount=caption("");
+            personalCount.setTag("personal-catalog-count:"+site.id);
+            personalCount.setVisibility(View.GONE);lineGap(cardBody,personalCount,6);
+            reader.execute(()->{
+                String info;
+                try{
+                    long count=SearchArchive.get(host).personalCount(site);
+                    boolean pendingPages=host.getSharedPreferences("source_status",android.content.Context.MODE_PRIVATE)
+                            .contains("web-progress-"+site.id);
+                    info=AppText.format(AppText.personal_catalog_count,String.format(Locale.US,"%,d",count));
+                    if(pendingPages)info+="\n"+AppText.personal_site_partial;
+                }catch(RuntimeException unavailable){info=AppText.personal_catalog_unavailable;}
+                String message=info;
+                host.runOnUiThread(()->{
+                    if(destroyed)return;
+                    personalCount.setText(message);personalCount.setVisibility(View.VISIBLE);
+                });
+            });
+            if(site.enabled)line(cardBody,settingButton(AppText.personal_catalog_scan,()->scanPersonalSite(site)));
             if(SiteAccount.profile(host,site.id).isEmpty())
                 line(cardBody,settingButton(AppText.site_sign_in,()->SiteAccount.show(host,site,this::renderSettingsContent)));
             else line(cardBody,settingButton(AppText.site_sign_out,()->{

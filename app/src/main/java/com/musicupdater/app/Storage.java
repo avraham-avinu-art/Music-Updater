@@ -343,6 +343,12 @@ public final class Storage {
             }
         }
     }
+    static String storageStem(Song song){
+        String originalTitle=song.sourceTitle.isEmpty()?song.title:song.sourceTitle;
+        String stem = CoreRules.safeName(originalTitle.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
+        if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(originalTitle));
+        return stem;
+    }
     private static boolean isAudio(String name, String mime) {
         return CompressedFile.is(name,mime) || (mime != null && mime.startsWith("audio/")) || name.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)$");
     }
@@ -420,9 +426,7 @@ public final class Storage {
                 return uri;
             }
         }
-        String originalTitle=song.sourceTitle.isEmpty()?song.title:song.sourceTitle;
-        String stem = CoreRules.safeName(originalTitle.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
-        if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(originalTitle));
+        String stem = storageStem(song);
         String name = stem + hashes.extension;
         if (folder.findFile(name) != null) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "]" + hashes.extension;
         // A content collision with a different existing file never overwrites it.

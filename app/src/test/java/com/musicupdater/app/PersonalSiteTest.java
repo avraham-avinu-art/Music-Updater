@@ -6,6 +6,25 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class PersonalSiteTest {
+    @Test public void explicitCatalogWalkContinuesPastForegroundSliceAndRespectsStop()throws Exception{
+        AppSettings config=new AppSettings();config.personalSites.add(site);
+        java.util.concurrent.atomic.AtomicBoolean cancelled=new java.util.concurrent.atomic.AtomicBoolean();
+        List<String> visited=new ArrayList<>();
+        SourceRepository repo=new SourceRepository(config,cancelled::get,(url,headers,limit,stop)->{
+            visited.add(url);
+            int number=url.equals(site.url)?1:Integer.parseInt(url.substring(url.lastIndexOf('/')+1));
+            return "<a rel='next' href='"+(number==60?"/list/":"/page/"+(number+1))+"'>next</a>"
+                    +"<audio src='/song"+number+".mp3' title='Music'></audio>";
+        });
+        try{
+            repo.buildPersonalCatalog(site,n->{if(n==3)cancelled.set(true);});
+            fail("A stopped catalog must not report completion");
+        }catch(java.io.InterruptedIOException expected){assertEquals(3,visited.size());}
+        cancelled.set(false);visited.clear();
+        assertEquals(AppText.personal_catalog_finished,repo.buildPersonalCatalog(site,n->assertEquals(visited.size(),n)));
+        assertEquals(60,visited.size());assertEquals(60,new HashSet<>(visited).size());
+    }
+
     @Test public void videoLinksAreNeverQueuedAsPostPages(){
         PersonalSite.Page parsed=site.parsePage(site.url,"<article><h2><a href='/clip.mp4'>movie</a></h2>"
                 +"<a rel='bookmark' type='video/webm' href='/movie'>movie</a>"

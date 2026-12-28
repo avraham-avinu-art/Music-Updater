@@ -268,6 +268,33 @@ public final class StoreInstrumentedTest {
         assertEquals("visible-older-song", visible.getJSONObject(0).getString("id"));
     }
 
+    @Test public void publicationMidnightSurvivesBothUpdatePrefilters(){
+        java.util.TimeZone previous=java.util.TimeZone.getDefault();
+        try{
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Los_Angeles"));
+            long time=CoreRules.startOfDay("2026-12-24",ZoneId.of("Asia/Jerusalem"));
+            Song valid=song("n:today","nigun",time),next=song("n:tomorrow","nigun",time+86400000L);
+            valid.dateKind=next.dateKind="publication";
+            AppSettings config=new AppSettings();config.dateMode="range";config.continuousUpdates=false;
+            config.dateFrom=config.dateTo="2026-12-24";config.sourceNigun=true;
+            store.merge(Arrays.asList(valid,next));
+            List<Song> candidates=store.candidates(config,"");
+            assertEquals(1,candidates.size());assertEquals(valid.id,candidates.get(0).id);
+            assertEquals(1,store.songList(false,config).length());
+        }finally{java.util.TimeZone.setDefault(previous);}
+    }
+    @Test public void quickLightRequiresMatchingFilenameAndExactNonzeroBytes(){
+        String root="content://test/quick",path=root+"/item";
+        store.beginReferenceScan();
+        store.stageReference(root,path,"One.mp3",4200,100,new AudioHasher.Hashes(),AudioMetadata.empty());
+        store.finishReferenceScan(root,true);
+        assertEquals("reference:"+path,store.referenceNameSize("One.mp3",4200));
+        assertEquals("",store.referenceNameSize("One.mp3",4201));
+        assertEquals("",store.referenceNameSize("One.wav",4200));
+        assertEquals("",store.referenceNameSize("Two.mp3",4200));
+        assertEquals("",store.referenceNameSize("One.mp3",0));
+    }
+
     @Test public void stoppedReferenceBatchKeepsTailAndPriorAudioEvidence(){
         String tree="content://test/batch",first=tree+"/0";
         store.beginReferenceScan();
