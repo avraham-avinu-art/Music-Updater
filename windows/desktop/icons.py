@@ -8,7 +8,7 @@ android='{http://schemas.android.com/apk/res/android}'
 svg=c.CDLL('librsvg-2.so.2')
 svg.rsvg_handle_new_from_data.restype=c.c_void_p
 svg.rsvg_handle_get_pixbuf.restype=c.c_void_p
-for name in 'nav_journal nav_home nav_library nav_search nav_settings nav_sources entry_time action_refresh entry_download action_bookmark entry_folder'.split():
+for name in 'nav_journal nav_home nav_library nav_search nav_settings nav_sources entry_time action_play action_refresh entry_download action_bookmark entry_folder'.split():
     paths=xml.parse('app/src/main/res/drawable/'+name+'.xml').getroot()
     for color in ['b6c1cf','b69fff','101624']:
         if color=="b6c1cf" and not name.startswith("nav_"): continue

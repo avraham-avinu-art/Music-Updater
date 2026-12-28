@@ -70,6 +70,27 @@ final class WindowsDownloads {
         }
         throw new IOException("Name conflict");
     }
+    static boolean playable(Path local,WindowsCatalog.Track track){
+        if(local==null||!local.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp3")
+                ||!Files.isRegularFile(local,LinkOption.NOFOLLOW_LINKS))return false;
+        try{
+            if(track.bytes()>0&&Files.size(local)!=track.bytes())return false;
+            mp3(local);return true;
+        }catch(IOException e){return false;}
+    }
+    static Path preview(WindowsCatalog.Track track,BooleanSupplier stop)throws IOException{
+        Path temp=Files.createTempFile("MusicUpdater-",".mp3");
+        boolean ok=false;
+        try{
+            try(OutputStream out=Files.newOutputStream(temp)){
+                WindowsCatalog.transfer(resolve(track,stop),out,LIMIT,stop);
+            }
+            mp3(temp);
+            if(stop.getAsBoolean())throw new InterruptedIOException();
+            temp.toFile().deleteOnExit();ok=true;
+            return temp;
+        }finally{if(!ok)Files.deleteIfExists(temp);}
+    }
     static Path save(WindowsCatalog.Track track,WindowsDestination destination,BooleanSupplier stop)throws IOException{
         if(!"audio/mpeg".equals(track.mime()))throw new IOException("Unsupported media");
         String address=resolve(track,stop);

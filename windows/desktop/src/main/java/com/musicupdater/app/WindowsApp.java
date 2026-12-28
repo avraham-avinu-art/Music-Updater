@@ -97,7 +97,26 @@ public final class WindowsApp {
         prefs.putBoolean("filter",settings.grouped);prefs.putInt("days",settings.days);
         if(!automatic)reconnect.cancel();
     }
+    private void play(Track track){
+        run(()->{
+            String path=library.downloaded().get(track.key());
+            Path local=path==null?null:Path.of(path);
+            if(!WindowsDownloads.playable(local,track)){
+                status("play_cache");local=WindowsDownloads.preview(track,cancel::get);
+            }
+            if(cancel.get()){status("stopped");return;}
+            try{Desktop.getDesktop().open(local.toFile());status("play_local");}
+            catch(IOException|UnsupportedOperationException unavailable){status("play_error");}
+        });
+    }
     private void bind(){
+        view.trackAction=(track,key)->{
+            if(key.equals("play"))play(track);
+            else if(view.screen.equals("journal")){
+                if(dest==null){status("no_folder");return;}
+                run(()->download(List.of(track),false,true));
+            }else manual(List.of(track));
+        };
         var a=view.actions;
         a.get("home").addActionListener(e->display(home));
         a.get("search").addActionListener(e->display(search));

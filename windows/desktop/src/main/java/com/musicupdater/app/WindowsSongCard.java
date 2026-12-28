@@ -8,6 +8,18 @@ import static com.musicupdater.app.WindowsView.*;
 final class WindowsSongCard extends JPanel implements TableCellRenderer {
     private final JLabel title=label("",INK,17),meta=label("",FAINT,14),source=label("",new Color(0x68dfcd),14);
     private boolean selected,focused;
+    private final Icon play=icon("action_play","b69fff",20),download=icon("entry_download","b69fff",20);
+    static String hit(int x,int y,int height){
+        if(y<height-49||y>height-11)return "";
+        if(x>=12&&x<50)return "download_track";
+        if(x>=60&&x<98)return "play";
+        return "";
+    }
+    private void action(Graphics g,Icon icon,int x,int y){
+        g.setColor(BG);g.fillRoundRect(x,y,37,37,15,15);
+        g.setColor(EDGE);g.drawRoundRect(x,y,37,37,15,15);
+        icon.paintIcon(this,g,x+9,y+9);
+    }
     WindowsSongCard(){
         setLayout(new BorderLayout());setOpaque(false);
         setBorder(new javax.swing.border.EmptyBorder(12,18,12,52));
@@ -31,7 +43,7 @@ final class WindowsSongCard extends JPanel implements TableCellRenderer {
             fields.add(String.format(java.util.Locale.ROOT,"%d:%02d",sec/60,sec%60));
         }
         meta.setText("\u200e"+String.join(" • ",fields));
-        source.setText(tr("source")+" "+tr(t.source()));
+        source.setText(tr("source")+": "+tr(t.source()));
         return this;
     }
     @Override protected void paintComponent(Graphics g){
@@ -39,6 +51,7 @@ final class WindowsSongCard extends JPanel implements TableCellRenderer {
         int w=getWidth(),h=getHeight();
         g.setColor(selected?ACTIVE:PANEL);g.fillRoundRect(1,4,w-3,h-9,26,26);
         g.setColor(focused||selected?ACCENT:EDGE);g.drawRoundRect(1,4,w-3,h-9,26,26);
+        action(g,download,12,h-49);action(g,play,60,h-49);
         g.setColor(ACCENT);int x=w-36,y=17;
         Graphics2D pen=(Graphics2D)g.create();pen.setStroke(new BasicStroke(2));
         pen.drawRoundRect(x,y,17,17,3,3);

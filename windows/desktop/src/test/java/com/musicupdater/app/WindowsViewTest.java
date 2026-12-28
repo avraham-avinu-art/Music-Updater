@@ -24,6 +24,10 @@ public class WindowsViewTest {
             assertTrue(v.results.getDefaultRenderer(Object.class) instanceof WindowsSongCard);
             v.results.changeSelection(0,0,false,false);assertEquals(1,v.results.getSelectedRowCount());
             v.results.clearSelection();
+            java.util.List<String> actions=new java.util.ArrayList<>();v.trackAction=(t,k)->actions.add(k);
+            v.results.setSize(640,96);
+            for(int x:new int[]{70,24})for(int event:new int[]{501,502})v.results.dispatchEvent(new java.awt.event.MouseEvent(v.results,event,System.currentTimeMillis(),0,x,70,1,false,1));
+            assertEquals(java.util.List.of("play","download_track"),actions);assertEquals(0,v.results.getSelectedRowCount());
             v.version.setText(WindowsView.tr("catalog","27/12/2026"));
             for(int[] size:new int[][]{{960,580},{1280,720},{1920,1080}}){
                 v.setSize(size[0],size[1]);

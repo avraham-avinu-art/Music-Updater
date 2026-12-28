@@ -38,7 +38,33 @@ final class WindowsView extends JPanel {
     final JList<String> library=new JList<>(),savedLists=new JList<>();
     final JPanel savedDetails=column();
     final Table rows=new Table();
+    java.util.function.BiConsumer<Track,String> trackAction=(track,action)->{};
     final JTable results=new JTable(rows){
+        private String pressed="";
+        private Track target;
+        private String actionAt(Point p){
+            int n=rowAtPoint(p);
+            return n<0?"":WindowsSongCard.hit(p.x,p.y-getCellRect(n,0,true).y,getRowHeight());
+        }
+        @Override public String getToolTipText(java.awt.event.MouseEvent event){
+            String key=actionAt(event.getPoint());
+            return key.isEmpty()?null:tr(key);
+        }
+        @Override protected void processMouseEvent(java.awt.event.MouseEvent event){
+            Point p=event.getPoint();
+            if(SwingUtilities.isLeftMouseButton(event)){
+                String key=actionAt(p);
+                if(event.getID()==java.awt.event.MouseEvent.MOUSE_PRESSED){
+                    pressed=key;target=key.isEmpty()?null:rows.tracks.get(rowAtPoint(p));
+                    if(target!=null)return;
+                }else if(event.getID()==java.awt.event.MouseEvent.MOUSE_RELEASED&&target!=null){
+                    Track selected=target;target=null;
+                    if(pressed.equals(key)&&selected==rows.tracks.get(rowAtPoint(p)))trackAction.accept(selected,key);
+                    return;
+                }else if(event.getID()==java.awt.event.MouseEvent.MOUSE_CLICKED&&!key.isEmpty())return;
+            }
+            super.processMouseEvent(event);
+        }
         @Override public void changeSelection(int row,int col,boolean toggle,boolean extend){
             super.changeSelection(row,col,toggle||EventQueue.getCurrentEvent() instanceof java.awt.event.MouseEvent,extend);
         }
@@ -194,6 +220,15 @@ final class WindowsView extends JPanel {
         filters.add(searchFields);filters.add(band(button("find")));top.add(filters);
         actions.get("by_name").addActionListener(e->mode(false));actions.get("by_date").addActionListener(e->mode(true));
         query.addActionListener(e->actions.get("find").doClick());mode(false);highlight("find",true);
+        ToolTipManager.sharedInstance().registerComponent(results);
+        for(String key:List.of("play","download_track")){
+            results.getInputMap().put(KeyStroke.getKeyStroke(key.equals("play")?"ENTER":"control D"),key);
+            results.getActionMap().put(key,new AbstractAction(){
+                public void actionPerformed(java.awt.event.ActionEvent e){
+                    int n=results.getSelectedRow();if(n>=0)trackAction.accept(rows.tracks.get(n),key);
+                }
+            });
+        }
         results.setRowHeight(96);results.setShowGrid(false);results.setIntercellSpacing(new Dimension(0,0));
         results.setBackground(BG);results.setTableHeader(null);
         results.setDefaultRenderer(Object.class,new WindowsSongCard());

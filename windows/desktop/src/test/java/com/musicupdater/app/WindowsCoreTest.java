@@ -49,6 +49,10 @@ public class WindowsCoreTest {
         for(int j=0;j<bytes.length;j+=417){bytes[j]=-1;bytes[j+1]=-5;bytes[j+2]=-112;}
         Files.write(part,bytes);WindowsDownloads.mp3(part);
         Path first=WindowsDownloads.publish(part,"song");
+        var track=new WindowsCatalog.Track("news","id","artist","song","",0,bytes.length,0,"audio/mpeg","","");
+        assertTrue(WindowsDownloads.playable(first,track));
+        assertFalse(WindowsDownloads.playable(first.resolveSibling("missing.mp3"),track));
+        assertFalse(WindowsDownloads.playable(null,track));
         Files.writeString(part,"other");
         assertEquals("song (2).mp3",WindowsDownloads.publish(part,"song").getFileName().toString());
         assertArrayEquals(bytes,Files.readAllBytes(first));

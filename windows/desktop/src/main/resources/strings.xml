@@ -81,4 +81,9 @@
 <string name="retry">ניסיון חוזר להורדת הנבחרים</string>
 <string name="no_failures">אין הורדות שנכשלו</string>
 <string name="rename">שינוי שם</string>
+<string name="play">השמעת השיר</string>
+<string name="play_cache">מכין עותק זמני להשמעה…</string>
+<string name="play_local">השיר נפתח בנגן המחשב</string>
+<string name="play_error">לא ניתן לפתוח את השיר בנגן המחשב.</string>
+<string name="download_track">הורדת השיר</string>
 </resources>
