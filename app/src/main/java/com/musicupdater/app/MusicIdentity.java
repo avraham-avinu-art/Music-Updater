@@ -314,12 +314,17 @@ public final class MusicIdentity {
         return evidence;
     }
     static boolean nonGenericTitle(String value){
-        Field field=new Field(value);
-        return field.letters>=3&&searchableTitle(field);
+        // This predicate only needs the normalized title and letter count.
+        String normalized=identityText(surface(value));
+        return batchMatcher(NON_LETTER,normalized.replace(" ","")).replaceAll("").length()>=3
+                && searchableText(normalized);
     }
     private static boolean searchableTitle(Field title) {
-        String bare = batchMatcher(DIGITS,title.normalized).replaceAll("").trim();
-        return title.letters >= 2 && !GENERIC_TITLE.contains(bare) && !GENERIC_ARTIST.contains(bare);
+        return title.letters>=2 && searchableText(title.normalized);
+    }
+    private static boolean searchableText(String normalized){
+        String bare=batchMatcher(DIGITS,normalized).replaceAll("").trim();
+        return !GENERIC_TITLE.contains(bare)&&!GENERIC_ARTIST.contains(bare);
     }
     private static boolean hasSearchableTitle(Profile p) {
         for (Candidate c : p.candidates) if (searchableTitle(c.title)) return true;

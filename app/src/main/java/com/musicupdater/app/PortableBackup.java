@@ -38,7 +38,9 @@ final class PortableBackup {
         return new JSONObject(new String(data,StandardCharsets.UTF_8));
     }
     void exportFile(Context ctx,int kind,OutputStream dest)throws Exception{
-        AppSettings settings=AppSettings.load(ctx);
+        exportFile(ctx,kind,dest,AppSettings.load(ctx));
+    }
+    void exportFile(Context ctx,int kind,OutputStream dest,AppSettings settings)throws Exception{
         try(DataOutputStream stream=new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(dest)))){
             out=stream;out.writeUTF(MAGIC+kind);
             if(kind==SETTINGS)write(preferences(settings.toJson()));

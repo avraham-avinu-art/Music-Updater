@@ -12,6 +12,48 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class HistoricalSearchInstrumentedTest {
+    @Test public void movePreferencesAndPersonalCatalogWithoutDeviceCredentials() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        AppSettings origin=AppSettings.load(ctx);
+        origin.searchPageSize="50";
+        origin.driveApiKey="test-key";
+        origin.treeUri="content://example.org/test";
+        origin.autoEnabled=true;
+        PersonalSite site=PersonalSite.entered("example.org/music/"+java.util.UUID.randomUUID(),"מוזיקה");
+        origin.personalSites.clear();
+        origin.personalSites.add(site);
+        java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
+        new PortableBackup().exportFile(ctx,PortableBackup.SETTINGS,data,origin);
+        AppSettings target=AppSettings.load(ctx);
+        target.autoEnabled=false;
+        target.searchPageSize="20";
+        new PortableBackup().importFile(ctx,PortableBackup.SETTINGS,new java.io.ByteArrayInputStream(data.toByteArray()),obj->{
+            for(String key:new String[]{"driveApiKey","treeUri","autoEnabled","personalSites"})assertFalse(obj.has(key));
+            target.apply(obj);
+        });
+        assertEquals("50",target.searchPageSize);assertFalse(target.autoEnabled);
+        Song song=new Song();song.source=site.id;song.url=site.url+"/song.mp3";
+        song.id="web:"+SourceRepository.shortHash(site.id+"\n"+song.url);song.title="בדיקת גיבוי אישי";
+        SearchArchive archive=SearchArchive.get(ctx);
+        String[] args={site.id,song.id};
+        try{
+            archive.save(site.id,java.util.Collections.singletonList(song),0,0,false,()->false);
+            data.reset();
+            new PortableBackup().exportFile(ctx,PortableBackup.SITES,data,origin);
+            assertEquals(1,archive.getWritableDatabase().delete("items","source=? AND id=?",args));
+            for(int i=0;i<2;i++){
+                new PortableBackup().importFile(ctx,PortableBackup.SITES,new java.io.ByteArrayInputStream(data.toByteArray()),target::apply);
+                assertNotNull(target.site(site.id));assertFalse(target.site(site.id).enabled);
+                assertEquals(site.name,target.site(site.id).name);
+                assertEquals(1,android.database.DatabaseUtils.longForQuery(archive.getReadableDatabase(),
+                        "SELECT count(*) FROM items WHERE source=? AND id=?",args));
+            }
+        }finally{
+            for(String table:new String[]{"items","catalog_analysis","catalog_file_info"})
+                archive.getWritableDatabase().delete(table,"source=? AND id=?",args);
+        }
+    }
+
     @Test public void preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);
