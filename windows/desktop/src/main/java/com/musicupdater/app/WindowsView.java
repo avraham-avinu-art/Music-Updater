@@ -503,9 +503,17 @@ final class WindowsView extends JPanel {
         actions.get("detach_folder").setVisible(!busy&&attached);
         scanInfo.getParent().revalidate();
     }
+    final JCheckBox copiesOnly=check("copies_only");
     Map<String,WindowsCopies.Pair> duplicates=Map.of();
     void markCopies(Map<String,WindowsCopies.Pair> found){
         duplicates=found;
+        copiesOnly.setVisible(!found.isEmpty());
+        copiesOnly.setText(tr("copies_count",found.size()));
+        if(copiesOnly.isSelected()){
+            if(found.isEmpty())copiesOnly.setSelected(false);
+            filterLibrary();
+        }
+        copiesOnly.getParent().revalidate();
         updateRecycle();
         library.repaint();
     }
@@ -525,7 +533,8 @@ final class WindowsView extends JPanel {
     private void filterLibrary(){
         String q=libraryQuery.getText().strip().toLowerCase(Locale.ROOT);
         String[] visible=java.util.stream.IntStream.range(0,files.size())
-                .filter(i->q.isEmpty()||fileNames.get(i).contains(q)).mapToObj(files::get).toArray(String[]::new);
+                .filter(i->q.isEmpty()||fileNames.get(i).contains(q)).mapToObj(files::get)
+                .filter(path->!copiesOnly.isSelected()||duplicates.containsKey(path)).toArray(String[]::new);
         library.setListData(visible);
         libraryCount.setText(tr("library_count",visible.length,files.size()));
     }
@@ -921,7 +930,9 @@ final class WindowsView extends JPanel {
         actions.get("stop_scan").setVisible(false);actions.get("detach_folder").setVisible(false);
         summary.add(band(scanInfo));
         scanInfo.setText(tr("scan_help"));
-        summary.add(band(section("filter_files","nav_library")));
+        copiesOnly.setVisible(false);
+        copiesOnly.addActionListener(e->filterLibrary());
+        summary.add(band(section("filter_files","nav_library"),copiesOnly));
         input(libraryQuery);summary.add(band(libraryQuery));lib.add(summary,BorderLayout.NORTH);
         onText(libraryQuery,this::filterLibrary);
         filterLibrary();

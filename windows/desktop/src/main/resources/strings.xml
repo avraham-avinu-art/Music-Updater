@@ -287,4 +287,6 @@
 <string name="archive_disabled">כדי להוריד קובץ ZIP יש להפעיל את האפשרות בהגדרות הקבצים הדחוסים.</string>
 <string name="archive_play">להשמעה יש להוריד את הקובץ ולחלץ את השירים.</string>
 <string name="zip_type">ZIP</string>
+<string name="copies_only">הצגת עותקים זהים בלבד</string>
+<string name="copies_count">הצגת עותקים זהים בלבד (%,d)</string>
 </resources>

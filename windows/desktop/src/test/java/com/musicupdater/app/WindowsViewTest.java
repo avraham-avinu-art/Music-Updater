@@ -81,6 +81,17 @@ public class WindowsViewTest {
                     v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);layout(v);
                     if(key.equals("library")){
                         v.libraryFiles(paths);v.markCopies(copies);
+                        assertTrue(v.copiesOnly.isVisible());
+                        v.copiesOnly.doClick(0);
+                        assertEquals(copies.size(),v.library.getModel().getSize());
+                        v.libraryQuery.setText("missing-search-value");
+                        assertEquals(0,v.library.getModel().getSize());
+                        v.libraryQuery.setText("");
+                        v.markCopies(java.util.Map.of());
+                        assertFalse(v.copiesOnly.isSelected());
+                        assertFalse(v.copiesOnly.isVisible());
+                        assertEquals(paths.length,v.library.getModel().getSize());
+                        v.markCopies(copies);
                         v.library.setSelectedIndex(0);assertFalse(v.actions.get("recycle_copy").isVisible());
                         v.library.setSelectedIndex(1);assertTrue(v.actions.get("recycle_copy").isVisible());
                         v.markCopies(java.util.Map.of());assertFalse(v.actions.get("recycle_copy").isVisible());
