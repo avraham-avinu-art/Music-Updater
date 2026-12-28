@@ -28,7 +28,7 @@ final class WindowsDialogs {
         card.add(heading,BorderLayout.NORTH);
         body.setOpaque(false);actions.setOpaque(false);
         card.add(body);card.add(actions,BorderLayout.SOUTH);
-        dialog.setContentPane(card);
+        dialog.getRootPane().setBackground(BG);dialog.setContentPane(card);
         dialog.getRootPane().registerKeyboardAction(e->dialog.dispose(),KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE,0),JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
     private JButton action(String key,Runnable fn){
@@ -82,12 +82,13 @@ final class WindowsDialogs {
             @Override public Component getListCellRendererComponent(JList<?> l,Object value,int index,boolean selected,boolean focus){
                 File f=(File)value;
                 super.getListCellRendererComponent(l,f.getName().isEmpty()?f.toString():f.getName(),index,selected,false);
-                setIcon(icon("entry_folder","b69fff",18));setIconTextGap(10);
+                putClientProperty("html.disable",Boolean.TRUE);setIcon(icon("entry_folder","b69fff",18));setIconTextGap(10);
                 setHorizontalAlignment(SwingConstants.RIGHT);setBorder(new EmptyBorder(4,10,4,10));
                 return this;
             }
         });
         JLabel location=label("",FAINT,15),error=label(" ",FAINT,14);
+        location.putClientProperty("html.disable",Boolean.TRUE);
         JPanel header=new JPanel(new BorderLayout(8,4));header.setOpaque(false);
         JButton save=d.accept("use_folder");
         class Browser {
@@ -140,7 +141,12 @@ final class WindowsDialogs {
         });
         files.getInputMap().put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER,0),"openFolder");
         files.getActionMap().put("openFolder",new AbstractAction(){public void actionPerformed(ActionEvent e){browser.open();}});
-        d.body.add(header,BorderLayout.NORTH);
+        JPanel paths=new JPanel(new BorderLayout(0,7));paths.setOpaque(false);paths.add(header,BorderLayout.NORTH);
+        JPanel shortcuts=new JPanel(new GridLayout(1,3,8,0));shortcuts.setOpaque(false);
+        shortcuts.add(d.action("home_folder",()->browser.load(()->new File(System.getProperty("user.home")))));
+        shortcuts.add(d.action("music_folder",()->browser.load(()->new File(System.getProperty("user.home"),"Music"))));
+        shortcuts.add(d.action("downloads_folder",()->browser.load(()->new File(System.getProperty("user.home"),"Downloads"))));
+        paths.add(shortcuts);d.body.add(paths,BorderLayout.NORTH);
         JScrollPane sc=scroll(files);sc.setPreferredSize(new Dimension(525,295));d.body.add(sc);
         d.body.add(error,BorderLayout.SOUTH);d.actions.add(d.action("new_folder",browser::create));
         browser.load(()->new File(System.getProperty("user.home")));

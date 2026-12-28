@@ -68,6 +68,18 @@ final class WindowsView extends JPanel {
     private final CardLayout preferences=new CardLayout();
     private final JPanel preferencePages=new JPanel(preferences);
     private final JLabel brand=new JLabel();
+    private ImageIcon fullLogo,compactLogo;
+    @Override public void doLayout(){
+        boolean compact=getHeight()<690;
+        boolean home="home".equals(screen);
+        brand.setIcon(compact?compactLogo:fullLogo);
+        version.setVisible(!home||compact);
+        if(homeCatalog.getParent()!=null)homeCatalog.getParent().getParent().setVisible(!compact);
+        super.doLayout();
+    }
+    private final JLabel updateMode=label(tr("manual_mode"),FAINT,14);
+    private final JLabel activity=label(tr("idle_state"),FAINT,14);
+    private final JLabel homeCatalog=label(tr("no_catalog"),FAINT,14);
     private boolean showCompleted;
     private final JPanel contentRows=new JPanel(new CardLayout());
     final JList<WindowsLibrary.Entry> history=new JList<>();
@@ -239,6 +251,7 @@ final class WindowsView extends JPanel {
     static JButton actionButton(String key,boolean nav){
         JButton b=new JButton(tr(key.startsWith("back_")?"back_settings":key)){
             @Override protected void paintComponent(Graphics g){
+                ((Graphics2D)g).setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
 
                 if(nav){
@@ -305,6 +318,7 @@ final class WindowsView extends JPanel {
         return title;
     }
     static void input(JTextField field){
+        field.setSelectionColor(ACTIVE);field.setSelectedTextColor(ACCENT);
         field.setFont(BOLD.deriveFont(16f));field.setHorizontalAlignment(JTextField.RIGHT);
         field.setPreferredSize(new Dimension(270,46));field.setBackground(BG);field.setForeground(INK);field.setCaretColor(INK);
         field.setBorder(new EmptyBorder(7,14,7,14){
@@ -399,12 +413,33 @@ final class WindowsView extends JPanel {
         });listing.setOpaque(false);
         JPanel top=column();
         var logo=new ImageIcon(Objects.requireNonNull(getClass().getResource("/banner.png")));
-        brand.setIcon(new ImageIcon(logo.getImage().getScaledInstance(240,80,Image.SCALE_SMOOTH)));
+        fullLogo=new ImageIcon(logo.getImage().getScaledInstance(240,80,Image.SCALE_SMOOTH));
+        compactLogo=new ImageIcon(logo.getImage().getScaledInstance(144,48,Image.SCALE_SMOOTH));
+        brand.setIcon(fullLogo);
         brand.setHorizontalAlignment(SwingConstants.CENTER);head.add(brand,BorderLayout.CENTER);
-        JLabel recent=label(tr("recent"),INK,20);recent.setHorizontalAlignment(SwingConstants.CENTER);
+        JPanel indicator=new JPanel(new BorderLayout(8,0));indicator.setOpaque(false);
+        JLabel dot=new JLabel(new Icon(){
+            public int getIconWidth(){return 10;}
+            public int getIconHeight(){return 10;}
+            public void paintIcon(Component c,Graphics graphics,int x,int y){
+                Graphics2D g=(Graphics2D)graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(new Color(0x69deca));g.fillOval(x,y,8,8);g.dispose();
+            }
+        });
+        indicator.add(dot,BorderLayout.EAST);
+        updateMode.setHorizontalAlignment(SwingConstants.RIGHT);
+        indicator.add(updateMode);indicator.add(activity,BorderLayout.WEST);
+        quick.add(band(indicator));
+        JLabel recent=label(tr("check_music"),INK,22);recent.setHorizontalAlignment(SwingConstants.CENTER);
         quick.add(band(recent));quick.add(band(hint("home_help")));quick.add(band(button("refresh")));
         quick.add(band(button("update_now")));highlight("update_now",true);
-        quick.add(band(button("auto_toggle")));
+        JButton toggle=button("auto_toggle");
+        toggle.setIcon(icon("entry_time","b69fff",18));toggle.setHorizontalTextPosition(SwingConstants.LEFT);
+        quick.add(band(toggle));
+        homeCatalog.setHorizontalAlignment(SwingConstants.RIGHT);
+        homeCatalog.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1,0,0,0,EDGE),new EmptyBorder(9,3,1,3)));
+        quick.add(band(homeCatalog));
         top.add(quick);
         journalTools.add(band(section("journal_search","nav_journal")));
         journalTools.add(band(button("failed_tab"),button("completed")));
@@ -532,7 +567,8 @@ final class WindowsView extends JPanel {
         for(int i=0;i<7;i++){
             var b=new JToggleButton(tr("weekday_"+i),true){
                 @Override protected void paintComponent(Graphics g){
-                    g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
+                    ((Graphics2D)g).setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
                     g.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
                     g.setColor(isFocusOwner()?INK:isSelected()?ACCENT:EDGE);
                     g.drawRoundRect(1,1,getWidth()-3,getHeight()-3,17,17);
@@ -746,14 +782,17 @@ final class WindowsView extends JPanel {
     void catalogVerified(long timestamp){
         String date=timestamp<=0?tr("no_catalog"):tr("catalog",java.time.Instant.ofEpochMilli(timestamp)
                 .atZone(WindowsCatalog.ZONE).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        homeCatalog.setText(date);
         version.setText(date);
         catalogDate.setText(date);
     }
     void automatic(boolean enabled){
+        updateMode.setText(tr(enabled?"auto_mode":"manual_mode"));
         actions.get("auto_toggle").setText(tr(enabled?"pause_auto":"auto_toggle"));
         actions.get("update_now").setVisible(!enabled);
     }
     void busy(boolean value){
+        activity.setText(tr(value?"busy_state":"idle_state"));
         actions.get("stop").setVisible(value);
         for(String key:List.of("update_now","refresh","find","select","all","retry","check_catalog"))
             actions.get(key).setEnabled(!value);
@@ -768,7 +807,7 @@ final class WindowsView extends JPanel {
     }
     void showScreen(String key){
         screen=key;boolean home=key.equals("home"),search=key.equals("search");
-        brand.setVisible(home);
+        brand.setVisible(home);version.setVisible(!home);
         if(key.equals("settings"))preferences.show(preferencePages,"menu");
         boolean journal=key.equals("journal");
         actions.get("select").setVisible(!journal);actions.get("all").setVisible(!journal);

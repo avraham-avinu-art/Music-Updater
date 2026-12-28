@@ -215,4 +215,12 @@
 <string name="folder_name">שם התיקייה</string>
 <string name="folder_error">לא ניתן לפתוח או ליצור את התיקייה במיקום הזה.</string>
 <string name="use_folder">בחירה בתיקייה זו</string>
+<string name="manual_mode">עדכון ידני</string>
+<string name="auto_mode">עדכון אוטומטי</string>
+<string name="idle_state">במנוחה</string>
+<string name="busy_state">בפעולה</string>
+<string name="check_music">בדיקת שירים חדשים</string>
+<string name="home_folder">תיקיית המשתמש</string>
+<string name="music_folder">מוזיקה</string>
+<string name="downloads_folder">הורדות</string>
 </resources>

@@ -574,7 +574,8 @@ public final class WindowsApp {
             if(!installed.bundled(Path.of(System.getProperty("jpackage.app-path")).resolveSibling("catalog")))throw new IOException("No bundled catalog");
             if(!"Windows-ROOT".equals(System.getProperty("javax.net.ssl.trustStoreType")))throw new IOException("Missing Windows trust store");
             if(!Boolean.getBoolean("java.net.useSystemProxies"))throw new IOException("Missing system proxy support");
-            installed.refresh(()->false);
+            var live=new WindowsCatalog(tmp.resolve("network"));
+            if(!live.refresh(()->false)||live.snapshot()==null)throw new IOException("Live catalog failed");
         }
         String raw=Files.readString(fixture.resolve("catalog.json"));
         var m=CatalogDeliveryPackage.verify(raw,System.currentTimeMillis());
