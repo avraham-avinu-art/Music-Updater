@@ -16,7 +16,7 @@ import java.util.HashSet;
 /**
  * One representative per strongly matching recording, across the complete
  * search membership. The old exact group_key missed different spellings and
- * source aliases. Only the current candidate component needs decoded rows in memory. No network or audio reads are performed.
+ * source aliases. Decoded rows are reused within a bounded budget. No network or audio reads are performed.
  */
 final class SearchGrouping {
     private static final String ORDER="native_search_order_scratch";
@@ -91,7 +91,7 @@ final class SearchGrouping {
             unresolved=c.moveToFirst();
         }
         if(!unresolved&&!PreparedDuplicates.generation().isEmpty())return preparedOnly(db,query,settings,destination,prefix,exactOnly);
-        return ranked(db,query,settings,destination,exactOnly);
+        return ranked(db,query,settings,destination,exactOnly,512);
     }
     // Partition only by necessary candidate evidence. Hash collisions may put
     // extra rows in a partition but never decide recording identity.
@@ -132,21 +132,33 @@ final class SearchGrouping {
             }
         }
     }
-    private static int ranked(SQLiteDatabase db,String query,AppSettings settings,String destination,boolean exactOnly){
+    static int ranked(SQLiteDatabase db,String query,AppSettings settings,String destination,boolean exactOnly,int reuseLimit){
         String sql="SELECT r.id,r.group_key FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? ORDER BY "
                 +sourceOrder(settings)+",r.sort_date DESC,r.id";
         Partitions parts=new Partitions();
         List<String> ids=new ArrayList<>();
+        // The partition pass already decoded these rows. Keep a bounded prefix
+        // only for this transaction. Large searches retain the disk fallback.
+        Map<String,Song> decoded=new HashMap<>();
+        Map<String,String> stamps=new HashMap<>();
+        int budget=512*1024;
         int count=0;
         try{
             try(Cursor rows=orderedRows(db,sql,new String[]{query})){
                 while(rows.moveToNext()){
                     PageRead.checkpoint();
                     Song song;
-                    try{song=Song.fromJson(new JSONObject(rows.getString(1)));}catch(JSONException malformed){continue;}
+                    String json=rows.getString(1);
+                    try{song=Song.fromJson(new JSONObject(json));}catch(JSONException malformed){continue;}
                     if(!rows.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
                     ids.add(song.id);
-                    parts.add(song,PreparedDuplicates.groupFromKey(rows.getString(2),exactOnly),exactOnly);
+                    String stamp=PreparedDuplicates.groupFromKey(rows.getString(2),exactOnly);
+                    parts.add(song,stamp,exactOnly);
+                    if(decoded.size()<reuseLimit&&json.length()<=budget){
+                        decoded.put(song.id,song);
+                        if(!stamp.isEmpty())stamps.put(song.id,stamp);
+                        budget-=json.length();
+                    }
                 }
             }
             parts.exact.clear();parts.artists.clear();parts.titles.clear();
@@ -159,6 +171,13 @@ final class SearchGrouping {
                     Map<String,String> ready=new HashMap<>();
                     for(String id:batch){
                         PageRead.checkpoint();
+                        Song cached=decoded.remove(id);
+                        if(cached!=null){
+                            songs.add(cached);
+                            String key=stamps.remove(id);
+                            if(key!=null)ready.put(id,key);
+                            continue;
+                        }
                         try(Cursor row=db.rawQuery("SELECT json,group_key FROM search_results WHERE id=?",new String[]{id})){
                             if(!row.moveToFirst())continue;
                             try{songs.add(Song.fromJson(new JSONObject(row.getString(0))));}catch(JSONException malformed){continue;}

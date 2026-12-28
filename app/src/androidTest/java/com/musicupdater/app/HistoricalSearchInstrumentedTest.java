@@ -341,6 +341,19 @@ public final class HistoricalSearchInstrumentedTest {
         store.beginSearch("qa grouped");
         try {
             store.appendSearchResults("qa grouped",java.util.Arrays.asList(first,second,distinct),null,"");
+            android.database.sqlite.SQLiteDatabase db=store.getWritableDatabase();
+            db.beginTransaction();
+            try{
+                db.execSQL("CREATE TEMP TABLE checked_groups(id TEXT PRIMARY KEY, representative TEXT, priority INTEGER)");
+                for(int limit:new int[]{0,1,512}){
+                    db.execSQL("DELETE FROM checked_groups");
+                    assertEquals(1,SearchGrouping.ranked(db,"qa grouped",settings,"checked_groups",false,limit));
+                    try(android.database.Cursor c=db.rawQuery("SELECT id,representative FROM checked_groups",null)){
+                        assertTrue(c.moveToFirst());
+                        assertEquals(second.id,c.getString(0));assertEquals(first.id,c.getString(1));
+                    }
+                }
+            }finally{db.endTransaction();}
             Store.SongPage page=store.searchPage(settings,40,"largest");
             assertEquals(3,page.info.getInt("rawTotal"));
             assertEquals(2,page.info.getInt("total"));
