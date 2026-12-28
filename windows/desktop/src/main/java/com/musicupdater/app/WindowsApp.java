@@ -71,6 +71,16 @@ public final class WindowsApp {
         worker.scheduleWithFixedDelay(()->{
             try{tick();}catch(RuntimeException failed){status("error");}
         },5,5,TimeUnit.SECONDS);
+        String launcher=System.getProperty("jpackage.app-path");
+        if(launcher!=null&&catalog.snapshot()==null){
+            worker.execute(()->{
+                status("loading");
+                try{
+                    catalog.bundled(Path.of(launcher).resolveSibling("catalog"));
+                    recent(false);
+                }catch(Exception e){status(WindowsNetwork.problem(e,"catalog_error"));}
+            });
+        }
         if(automatic){
             autoUpdate();
             if(!inWindow&&catalog.snapshot()!=null)run(()->{
@@ -205,7 +215,7 @@ public final class WindowsApp {
         a.get("find").addActionListener(e->find());
         a.get("save").addActionListener(e->{
             if(search.isEmpty()){status("empty");return;}
-            String name=(String)JOptionPane.showInputDialog(frame,tr("name"),tr("save"),JOptionPane.PLAIN_MESSAGE,null,null,searchName);
+            String name=WindowsDialogs.inputName(frame,"save","name",searchName);
             if(name==null||name.isBlank())return;
             List<Track> snapshot=List.copyOf(view.rows.tracks);
             boolean expanded=view.savedDetails.isVisible();
@@ -226,13 +236,13 @@ public final class WindowsApp {
         a.get("rename").addActionListener(e->{
             String current=view.savedLists.getSelectedValue();
             if(current==null)return;
-            String name=(String)JOptionPane.showInputDialog(frame,tr("name"),tr("rename"),JOptionPane.PLAIN_MESSAGE,null,null,current);
+            String name=WindowsDialogs.inputName(frame,"rename","name",current);
             if(name!=null&&!name.isBlank())run(()->{String saved=library.rename(current,name);reloadLists();
                 ui(()->view.savedLists.setSelectedValue(saved,true));});
         });
         a.get("remove").addActionListener(e->{
             String name=view.savedLists.getSelectedValue();
-            if(name!=null&&JOptionPane.showConfirmDialog(frame,tr("confirm",name),tr("remove"),JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)
+            if(name!=null&&WindowsDialogs.confirm(frame,"remove",tr("confirm",name)))
                 run(()->{library.remove(name);reloadLists();});
         });
         a.get("stop").addActionListener(e->cancel.set(true));
@@ -297,10 +307,7 @@ public final class WindowsApp {
             status("trash_failed");return;
         }
         long id=revision.get();
-        JTextArea text=new JTextArea(tr("confirm_copy",path,pair.keep().path()),7,36);
-        text.setEditable(false);text.setLineWrap(true);text.setFont(view.library.getFont());
-        if(JOptionPane.showConfirmDialog(frame,new JScrollPane(text),tr("recycle_copy"),
-                JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION)return;
+        if(!WindowsDialogs.confirm(frame,"recycle_copy",tr("confirm_copy",path,pair.keep().path())))return;
         if(id!=revision.get())return;
         clearCopies();
         long request=revision.get();
@@ -329,11 +336,8 @@ public final class WindowsApp {
         });
     }
     private void chooseLibrary(){
-        JFileChooser chooser=new JFileChooser();
-        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-        chooser.setDialogTitle(tr("scan_folder"));
-        if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
-        Path root=chooser.getSelectedFile().toPath();
+        Path root=WindowsDialogs.folder(frame,"scan_folder");
+        if(root==null)return;
         clearCopies();stopScan.set(false);view.scanning(true,false);view.scanInfo.setText(tr("scanning",0));
         scanner.execute(()->{
             try{
@@ -363,13 +367,10 @@ public final class WindowsApp {
     }
     private void selectFolder(){selectFolder(null);}
     private void selectFolder(Runnable after){
-        if(after!=null&&JOptionPane.showConfirmDialog(frame,tr("choose_help"),tr("choose"),
-                JOptionPane.OK_CANCEL_OPTION,JOptionPane.INFORMATION_MESSAGE)!=JOptionPane.OK_OPTION)return;
+        if(after!=null&&!WindowsDialogs.confirm(frame,"choose",tr("choose_help")))return;
         if(running.get()){status("wait");return;}
-        JFileChooser chooser=new JFileChooser();
-        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-        if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
-        Path p=chooser.getSelectedFile().toPath();
+        Path p=WindowsDialogs.folder(frame,"choose");
+        if(p==null)return;
         run(()->{
             var target=WindowsDestination.choose(p,WindowsDestination.SYSTEM);
             prefs.put("volume",target.volume());prefs.put("relative",target.relative());prefs.put("path",p.toString());
@@ -402,7 +403,7 @@ public final class WindowsApp {
         view.counter.setText(tr("count",result.size()));view.status.setText(result.isEmpty()?tr("empty"):" ");
     }
     private List<Track> recent(boolean online)throws Exception{
-        boolean failed=false;
+        String problem=null;
         if(online){
             status("refreshing");
             retryCatalogAfter=System.currentTimeMillis()+TimeUnit.HOURS.toMillis(1);
@@ -411,16 +412,16 @@ public final class WindowsApp {
                 lastCatalogCheck=System.currentTimeMillis();prefs.putLong("lastCatalogCheck",lastCatalogCheck);
                 ui(()->{if(view.screen.equals("settings"))view.status.setText(tr(changed?"catalog_changed":"catalog_current"));});
             }
-            catch(Exception failure){if(cancel.get())throw new InterruptedIOException();failed=true;}
+            catch(Exception failure){if(cancel.get())throw new InterruptedIOException();problem=WindowsNetwork.problem(failure,"catalog_error");}
         }
         var snap=catalog.snapshot();
-        if(snap==null){status("no_catalog");return List.of();}
+        if(snap==null){status(problem==null?"no_catalog":problem);return List.of();}
         ui(()->view.catalogVerified(snap.verified()));
         Options o=settings;
         LocalDate today=LocalDate.now(WindowsCatalog.ZONE);
         var rows=query(o,"",today.minusDays(o.days),today);
         ui(()->{home=rows;if(view.screen.equals("home"))display(rows);});
-        if(failed)status("offline");
+        if(problem!=null)status(problem);
         return rows;
     }
     private void refresh(boolean online){run(()->recent(online));}
@@ -447,6 +448,7 @@ public final class WindowsApp {
     private void transfer(List<Track> rows,boolean auto,boolean retry)throws Exception{
         WindowsDestination target=dest;
         if(rows.isEmpty()||target==null)return;
+        String networkProblem=null;
         int saved=0,failed=0,skipped=0,position=0;
         WindowsMonths layout=months;
         Set<String> known=new HashSet<>(library.downloaded().keySet());
@@ -472,10 +474,11 @@ public final class WindowsApp {
                 if(auto&&target.locate(WindowsDestination.SYSTEM).isEmpty()){
                     reconnect.missed();status("waiting");return;
                 }
+                networkProblem=WindowsNetwork.problem(failure,networkProblem);
                 library.failed(t);failed++;
             }
         }
-        status("done",saved,failed,skipped);
+        if(networkProblem!=null)status(networkProblem);else status("done",saved,failed,skipped);
     }
     private void saveSchedule(){
         WindowsSchedule plan=view.schedule();
@@ -540,12 +543,39 @@ public final class WindowsApp {
         cancel.set(false);ui(()->view.busy(true));
         worker.execute(()->{
             try{work.perform();}
-            catch(Exception failure){status(cancel.get()?"stopped":"error");}
+            catch(Exception failure){status(cancel.get()?"stopped":WindowsNetwork.problem(failure,"error"));}
             finally{running.set(false);ui(()->view.busy(running.get()));}
         });
     }
+    private static void captureDialog(String name,Runnable open){
+        String dir=System.getenv("WINDOWS_SCREEN_REPORT");
+        if(dir==null)return;
+        AtomicReference<Throwable> failure=new AtomicReference<>();
+        javax.swing.Timer timer=new javax.swing.Timer(800,e->{
+            for(Window window:Window.getWindows())if(window instanceof JDialog d&&d.isShowing()){
+                try{
+                    Container pane=d.getContentPane();
+                    var image=new java.awt.image.BufferedImage(pane.getWidth(),pane.getHeight(),java.awt.image.BufferedImage.TYPE_INT_RGB);
+                    Graphics2D g=image.createGraphics();
+                    try{pane.printAll(g);}finally{g.dispose();}
+                    javax.imageio.ImageIO.write(image,"PNG",Path.of(dir,name+".png").toFile());
+                }catch(Exception err){failure.set(err);}finally{d.dispose();}
+                return;
+            }
+            failure.set(new IllegalStateException("Missing dialog"));
+        });
+        timer.setRepeats(false);timer.start();open.run();
+        if(failure.get()!=null)throw new IllegalStateException(failure.get());
+    }
     private static void smoke(Path fixture)throws Exception{
         Path tmp=Files.createTempDirectory("MusicUpdaterSmoke");
+        if(System.getProperty("jpackage.app-path")!=null){
+            var installed=new WindowsCatalog(tmp.resolve("included"));
+            if(!installed.bundled(Path.of(System.getProperty("jpackage.app-path")).resolveSibling("catalog")))throw new IOException("No bundled catalog");
+            if(!"Windows-ROOT".equals(System.getProperty("javax.net.ssl.trustStoreType")))throw new IOException("Missing Windows trust store");
+            if(!Boolean.getBoolean("java.net.useSystemProxies"))throw new IOException("Missing system proxy support");
+            installed.refresh(()->false);
+        }
         String raw=Files.readString(fixture.resolve("catalog.json"));
         var m=CatalogDeliveryPackage.verify(raw,System.currentTimeMillis());
         CatalogDeliveryPackage.verifyAndUnpack(Files.copy(fixture.resolve("catalog.sqlite.gz"),tmp.resolve("test.gz")).toFile(),
@@ -581,6 +611,9 @@ public final class WindowsApp {
                 }catch(IOException e){throw new UncheckedIOException(e);}
                 finally{graphics.dispose();}
             }
+            captureDialog("save-dialog",()->WindowsDialogs.inputName(a.frame,"save","name",tr("qa_query")));
+            captureDialog("confirm-dialog",()->WindowsDialogs.confirm(a.frame,"choose",tr("choose_help")));
+            captureDialog("folder-dialog",()->WindowsDialogs.folder(a.frame,"choose"));
             a.frame.dispose();
         });
         a.worker.shutdownNow();a.lockFile.close();
@@ -603,7 +636,7 @@ public final class WindowsApp {
             try{
                 Path dir=Path.of(System.getenv().getOrDefault("LOCALAPPDATA",System.getProperty("user.home")),"MusicUpdater");
                 new WindowsApp(dir,Arrays.asList(args).contains("--startup"));
-            }catch(Exception failure){JOptionPane.showMessageDialog(null,tr("first_error"));}
+            }catch(Exception failure){WindowsDialogs.confirm(null,"app",tr("first_error"));}
         });
     }
 }

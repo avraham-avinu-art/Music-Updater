@@ -217,6 +217,7 @@ final class WindowsView extends JPanel {
             @Override protected void paintComponent(Graphics g){
                 if(renderer)doLayout();
                 Graphics2D pen=(Graphics2D)g.create();
+                pen.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 pen.setPaint(new GradientPaint(0,0,start,getWidth()/2f,getHeight(),end));
                 pen.fillRoundRect(0,0,getWidth()-1,getHeight()-1,32,32);
                 pen.setColor(EDGE);pen.drawRoundRect(0,0,getWidth()-1,getHeight()-1,32,32);pen.dispose();
@@ -229,10 +230,17 @@ final class WindowsView extends JPanel {
         return new ImageIcon(img.getImage().getScaledInstance(size,size,Image.SCALE_SMOOTH));
     }
     JButton button(String key){
+        JButton b=actionButton(key,isNavigation(key));
+        actions.put(key,b);return b;
+    }
+    private boolean isNavigation(String key){
+        return java.util.Arrays.asList("home","search","library","sources","journal","settings").contains(key);
+    }
+    static JButton actionButton(String key,boolean nav){
         JButton b=new JButton(tr(key.startsWith("back_")?"back_settings":key)){
             @Override protected void paintComponent(Graphics g){
                 g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
-                boolean nav=navigation.containsKey(key);
+
                 if(nav){
                     if(getBackground().equals(ACTIVE)||getModel().isRollover()||isFocusOwner())
                         g.fillRoundRect(6,0,getWidth()-12,getHeight(),22,22);
@@ -251,17 +259,39 @@ final class WindowsView extends JPanel {
             case "save","saved"->"action_bookmark";case "select","all"->"entry_download";default->"";
         };
         if(!drawable.isEmpty())b.setIcon(icon(drawable,List.of("update_now","find","select").contains(key)?"101624":"b69fff",18));
-        actions.put(key,b);return b;
+        return b;
     }
     void highlight(String key,boolean enabled){
         JButton b=actions.get(key);
         b.setBackground(enabled?ACCENT:BG);b.setForeground(enabled?BG:INK);
+    }
+    private static JButton chevron(boolean up){
+        JButton arrow=new JButton(){
+            protected void paintComponent(Graphics graphics){
+                Graphics2D g=(Graphics2D)graphics.create();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                int x=getWidth()/2,y=getHeight()/2,d=up?-2:2;
+                g.setColor(isEnabled()?ACCENT:EDGE);g.setStroke(new BasicStroke(1.7f,BasicStroke.CAP_ROUND,BasicStroke.JOIN_ROUND));
+                g.drawPolyline(new int[]{x-4,x,x+4},new int[]{y-d,y+d,y-d},3);g.dispose();
+            }
+        };
+        arrow.setPreferredSize(new Dimension(23,16));arrow.setBorder(null);arrow.setOpaque(false);arrow.setFocusable(false);
+        return arrow;
+    }
+    private static void styleChoice(JComboBox<?> choice){
+        choice.setUI(new javax.swing.plaf.basic.BasicComboBoxUI(){
+            protected JButton createArrowButton(){return chevron(false);}
+            public void paintCurrentValueBackground(Graphics g,Rectangle r,boolean focus){}
+        });
+        choice.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(EDGE,1,true),new EmptyBorder(3,4,3,4)));
+        choice.setFont(BOLD);choice.setBackground(BG);choice.setForeground(INK);
     }
     static void theme(){
         for(String key:List.of("OptionPane.background","Panel.background","ComboBox.background","TextField.background","List.background","ScrollBar.background","Spinner.background"))
             UIManager.put(key,PANEL);
         for(String key:List.of("OptionPane.messageForeground","ComboBox.foreground","TextField.foreground","List.foreground","TextField.caretForeground","Label.foreground"))
             UIManager.put(key,INK);
+        UIManager.put("ComboBox.selectionBackground",ACTIVE);UIManager.put("ComboBox.selectionForeground",ACCENT);
         UIManager.put("OptionPane.yesButtonText",tr("ok"));UIManager.put("OptionPane.noButtonText",tr("cancel"));
         UIManager.put("OptionPane.okButtonText",tr("ok"));UIManager.put("OptionPane.cancelButtonText",tr("cancel"));
         UIManager.put("OptionPane.messageFont",BASE);UIManager.put("OptionPane.buttonFont",BOLD);
@@ -274,7 +304,7 @@ final class WindowsView extends JPanel {
         title.setIconTextGap(10);
         return title;
     }
-    private static void input(JTextField field){
+    static void input(JTextField field){
         field.setFont(BOLD.deriveFont(16f));field.setHorizontalAlignment(JTextField.RIGHT);
         field.setPreferredSize(new Dimension(270,46));field.setBackground(BG);field.setForeground(INK);field.setCaretColor(INK);
         field.setBorder(new EmptyBorder(7,14,7,14){
@@ -389,6 +419,10 @@ final class WindowsView extends JPanel {
         range.add(band(from,to));
         searchFields.setOpaque(false);searchFields.add(name,"name");searchFields.add(range,"range");
         for(JSpinner spinner:List.of(from,to,days)){
+            spinner.setUI(new javax.swing.plaf.basic.BasicSpinnerUI(){
+                protected Component createNextButton(){JButton b=chevron(true);installNextButtonListeners(b);return b;}
+                protected Component createPreviousButton(){JButton b=chevron(false);installPreviousButtonListeners(b);return b;}
+            });
             JTextField field=((JSpinner.DefaultEditor)spinner.getEditor()).getTextField();
             field.setHorizontalAlignment(JTextField.CENTER);field.setBackground(BG);field.setForeground(INK);
             field.setCaretColor(ACCENT);field.setFont(BOLD);
@@ -455,7 +489,7 @@ final class WindowsView extends JPanel {
         resultPanel.add(contentRows);
         listing.add(resultPanel,BorderLayout.CENTER);
         counter.setHorizontalAlignment(SwingConstants.CENTER);
-        order.setFont(BOLD);order.setBackground(BG);order.setForeground(INK);
+        styleChoice(order);
         order.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
         order.getAccessibleContext().setAccessibleName(tr("sort"));
         order.setPreferredSize(new Dimension(155,34));
@@ -524,7 +558,7 @@ final class WindowsView extends JPanel {
         for(int minutes:WindowsSchedule.PERIODS)period.addItem(tr("period_"+minutes));
         period.setSelectedIndex(1);
         for(var choice:List.of(startAt,endAt,period,months)){
-            choice.setBackground(BG);choice.setForeground(INK);choice.setFont(BOLD);
+            styleChoice(choice);
             var renderer=new DefaultListCellRenderer();renderer.setHorizontalAlignment(SwingConstants.CENTER);
             choice.setRenderer(renderer);
         }

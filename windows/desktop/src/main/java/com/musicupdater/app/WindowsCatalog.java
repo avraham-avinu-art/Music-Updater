@@ -104,13 +104,19 @@ final class WindowsCatalog {
     synchronized boolean refresh(BooleanSupplier stop)throws Exception{
         ByteArrayOutputStream envelope=new ByteArrayOutputStream();
         transfer(CatalogDeliveryPackage.RELEASE_BASE+"catalog-latest/catalog.json",envelope,CatalogDeliveryPackage.ENVELOPE_LIMIT,stop);
-        String raw=envelope.toString(java.nio.charset.StandardCharsets.UTF_8);
+        return install(envelope.toString(java.nio.charset.StandardCharsets.UTF_8),null,stop);
+    }
+    synchronized boolean bundled(Path folder)throws Exception{
+        return install(Files.readString(folder.resolve("catalog.json")),folder.resolve("catalog.sqlite.gz"),()->false);
+    }
+    private boolean install(String raw,Path local,BooleanSupplier stop)throws Exception{
         var m=CatalogDeliveryPackage.verify(raw,System.currentTimeMillis());
         if(current!=null&&current.published()>=m.publishedAt)return false;
         Path packed=Files.createTempFile(home,"update",".gz"),staged=Files.createTempFile(home,"verify",".db");
         Path pointer=Files.createTempFile(home,"pointer",".tmp");
         try{
-            try(OutputStream out=Files.newOutputStream(packed)){transfer(m.packageUrl(),out,m.gzipBytes,stop);}
+            if(local!=null)Files.copy(local,packed,StandardCopyOption.REPLACE_EXISTING);
+            else try(OutputStream out=Files.newOutputStream(packed)){transfer(m.packageUrl(),out,m.gzipBytes,stop);}
             CatalogDeliveryPackage.verifyAndUnpack(packed.toFile(),staged.toFile(),m,stop);
             try(Connection db=open(staged);Statement stmt=db.createStatement()){
                 try(ResultSet rs=stmt.executeQuery("PRAGMA integrity_check")){

@@ -33,7 +33,7 @@
 <string name="filter">סינון כפילויות</string>
 <string name="days">מספר ימים קודמים בנוסף להיום</string>
 <string name="catalog">הקטלוג מעודכן ליום %s</string>
-<string name="no_catalog">נדרש חיבור לרשת להורדת הקטלוג הראשונה</string>
+<string name="no_catalog">הקטלוג עדיין לא זמין. נסו לעדכן אותו בהגדרות.</string>
 <string name="empty">לא נמצאו שירים מתאימים</string>
 <string name="select_source">יש לבחור מקור אחד לפחות</string>
 <string name="invalid">יש להזין שם לחיפוש או לבחור טווח תאריכים תקין</string>
@@ -199,4 +199,20 @@
 <string name="guide_body_4">ב״עדכונים ותזמון״ בחרו ימים, שעות ותדירות. השאירו את התוכנה פועלת. אם כונן השמירה נותק, חברו אותו מחדש כדי להמשיך בשעות הפעילות.</string>
 <string name="guide_title_5">אם שיר חסר או הורדה נכשלה</string>
 <string name="guide_body_5">בכל מקור מתפרסמים שירים שונים. בדקו במסך ״מקורות״ שהמקור הרצוי פעיל ורעננו את הרשימה. ביומן תוכלו לראות אילו הורדות נכשלו ולנסות שוב.</string>
+<string name="tls_error">לא ניתן לאמת את החיבור המאובטח. בדקו את השעון ואת תעודת הסינון ב־Windows.</string>
+<string name="dns_error">כתובת השרת לא נמצאה. בדקו את חיבור האינטרנט והגדרות הרשת.</string>
+<string name="timeout_error">השרת לא הגיב בזמן. נסו שוב בעוד כמה דקות.</string>
+<string name="connect_error">לא ניתן להתחבר לשרת. בדקו את החיבור והגדרות הרשת.</string>
+<string name="proxy_error">שרת התיווך דורש הזדהות. בדקו את הגדרות הרשת של Windows.</string>
+<string name="signature_error">אימות הקטלוג נכשל. הקטלוג הקיים נשמר.</string>
+<string name="response_error">השרת החזיר תוכן לא צפוי. ייתכן שהגישה לקובץ מסוננת.</string>
+<string name="blocked_error">הגישה לקובץ נדחתה. בדקו אם האתר מותר ברשת שלכם.</string>
+<string name="server_error">השרת לא הצליח לספק את הקובץ. נסו שוב מאוחר יותר.</string>
+<string name="catalog_error">עדכון הקטלוג נכשל. בדקו את החיבור ואת המקום הפנוי במחשב.</string>
+<string name="up_folder">תיקיית האב</string>
+<string name="drives">כוננים</string>
+<string name="new_folder">תיקייה חדשה</string>
+<string name="folder_name">שם התיקייה</string>
+<string name="folder_error">לא ניתן לפתוח או ליצור את התיקייה במיקום הזה.</string>
+<string name="use_folder">בחירה בתיקייה זו</string>
 </resources>
