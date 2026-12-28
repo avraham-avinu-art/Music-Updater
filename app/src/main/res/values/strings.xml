@@ -1416,7 +1416,7 @@
     <string name="saved_search_empty">בסיום החיפוש לחצו על ״שמירת תוצאות החיפוש״ ובחרו שם לרשימה. כדי לחזור לתוצאות מכל העמודים גם בלי רשת, פתחו את ״חיפושים שמורים״ ובחרו רשימה. קובצי השמע עצמם אינם נשמרים ברשימה.</string>
     <string name="saved_search_restore">פתיחה</string>
     <string name="saved_search_delete">הסרה</string>
-    <string name="saved_search_confirm">להסיר את הרשימה ״{0}״? קבצים שהורדתם יישארו במכשיר.</string>
+    <string name="saved_search_confirm">להסיר את הרשימה?\nקבצים שהורדתם יישארו במכשיר.</string>
     <string name="saved_list_name">שם הרשימה</string>
     <string name="saved_list_rename">שינוי שם</string>
     <string name="saved_list_error">לא ניתן להשלים את הפעולה. בדקו ששם הרשימה אינו ריק ושהחיפוש הסתיים.</string>

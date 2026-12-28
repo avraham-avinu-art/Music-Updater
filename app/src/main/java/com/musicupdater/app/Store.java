@@ -1883,8 +1883,12 @@ public final class Store extends SQLiteOpenHelper {
     }
     // Probe primary keys in bounded batches. Most incoming IDs have no previous
     // row. Keep only IDs, not the potentially large JSON payloads, in memory.
-    private static java.util.Set<String> existingSearchIds(SQLiteDatabase db,List<Song> rows,int first) {
-        java.util.Set<String> present=new java.util.HashSet<>();
+    private static final class SearchBatch {
+        final java.util.Set<String> songs=new java.util.HashSet<>();
+        final java.util.Set<String> members=new java.util.HashSet<>();
+    }
+    private static SearchBatch existingSearchIds(SQLiteDatabase db,List<Song> rows,int first) {
+        SearchBatch present=new SearchBatch();
         List<String> ids=new ArrayList<>();
         for(int i=first;i<Math.min(first+128,rows.size());i++){
             Song row=rows.get(i);
@@ -1892,10 +1896,10 @@ public final class Store extends SQLiteOpenHelper {
         }
         if(!ids.isEmpty()){
             String params=String.join(",",Collections.nCopies(ids.size(),"?"));
-            String sql="SELECT id FROM songs WHERE id IN ("+params+") UNION ALL SELECT id FROM search_results WHERE id IN ("+params+")";
+            String sql="SELECT id,0 FROM songs WHERE id IN ("+params+") UNION ALL SELECT id,1 FROM search_results WHERE id IN ("+params+")";
             ids.addAll(new ArrayList<>(ids));
             try(Cursor c=db.rawQuery(sql,ids.toArray(new String[0]))){
-                while(c.moveToNext())present.add(c.getString(0));
+                while(c.moveToNext())(c.getInt(1)==0?present.songs:present.members).add(c.getString(0));
             }
         }
         return present;
@@ -1915,19 +1919,20 @@ public final class Store extends SQLiteOpenHelper {
             }
             firstResults=!finalResult && !songs.isEmpty() && position==0;
             List<Song> batch=songs instanceof java.util.RandomAccess?songs:new ArrayList<>(songs);
-            java.util.Set<String> existing=null;
+            SearchBatch existing=null;
             for(int index=0;index<batch.size();index++){
                 if(index%128==0)existing=existingSearchIds(db,batch,index);
                 Song raw=batch.get(index);
                 Song song = raw == null ? null : withSourceObservation(db, raw);
                 if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
                 // Rows inserted earlier in this transaction count too.
-                boolean known=!existing.add(song.id);
+                boolean knownSong=existing.songs.contains(song.id);
+                boolean knownMember=existing.members.contains(song.id);
                 if (!song.url.isEmpty()) {
                     Long length = song.size<=0?cachedProbe(song, System.currentTimeMillis()):null;
                     if (song.size<=0 && length != null && length > 0) song.size = length;
-                    Song previous = known?readSearchMember(db,validated,song.id):null;
-                    Song stored = known&&(previous==null||previous.durationMs<=0||previous.size<=0||"bot".equals(song.source))?song(song.id):null;
+                    Song previous = knownMember?readSearchMember(db,validated,song.id):null;
+                    Song stored = knownSong&&(previous==null||previous.durationMs<=0||previous.size<=0||"bot".equals(song.source))?song(song.id):null;
                     // Date precision must survive live rows and enrichment, even
                     // when both size and duration are already populated.
                     if(song.sameFile(previous))song.retainDriveDate(previous);
@@ -1952,17 +1957,22 @@ public final class Store extends SQLiteOpenHelper {
                     }
                 }
                 String json = song.toJson().toString();
-                ContentValues row = new ContentValues(); row.put("id", song.id); row.put("source", song.source);
-                row.put("json", json); row.put("published", song.date); row.put("updated", System.currentTimeMillis());
-                row.put("published_end", song.dateEnd); row.put("archive_month", song.archiveMonthId);
-                row.put("catalog_active", 0);
-                db.insertWithOnConflict("songs", null, row, SQLiteDatabase.CONFLICT_IGNORE);
+                if(!knownSong){
+                    ContentValues row = new ContentValues(); row.put("id", song.id); row.put("source", song.source);
+                    row.put("json", json); row.put("published", song.date); row.put("updated", System.currentTimeMillis());
+                    row.put("published_end", song.dateEnd); row.put("archive_month", song.archiveMonthId);
+                    row.put("catalog_active", 0);
+                    if(db.insertWithOnConflict("songs",null,row,SQLiteDatabase.CONFLICT_IGNORE)>=0)existing.songs.add(song.id);
+                }
                 ContentValues member = new ContentValues(); member.put("id", song.id); member.put("json", json);
                 int rowPosition=position++;member.put("query", validated); member.put("position", rowPosition); searchSortValues(member,song);
-                if(db.insertWithOnConflict("search_results", null, member, SQLiteDatabase.CONFLICT_IGNORE)<0) {
-                    ContentValues refreshed=new ContentValues(member);
-                    refreshed.remove("id");refreshed.remove("query");if(!finalResult)refreshed.remove("position");
-                    db.update("search_results",refreshed,"query=? AND id=?",new String[]{validated,song.id});
+                // The batch query and writes share this transaction, so an existing
+                // member can go straight to UPDATE without two conflicting INSERTs.
+                if(!knownMember&&db.insertWithOnConflict("search_results",null,member,SQLiteDatabase.CONFLICT_IGNORE)>=0){
+                    existing.members.add(song.id);
+                }else{
+                    member.remove("id");member.remove("query");if(!finalResult)member.remove("position");
+                    db.update("search_results",member,"query=? AND id=?",new String[]{validated,song.id});
                 }
             }
             if(finalResult)db.delete("search_results","query<>? OR position<0",new String[]{validated});

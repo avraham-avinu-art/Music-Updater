@@ -280,6 +280,11 @@ public final class HistoricalSearchInstrumentedTest {
             AppSettings settings=new AppSettings();settings.filterDuplicates=false;
             assertEquals(128,db.visibleSearchCount(settings,query));
             assertEquals(0,db.visibleSearchCount(settings,"stale query"));
+            // Finish with a changed membership, reusing files already in the store.
+            db.mergeSearchResults(query,java.util.Arrays.asList(rows.get(129),rows.get(128)),new org.json.JSONArray());
+            assertEquals(2,db.visibleSearchCount(settings,query));
+            assertEquals(75000,db.searchSizeCandidate(query,"qa:batch-0").size);
+            assertEquals("Song 128",db.searchSizeCandidate(query,"qa:batch-0").title);
         }finally{db.clearSearch();}
     }
     @Test public void savedResultsIncludeEveryPageAndSurviveClearingAndRenaming() throws Exception {
