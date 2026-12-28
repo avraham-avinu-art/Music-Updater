@@ -68,7 +68,7 @@
 <string name="exit">יציאה</string>
 <string name="background">מזעור לאזור ההודעות</string>
 <string name="first_error">לא ניתן לפתוח את מסד הנתונים המקומי</string>
-<string name="format">התצוגה וההורדה בגרסת הניסיון מוגבלות לקובצי MP3 מהקטלוג הציבורי.</string>
+<string name="format">התצוגה וההורדה בגרסת הניסיון מוגבלות לקובצי MP3 ו־M4A מהקטלוג הציבורי.</string>
 <string name="empty_library">כאן יופיעו השירים שהורדתם או מצאתם בסריקה</string>
 <string name="saved_help">שמרו את רשימת התוצאות המלאה ופתחו אותה גם ללא חיבור לרשת.</string>
 <string name="cancel">ביטול</string>
@@ -272,4 +272,11 @@
 <string name="stop_reference">עצירת הסריקה</string>
 <string name="clear_reference">איפוס זיכרון הסריקה</string>
 <string name="confirm_clear_reference">לנקות את רשימת הקבצים שנסרקו? השירים עצמם יישארו במחשב.</string>
+<string name="desktop_version">@DESKTOP_VERSION@</string>
+<string name="current_desktop">הגרסה הנוכחית: %s</string>
+<string name="desktop_check">בדיקת עדכון לתוכנה</string>
+<string name="desktop_current">מותקנת הגרסה העדכנית של התוכנה.</string>
+<string name="desktop_available">גרסת ניסיון %d זמינה. המתקין אינו חתום. לפתוח את דף ההורדה ב־GitHub?</string>
+<string name="desktop_check_failed">לא ניתן לבדוק כעת אם יש עדכון לתוכנה.</string>
+<string name="desktop_open_failed">לא ניתן לפתוח את דף ההורדה בדפדפן.</string>
 </resources>

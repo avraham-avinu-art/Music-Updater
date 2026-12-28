@@ -96,9 +96,9 @@ final class WindowsBackup {
                                 try(ResultSet r=query.executeQuery()){
                                     check(r.next());
                                     var song=new org.json.JSONObject(r.getString(2));
-                                    check("audio/mpeg".equals(song.optString("mime","audio/mpeg"))&&WindowsCatalog.allowed(source,id));
+                                    check(WindowsDownloads.supported(song.optString("mime","audio/mpeg"))&&WindowsCatalog.allowed(source,id));
                                     t=new Track(source,id,song.optString("artist"),song.optString("title"),song.optString("url"),r.getLong(1),
-                                            r.getLong(3),r.getLong(4),"audio/mpeg",song.optString("botIdentity"),song.optString("botRevision"),r.getLong(5));
+                                            r.getLong(3),r.getLong(4),song.optString("mime","audio/mpeg"),song.optString("botIdentity"),song.optString("botRevision"),r.getLong(5));
                                     loaded.put(key,t);
                                 }
                             }

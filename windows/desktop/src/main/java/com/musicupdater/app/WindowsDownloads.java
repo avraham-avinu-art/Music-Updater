@@ -10,6 +10,17 @@ import org.json.*;
 /** Transfer into a private sibling file. Publish only validated complete bytes, without replacement. */
 final class WindowsDownloads {
     private static final long LIMIT=1024L*1024*1024;
+    static boolean supported(String mime){
+        return "audio/mpeg".equals(mime)||"audio/mp4".equals(mime);
+    }
+    static String extension(WindowsCatalog.Track track){
+        return "audio/mp4".equals(track.mime())?".m4a":".mp3";
+    }
+    private static void validate(Path path,WindowsCatalog.Track track)throws IOException{
+        if(!supported(track.mime()))throw new IOException("Unsupported media");
+        if("audio/mp4".equals(track.mime()))WindowsM4a.verify(path);
+        else mp3(path);
+    }
     static String resolve(WindowsCatalog.Track track,BooleanSupplier stop)throws IOException{
         if(!"bot".equals(track.source()))return track.url();
         if(!track.id().matches("s:[0-9]{1,12}"))throw new IOException("Bad serial");
@@ -66,29 +77,32 @@ final class WindowsDownloads {
         return publish(temp,base,temp.getParent());
     }
     static Path publish(Path temp,String base,Path folder)throws IOException{
+        return publish(temp,base,folder,".mp3");
+    }
+    private static Path publish(Path temp,String base,Path folder,String extension)throws IOException{
         for(int i=1;i<=10000;i++){
-            Path target=folder.resolve(safeName(base)+(i==1?"":" ("+i+")")+".mp3");
+            Path target=folder.resolve(safeName(base)+(i==1?"":" ("+i+")")+extension);
             try{return Files.move(temp,target);}
             catch(FileAlreadyExistsException occupied){/* Never replace a user's existing recording. */}
         }
         throw new IOException("Name conflict");
     }
     static boolean playable(Path local,WindowsCatalog.Track track){
-        if(local==null||!local.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".mp3")
+        if(local==null||!local.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension(track))
                 ||!Files.isRegularFile(local,LinkOption.NOFOLLOW_LINKS))return false;
         try{
             if(track.bytes()>0&&Files.size(local)!=track.bytes())return false;
-            mp3(local);return true;
+            validate(local,track);return true;
         }catch(IOException e){return false;}
     }
     static Path preview(WindowsCatalog.Track track,BooleanSupplier stop)throws IOException{
-        Path temp=Files.createTempFile("MusicUpdater-",".mp3");
+        Path temp=Files.createTempFile("MusicUpdater-",extension(track));
         boolean ok=false;
         try{
             try(OutputStream out=Files.newOutputStream(temp)){
                 WindowsCatalog.transfer(resolve(track,stop),out,LIMIT,stop);
             }
-            mp3(temp);
+            validate(temp,track);
             if(stop.getAsBoolean())throw new InterruptedIOException();
             temp.toFile().deleteOnExit();ok=true;
             return temp;
@@ -102,7 +116,7 @@ final class WindowsDownloads {
         return save(track,destination,months,limit,null,stop);
     }
     static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,long limit,WindowsReferences references,BooleanSupplier stop)throws IOException{
-        if(!"audio/mpeg".equals(track.mime()))throw new IOException("Unsupported media");
+        if(!supported(track.mime()))throw new IOException("Unsupported media");
         String address=resolve(track,stop);
         Path folder=destination.locate(WindowsDestination.SYSTEM).orElseThrow(IOException::new);
         Path temp=Files.createTempFile(folder,".music-updater-",".part");
@@ -110,13 +124,13 @@ final class WindowsDownloads {
             try(OutputStream out=Files.newOutputStream(temp)){
                 WindowsCatalog.transfer(address,out,Math.min(limit,LIMIT),stop);
             }
-            mp3(temp);
+            validate(temp,track);
             if(stop.getAsBoolean())throw new InterruptedIOException();
             if(!destination.locate(WindowsDestination.SYSTEM).filter(folder::equals).isPresent())throw new IOException("Volume disconnected");
             if(references!=null&&references.identical(track,temp,stop))throw new AlreadyPresent();
             Path directory=months.directory(folder,track.date());
             if(stop.getAsBoolean())throw new InterruptedIOException();
-            return publish(temp,track.name(),directory);
+            return publish(temp,track.name(),directory,extension(track));
         }finally{
             if(destination.locate(WindowsDestination.SYSTEM).filter(folder::equals).isPresent())Files.deleteIfExists(temp);
         }

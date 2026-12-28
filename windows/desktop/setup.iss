@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId=MusicUpdater.Desktop
 AppName=מעדכן מיוזיק
-AppVersion=0.9
+AppVersion=0.10
 DefaultDirName={localappdata}\Programs\MusicUpdater
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
