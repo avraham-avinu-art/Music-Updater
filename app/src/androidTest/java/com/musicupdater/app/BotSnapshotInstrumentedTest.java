@@ -53,6 +53,33 @@ public final class BotSnapshotInstrumentedTest {
         assertEquals("archive-month", store.song(uncertain.id).dateKind);
     }
 
+    @Test public void streamedBatchKeepsFirstSeenAndOnlyConfirmedArrivalDates() throws Exception {
+        ZoneId zone=ZoneId.of("Asia/Jerusalem");
+        long first=CoreRules.startOfDay("2026-12-07",zone);
+        long second=CoreRules.startOfDay("2026-12-08",zone);
+        Song old=song("old","old",month),added=song("added","added",month);
+        store.mergeCatalog(Collections.singletonList(old),state("ok"),snapshots(month,first+1000,old));
+        store.mergeCatalog(Arrays.asList(old,added),state("ok"),snapshots(month,second+1000,old,added));
+        Song unknown=song("missing","missing",month);
+        unknown.firstSeenAt=12;unknown.observedNew=true;
+        String query="fixture";
+        store.beginSearch(query);
+        store.appendSearchResults(query,Arrays.asList(song("alias","added",month),
+                song("initial","old",month),unknown),null,"");
+        Song hit=store.searchSizeCandidate(query,"s:alias");
+        assertEquals(second,hit.date);
+        assertEquals(second+1000,hit.firstSeenAt);
+        assertEquals(Song.ARCHIVE_ARRIVAL,hit.dateKind);
+        assertTrue(hit.observedNew);
+        Song initial=store.searchSizeCandidate(query,"s:initial");
+        assertEquals(first+1000,initial.firstSeenAt);
+        assertEquals("archive-month",initial.dateKind);
+        assertFalse(initial.observedNew);
+        Song missing=store.searchSizeCandidate(query,unknown.id);
+        assertEquals(0,missing.firstSeenAt);
+        assertFalse(missing.observedNew);
+    }
+
     @Test public void baselineNewIdentityAliasesAndReappearanceSurviveReopenWithoutFakePublicationDates() throws Exception {
         Song initial = song("initial", "first", month);
         store.mergeCatalog(Collections.singletonList(initial), state("ok"), snapshots(month, observed, initial));

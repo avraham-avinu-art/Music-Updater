@@ -34,9 +34,11 @@ public final class Song {
         if(!botArchiveKey.isEmpty())return botArchiveKey;
         return !driveId.isEmpty()?driveId:botIdentity;
     }
+    private static final java.util.regex.Pattern HEX_32=java.util.regex.Pattern.compile("[a-f0-9]{32}");
+    private static final java.util.regex.Pattern HEX_64=java.util.regex.Pattern.compile("[a-f0-9]{64}");
     void normalizeBotLink(){
         if(!"bot".equals(source))return;
-        if(driveId.startsWith("shirbot_row_") || driveId.matches("[a-f0-9]{32}")){
+        if(driveId.startsWith("shirbot_row_") || (driveId.length()==32&&HEX_32.matcher(driveId).matches())){
             if(botArchiveKey.isEmpty())botArchiveKey=driveId;
             if(botIdentity.isEmpty()&&!driveId.startsWith("shirbot_row_"))botIdentity=driveId;
             driveId="";
@@ -154,8 +156,8 @@ public final class Song {
         } catch(JSONException impossible){throw new IllegalStateException(impossible);}
     }
     void recordFullHash(String sha256,long bytes,String checksum,long checkedAt){
-        if(bytes<=0||bytes!=size||sha256==null||!sha256.matches("[a-f0-9]{64}")||checkedAt<=0
-                ||checksum==null||!checksum.matches("[a-f0-9]{32}"))return;
+        if(bytes<=0||bytes!=size||sha256==null||!HEX_64.matcher(sha256).matches()||checkedAt<=0
+                ||checksum==null||!HEX_32.matcher(checksum).matches())return;
         if(fileEvidence==null)fileEvidence=new JSONObject();
         try{fileEvidence.put("sha256",new JSONArray().put(sha256).put(bytes).put(checksum).put(checkedAt));}
         catch(JSONException e){throw new IllegalStateException(e);}

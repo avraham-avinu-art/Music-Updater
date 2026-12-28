@@ -86,37 +86,51 @@ public final class Storage {
             if ("file".equals(dir.getUri().getScheme())) dir = document(dir.getUri(), false);
             if (!visited.add(dir.getUri().toString())) continue;
             if (visited.size() > 20000 || result.checked > 50000) { result.incomplete = true; break; }
-            DocumentFile[] files = dir.listFiles();
+            java.util.Map<Uri,ReferenceInfo> info=new java.util.HashMap<>();
+            java.util.List<DocumentFile> files;
+            try{files=directoryChildren(dir,info,cancelled);}
+            catch(IOException|RuntimeException unavailable){result.failed++;continue;}
             for (DocumentFile file : files) {
                 if (cancelled.getAsBoolean()) throw new InterruptedException(AppText.storage_index);
                 if ("file".equals(file.getUri().getScheme())) {
                     try { file = document(file.getUri(), false); }
                     catch (IOException outsideRoot) { result.failed++; continue; }
                 }
-                if (file.isDirectory()) {
-                    if (!"MusicUpdater-Player".equals(file.getName()) ||
-                            (file.findFile("player-session.txt") == null && file.findFile("Played") == null)) todo.add(file);
+                ReferenceInfo entry=info.get(file.getUri());
+                String name=entry!=null&&entry.name!=null?entry.name:file.getName();
+                String type=entry!=null&&entry.type!=null?entry.type:file.getType();
+                if(android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(type)
+                        ||(entry==null||type==null||type.isEmpty())&&file.isDirectory()){
+                    if("MusicUpdater-Player".equals(name)){
+                        try{if(playerSession(file,cancelled))continue;}
+                        catch(IOException|RuntimeException unavailable){result.failed++;continue;}
+                    }
+                    todo.add(file);
                     continue;
                 }
-                String name = file.getName();
-                if (name == null || name.startsWith(".mu-") || !isAudio(name, file.getType())) continue;
+                if(name==null||name.startsWith(".mu-")||!isAudio(name,type))continue;
                 result.checked++;
-                if (!file.canRead()) { result.failed++; continue; }
-                String uri = file.getUri().toString();
+                if(!readable(file,entry)){result.failed++;continue;}
+                String uri=file.getUri().toString();
                 unseen.remove(uri);
-                boolean unchanged = store.indexedUnchanged(uri, file.length(), file.lastModified()) && store.hasSavedFile(uri);
-                if (unchanged && store.metadataCurrent(uri)) {
-                    if (revealLibrary) store.revealLibraryFile(uri);
+                long size=entry==null?file.length():entry.size;
+                long modified=entry==null?file.lastModified():entry.modified;
+                Store.LibraryIndex state=store.libraryIndex(uri,size,modified);
+                boolean unchanged=state!=Store.LibraryIndex.CHANGED;
+                if(state==Store.LibraryIndex.CURRENT||state==Store.LibraryIndex.HIDDEN){
+                    if(revealLibrary&&state==Store.LibraryIndex.HIDDEN)store.revealLibraryFile(uri);
                     result.accepted++;continue;
                 }
                 try {
                     if (!unchanged) {
-                        AudioHasher.Hashes hashes = hashDocument(file.getUri(), cancelled);
-                        store.recordFile(uri, settings.treeUri, name, hashes.size, file.lastModified(), hashes);
+                        AudioHasher.Hashes hashes = hashDocument(file.getUri(),name,type,cancelled);
+                        store.recordFile(uri,settings.treeUri,name,hashes.size,modified,hashes);
                         store.recordExisting(uri, name, hashes); result.hashed++;
                     }
                     // A replaced tagless file must not inherit a previous recording's artist/title.
-                    AudioMetadata.Value metadata = CompressedFile.is(name,file.getType())?AudioMetadata.empty():metadata(uri, cancelled).fallback(unchanged ? store.savedMetadata(uri) : null);
+                    AudioMetadata.Value metadata = CompressedFile.is(name,type)?AudioMetadata.empty():
+                            (entry==null?metadata(uri,cancelled):AudioMetadata.read(ctx,file.getUri(),cancelled))
+                                    .fallback(unchanged?store.savedMetadata(uri):null);
                     store.recordMetadata(uri, metadata); store.updateExistingMetadata(uri, metadata);
                     if (revealLibrary) store.revealLibraryFile(uri);
                     result.accepted++;
@@ -148,20 +162,39 @@ public final class Storage {
             modified=cursor.getLong(cursor.getColumnIndexOrThrow(android.provider.DocumentsContract.Document.COLUMN_LAST_MODIFIED));
         }
     }
-    private java.util.List<DocumentFile> referenceChildren(DocumentFile directory,java.util.Map<Uri,ReferenceInfo> info) throws IOException {
-        try { return queryChildren(directory,info); }
+    private boolean playerSession(DocumentFile dir,BooleanSupplier cancelled)throws IOException,InterruptedException{
+        java.util.Map<Uri,ReferenceInfo> info=new java.util.HashMap<>();
+        for(DocumentFile child:directoryChildren(dir,info,cancelled)){
+            ReferenceInfo row=info.get(child.getUri());
+            String name=row!=null&&row.name!=null?row.name:child.getName();
+            if("player-session.txt".equals(name)||"Played".equals(name))return true;
+        }
+        return false;
+    }
+    private boolean readable(DocumentFile file,ReferenceInfo info){
+        if(info==null||info.type==null||info.type.isEmpty())return file.canRead();
+        return ctx.checkCallingOrSelfUriPermission(file.getUri(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                ==android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+    private java.util.List<DocumentFile> directoryChildren(DocumentFile directory,java.util.Map<Uri,ReferenceInfo> info,
+            BooleanSupplier cancelled)throws IOException,InterruptedException{
+        try{return queryChildren(directory,info,cancelled);}
         catch(IllegalArgumentException|UnsupportedOperationException unsupported){
             info.clear();
-            return queryChildren(directory,null);
+            return queryChildren(directory,null,cancelled);
         }
     }
-    private java.util.List<DocumentFile> queryChildren(DocumentFile directory,java.util.Map<Uri,ReferenceInfo> info) throws IOException {
+    private java.util.List<DocumentFile> queryChildren(DocumentFile directory,java.util.Map<Uri,ReferenceInfo> info,
+            BooleanSupplier cancelled)throws IOException,InterruptedException{
         Uri uri = directory.getUri();
         java.util.List<DocumentFile> children = new java.util.ArrayList<>();
         if ("file".equals(uri.getScheme())) {
             File[] files = localFile(uri, false).listFiles();
             if (files == null) throw new UserMessage.Io(AppText.reference_folder_unreadable);
-            for (File file : files) children.add(DocumentFile.fromFile(file));
+            for(File file:files){
+                if((children.size()&63)==0&&cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+                children.add(DocumentFile.fromFile(file));
+            }
             return children;
         }
         Uri listing = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(uri,
@@ -176,6 +209,7 @@ public final class Storage {
                     || rows.getExtras().getString(android.provider.DocumentsContract.EXTRA_ERROR) != null)
                 throw new UserMessage.Io(AppText.reference_folder_unreadable);
             while (rows.moveToNext()) {
+                if((children.size()&63)==0&&cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
                 Uri child = android.provider.DocumentsContract.buildDocumentUriUsingTree(uri, rows.getString(rows.getColumnIndexOrThrow(id)));
                 if(info!=null)info.put(child,new ReferenceInfo(rows));
                 children.add(DocumentFile.fromSingleUri(ctx, child));
@@ -203,7 +237,7 @@ public final class Storage {
                 if(!dir.canRead()){result.failed++;continue;}
                 java.util.List<DocumentFile> children;
                 java.util.Map<Uri,ReferenceInfo> info=new java.util.HashMap<>();
-                try { children = referenceChildren(dir,info); }
+                try { children = directoryChildren(dir,info,cancelled); }
                 catch (IOException | RuntimeException unavailable) { result.failed++; continue; }
                 for(DocumentFile item:children) {
                     if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
@@ -218,10 +252,7 @@ public final class Storage {
                     if(name==null||name.startsWith(".mu-")||!isAudio(name,type))continue;
                     result.checked++;
                     try{
-                        if(entry==null||type==null||type.isEmpty()){
-                            if(!file.canRead()){result.failed++;continue;}
-                        }else if(ctx.checkCallingOrSelfUriPermission(file.getUri(),android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                !=android.content.pm.PackageManager.PERMISSION_GRANTED){result.failed++;continue;}
+                        if(!readable(file,entry)){result.failed++;continue;}
                         String uri=file.getUri().toString();
                         long size=entry==null?file.length():entry.size,modified=entry==null?file.lastModified():entry.modified;
                         if(!settings.duplicateAudio)batch.quick(uri,name,size,modified);
@@ -349,8 +380,9 @@ public final class Storage {
         if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(originalTitle));
         return stem;
     }
+    private static final java.util.regex.Pattern AUDIO_NAME=java.util.regex.Pattern.compile(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)$");
     private static boolean isAudio(String name, String mime) {
-        return CompressedFile.is(name,mime) || (mime != null && mime.startsWith("audio/")) || name.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)$");
+        return CompressedFile.is(name,mime) || (mime != null && mime.startsWith("audio/")) || AUDIO_NAME.matcher(name.toLowerCase(Locale.ROOT)).matches();
     }
     public String monthFolder(long date) {
         return monthFolder(settings.folderMode, date, ZoneId.systemDefault());

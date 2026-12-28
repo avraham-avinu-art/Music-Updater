@@ -3308,18 +3308,33 @@ final class NativeUi {
     }
     private void settingsEntry(LinearLayout parent,String page,String label,String description,int resource){
         LinearLayout tile=row();
-        card(tile);boolean desktop=layoutWidth()>=1100;
-        tile.setBackground(cardSurface(raised,surface,20));
+        boolean desktop=layoutWidth()>=1100;
+        boolean light="light".equals(settings.theme);
+        // Pool the menu accents into the same violet, blue and mint family as the logo.
+        int tint;
+        switch(page){
+            case "storage":case "duplicates":case "guide":tint=mint;break;
+            case "filter":case "catalog":tint=light?0xff205ca4:0xff89caff;break;
+            default:tint=accent;
+        }
+        int glow=CardSurfaceDrawable.mix(raised,tint,light?0.09f:0.16f);
+        int edge=CardSurfaceDrawable.mix(border,tint,0.30f);
+        GradientDrawable background=new GradientDrawable(GradientDrawable.Orientation.TR_BL,
+                new int[]{glow,CardSurfaceDrawable.mix(surface,tint,0.045f),surface});
+        background.setCornerRadius(dp(20));
+        background.setStroke(Math.max(1,dp(1)),edge);
+        tile.setBackground(background);
         tile.setPadding(dp(desktop?20:14),dp(desktop?24:14),dp(desktop?20:14),dp(desktop?24:14));
         tile.setMinimumHeight(dp(desktop?138:layoutWidth()>=760?90:78));
         tile.setForeground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf(0x22009e80),null,bg(Color.WHITE,false)));
+                ColorStateList.valueOf((tint&0x00ffffff)|0x28000000),null,gradient(Color.WHITE,Color.WHITE,0,20)));
         tile.setOnClickListener(v->openSettingsPage(page));
         tile.setFocusable(true);
         ImageView icon=new ImageView(host);
-        icon.setImageDrawable(tintedIcon(resource,accent,desktop?28:22));
+        icon.setImageDrawable(tintedIcon(resource,tint,desktop?28:22));
         icon.setScaleType(ImageView.ScaleType.CENTER);
-        icon.setBackground(gradient(accentSoft,raised,border,14));
+        icon.setBackground(gradient(CardSurfaceDrawable.mix(control,tint,light?0.06f:0.16f),
+                control,CardSurfaceDrawable.mix(edge,tint,0.38f),14));
         LinearLayout.LayoutParams iconLayout=new LinearLayout.LayoutParams(dp(desktop?54:40),dp(desktop?54:40));
         iconLayout.setMarginEnd(dp(12));
         tile.addView(icon,iconLayout);
@@ -3328,7 +3343,7 @@ final class NativeUi {
         copy.addView(caption(description));
         tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         ImageView chevron=new ImageView(host);
-        chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,accent,18));
+        chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,tint,18));
         chevron.setScaleType(ImageView.ScaleType.CENTER);
         tile.addView(chevron,new LinearLayout.LayoutParams(dp(25),dp(28)));
         lineGap(parent,tile,12);

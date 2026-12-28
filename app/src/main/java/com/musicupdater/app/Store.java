@@ -553,10 +553,14 @@ public final class Store extends SQLiteOpenHelper {
             }
             if (refs.isEmpty()) return;
             db.beginTransaction();
-            try {
+            try (android.database.sqlite.SQLiteStatement clear=db.compileStatement("DELETE FROM duplicate_lookup WHERE ref=?");
+                 android.database.sqlite.SQLiteStatement insert=db.compileStatement(
+                         "INSERT OR IGNORE INTO duplicate_lookup(lookup_key,ref) VALUES(?,?)");
+                 android.database.sqlite.SQLiteStatement done=db.compileStatement("DELETE FROM duplicate_dirty WHERE ref=?")) {
                 for (String ref : refs) {
                     checkLookup(cancelled);
-                    db.delete("duplicate_lookup", "ref=?", new String[]{ref});
+                    clear.bindString(1,ref);
+                    clear.executeUpdateDelete();
                     DuplicateDetector.Evidence candidate = duplicateEvidence(ref);
                     if (candidate != null) {
                         Set<String> keys = new LinkedHashSet<>(MusicIdentity.evidenceArtistKeys(candidate.profiles));
@@ -564,9 +568,14 @@ public final class Store extends SQLiteOpenHelper {
                         CatalogDuplicateMatch.addDurationHints(keys,candidate.file.metadata.durationMs);
                         if(candidate.origin!=null)CatalogDuplicateMatch.addReleaseHints(keys,candidate.origin);
                         if(candidate.file.size>0)keys.add("a:bytes:"+candidate.file.size);
-                        for (String key : keys) db.execSQL("INSERT OR IGNORE INTO duplicate_lookup(lookup_key,ref) VALUES(?,?)", new Object[]{key, ref});
+                        insert.bindString(2,ref);
+                        for (String key : keys) {
+                            insert.bindString(1,key);
+                            insert.execute();
+                        }
                     }
-                    db.delete("duplicate_dirty", "ref=?", new String[]{ref});
+                    done.bindString(1,ref);
+                    done.executeUpdateDelete();
                 }
                 db.setTransactionSuccessful();
             } finally { db.endTransaction(); }
@@ -776,8 +785,18 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db = getWritableDatabase(); db.beginTransaction();
         try {
             deactivateBotAliases(db, songs);
-            for (Song incoming : songs) {
-                Song song = withSourceObservation(db, incoming);
+            List<Song> inputs=songs instanceof java.util.RandomAccess?songs:new ArrayList<>(songs);
+            Map<String,BotObservation> observations=new HashMap<>();
+            for(int index=0;index<inputs.size();index++){
+                if(index%128==0){
+                    observations.clear();
+                    for(int i=index;i<Math.min(index+128,inputs.size());i++){
+                        Song row=inputs.get(i);
+                        if("bot".equals(row.source))observations.put(row.botKey(),null);
+                    }
+                    readBotObservations(db,observations);
+                }
+                Song song=withSourceObservation(db,inputs.get(index),observations);
                 Song old = song(song.id);
                 song.retainDriveDate(old);
                 if(old!=null && old.url.equals(song.url) && old.revision.equals(song.revision)
@@ -1047,7 +1066,34 @@ public final class Store extends SQLiteOpenHelper {
         song.reconcileBotUploadDate();
     }
 
+    private static final class BotObservation {
+        final long firstSeen;
+        final boolean observedNew;
+        final Long arrival;
+        BotObservation(Cursor row){
+            firstSeen=row.getLong(1);
+            observedNew=row.getInt(2)!=0;
+            arrival=row.isNull(3)?null:row.getLong(3);
+        }
+    }
+
+    // One indexed read per bounded group instead of separate first-seen and
+    // arrival lookups for each song. Only retain these inside the transaction.
+    private static void readBotObservations(SQLiteDatabase db,Map<String,BotObservation> observations){
+        if(observations.isEmpty())return;
+        String marks=String.join(",",Collections.nCopies(observations.size(),"?"));
+        String sql="SELECT o.identity,o.first_seen,o.observed_new,a.value FROM source_seen o "
+                +"LEFT JOIN state a ON a.key='bot-arrival:'||o.identity "
+                +"WHERE o.source='bot' AND o.identity IN ("+marks+")";
+        try(Cursor rows=db.rawQuery(sql,observations.keySet().toArray(new String[0]))){
+            while(rows.moveToNext())observations.put(rows.getString(0),new BotObservation(rows));
+        }
+    }
+
     private static Song withSourceObservation(SQLiteDatabase db, Song incoming) {
+        return withSourceObservation(db,incoming,null);
+    }
+    private static Song withSourceObservation(SQLiteDatabase db,Song incoming,Map<String,BotObservation> observations){
         if (!"bot".equals(incoming.source)) return incoming;
         Song song = Song.fromJson(incoming.toJson());
         // A manual name-search result may carry less date metadata than an
@@ -1069,20 +1115,21 @@ public final class Store extends SQLiteOpenHelper {
             }
         }
         if(Song.ARCHIVE_ARRIVAL.equals(song.dateKind))return song;
-        song.firstSeenAt = 0; song.observedNew = false;
-        try (Cursor observation = db.rawQuery("SELECT first_seen,observed_new FROM source_seen WHERE source='bot' AND identity=?",
-                new String[]{song.botKey()})) {
-            if (observation.moveToFirst()) { song.firstSeenAt = observation.getLong(0); song.observedNew = observation.getInt(1) != 0; }
+        String key=song.botKey();
+        // A normalized legacy link can have a different key from the raw input.
+        if(observations==null||!observations.containsKey(key)){
+            observations=new HashMap<>();
+            observations.put(key,null);
+            readBotObservations(db,observations);
         }
-        if ("archive-month".equals(song.dateKind) && song.firstSeenAt > 0) {
-            try (Cursor arrival = db.rawQuery("SELECT value FROM state WHERE key=?", new String[]{"bot-arrival:" + song.botKey()})) {
-                if (arrival.moveToFirst()) {
-                    song.date = arrival.getLong(0);
-                    song.dateEnd = 0;
-                    song.dateKind = Song.ARCHIVE_ARRIVAL;
-                    song.observedNew = true;
-                }
-            }
+        BotObservation found=observations.get(key);
+        song.firstSeenAt=found==null?0:found.firstSeen;
+        song.observedNew=found!=null&&found.observedNew;
+        if(found!=null&&found.firstSeen>0&&found.arrival!=null&&"archive-month".equals(song.dateKind)){
+            song.date=found.arrival;
+            song.dateEnd=0;
+            song.dateKind=Song.ARCHIVE_ARRIVAL;
+            song.observedNew=true;
         }
         return song;
     }
@@ -1886,12 +1933,14 @@ public final class Store extends SQLiteOpenHelper {
     private static final class SearchBatch {
         final java.util.Set<String> songs=new java.util.HashSet<>();
         final java.util.Set<String> members=new java.util.HashSet<>();
+        final Map<String,BotObservation> observations=new HashMap<>();
     }
     private static SearchBatch existingSearchIds(SQLiteDatabase db,List<Song> rows,int first) {
         SearchBatch present=new SearchBatch();
         List<String> ids=new ArrayList<>();
         for(int i=first;i<Math.min(first+128,rows.size());i++){
             Song row=rows.get(i);
+            if(row!=null&&"bot".equals(row.source))present.observations.put(row.botKey(),null);
             if(row!=null&&row.id!=null&&!row.id.isEmpty()&&row.id.length()<=DownloadSelection.MAX_ID_CHARS)ids.add(row.id);
         }
         if(!ids.isEmpty()){
@@ -1902,6 +1951,7 @@ public final class Store extends SQLiteOpenHelper {
                 while(c.moveToNext())(c.getInt(1)==0?present.songs:present.members).add(c.getString(0));
             }
         }
+        readBotObservations(db,present.observations);
         return present;
     }
     private void writeSearchResults(String query, List<Song> songs, JSONArray statuses, boolean finalResult, String progressMessage) {
@@ -1923,7 +1973,7 @@ public final class Store extends SQLiteOpenHelper {
             for(int index=0;index<batch.size();index++){
                 if(index%128==0)existing=existingSearchIds(db,batch,index);
                 Song raw=batch.get(index);
-                Song song = raw == null ? null : withSourceObservation(db, raw);
+                Song song = raw == null ? null : withSourceObservation(db,raw,existing.observations);
                 if (song == null || song.id == null || song.id.isEmpty() || song.id.length() > DownloadSelection.MAX_ID_CHARS) continue;
                 // Rows inserted earlier in this transaction count too.
                 boolean knownSong=existing.songs.contains(song.id);
@@ -2956,6 +3006,20 @@ public final class Store extends SQLiteOpenHelper {
         } finally { db.endTransaction(); }
         if (changed) songsChanged();
         // Keep delivered identities: a user-deleted song must not return on every automatic update.
+    }
+    enum LibraryIndex { CHANGED, TAGS_NEEDED, HIDDEN, CURRENT }
+    synchronized LibraryIndex libraryIndex(String uri,long size,long modified){
+        if(modified<=0)return LibraryIndex.CHANGED;
+        // Join the indexed file and its saved rows in one consistent lookup.
+        // A hidden alias still needs to be revealed during an explicit scan.
+        String sql="SELECT f.metadata_version,MIN(s.library_visible) FROM files f "
+                +"JOIN songs s ON s.local_uri=f.uri AND s.status IN ('downloaded','existing') "
+                +"WHERE f.uri=? AND f.size=? AND f.modified=? GROUP BY f.uri";
+        try(Cursor row=getReadableDatabase().rawQuery(sql,new String[]{uri,Long.toString(size),Long.toString(modified)})){
+            if(!row.moveToFirst())return LibraryIndex.CHANGED;
+            if(row.getInt(0)<AudioMetadata.VERSION)return LibraryIndex.TAGS_NEEDED;
+            return row.getInt(1)==0?LibraryIndex.HIDDEN:LibraryIndex.CURRENT;
+        }
     }
     public synchronized boolean indexedUnchanged(String uri, long size, long modified) {
         if (modified <= 0) return false;
