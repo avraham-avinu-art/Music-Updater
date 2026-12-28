@@ -425,7 +425,10 @@ public final class SourceRepository {
                 }finally{NetClient.setBudget(null);}
             });
         }
-        OrderedSourceScan.runStreaming(work,()->appContext==null || observationStore.remainingGeneralBytes(settings)>4L*TransferReader.BLOCK_BYTES,
+        // Overlap independent hosts for interactive searches only. Reserve the same
+        // two-block headroom per worker as the background update path.
+        int width=search==null?2:4;
+        OrderedSourceScan.runStreaming(work,width,()->appContext==null || observationStore.remainingGeneralBytes(settings)>2L*width*TransferReader.BLOCK_BYTES,
                 cancelled,NetClient::cancelActive,page->{
                     if(search!=null)search.update(page,null,"");
                     else if(liveReady!=null)liveReady.publish(page);

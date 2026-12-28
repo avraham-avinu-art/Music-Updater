@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.concurrent.*;
 import java.util.function.BooleanSupplier;
 
-/** At most two provider tasks, dispatched in a sliding priority window. Results and
+/** Bounded provider tasks, dispatched in a sliding priority window. Results and
  * durable update-list publication remain on the caller thread in source order.
  * A canceled session never releases its outer lock while a provider is alive. */
 final class OrderedSourceScan {
@@ -24,22 +24,27 @@ final class OrderedSourceScan {
         for(Callable<T> source:sources)work.add(ignored->source.call());
         runStreaming(work,allowPair,cancelled,disconnect,ignored->{},accept);
     }
-    /** The second worker can read ahead by at most four pages. Only the
+    /** Each worker can read ahead by at most four pages. Only the
      * caller drains the current priority source; neither optional metadata
-     * work nor the second source can delay already discovered head pages. */
+     * work nor a later source can delay already discovered head pages. */
     static <T,P> void runStreaming(List<StreamTask<T,P>> sources, BooleanSupplier allowPair,
             BooleanSupplier cancelled, Runnable disconnect, Accept<P> preview, Accept<T> accept) throws Exception {
+        runStreaming(sources,2,allowPair,cancelled,disconnect,preview,accept);
+    }
+    static <T,P> void runStreaming(List<StreamTask<T,P>> sources,int width,BooleanSupplier allowParallel,
+            BooleanSupplier cancelled,Runnable disconnect,Accept<P> preview,Accept<T> accept) throws Exception {
+        if(width<1||width>4)throw new IllegalArgumentException();
         if(sources.isEmpty())return;
-        ExecutorService executor=Executors.newFixedThreadPool(2);
+        ExecutorService executor=Executors.newFixedThreadPool(Math.min(width,sources.size()));
         boolean complete=false;
         try {
-            java.util.ArrayDeque<Pending<T,P>> pending=new java.util.ArrayDeque<>(2);
+            java.util.ArrayDeque<Pending<T,P>> pending=new java.util.ArrayDeque<>(width);
             int next=0;
             while(next<sources.size() || !pending.isEmpty()){
                 check(cancelled);
                 // Only refill after the preceding result has been committed by the caller.
                 // Recheck the remaining quota before allowing another concurrent request.
-                int limit=next<sources.size() && allowPair.getAsBoolean()?2:1;
+                int limit=next<sources.size() && allowParallel.getAsBoolean()?width:1;
                 while(next<sources.size() && pending.size()<limit){
                     check(cancelled);
                     StreamTask<T,P> source=sources.get(next++);
