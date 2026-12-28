@@ -58,6 +58,10 @@ final class RecordingGroups {
     }
     static List<Membership> compile(List<Song> input,Map<String,String> ready,Map<String,String> anchors,
                                     Map<Song,MusicIdentity.Profile> profiles){
+        return compile(input,ready,anchors,profiles,Collections.emptySet());
+    }
+    static List<Membership> compile(List<Song> input,Map<String,String> ready,Map<String,String> anchors,
+                                    Map<Song,MusicIdentity.Profile> profiles,Set<String> outside){
         List<Member> records=new ArrayList<>(input.size());
         int n=0;
         for(Song song:input){
@@ -137,6 +141,9 @@ final class RecordingGroups {
                 initial=exactFor.get(member);
                 for(Member copy:initial.members)smartFor.put(copy,initial);
             }
+            // Keep every exact and reviewed member for the final cross-pair
+            // checks. Only omit postings already ruled out by the catalog.
+            if(initial.prepared && outside.contains(member.song.id))continue;
             Set<String> ak=CatalogDuplicateMatch.artistKeys(member.song,member.profile());
             Set<String> tk=CatalogDuplicateMatch.titleKeys(member.song,member.profile());
             for(String k:ak)for(Member hit:artists.getOrDefault(k,Collections.emptyList()))

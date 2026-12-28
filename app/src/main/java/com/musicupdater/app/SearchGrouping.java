@@ -218,7 +218,7 @@ final class SearchGrouping {
                     }
                     if(exactOnly){count+=persist(songs,settings,insert);continue;}
                     Map<Integer,List<Song>> groups=new LinkedHashMap<>();
-                    for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready,java.util.Collections.emptyMap(),profiles))
+                    for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready,java.util.Collections.emptyMap(),profiles,outside))
                         groups.computeIfAbsent(m.smart,k->new ArrayList<>()).add(m.song);
                     for(List<Song> group:groups.values())count+=persist(group,settings,insert);
                 }
