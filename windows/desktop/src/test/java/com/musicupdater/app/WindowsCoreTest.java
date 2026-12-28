@@ -97,6 +97,13 @@ public class WindowsCoreTest {
         Path first=WindowsDownloads.publish(part,"song");
         var track=new WindowsCatalog.Track("news","id","artist","song","",0,bytes.length,0,"audio/mpeg","","");
         assertTrue(WindowsDownloads.playable(first,track));
+        var history=new WindowsLibrary(temp.newFolder().toPath());
+        history.record(track,first);
+        Path second=Files.write(first.resolveSibling("repeat.mp3"),bytes);
+        history.record(track,second);
+        assertEquals(second,history.playableCopy(track));
+        Files.delete(second);
+        assertEquals(first,history.playableCopy(track));
         assertFalse(WindowsDownloads.playable(first.resolveSibling("missing.mp3"),track));
         assertFalse(WindowsDownloads.playable(null,track));
         Files.writeString(part,"other");
