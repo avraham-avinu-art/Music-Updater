@@ -148,8 +148,10 @@ final class SearchGrouping {
         Map<Song,MusicIdentity.Profile> profiles=new java.util.IdentityHashMap<>();
         Map<String,Song> decoded=new HashMap<>();
         Map<String,String> stamps=new HashMap<>();
-        int budget=512*1024;
+        int budget=1024*1024;
         int count=0;
+        List<Song> deferred=new ArrayList<>();
+        boolean bounded=true;
         try{
             try(Cursor rows=orderedRows(db,sql,new String[]{query})){
                 while(rows.moveToNext()){
@@ -161,18 +163,36 @@ final class SearchGrouping {
                     ids.add(song.id);
                     String stamp=PreparedDuplicates.groupFromKey(rows.getString(2),exactOnly);
                     if(stamp.isEmpty())unprepared++;
-                    MusicIdentity.Profile profile=parts.add(song,stamp,exactOnly);
-                    if(decoded.size()<reuseLimit&&json.length()<=budget){
+                    if(bounded && decoded.size()<reuseLimit && json.length()<=budget){
                         decoded.put(song.id,song);
-                        if(profile!=null && profiles.size()<128)profiles.put(song,profile);
+                        deferred.add(song);
                         if(!stamp.isEmpty())stamps.put(song.id,stamp);
                         budget-=json.length();
+                    }else{
+                        if(bounded){
+                            for(Song prior:deferred){
+                                PageRead.checkpoint();
+                                parts.add(prior,stamps.getOrDefault(prior.id,""),exactOnly);
+                            }
+                            bounded=false;deferred.clear();
+                        }
+                        parts.add(song,stamp,exactOnly);
                     }
                 }
             }
+            // A stamp is sufficient for prepared/prepared membership. Only
+            // unresolved rows can create a metadata edge to a prepared row.
+            Set<String> outside=bounded&&!exactOnly&&unprepared>0&&unprepared<=8&&stamps.size()>=32
+                    ?SearchArchive.outsideSearchCandidates(deferred,stamps):java.util.Collections.emptySet();
+            for(Song song:deferred){
+                PageRead.checkpoint();
+                MusicIdentity.Profile profile=parts.add(song,stamps.getOrDefault(song.id,""),exactOnly||outside.contains(song.id));
+                if(profile!=null && profiles.size()<128)profiles.put(song,profile);
+            }
+            deferred.clear();
             parts.exact.clear();parts.artists.clear();parts.titles.clear();
             if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_PARTITION rows="+ids.size()
-                    +" unprepared="+unprepared+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
+                    +" outside="+outside.size()+" unprepared="+unprepared+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
             Map<Integer,List<String>> batches=new LinkedHashMap<>();
             for(int i=0;i<ids.size();i++)batches.computeIfAbsent(parts.root(i),k->new ArrayList<>()).add(ids.get(i));
             try(SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){

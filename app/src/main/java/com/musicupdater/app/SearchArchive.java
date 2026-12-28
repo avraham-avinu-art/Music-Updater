@@ -51,6 +51,25 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
     private void endMutation(){access.readLock().unlock();mutations.unlock();}
 
+    // Store can already hold a write transaction. Never wait on an archive
+    // mutation here: an archive writer may need Store to finish its work.
+    static java.util.Set<String> outsideSearchCandidates(List<Song> songs,Map<String,String> stamps){
+        SearchArchive current;
+        synchronized(SearchArchive.class){current=instance;}
+        if(current==null||current.upgrading.get()||current.mutations.isHeldByCurrentThread()
+                ||!current.mutations.tryLock())return java.util.Collections.emptySet();
+        try{
+            if(!current.access.readLock().tryLock())return java.util.Collections.emptySet();
+            try{
+                if(PreparedDuplicates.generation().isEmpty()||!PreparedDuplicates.generation().equals(current.activeVersion))
+                    return java.util.Collections.emptySet();
+                return ArchiveDuplicateIndex.outsideMetadataCandidates(current.getReadableDatabase(),songs,stamps);
+            }catch(android.database.sqlite.SQLiteException|IllegalArgumentException unavailable){
+                return java.util.Collections.emptySet();
+            }finally{current.access.readLock().unlock();}
+        }finally{current.mutations.unlock();}
+    }
+
     /** Close the read-heavy SQLite pool only between operations. Never wait for a reader
      * while holding the Store monitor: archive visitors can also access Store. */
     static void releaseIdleConnection() {

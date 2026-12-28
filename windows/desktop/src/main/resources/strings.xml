@@ -28,8 +28,8 @@
 <string name="none">עדיין לא נבחרה תיקייה</string>
 <string name="folder">תיקיית השמירה</string>
 <string name="startup">הפעלת מעדכן מיוזיק בכניסה ל־Windows</string>
-<string name="auto">עדכון אוטומטי של שירים חדשים מדי שעה</string>
-<string name="auto_help">אם הכונן מנותק, ההורדה תתחדש כשהכונן המקורי יחובר מחדש.</string>
+<string name="auto">עדכון אוטומטי של שירים חדשים</string>
+<string name="auto_help">שירים חדשים ירדו בזמנים שבחרתם. לאחר חיבור הכונן מחדש, העדכון יתחדש בשעות הפעילות.</string>
 <string name="filter">סינון כפילויות</string>
 <string name="days">מספר ימים קודמים בנוסף להיום</string>
 <string name="catalog">הקטלוג מעודכן ליום %s</string>
@@ -141,4 +141,22 @@
 <string name="confirm_copy">להעביר לסל המיחזור את הקובץ הבא?%n%s%n%nהעותק הזה יישאר בתיקייה שלו%n%s</string>
 <string name="trash_failed">לא ניתן להעביר את העותק לסל המיחזור. בדקו ששני הקבצים עדיין זמינים וזהים.</string>
 <string name="trashed">העותק הועבר לסל המיחזור</string>
+<string name="schedule_days">ימי עדכון</string>
+<string name="start_time">משעה</string>
+<string name="end_time">עד שעה</string>
+<string name="interval">תדירות הבדיקה</string>
+<string name="window_help">השעות לפי שעון המחשב. בחירת שעת התחלה וסיום זהות מאפשרת עדכון לאורך כל היום.</string>
+<string name="waiting_schedule">העדכון האוטומטי יתחיל בשעות הפעילות שבחרתם.</string>
+<string name="weekday_0">ראשון</string>
+<string name="weekday_1">שני</string>
+<string name="weekday_2">שלישי</string>
+<string name="weekday_3">רביעי</string>
+<string name="weekday_4">חמישי</string>
+<string name="weekday_5">שישי</string>
+<string name="weekday_6">שבת</string>
+<string name="period_30">כל חצי שעה</string>
+<string name="period_60">כל שעה</string>
+<string name="period_120">כל שעתיים</string>
+<string name="period_240">כל ארבע שעות</string>
+<string name="period_1440">פעם ביום</string>
 </resources>
