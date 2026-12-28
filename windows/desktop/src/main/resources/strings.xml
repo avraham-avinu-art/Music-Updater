@@ -289,4 +289,5 @@
 <string name="zip_type">ZIP</string>
 <string name="copies_only">הצגת עותקים זהים בלבד</string>
 <string name="copies_count">הצגת עותקים זהים בלבד (%,d)</string>
+<string name="fixed_start">עדכון מתאריך קבוע</string>
 </resources>

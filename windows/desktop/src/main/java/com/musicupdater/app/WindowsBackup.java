@@ -12,7 +12,7 @@ import static com.musicupdater.app.WindowsCatalog.Track;
 final class WindowsBackup {
     private static final String MAGIC="MusicUpdater.Windows.1";
     private static final Set<String> FLAGS=Set.of("archives","unpack","removeZip","compareBytes","dailyCatalog","exactGroups","preferSmaller","hebrewDates","filter","news","bot","nigun","shmil");
-    private static final Set<String> NUMBERS=Set.of("dailyMb","monthlyMb","maximumMb","deferMb","days","density","resetDay","startSlot","endSlot","weekdays","interval");
+    private static final Set<String> NUMBERS=Set.of("updateFrom","dailyMb","monthlyMb","maximumMb","deferMb","days","density","resetDay","startSlot","endSlot","weekdays","interval");
     private static final Set<String> STRINGS=Set.of("excluded","preferred","months");
     private static void check(boolean ok)throws IOException{if(!ok)throw new IOException("Invalid backup");}
     private static void validate(String key,String value)throws IOException{
@@ -23,6 +23,7 @@ final class WindowsBackup {
             check(n>=0&&switch(key){
                 case "resetDay"->n>=1&&n<=31;
                 case "days"->n<=365;
+                case "updateFrom"->n<=java.time.LocalDate.of(9999,12,31).toEpochDay()+1;
                 case "density"->n<=2;
                 case "startSlot","endSlot"->n<96;
                 case "weekdays"->n>=1&&n<=127;
@@ -114,6 +115,7 @@ final class WindowsBackup {
                     String key=in.readUTF(),value=in.readUTF();validate(key,value);
                     check(values.put(key,value)==null);
                 }
+                values.putIfAbsent("updateFrom","0");
                 if(!values.containsKey("archives")&&!values.containsKey("unpack")&&!values.containsKey("removeZip")){
                     for(String key:List.of("archives","unpack","removeZip"))values.put(key,"false");
                 }

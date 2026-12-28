@@ -15,9 +15,11 @@ public class WindowsCoreTest {
         Path file=Files.createTempDirectory("backup-test").resolve("prefs.mub");
         try{
             prefs.putBoolean("dailyCatalog",true);prefs.putInt("resetDay",28);prefs.put("path","A");prefs.putBoolean("startup",true);
+            prefs.putInt("updateFrom",20500);prefs.putBoolean("archives",true);prefs.putBoolean("unpack",true);
             WindowsBackup.export(file,false,prefs,null);
             prefs.clear();prefs.put("path","B");
             WindowsBackup.restore(file,false,prefs,null,null);
+            assertEquals(20500,prefs.getInt("updateFrom",0));assertTrue(prefs.getBoolean("archives",false));assertTrue(prefs.getBoolean("unpack",false));
             assertTrue(prefs.getBoolean("dailyCatalog",false));assertEquals(28,prefs.getInt("resetDay",1));
             assertEquals("B",prefs.get("path",""));assertFalse(prefs.getBoolean("startup",false));
             assertThrows(IOException.class,()->WindowsBackup.restore(file,true,prefs,null,null));

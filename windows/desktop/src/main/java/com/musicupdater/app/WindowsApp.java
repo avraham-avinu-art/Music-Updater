@@ -50,7 +50,7 @@ public final class WindowsApp {
     private List<Track> home=List.of(),search=List.of();
     private volatile WindowsLimits limits=WindowsLimits.DEFAULT;
     private String searchName="";
-    private record Options(Set<String> sources,boolean grouped,int days,boolean exact,boolean smaller,String preferred,boolean archives,boolean unpack,boolean removeZip){}
+    private record Options(Set<String> sources,boolean grouped,int days,LocalDate from,boolean exact,boolean smaller,String preferred,boolean archives,boolean unpack,boolean removeZip){}
     private volatile Options settings;
     private TrayIcon tray;
     private WindowsApp(Path dir,boolean startup)throws Exception{
@@ -145,6 +145,9 @@ public final class WindowsApp {
         timetable=new WindowsSchedule(prefs.getInt("weekdays",127),prefs.getInt("startSlot",0),
                 prefs.getInt("endSlot",0),prefs.getInt("interval",60));
         view.schedule(timetable);
+        int startDay=prefs.getInt("updateFrom",0);
+        view.updateFrom.setValue(java.util.Date.from((startDay>0?LocalDate.ofEpochDay(startDay-1L):LocalDate.now(WindowsCatalog.ZONE)).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        view.fixedStart.setSelected(startDay>0);
         view.days.setValue(Math.max(0,Math.min(365,prefs.getInt("days",1))));
         view.sources.forEach((k,b)->b.setSelected(prefs.getBoolean(k,true)));options();
     }
@@ -156,9 +159,10 @@ public final class WindowsApp {
     private void options(){
         Set<String> sources=new LinkedHashSet<>();
         view.sources.forEach((k,b)->{prefs.putBoolean(k,b.isSelected());if(b.isSelected())sources.add(k);});
-        settings=new Options(Set.copyOf(sources),view.filter.isSelected(),(int)view.days.getValue(),
+        settings=new Options(Set.copyOf(sources),view.filter.isSelected(),(int)view.days.getValue(),view.fixedStart.isSelected()?WindowsView.day(view.updateFrom):null,
                 view.exactGroups.isSelected(),view.preferSmaller.isSelected(),WindowsView.preferenceKeys.get(view.preferred.getSelectedIndex()),
                 view.archives.isSelected(),view.unpack.isSelected(),view.removeZip.isSelected());
+        prefs.putInt("updateFrom",settings.from==null?0:(int)settings.from.toEpochDay()+1);
         prefs.putBoolean("archives",settings.archives);prefs.putBoolean("unpack",settings.unpack);
         prefs.putBoolean("removeZip",settings.removeZip);
         prefs.putBoolean("preferSmaller",settings.smaller);prefs.putBoolean("exactGroups",settings.exact);
@@ -404,7 +408,9 @@ public final class WindowsApp {
         view.hebrewDates.addActionListener(e->prefs.putBoolean("hebrewDates",view.hebrewDates.isSelected()));
         view.exactGroups.addActionListener(e->options());view.preferSmaller.addActionListener(e->options());
         view.preferred.addActionListener(e->{if(!applyingBackup)options();});
-        view.days.addChangeListener(e->options());
+        view.days.addChangeListener(e->{if(!applyingBackup)options();});
+        view.fixedStart.addActionListener(e->options());
+        view.updateFrom.addChangeListener(e->{if(!applyingBackup)options();});
         for(var toggle:List.of(view.archives,view.unpack,view.removeZip)){
             toggle.addActionListener(e->{view.archiveControls();options();});
         }
@@ -573,7 +579,8 @@ public final class WindowsApp {
         Options o=settings;
         LocalDate today=LocalDate.now(WindowsCatalog.ZONE);
         WindowsLimits rules=limits;
-        var rows=rules.updates(WindowsCatalog.search(snap.db(),"",today.minusDays(o.days),today,
+        LocalDate start=o.from==null?today.minusDays(o.days):o.from;
+        var rows=start.isAfter(today)?List.<Track>of():rules.updates(WindowsCatalog.search(snap.db(),"",start,today,
                 o.sources,o.grouped,o.exact,o.smaller,o.preferred,rules,o.archives,cancel::get));
         ui(()->{home=rows;if(view.screen.equals("home"))display(rows);});
         if(problem!=null)status(problem);

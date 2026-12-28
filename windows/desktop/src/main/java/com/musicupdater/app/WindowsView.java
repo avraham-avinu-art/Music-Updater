@@ -132,6 +132,20 @@ final class WindowsView extends JPanel {
             return true;
         }
     }
+    final JCheckBox fixedStart=check("fixed_start");
+    final JSpinner updateFrom=date();
+    final HebrewPicker updateHebrew=new HebrewPicker(updateFrom);
+    private JPanel rollingRow;
+    private final JPanel fixedRow=band(label(tr("from"),INK,16),updateFrom);
+    private final JPanel fixedHebrewRow=band(pickerRow("from",updateHebrew));
+    void updateRange(){
+        boolean fixed=fixedStart.isSelected();
+        boolean hebrew=fixed&&hebrewDates.isSelected()&&updateHebrew.sync();
+        rollingRow.setVisible(!fixed);
+        fixedRow.setVisible(fixed&&!hebrew);
+        fixedHebrewRow.setVisible(hebrew);
+        revalidate();
+    }
     HebrewPicker fromHebrew,toHebrew;
     private JPanel hebrewLine,datesPanel;
     void calendarLabels(){
@@ -140,6 +154,7 @@ final class WindowsView extends JPanel {
         hebrew=hebrew&&fromHebrew.sync()&&toHebrew.sync();
         datesPanel.setVisible(!hebrew);
         hebrewLine.setVisible(hebrew);
+        if(rollingRow!=null)updateRange();
         repaint();
     }
     final JCheckBox dailyCatalog=check("daily_catalog");
@@ -635,7 +650,7 @@ final class WindowsView extends JPanel {
         from.addChangeListener(e->calendarLabels());to.addChangeListener(e->calendarLabels());
         hebrewDates.addItemListener(e->calendarLabels());calendarLabels();
         searchFields.setOpaque(false);searchFields.add(name,"name");searchFields.add(range,"range");
-        for(JSpinner spinner:List.of(from,to,days)){
+        for(JSpinner spinner:List.of(from,to,days,updateFrom)){
             spinner.setUI(new javax.swing.plaf.basic.BasicSpinnerUI(){
                 protected Component createNextButton(){JButton b=chevron(true);installNextButtonListeners(b);return b;}
                 protected Component createPreviousButton(){JButton b=chevron(false);installPreviousButtonListeners(b);return b;}
@@ -786,7 +801,15 @@ final class WindowsView extends JPanel {
         var editor=((JSpinner.DefaultEditor)days.getEditor()).getTextField();
         editor.setFont(BOLD);editor.setBackground(BG);editor.setForeground(INK);editor.setCaretColor(INK);
         editor.setHorizontalAlignment(JTextField.CENTER);days.setPreferredSize(new Dimension(84,34));
-        line(updates,label(tr("days"),INK,15),days);
+        var updateModel=(SpinnerDateModel)updateFrom.getModel();
+        updateModel.setStart(Date.from(LocalDate.ofEpochDay(0).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        updateModel.setEnd(Date.from(LocalDate.of(9999,12,31).atTime(23,59,59).atZone(ZoneId.systemDefault()).toInstant()));
+        line(updates,fixedStart);
+        rollingRow=band(label(tr("days"),INK,16),days);
+        updates.add(rollingRow);updates.add(fixedRow);updates.add(fixedHebrewRow);
+        fixedStart.addItemListener(e->updateRange());
+        updateFrom.addChangeListener(e->updateRange());
+        updateRange();
         storage.add(band(section("storage","entry_folder")));
         storage.add(band(button("choose")));folder.setHorizontalAlignment(SwingConstants.CENTER);
         storage.add(band(folder));

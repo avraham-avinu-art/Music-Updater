@@ -102,6 +102,15 @@ public class WindowsViewTest {
                         for(String item:java.util.List.of("schedule","storage","filtering","reference_section","archive_options","quota","appearance","computer","guide","catalog_options")){
                             v.actions.get(item).doClick(0);layout(v);
                             assertTrue(v.actions.get(item).isVisible());assertEquals(WindowsView.ACTIVE,v.actions.get(item).getBackground());
+                            if(item.equals("schedule")){
+                                var before=WindowsView.day(v.updateFrom);
+                                v.fixedStart.setSelected(true);v.hebrewDates.setSelected(true);
+                                assertTrue(v.updateHebrew.getParent().isVisible());
+                                assertEquals(before,WindowsView.day(v.updateFrom));
+                                v.hebrewDates.setSelected(false);
+                                assertTrue(v.updateFrom.getParent().isVisible());
+                                v.fixedStart.setSelected(false);assertTrue(v.days.getParent().isVisible());
+                            }
                             if(item.equals("storage"))v.months.setSelectedIndex(2);
                             {
                                 v.schedule(new WindowsSchedule(1,0,0,60));
