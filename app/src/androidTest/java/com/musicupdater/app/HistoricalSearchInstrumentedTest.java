@@ -329,6 +329,36 @@ public final class HistoricalSearchInstrumentedTest {
         } finally {store.clearSearch();store.getWritableDatabase().delete("songs","id IN (?,?,?)",new String[]{first.id,second.id,unknown.id});}
     }
 
+    @Test public void mixedIndexRetainsCandidatesAndRejectsStaleStamps(){
+        String version=CatalogAnalysis.SNAPSHOT_FORMAT+"-"+new String(new char[64]).replace((char)0,'a');
+        String prior=PreparedDuplicates.useThreadGeneration(version);
+        try(android.database.sqlite.SQLiteDatabase archive=android.database.sqlite.SQLiteDatabase.create(null)){
+            archive.execSQL(PreparedDuplicates.CREATE);archive.execSQL(PreparedDuplicates.KEYS);
+            Song fresh=fixture("fresh","news","Morning Light","Blue River",200000);
+            Song same=fixture("record","bot",fresh.title,fresh.artist,200000);
+            Song other=fixture("other","bot","Winter Garden","Silver Mountains",450000);
+            other.size=4567890;
+            java.util.List<Song> rows=java.util.Arrays.asList(fresh,same,other);
+            java.util.Map<String,String> stamps=new java.util.HashMap<>();
+            java.util.Map<Long,byte[]> keys=new java.util.HashMap<>();
+            for(int n=1;n<=2;n++){
+                Song song=rows.get(n);
+                song.duplicateStamp=PreparedDuplicates.stamp(song,version,n,n);
+                stamps.put(song.id,Integer.toString(n));
+                archive.execSQL("INSERT INTO catalog_duplicate_index VALUES(?,?,?,?,?,?)",
+                        new Object[]{song.source,song.id,song.duplicateStamp,n,n,n});
+                for(long hash:PreparedDuplicates.keys(song,CatalogAnalysis.profile(song)))
+                    keys.put(hash,CatalogPostings.replaceAndAppend(keys.get(hash),0,n));
+            }
+            for(java.util.Map.Entry<Long,byte[]> entry:keys.entrySet())
+                archive.execSQL("INSERT INTO catalog_duplicate_postings VALUES(?,?)",new Object[]{entry.getKey(),entry.getValue()});
+            Set<String> outside=ArchiveDuplicateIndex.outsideMetadataCandidates(archive,rows,stamps);
+            assertFalse(outside.contains(same.id));assertTrue(outside.contains(other.id));
+            other.title=fresh.title;
+            assertTrue(ArchiveDuplicateIndex.outsideMetadataCandidates(archive,rows,stamps).isEmpty());
+        }finally{PreparedDuplicates.restoreThreadGeneration(prior);}
+    }
+
     @Test public void groupedSearchShowsPreferredCopyAndRetainsAlternatives() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Store store=Store.get(ctx); AppSettings settings=new AppSettings();
