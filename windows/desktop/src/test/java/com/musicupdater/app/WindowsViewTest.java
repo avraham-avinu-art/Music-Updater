@@ -31,9 +31,18 @@ public class WindowsViewTest {
             var g=image.createGraphics();
             try{g.setClip(0,0,800,520);view.library.paint(g);}finally{g.dispose();}
             assertTrue(calls[0]>0&&calls[0]<=8);
+            int ink=0;
+            for(int y=8;y<40;y++)for(int x=0;x<755;x++)if(((image.getRGB(x,y)>>16)&255)>160)ink++;
+            assertTrue("Library name must be painted",ink>20);
         });
     }
     @Test public void layouts()throws Exception{
+        var dir=java.nio.file.Files.createTempDirectory("library");
+        var paths=new String[]{dir.resolve("ניגון של שמחה.mp3").toString(),dir.resolve("ניגון של שמחה (2).mp3").toString()};
+        for(var file:paths)java.nio.file.Files.writeString(java.nio.file.Path.of(file),"music");
+        var copies=WindowsCopies.find(java.util.List.of(paths),()->false);
+        for(var file:paths)java.nio.file.Files.delete(java.nio.file.Path.of(file));
+        java.nio.file.Files.delete(dir);
         SwingUtilities.invokeAndWait(()->{
             WindowsView.theme();
             var v=new WindowsView();
@@ -68,6 +77,14 @@ public class WindowsViewTest {
                 v.setSize(size[0],size[1]);
                 for(String key:new String[]{"home","search","settings","library","journal","sources","search"}){
                     v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);layout(v);
+                    if(key.equals("library")){
+                        v.libraryFiles(paths);v.markCopies(copies);
+                        v.library.setSelectedIndex(0);assertFalse(v.actions.get("recycle_copy").isVisible());
+                        v.library.setSelectedIndex(1);assertTrue(v.actions.get("recycle_copy").isVisible());
+                        v.markCopies(java.util.Map.of());assertFalse(v.actions.get("recycle_copy").isVisible());
+                        v.markCopies(copies);layout(v);layout(v);
+                        assertTrue(v.actions.get("recycle_copy").getWidth()>=v.actions.get("recycle_copy").getPreferredSize().width);
+                    }
                     if(key.equals("settings")){
                         for(String item:java.util.List.of("schedule","storage","filtering","computer")){
                             v.actions.get(item).doClick(0);layout(v);

@@ -28,6 +28,10 @@ public final class WindowsApp {
         Thread t=new Thread(r,"folder-scan");t.setDaemon(true);return t;
     });
     private final AtomicBoolean stopScan=new AtomicBoolean();
+    private final AtomicLong revision=new AtomicLong();
+    private final ExecutorService copies=Executors.newSingleThreadExecutor(r->{
+        Thread t=new Thread(r,"library-copies");t.setDaemon(true);return t;
+    });
     private volatile List<String> scannedFiles=List.of();
     private final AtomicBoolean running=new AtomicBoolean(),cancel=new AtomicBoolean();
     private volatile WindowsDestination dest;
@@ -73,7 +77,7 @@ public final class WindowsApp {
     }
     private void reveal(){frame.setVisible(true);frame.setExtendedState(JFrame.NORMAL);frame.toFront();}
     private void quit(){
-        stopScan.set(true);scanner.shutdownNow();cancel.set(true);worker.shutdownNow();
+        revision.incrementAndGet();copies.shutdownNow();stopScan.set(true);scanner.shutdownNow();cancel.set(true);worker.shutdownNow();
         if(tray!=null)SystemTray.getSystemTray().remove(tray);
         frame.dispose();
         new Thread(()->{try{worker.awaitTermination(25,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}System.exit(0);}).start();
@@ -151,11 +155,12 @@ public final class WindowsApp {
         a.get("scan_folder").addActionListener(e->chooseLibrary());
         a.get("stop_scan").addActionListener(e->stopScan.set(true));
         a.get("detach_folder").addActionListener(e->{
-            scannedFiles=List.of();view.scanning(false,false);
+            clearCopies();scannedFiles=List.of();view.scanning(false,false);
             view.scanInfo.setText(tr("scan_help"));view.scanInfo.setToolTipText(null);
             scanner.execute(this::refreshLibrary);
         });
         a.get("open_folder").addActionListener(e->openLibraryFile(false));
+        a.get("recycle_copy").addActionListener(e->recycleCopy());
         a.get("play_file").addActionListener(e->openLibraryFile(true));
         a.get("auto_toggle").addActionListener(e->view.auto.doClick());
         a.get("update_now").addActionListener(e->{
@@ -201,7 +206,7 @@ public final class WindowsApp {
         a.get("select").addActionListener(e->manual(Arrays.stream(view.results.getSelectedRows()).mapToObj(view.rows.tracks::get).toList()));
         a.get("choose").addActionListener(e->selectFolder());
         view.days.addChangeListener(e->options());
-        view.filter.addActionListener(e->options());
+        view.filter.addActionListener(e->{options();checkCopies();});
         view.sources.values().forEach(b->b.addActionListener(e->options()));
         view.auto.addActionListener(e->{
             if(view.auto.isSelected()&&dest==null){
@@ -227,6 +232,47 @@ public final class WindowsApp {
             ui(()->view.libraryFiles(paths));
         }catch(Exception failure){status("error");}
     }
+    private void clearCopies(){
+        revision.incrementAndGet();
+        view.markCopies(Map.of());
+    }
+    private void checkCopies(){
+        clearCopies();
+        long id=revision.get();
+        var files=scannedFiles;
+        if(!view.filter.isSelected()||files.size()<2)return;
+        copies.execute(()->{
+            var found=WindowsCopies.find(files,()->revision.get()!=id);
+            ui(()->{if(id==revision.get())view.markCopies(found);});
+        });
+    }
+    private void recycleCopy(){
+        String path=view.library.getSelectedValue();
+        if(path==null)return;
+        var pair=view.duplicates.get(path);
+        if(pair==null)return;
+        if(!Desktop.isDesktopSupported()||!Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH)){
+            status("trash_failed");return;
+        }
+        long id=revision.get();
+        JTextArea text=new JTextArea(tr("confirm_copy",path,pair.keep().path()),7,36);
+        text.setEditable(false);text.setLineWrap(true);text.setFont(view.library.getFont());
+        if(JOptionPane.showConfirmDialog(frame,new JScrollPane(text),tr("recycle_copy"),
+                JOptionPane.YES_NO_OPTION,JOptionPane.WARNING_MESSAGE)!=JOptionPane.YES_OPTION)return;
+        if(id!=revision.get())return;
+        clearCopies();
+        long request=revision.get();
+        scanner.execute(()->{
+            try{
+                if(pair.recycle(f->Desktop.getDesktop().moveToTrash(f),()->revision.get()!=request)){
+                    scannedFiles=scannedFiles.stream().filter(p->!p.equals(path)).toList();
+                    refreshLibrary();
+                    status("trashed");
+                }else status("trash_failed");
+            }catch(Exception ex){status("trash_failed");}
+            finally{ui(()->{if(request==revision.get())checkCopies();});}
+        });
+    }
     private void openLibraryFile(boolean play){
         openFile(view.library.getSelectedValue(),play);
     }
@@ -246,12 +292,13 @@ public final class WindowsApp {
         chooser.setDialogTitle(tr("scan_folder"));
         if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
         Path root=chooser.getSelectedFile().toPath();
-        stopScan.set(false);view.scanning(true,false);view.scanInfo.setText(tr("scanning",0));
+        clearCopies();stopScan.set(false);view.scanning(true,false);view.scanInfo.setText(tr("scanning",0));
         scanner.execute(()->{
             try{
                 var result=WindowsFolderScan.scan(root,stopScan::get,n->ui(()->view.scanInfo.setText(tr("scanning",n))));
                 scannedFiles=result.paths();
                 refreshLibrary();
+                ui(this::checkCopies);
                 ui(()->{
                     view.scanInfo.setToolTipText(root.toString());
                     view.scanInfo.setText(tr(result.stopped()?"scan_partial":"scan_complete",result.paths().size(),result.inaccessible())+" · "+root);
