@@ -51,21 +51,27 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
     private void endMutation(){access.readLock().unlock();mutations.unlock();}
 
+    private static java.util.Set<String> fullSearchPass(String reason){
+        if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_INDEX fallback="+reason);
+        return java.util.Collections.emptySet();
+    }
     // Store can already hold a write transaction. Never wait on an archive
     // mutation here: an archive writer may need Store to finish its work.
     static java.util.Set<String> outsideSearchCandidates(List<Song> songs,Map<String,String> stamps){
         SearchArchive current;
         synchronized(SearchArchive.class){current=instance;}
-        if(current==null||current.upgrading.get()||current.mutations.isHeldByCurrentThread()
-                ||!current.mutations.tryLock())return java.util.Collections.emptySet();
+        if(current==null)return fullSearchPass("uninitialized");
+        if(current.upgrading.get())return fullSearchPass("upgrading");
+        if(current.mutations.isHeldByCurrentThread())return fullSearchPass("same_writer");
+        if(!current.mutations.tryLock())return fullSearchPass("busy_writer");
         try{
-            if(!current.access.readLock().tryLock())return java.util.Collections.emptySet();
+            if(!current.access.readLock().tryLock())return fullSearchPass("replacement");
             try{
                 if(PreparedDuplicates.generation().isEmpty()||!PreparedDuplicates.generation().equals(current.activeVersion))
-                    return java.util.Collections.emptySet();
+                    return fullSearchPass("generation");
                 return ArchiveDuplicateIndex.outsideMetadataCandidates(current.getReadableDatabase(),songs,stamps);
             }catch(android.database.sqlite.SQLiteException|IllegalArgumentException unavailable){
-                return java.util.Collections.emptySet();
+                return fullSearchPass(unavailable.getClass().getSimpleName());
             }finally{current.access.readLock().unlock();}
         }finally{current.mutations.unlock();}
     }
