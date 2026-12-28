@@ -22,11 +22,12 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh run view "$RUN" --json headSha,conclusion --jq '.headSha+" "+.conclusion')" = "$REV success"
-          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" = "$REV"
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = false ]; then exit 0; fi
           gh run download "$RUN" -n desktop-app-test-only
           mv MusicUpdater-windows-x64.zip "$FILE"
           echo "0dbb7d992daaeef91096cf0dfdc48cc482e59132f0bdaf1d4114aa95eb76cee0  $FILE" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          gh release create "$TAG" --target "$REV" --prerelease --title 'מעדכן מיוזיק ל־Windows x64 · גרסת ניסיון 2 · ללא חתימה' --notes-file docs/windows-preview-2.md "$FILE" SHA256SUMS.txt
+          gh release upload "$TAG" "$FILE" SHA256SUMS.txt
           gh release download "$TAG" -D checked
           cmp "$FILE" "checked/$FILE"
