@@ -18,3 +18,16 @@ processResources { from('../../app/src/main/assets') { include 'brand-logo.png' 
 jar {
     manifest { attributes('Main-Class': application.mainClass.get()) }
 }
+// Emit only the reviewed public identifiers. Never ship internal review notes.
+def exclusions = file('../../catalog-seed/reviewed-catalog-cleanup.json')
+def reviewed = tasks.register('reviewedIds') {
+    inputs.file exclusions
+    def output = layout.buildDirectory.file('generated/reviews/exclusions.txt')
+    outputs.file(output)
+    doLast {
+        def ids = new groovy.json.JsonSlurper().parse(exclusions).excluded
+            .findAll { it.source != 'bot' }.collect { it.source + ':' + it.id }
+        output.get().asFile.text = ids.join('\n') + '\n'
+    }
+}
+processResources { from(reviewed) }

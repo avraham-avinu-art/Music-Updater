@@ -79,6 +79,8 @@ public class WindowsCoreTest {
         assertTrue(day.stream().anyMatch(x->x.title().contains("ביז אהער")));
         assertTrue(day.stream().allMatch(x->x.day().equals(d.toString())));
         System.out.printf("catalog=%d all=%d groups=%d day=%d%n",m.rows,all.size(),groups.size(),day.size());
+        assertTrue(WindowsCatalog.search(db,"בניין עדי עד",null,null,sources,false,()->false)
+                .stream().noneMatch(t->t.id().equals("n:8pb5k4")));
         var library=new WindowsLibrary(dir);
         assertEquals("ניגון",library.save("ניגון",all));
         assertEquals("ניגון (2)",library.save("ניגון",groups));

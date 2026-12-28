@@ -111,7 +111,7 @@ final class WindowsView extends JPanel {
         content.add(status,BorderLayout.SOUTH);add(content,BorderLayout.CENTER);
         JPanel listing=new JPanel(new BorderLayout(0,10));listing.setOpaque(false);
         JPanel top=column();quick.add(button("refresh"));top.add(quick);
-        line(filters,button("by_name"),button("by_date"),button("saved"));
+        line(filters,button("by_name"),button("by_date"));
         query.setFont(BASE);query.setHorizontalAlignment(JTextField.RIGHT);
         query.setPreferredSize(new Dimension(270,34));query.setBackground(PANEL);query.setForeground(INK);query.setCaretColor(INK);
         query.setBorder(new CompoundBorder(BorderFactory.createLineBorder(FAINT),new EmptyBorder(4,8,4,8)));
@@ -133,8 +133,8 @@ final class WindowsView extends JPanel {
         JScrollPane table=scroll(results);
         table.setColumnHeaderView(results.getTableHeader());
         listing.add(table,BorderLayout.CENTER);
-        JPanel tools=column();saveBar.add(button("save"));tools.add(saveBar);
-        line(tools,button("select"),button("all"),button("stop"),counter);highlight("select",true);
+        JPanel tools=column();saveBar.add(button("save"));saveBar.add(button("saved"));
+        line(tools,button("select"),button("all"),button("stop"),counter);highlight("select",true);tools.add(saveBar);
         listing.add(tools,BorderLayout.SOUTH);pages.add(listing,"results");
         JPanel prefs=card();line(prefs,label(tr("updates"),ACCENT,20));
         line(prefs,button("choose"),folder);line(prefs,auto);line(prefs,label(tr("auto_help"),FAINT,14));
@@ -172,7 +172,7 @@ final class WindowsView extends JPanel {
         public Object getValueAt(int n,int col){
             Track t=tracks.get(n);
             return switch(col){
-                case 0->t.title();case 1->t.artist();case 2->t.day();case 3->tr(t.source());
+                case 0->t.title();case 1->t.artist();case 2->t.date()>0?java.time.LocalDate.parse(t.day()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")):"";case 3->tr(t.source());
                 default->t.bytes()>0?String.format(Locale.ROOT,"%.1f MB",t.bytes()/1048576d):"—";
             };
         }

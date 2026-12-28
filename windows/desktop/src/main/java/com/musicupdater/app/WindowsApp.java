@@ -185,8 +185,7 @@ public final class WindowsApp {
         });
     }
     private List<Track> query(Options o,String name,LocalDate from,LocalDate to)throws Exception{
-        return WindowsCatalog.search(catalog.snapshot().db(),name,from,to,o.sources,o.grouped,cancel::get)
-            .stream().filter(t->"audio/mpeg".equals(t.mime())).toList();
+        return WindowsCatalog.search(catalog.snapshot().db(),name,from,to,o.sources,o.grouped,cancel::get);
     }
     private void display(List<Track> result){
         view.rows.tracks=result;view.rows.fireTableDataChanged();
@@ -246,7 +245,11 @@ public final class WindowsApp {
     private void tick(){
         if(!automatic||running.get())return;
         if(reconnect.pending()){
-            if(reconnect.poll(dest,WindowsDestination.SYSTEM).isPresent())autoUpdate();
+            reconnect.poll(dest,WindowsDestination.SYSTEM).ifPresent(path->{
+                prefs.put("path",path.toString());
+                ui(()->folder(path.toString()));
+                autoUpdate();
+            });
         }else if(System.nanoTime()-nextCheck>=0)autoUpdate();
     }
     private void autoUpdate(){

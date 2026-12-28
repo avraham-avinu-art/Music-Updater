@@ -12,6 +12,12 @@ import java.util.function.BooleanSupplier;
 
 /** Catalog downloads never take the last usable offline version out of service. */
 final class WindowsCatalog {
+    private static final Set<String> EXCLUDED=reviewed();
+    private static Set<String> reviewed(){
+        try(InputStream in=WindowsCatalog.class.getResourceAsStream("/exclusions.txt")){
+            return Set.copyOf(new String(Objects.requireNonNull(in).readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).lines().toList());
+        }catch(IOException e){throw new ExceptionInInitializerError(e);}
+    }
     static final ZoneId ZONE=ZoneId.of("Asia/Jerusalem");
     record Track(String source,String id,String artist,String title,String url,long date,long bytes,long groupId,String mime,String identity,String revision) {
         String key(){return source+"\n"+id;}
@@ -24,11 +30,14 @@ final class WindowsCatalog {
     WindowsCatalog(Path home)throws Exception{
         this.home=Files.createDirectories(home);
         Path pointer=home.resolve("catalog.json");
-        if(Files.isRegularFile(pointer)){
+        if(Files.isRegularFile(pointer))try{
             var m=CatalogDeliveryPackage.verify(Files.readString(pointer),System.currentTimeMillis());
             Path db=home.resolve(m.dbSha256+".db");
             if(Files.isRegularFile(db)&&Files.size(db)==m.dbBytes&&digest(db).equals(m.dbSha256))
                 current=new Snapshot(db,m.publishedAt,m.verifiedAt);
+        }catch(java.security.GeneralSecurityException|org.json.JSONException|IOException unreadable){
+            // Only a newly verified catalog may replace a damaged local copy.
+            current=null;
         }
     }
     Snapshot snapshot(){return current;}
@@ -93,7 +102,11 @@ final class WindowsCatalog {
                 Files.move(staged,target,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
             Files.writeString(pointer,raw);
             Files.move(pointer,home.resolve("catalog.json"),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            var old=current;
             current=new Snapshot(target,m.publishedAt,m.verifiedAt);
+            if(old!=null&&!old.db().equals(target)){
+                try{Files.deleteIfExists(old.db());}catch(IOException inUse){/* active Windows reader */}
+            }
             return true;
         }finally{
             Files.deleteIfExists(packed);Files.deleteIfExists(staged);Files.deleteIfExists(pointer);
@@ -128,9 +141,11 @@ final class WindowsCatalog {
                 while(r.next()){
                     if(stop.getAsBoolean())throw new InterruptedIOException();
                     if(!sources.contains(r.getString(1))||q!=null&&!q.matchesDocument(r.getString(4)))continue;
+                    if(EXCLUDED.contains(r.getString(1)+":"+r.getString(2)))continue;
+                    JSONObject s=new JSONObject(r.getString(5));
+                    if(!"audio/mpeg".equals(s.optString("mime","audio/mpeg")))continue;
                     long key=r.getLong(7);
                     if(group&&key>0&&!groups.add(key))continue;
-                    JSONObject s=new JSONObject(r.getString(5));
                     tracks.add(new Track(r.getString(1),r.getString(2),s.optString("artist"),s.optString("title"),
                         s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision")));
                 }
