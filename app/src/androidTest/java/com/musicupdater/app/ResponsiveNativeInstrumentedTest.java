@@ -582,6 +582,7 @@ public final class ResponsiveNativeInstrumentedTest {
             ins.waitForIdleSync();
             SystemClock.sleep(250);
             capture(a,dir,"search-real-result-rows");
+            captureSurface(a.getWindow(),dir,"search-real-result-rows");
             ins.runOnMainSync(()->{
                 View root=a.getWindow().getDecorView();View row=rowRef.get();
                 Rect point=new Rect();assertTrue(row.getGlobalVisibleRect(point));
@@ -900,6 +901,7 @@ public final class ResponsiveNativeInstrumentedTest {
         android.app.AlertDialog dialog=opened.get();
         try {
             captureWindow(dir,"saved-list-actions");
+            captureSurface(dialog.getWindow(),dir,"saved-list-actions");
             ins.runOnMainSync(()->{
                 assertEquals(AppText.close,dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).getText().toString());
                 View delete=find(dialog.getWindow().getDecorView(),v->label(v,AppText.saved_search_delete));
@@ -942,6 +944,7 @@ public final class ResponsiveNativeInstrumentedTest {
                 java.lang.reflect.Field browser=LocalFolderPicker.class.getDeclaredField("dialog");
                 browser.setAccessible(true);
                 android.app.AlertDialog browserDialog=(android.app.AlertDialog)browser.get(picker.get());
+                captureSurface(browserDialog.getWindow(),dir,"local-directory-browser");
                 ins.runOnMainSync(()->{
                     View root=browserDialog.getWindow().getDecorView();
                     for(String title:new String[]{AppText.cancel,AppText.local_folder_picker_show_6,AppText.local_folder_picker_show_7}){
@@ -1030,6 +1033,29 @@ public final class ResponsiveNativeInstrumentedTest {
             return true;
         }finally{root.recycle();}
     }
+    // Keep the full display screenshot and capture the app surface independently.
+    // On older emulator images a forced display size can crop the compositor image.
+    private void captureSurface(android.view.Window window,File dir,String name) throws Exception {
+        ins.waitForIdleSync();
+        java.util.concurrent.CompletableFuture<Integer> result=new java.util.concurrent.CompletableFuture<>();
+        AtomicReference<Bitmap> target=new AtomicReference<>();
+        ins.runOnMainSync(()->{
+            View decor=window.getDecorView();
+            assertTrue(decor.isShown()&&decor.getWidth()>0&&decor.getHeight()>0);
+            Bitmap bitmap=Bitmap.createBitmap(decor.getWidth(),decor.getHeight(),Bitmap.Config.ARGB_8888);
+            target.set(bitmap);
+            android.view.PixelCopy.request(window,bitmap,result::complete,new android.os.Handler(android.os.Looper.getMainLooper()));
+        });
+        int status=result.get(5,java.util.concurrent.TimeUnit.SECONDS);
+        Bitmap bitmap=target.get();
+        try{
+            assertEquals(name,android.view.PixelCopy.SUCCESS,status);
+            try(FileOutputStream out=new FileOutputStream(new File(dir,name+"-surface.png"))){
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG,100,out));
+            }
+        }finally{bitmap.recycle();}
+    }
+
     private void captureWindow(File dir,String name) throws Exception {
         dismissLauncherAnr(dir);
         Bitmap bitmap=ins.getUiAutomation().takeScreenshot();
