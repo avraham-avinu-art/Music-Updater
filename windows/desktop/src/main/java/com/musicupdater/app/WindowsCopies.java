@@ -51,20 +51,43 @@ final class WindowsCopies {
     record Pair(Stamp copy,Stamp keep) {
         boolean recycle(Predicate<File> trash,BooleanSupplier cancelled) throws IOException {
             if(cancelled.getAsBoolean() || !copy.current() || !keep.current()
-                    || Files.isSameFile(copy.path,keep.path) || Files.mismatch(copy.path,keep.path)!=-1
+                    || Files.isSameFile(copy.path,keep.path) || !sameContents(copy.path,keep.path,cancelled)
                     || !copy.current() || !keep.current() || cancelled.getAsBoolean())return false;
             return trash.test(copy.path.toFile());
         }
     }
+    // Check cancellation during large compares as well as between files.
+    static boolean sameContents(Path left,Path right,BooleanSupplier stop)throws IOException{
+        if(stop.getAsBoolean())throw new InterruptedIOException();
+        try(InputStream a=Files.newInputStream(left,LinkOption.NOFOLLOW_LINKS);
+            InputStream b=Files.newInputStream(right,LinkOption.NOFOLLOW_LINKS)){
+            byte[] x=new byte[65536],y=new byte[x.length];
+            while(true){
+                if(stop.getAsBoolean())throw new InterruptedIOException();
+                int n=a.readNBytes(x,0,x.length);
+                int m=b.readNBytes(y,0,y.length);
+                if(n!=m||!Arrays.equals(x,0,n,y,0,m))return false;
+                if(n<x.length)return true;
+            }
+        }
+    }
     static Map<String,Pair> find(List<String> files,BooleanSupplier cancelled) {
-        Map<Long,List<Stamp>> sizes=new HashMap<>();
-        Map<String,Pair> result=new HashMap<>();
+        List<Stamp> fresh=new ArrayList<>(files.size());
         for(String file:files){
             if(cancelled.getAsBoolean())return Map.of();
-            try{
-                var s=Stamp.read(Path.of(file));
-                sizes.computeIfAbsent(s.attrs.size(),k->new ArrayList<>()).add(s);
-            }catch(IOException|SecurityException ignored){}
+            try{fresh.add(Stamp.read(Path.of(file)));}
+            catch(IOException|SecurityException ignored){}
+        }
+        return findScanned(fresh,cancelled);
+    }
+    // The directory walker already knows all file sizes. Recheck the actual
+    // candidates after hashing and again before any user-confirmed removal.
+    static Map<String,Pair> findScanned(List<Stamp> scanned,BooleanSupplier cancelled) {
+        Map<Long,List<Stamp>> sizes=new HashMap<>();
+        Map<String,Pair> result=new HashMap<>();
+        for(Stamp s:scanned){
+            if(cancelled.getAsBoolean())return Map.of();
+            sizes.computeIfAbsent(s.attrs.size(),k->new ArrayList<>()).add(s);
         }
         byte[] buffer=new byte[131072];
         for(var candidates:sizes.values()){

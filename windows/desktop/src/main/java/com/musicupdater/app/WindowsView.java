@@ -335,6 +335,7 @@ final class WindowsView extends JPanel {
     final JLabel libraryCount=label("",new Color(0x68dfcd),21);
     final JList<String> library=new JList<>(),savedLists=new JList<>();
     final JPanel savedDetails=column();
+    private final JScrollPane savedChoices=scroll(savedLists);
     final Table rows=new Table(),sourceRows=new Table();
     final Map<String,JLabel> sourceTotals=new LinkedHashMap<>();
     final Map<String,JButton> sourceActions=new LinkedHashMap<>();
@@ -491,6 +492,13 @@ final class WindowsView extends JPanel {
                 if(nav){
                     if(getBackground().equals(ACTIVE)||getModel().isRollover()||isFocusOwner())
                         g.fillRoundRect(6,0,getWidth()-12,getHeight(),22,22);
+                }else if(getClientProperty("menuAccent") instanceof Color tone){
+                    Graphics2D pen=(Graphics2D)g.create();
+                    pen.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
+                    pen.setPaint(new GradientPaint(getWidth(),0,new Color(tone.getRed(),tone.getGreen(),tone.getBlue(),48),
+                            0,getHeight(),new Color(tone.getRed(),tone.getGreen(),tone.getBlue(),3)));
+                    pen.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
+                    pen.dispose();
                 }else g.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
                 if(!nav&&!getBackground().equals(ACCENT)){g.setColor(isFocusOwner()||getBackground().equals(ACTIVE)?ACCENT:EDGE);g.drawRoundRect(1,1,getWidth()-3,getHeight()-3,17,17);}
                 super.paintComponent(g);
@@ -604,7 +612,21 @@ final class WindowsView extends JPanel {
     }
     private void preference(JPanel menu,String key,String icon,JPanel pane){
         JButton entry=button(key);
-        entry.setIcon(icon(icon,"b69fff",24));entry.setHorizontalAlignment(SwingConstants.RIGHT);
+        Color tone=switch(key){
+            case "storage","filtering","reference_section","guide"->new Color(0x79d8bd);
+            case "archive_options","catalog_options"->new Color(0x89caff);
+            default->ACCENT;
+        };
+        entry.putClientProperty("menuAccent",tone);
+        var image=new java.awt.image.BufferedImage(24,24,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics=image.createGraphics();
+        try{
+            icon(icon,"b69fff",24).paintIcon(entry,graphics,0,0);
+            graphics.setComposite(AlphaComposite.SrcIn);
+            graphics.setColor(tone);
+            graphics.fillRect(0,0,24,24);
+        }finally{graphics.dispose();}
+        entry.setIcon(new ImageIcon(image));entry.setHorizontalAlignment(SwingConstants.RIGHT);
         entry.setIconTextGap(14);entry.setFont(BOLD.deriveFont(18f));entry.setBackground(PANEL);
         entry.setBorder(new EmptyBorder(8,12,8,12));entry.setPreferredSize(new Dimension(252,48));
         entry.setHorizontalTextPosition(SwingConstants.LEFT);
@@ -790,18 +812,57 @@ final class WindowsView extends JPanel {
         history.addListSelectionListener(e->actions.get("play_history").setEnabled(history.getSelectedIndex()>=0));
         actions.get("play_history").setEnabled(false);
         highlight("select",true);
-        saveBar.add(band(section("saved_title","action_bookmark")));saveBar.add(band(button("save")));saveBar.add(band(button("saved")));saveBar.add(band(hint("saved_help")));
+        saveBar.add(band(button("save")));
+        saveBar.add(band(button("saved")));
         savedLists.setBackground(BG);savedLists.setForeground(INK);savedLists.setFont(BASE);
         savedLists.setSelectionBackground(ACTIVE);savedLists.setSelectionForeground(ACCENT);
-        savedLists.setFixedCellHeight(34);savedLists.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        savedLists.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        savedLists.setFixedCellHeight(42);savedLists.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         savedLists.setCellRenderer((list,value,index,selected,focus)->{
-            JLabel item=label("",selected?ACCENT:INK,15);item.putClientProperty("html.disable",Boolean.TRUE);item.setText(value);
-            item.setBorder(new EmptyBorder(4,10,4,10));item.setOpaque(true);item.setBackground(selected?ACTIVE:BG);
-            item.setHorizontalAlignment(SwingConstants.RIGHT);return item;
+            JLabel item=new JLabel(){
+                @Override protected void paintComponent(Graphics g){
+                    Graphics2D pen=(Graphics2D)g.create();
+                    pen.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                    pen.setColor(selected?ACTIVE:PANEL);
+                    pen.fillRoundRect(5,2,getWidth()-10,getHeight()-4,16,16);
+                    pen.setColor(selected||focus?ACCENT:EDGE);
+                    pen.drawRoundRect(5,2,getWidth()-11,getHeight()-5,16,16);
+                    int y=getHeight()/2;
+                    pen.setColor(ACCENT);
+                    pen.setStroke(new BasicStroke(1.6f));
+                    pen.drawPolyline(new int[]{21,16,21},new int[]{y-5,y,y+5},3);
+                    pen.dispose();
+                    super.paintComponent(g);
+                }
+            };
+            item.putClientProperty("html.disable",Boolean.TRUE);item.setText(value);item.setToolTipText(" "+value);
+            item.setFont(BOLD);item.setForeground(selected?ACCENT:INK);
+            item.setBorder(new EmptyBorder(4,28,4,28));
+            item.setHorizontalAlignment(SwingConstants.CENTER);return item;
         });
-        JScrollPane choices=scroll(savedLists);choices.setPreferredSize(new Dimension(310,112));
-        savedDetails.add(choices);savedDetails.add(band(button("open"),button("rename")));savedDetails.add(band(button("remove")));
+        savedChoices.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        savedChoices.setOpaque(false);
+        savedLists.setOpaque(false);
+        savedChoices.getViewport().setOpaque(false);
+        savedChoices.getViewport().addChangeListener(e->{
+            int width=savedChoices.getViewport().getExtentSize().width;
+            if(width>0&&savedLists.getFixedCellWidth()!=width)savedLists.setFixedCellWidth(width);
+        });
+        savedDetails.add(savedChoices);savedDetails.add(band(button("open"),button("rename")));savedDetails.add(band(button("remove")));
         savedDetails.setVisible(false);saveBar.add(savedDetails);
+        saveBar.add(band(hint("saved_help")));
+        savedLists.getInputMap().put(KeyStroke.getKeyStroke("ENTER"),"open");
+        savedLists.getActionMap().put("open",new AbstractAction(){
+            public void actionPerformed(java.awt.event.ActionEvent e){actions.get("open").doClick();}
+        });
+        savedLists.addMouseListener(new java.awt.event.MouseAdapter(){
+            @Override public void mouseClicked(java.awt.event.MouseEvent e){
+                if(e.getClickCount()!=2||!SwingUtilities.isLeftMouseButton(e))return;
+                int index=savedLists.locationToIndex(e.getPoint());
+                if(index>=0&&savedLists.getCellBounds(index,index).contains(e.getPoint()))
+                    actions.get("open").doClick();
+            }
+        });
         top.add(Box.createVerticalStrut(10));top.add(downloadBar);
         top.add(Box.createVerticalStrut(10));top.add(saveBar);
         Component controls=topAligned(top);
@@ -1130,9 +1191,19 @@ final class WindowsView extends JPanel {
     void showSaved(List<String> names){
         savedLists.setListData(names.toArray(String[]::new));savedDetails.setVisible(!names.isEmpty());
         if(!names.isEmpty())savedLists.setSelectedIndex(0);
+        savedLists.setVisibleRowCount(Math.max(1,Math.min(3,names.size())));
+        savedChoices.setPreferredSize(new Dimension(310,savedLists.getVisibleRowCount()*savedLists.getFixedCellHeight()));
+        // Invalidate both nested BoxLayouts before the outer scroll pane
+        // asks for the expanded height, including on the first opening.
+        savedDetails.invalidate();
+        saveBar.invalidate();
+        saveBar.getParent().invalidate();
         saveBar.revalidate();saveBar.repaint();
-        if(!names.isEmpty())SwingUtilities.invokeLater(()->savedDetails.scrollRectToVisible(
-                new Rectangle(0,0,savedDetails.getWidth(),savedDetails.getHeight())));
+        if(!names.isEmpty())SwingUtilities.invokeLater(this::revealSaved);
+    }
+    void revealSaved(){
+        if(savedDetails.isVisible()&&saveBar.isVisible())
+            savedDetails.scrollRectToVisible(new Rectangle(0,0,savedDetails.getWidth(),savedDetails.getHeight()));
     }
     void catalogVerified(long timestamp){
         String date=timestamp<=0?tr("no_catalog"):tr("catalog",java.time.Instant.ofEpochMilli(timestamp)

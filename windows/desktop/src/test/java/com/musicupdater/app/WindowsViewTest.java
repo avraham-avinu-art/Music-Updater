@@ -153,6 +153,23 @@ public class WindowsViewTest {
                         v.showSaved(java.util.List.of("ניגון","ניגון (2)"));layout(v);layout(v);
                         assertTrue(v.savedDetails.isVisible());assertEquals("ניגון",v.savedLists.getSelectedValue());
                         for(String name:new String[]{"rename","remove","open"})assertTrue(name,v.actions.get(name).getWidth()>=v.actions.get(name).getPreferredSize().width);
+                        assertTrue(SwingUtilities.isDescendingFrom(v.actions.get("save"),(Container)v.saveBar.getComponent(0)));
+                        assertTrue(SwingUtilities.isDescendingFrom(v.actions.get("saved"),(Container)v.saveBar.getComponent(1)));
+                        var renderer=v.savedLists.getCellRenderer().getListCellRendererComponent(v.savedLists,"ניגון",0,true,true);
+                        assertEquals(SwingConstants.CENTER,((JLabel)renderer).getHorizontalAlignment());
+                        assertEquals("open",v.savedLists.getInputMap().get(KeyStroke.getKeyStroke("ENTER")));
+                        try{
+                            BufferedImage card=new BufferedImage(v.saveBar.getWidth(),v.saveBar.getHeight(),BufferedImage.TYPE_INT_RGB);
+                            Graphics2D canvas=card.createGraphics();
+                            try{v.saveBar.printAll(canvas);}finally{canvas.dispose();}
+                            javax.imageio.ImageIO.write(card,"PNG",Path.of("build","screens","saved"+size[0]+".png").toFile());
+                        }catch(Exception e){throw new IllegalStateException(e);}
+                        // This whole test runs on the EDT. Apply the deferred scroll after layout.
+                        v.revealSaved();layout(v);
+                        assertTrue(v.savedLists.getVisibleRect().toString(),
+                                v.savedLists.getVisibleRect().height>=2*v.savedLists.getFixedCellHeight());
+                        var remove=v.actions.get("remove");
+                        assertTrue(SwingUtilities.convertRectangle(remove.getParent(),remove.getBounds(),v.saveBar).getMaxY()<=v.saveBar.getHeight());
                         v.showSaved(java.util.List.of());layout(v);layout(v);
                     }
                     BufferedImage im=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_RGB);

@@ -446,13 +446,14 @@ public final class WindowsApp {
         revision.incrementAndGet();
         view.markCopies(Map.of());
     }
-    private void checkCopies(){
+    private void checkCopies(List<WindowsCopies.Stamp> scanned){
         clearCopies();
         long id=revision.get();
         var files=scannedFiles;
         if(files.size()<2)return;
         copies.execute(()->{
-            var found=WindowsCopies.find(files,()->revision.get()!=id);
+            var found=scanned==null?WindowsCopies.find(files,()->revision.get()!=id)
+                    :WindowsCopies.findScanned(scanned,()->revision.get()!=id);
             ui(()->{if(id==revision.get())view.markCopies(found);});
         });
     }
@@ -477,7 +478,7 @@ public final class WindowsApp {
                     status("trashed");
                 }else status("trash_failed");
             }catch(Exception ex){status("trash_failed");}
-            finally{ui(()->{if(request==revision.get())checkCopies();});}
+            finally{ui(()->{if(request==revision.get())checkCopies(null);});}
         });
     }
     private void openLibraryFile(boolean play){
@@ -502,10 +503,12 @@ public final class WindowsApp {
         clearCopies();stopScan.set(false);view.scanning(true,false);view.scanInfo.setText(tr("scanning",0));
         scanner.execute(()->{
             try{
-                var result=WindowsFolderScan.scan(root,stopScan::get,n->ui(()->view.scanInfo.setText(tr("scanning",n))));
+                var scanned=new java.util.ArrayList<WindowsCopies.Stamp>();
+                var result=WindowsFolderScan.scan(root,stopScan::get,
+                        n->ui(()->view.scanInfo.setText(tr("scanning",n))),scanned::add);
                 scannedFiles=result.paths();
                 refreshLibrary();
-                ui(this::checkCopies);
+                ui(()->checkCopies(scanned));
                 ui(()->{
                     view.scanInfo.setToolTipText(root.toString());
                     view.scanInfo.setText(tr(result.stopped()?"scan_partial":"scan_complete",result.paths().size(),result.inaccessible())+" · "+root);

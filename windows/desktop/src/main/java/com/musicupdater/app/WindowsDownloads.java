@@ -123,9 +123,10 @@ final class WindowsDownloads {
             try{
                 if(!Files.isRegularFile(candidate,LinkOption.NOFOLLOW_LINKS)||Files.size(candidate)!=length)continue;
                 var modified=Files.getLastModifiedTime(candidate);
-                if(Files.mismatch(candidate,temp)==-1&&Files.size(candidate)==length
+                if(WindowsCopies.sameContents(candidate,temp,stop)&&Files.size(candidate)==length
                         &&modified.equals(Files.getLastModifiedTime(candidate)))return candidate;
-            }catch(IOException unavailable){/* Missing or disconnected album must not suppress a download. */}
+            }catch(InterruptedIOException stopped){throw stopped;}
+            catch(IOException unavailable){/* Missing or disconnected album must not suppress a download. */}
         }
         return null;
     }
