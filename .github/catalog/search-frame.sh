@@ -19,6 +19,7 @@ for mode in online offline; do
   adb logcat -c
   if [[ $mode == online ]]; then
     (
+      for j in {1..90}; do if adb logcat -d -s NativeQA:I | grep -q "online firstFrameMs"; then break; fi; sleep 1; done
       for i in {1..90}; do
         p=$(adb shell pidof com.musicupdater.app | tr -d '\r') || true
         if [[ $p =~ ^[0-9]+$ ]]; then break; fi
