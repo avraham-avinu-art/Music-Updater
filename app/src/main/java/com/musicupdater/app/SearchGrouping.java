@@ -192,7 +192,7 @@ final class SearchGrouping {
             deferred.clear();
             parts.exact.clear();parts.artists.clear();parts.titles.clear();
             if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_PARTITION rows="+ids.size()
-                    +" outside="+outside.size()+" unprepared="+unprepared+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
+                    +" bounded="+bounded+" outside="+outside.size()+" unprepared="+unprepared+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
             Map<Integer,List<String>> batches=new LinkedHashMap<>();
             for(int i=0;i<ids.size();i++)batches.computeIfAbsent(parts.root(i),k->new ArrayList<>()).add(ids.get(i));
             try(SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
@@ -218,7 +218,7 @@ final class SearchGrouping {
                     }
                     if(exactOnly){count+=persist(songs,settings,insert);continue;}
                     Map<Integer,List<Song>> groups=new LinkedHashMap<>();
-                    for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready,java.util.Collections.emptyMap(),profiles))
+                    for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready,java.util.Collections.emptyMap(),profiles,outside))
                         groups.computeIfAbsent(m.smart,k->new ArrayList<>()).add(m.song);
                     for(List<Song> group:groups.values())count+=persist(group,settings,insert);
                 }

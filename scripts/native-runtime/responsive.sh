@@ -30,13 +30,13 @@ if [ "$sdk" -ge 29 ]; then
   sleep 2
 fi
 adb shell svc wifi disable
-adb shell svc data disable
+bash scripts/qa/set-mobile-data.sh disable
 for attempt in $(seq 1 30); do
   adb shell dumpsys connectivity > responsive/connectivity.txt
   if ! grep -E "Active default network: [0-9]+" responsive/connectivity.txt; then break; fi
   if [ "$attempt" -eq 10 ]; then
     adb shell svc wifi disable
-    adb shell svc data disable
+    bash scripts/qa/set-mobile-data.sh disable
   fi
   sleep 2
 done

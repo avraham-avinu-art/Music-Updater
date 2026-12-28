@@ -329,10 +329,12 @@ public final class HistoricalSearchInstrumentedTest {
         } finally {store.clearSearch();store.getWritableDatabase().delete("songs","id IN (?,?,?)",new String[]{first.id,second.id,unknown.id});}
     }
 
-    @Test public void mixedIndexRetainsCandidatesAndRejectsStaleStamps(){
+    @Test public void mixedIndexRetainsCandidatesAndRejectsStaleStamps() throws Exception {
+        java.io.File file=java.io.File.createTempFile("snapshot-", ".db",
+                InstrumentationRegistry.getInstrumentation().getTargetContext().getCacheDir());
         String version=CatalogAnalysis.SNAPSHOT_FORMAT+"-"+new String(new char[64]).replace((char)0,'a');
         String prior=PreparedDuplicates.useThreadGeneration(version);
-        try(android.database.sqlite.SQLiteDatabase archive=android.database.sqlite.SQLiteDatabase.create(null)){
+        try(android.database.sqlite.SQLiteDatabase archive=android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file,null)){
             archive.execSQL(PreparedDuplicates.CREATE);archive.execSQL(PreparedDuplicates.KEYS);
             Song fresh=fixture("fresh","news","Morning Light","Blue River",200000);
             Song same=fixture("record","bot",fresh.title,fresh.artist,200000);
@@ -354,9 +356,24 @@ public final class HistoricalSearchInstrumentedTest {
                 archive.execSQL("INSERT INTO catalog_duplicate_postings VALUES(?,?)",new Object[]{entry.getKey(),entry.getValue()});
             Set<String> outside=ArchiveDuplicateIndex.outsideMetadataCandidates(archive,rows,stamps);
             assertFalse(outside.contains(same.id));assertTrue(outside.contains(other.id));
+            archive.beginTransactionNonExclusive();
+            try{
+                archive.execSQL("DELETE FROM catalog_duplicate_index");
+                assertEquals(outside,SearchArchive.readCommittedCandidates(file,rows,stamps));
+            }finally{archive.endTransaction();}
+            java.util.List<RecordingGroups.Membership> full=RecordingGroups.compile(rows,stamps);
+            java.util.List<RecordingGroups.Membership> indexed=RecordingGroups.compile(rows,stamps,
+                    java.util.Collections.emptyMap(),java.util.Collections.emptyMap(),outside);
+            for(int n=0;n<rows.size();n++){
+                assertEquals(full.get(n).smart,indexed.get(n).smart);
+                assertEquals(full.get(n).exact,indexed.get(n).exact);
+            }
             other.title=fresh.title;
             assertTrue(ArchiveDuplicateIndex.outsideMetadataCandidates(archive,rows,stamps).isEmpty());
-        }finally{PreparedDuplicates.restoreThreadGeneration(prior);}
+        }finally{
+            PreparedDuplicates.restoreThreadGeneration(prior);
+            android.database.sqlite.SQLiteDatabase.deleteDatabase(file);
+        }
     }
 
     @Test public void groupedSearchShowsPreferredCopyAndRetainsAlternatives() throws Exception {
