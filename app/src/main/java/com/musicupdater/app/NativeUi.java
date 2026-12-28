@@ -1162,7 +1162,7 @@ final class NativeUi {
         title.setTag("saved-list-name");
         title.setGravity(Gravity.CENTER);
         title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        title.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+        if(android.os.Build.VERSION.SDK_INT>=29)title.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
         title.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         lineGap(body,title,14);
         return body;
@@ -1298,7 +1298,7 @@ final class NativeUi {
             Button entry=button(item.name,()->openBookmark(item));
             entry.setTag("saved-list-entry");
             entry.setTextSize(sp(14));
-            entry.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+            if(android.os.Build.VERSION.SDK_INT>=29)entry.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
             entry.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
             styleButton(entry,raised,foreground,false);
             savedArrow(entry,R.drawable.entry_back,accent);

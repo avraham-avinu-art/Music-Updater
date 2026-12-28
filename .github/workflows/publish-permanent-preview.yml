@@ -2,6 +2,12 @@ name: Publish permanently signed native preview
 on:
   workflow_call:
     inputs:
+      include_desktop:
+        type: boolean
+        default: false
+      installer_sha256:
+        type: string
+        default: ''
       source_run:
         required: true
         type: string
@@ -65,6 +71,31 @@ jobs:
           else
             python3 scripts/verify-native-qa-gate.py jobs.json
           fi
+      - name: Fetch the installer from this run
+        if: inputs.include_desktop
+        uses: actions/download-artifact@v4
+        with:
+          name: desktop-app-test-only
+          path: verified-desktop
+      - name: Require the tested installer and its release notes before merging
+        if: inputs.include_desktop
+        env:
+          INSTALLER_SHA: ${{ inputs.installer_sha256 }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+          SOURCE_RUN: ${{ inputs.source_run }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_SHA" = "$SOURCE_SHA"
+          test "$GITHUB_RUN_ID" = "$SOURCE_RUN"
+          jq -e 'any(.jobs[]; .name=="verify-desktop / desktop" and .conclusion=="success")' jobs.json >/dev/null
+          [[ "$INSTALLER_SHA" =~ ^[0-9a-f]{64}$ ]]
+          version=$(sed -n 's/^AppVersion=0\.//p' windows/desktop/setup.iss)
+          [[ "$version" =~ ^[1-9][0-9]{0,7}$ ]]
+          test -s "docs/releases/windows-$version.md"
+          echo "DESKTOP_PREVIEW=$version" >> "$GITHUB_ENV"
+          cd verified-desktop
+          echo "$INSTALLER_SHA  MusicUpdater-Setup-x64.exe" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
       - name: Download and verify the exact tested artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -208,3 +239,33 @@ jobs:
           done
           gh release edit "$tag" --draft=false --prerelease --latest=false
           gh release view "$tag" --json tagName,isDraft,isPrerelease,assets,url
+
+      - name: Release the tested Windows installer alongside Android
+        if: inputs.include_desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=windows-preview-$DESKTOP_PREVIEW
+          file=MusicUpdater-Setup-x64.exe
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
+              --title "מעדכן מיוזיק ל־Windows x64 · גרסת ניסיון $DESKTOP_PREVIEW · מתקין ללא חתימה" \
+              --notes-file "docs/releases/windows-$DESKTOP_PREVIEW.md"
+          fi
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft)" = true ]; then
+            test "$(gh release view "$tag" --json targetCommitish --jq .targetCommitish)" = "$GITHUB_SHA"
+            for asset in "$file" SHA256SUMS.txt; do
+              if ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
+                gh release upload "$tag" "verified-desktop/$asset"
+              fi
+            done
+            gh release download "$tag" -D staged-windows
+            cmp "verified-desktop/$file" "staged-windows/$file"
+            cmp verified-desktop/SHA256SUMS.txt staged-windows/SHA256SUMS.txt
+            gh release edit "$tag" --draft=false --prerelease
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha)" = "$GITHUB_SHA"
+          gh release download "$tag" -D published-windows
+          cmp "verified-desktop/$file" "published-windows/$file"
+          cmp verified-desktop/SHA256SUMS.txt published-windows/SHA256SUMS.txt

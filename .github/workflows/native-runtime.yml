@@ -7,6 +7,10 @@ on:
     paths: [app/**, catalog-seed/**, scripts/**, gradle/**, '*.gradle', 'gradle.properties', '!scripts/drive-player.py', '.github/workflows/native-runtime.yml', '.github/workflows/publish-permanent-preview.yml']
   workflow_dispatch:
     inputs:
+      desktop:
+        description: Verify the Windows installer alongside Android and include it if publishing
+        type: boolean
+        default: false
       publish:
         description: 'Publish a permanently signed preview after all required QA passes'
         type: boolean
@@ -21,6 +25,9 @@ concurrency:
   group: native-runtime-${{ github.ref_name == 'qa/music-schmil-70-review' && github.sha || github.ref }}
   cancel-in-progress: true
 jobs:
+  verify-desktop:
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop
+    uses: ./.github/workflows/windows-desktop.yml
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
@@ -785,16 +792,18 @@ jobs:
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$GITHUB_SHA" -F force=false --jq .object.sha | grep -Fx "$GITHUB_SHA"
           test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$GITHUB_SHA"
   publish-preview:
-    needs: [build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher, merge-verified]
+    needs: [verify-desktop, build, verify, verify-wide, pair, upgrade, regression, responsive-established, responsive-extended, pipeline, live-source, gesher-prepare, gesher, merge-verified]
     # All successful ordinary builds publish; manual diagnostic builds can
     # explicitly opt out. No per-branch release allowlist is required.
-    if: ${{ github.ref_name != 'qa/music-schmil-70-review' && !contains(github.event.head_commit.message, '[catalog-only]') && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
+    if: ${{ (!inputs.desktop || needs.verify-desktop.result == 'success') && github.ref_name != 'qa/music-schmil-70-review' && !contains(github.event.head_commit.message, '[catalog-only]') && !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && (github.ref_name != 'fix/dec14-reported-regressions' || needs.merge-verified.result == 'success') && (github.event_name != 'workflow_dispatch' || inputs.publish) }}
     permissions:
       contents: write
       pull-requests: read
       actions: read
     uses: ./.github/workflows/publish-permanent-preview.yml
     with:
+      include_desktop: ${{ inputs.desktop || false }}
+      installer_sha256: ${{ needs.verify-desktop.outputs.installer_sha256 }}
       source_run: ${{ format('{0}', github.run_id) }}
       source_sha: ${{ github.sha }}
     secrets:
