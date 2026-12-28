@@ -290,11 +290,11 @@ public final class WindowsApp {
     interface Work{void perform()throws Exception;}
     private void run(Work work){
         if(!running.compareAndSet(false,true)){status("wait");return;}
-        cancel.set(false);
+        cancel.set(false);ui(()->view.busy(true));
         worker.execute(()->{
             try{work.perform();}
             catch(Exception failure){status(cancel.get()?"stopped":"error");}
-            finally{running.set(false);}
+            finally{running.set(false);ui(()->view.busy(running.get()));}
         });
     }
     private static void smoke(Path fixture)throws Exception{
@@ -321,6 +321,8 @@ public final class WindowsApp {
         SwingUtilities.invokeAndWait(()->{
             if(!a.frame.isShowing()||a.view.results.getRowCount()<100||!a.view.results.isShowing())
                 throw new IllegalStateException("Missing catalog results");
+            if(a.view.results.getVisibleRect().height/a.view.results.getRowHeight()<4)
+                throw new IllegalStateException("Too little space for results");
             System.out.println("WINDOWS_VISIBLE_ROWS="+a.view.results.getRowCount());
             String dir=System.getenv("WINDOWS_SCREEN_REPORT");
             if(dir!=null){

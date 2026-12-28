@@ -17,6 +17,8 @@ public class WindowsViewTest {
             var v=new WindowsView();
             v.rows.tracks=java.util.List.of(new WindowsCatalog.Track("news","1","מקהלת מלכות","ניגון של שמחה","",1798234000000L,5344334,1,"audio/mpeg","",""));
             v.rows.fireTableDataChanged();
+            v.counter.setText(WindowsView.tr("count",1));
+            assertFalse(v.actions.get("stop").isVisible());v.busy(true);assertTrue(v.actions.get("stop").isVisible());v.busy(false);
             assertNull(v.results.getTableHeader());
             assertEquals(1,v.results.getColumnCount());
             assertTrue(v.results.getDefaultRenderer(Object.class) instanceof WindowsSongCard);
