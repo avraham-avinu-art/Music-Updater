@@ -38,15 +38,24 @@ jobs:
         shell: pwsh
         working-directory: windows/desktop
         run: |
-          jpackage --type app-image --input build/install/MusicUpdater/lib --dest build/package --name MusicUpdater --main-jar MusicUpdater.jar --main-class com.musicupdater.app.WindowsApp --add-modules java.desktop,java.sql,java.prefs,java.naming,jdk.crypto.ec,jdk.unsupported,jdk.charsets
+          jpackage --type app-image --input build/install/MusicUpdater/lib --dest build/package --name MusicUpdater --main-jar MusicUpdater.jar --main-class com.musicupdater.app.WindowsApp --add-modules java.desktop,java.sql,java.prefs,java.naming,jdk.crypto.ec,jdk.unsupported,jdk.charsets,jdk.crypto.mscapi --java-options "-Djava.net.useSystemProxies=true" --java-options "-Djavax.net.ssl.trustStoreType=Windows-ROOT" --java-options "-Djavax.net.ssl.trustStore=NONE"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          $exe = Resolve-Path build/package/MusicUpdater/MusicUpdater.exe
+          Copy-Item -Recurse $env:WINDOWS_CATALOG_FIXTURE build/package/MusicUpdater/catalog
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path $compiler)) { throw 'Missing Inno Setup' }
+          & $compiler setup.iss
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $dest = Join-Path $env:RUNNER_TEMP 'MusicUpdater Install Test'
+          $setup = Start-Process -FilePath build/MusicUpdater-Setup-x64.exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $dest + '"')) -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Install failed $($setup.ExitCode)" }
+          $exe = Resolve-Path "$dest/MusicUpdater.exe"
           $env:WINDOWS_SCREEN_REPORT = (Resolve-Path build/screens).Path
           $p = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + $env:WINDOWS_CATALOG_FIXTURE + '"')) -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Launcher timeout' }
           if ($p.ExitCode -ne 0) { throw "Launcher exit code $($p.ExitCode)" }
-          Compress-Archive -Path build/package/MusicUpdater -DestinationPath build/MusicUpdater-windows-x64.zip
-          Get-FileHash build/MusicUpdater-windows-x64.zip
+          $uninstall = Start-Process -FilePath "$dest/unins000.exe" -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
+          Get-FileHash build/MusicUpdater-Setup-x64.exe
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -57,4 +66,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-app-test-only
-          path: windows/desktop/build/MusicUpdater-windows-x64.zip
+          path: windows/desktop/build/MusicUpdater-Setup-x64.exe

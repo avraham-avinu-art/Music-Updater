@@ -184,6 +184,8 @@ jobs:
               jq -er --arg v "$version" '.[$v] | if type=="array" and length>0 then .[] | "- " + . else error("Missing release notes") end' docs/releases/he.json
               echo
               echo
+              echo '[הורדת הקטלוג היומי](https://github.com/avraham-avinu-art/Music-Updater/releases/download/catalog-latest/catalog.sqlite.gz) · [פרטי הקטלוג והחתימה](https://github.com/avraham-avinu-art/Music-Updater/releases/tag/catalog-latest)'
+              echo
               echo '<!--'
               echo "Source commit: $SOURCE_SHA"
               echo "Catalog input: $(cat deliver/catalog-inputs/catalog-commit.txt)"

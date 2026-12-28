@@ -72,7 +72,9 @@ public class WindowsViewTest {
             v.results.setSize(640,96);
             for(int x:new int[]{70,24})for(int event:new int[]{501,502})v.results.dispatchEvent(new java.awt.event.MouseEvent(v.results,event,System.currentTimeMillis(),0,x,70,1,false,1));
             assertEquals(java.util.List.of("play","download_track"),actions);assertEquals(0,v.results.getSelectedRowCount());
-            v.version.setText(WindowsView.tr("catalog","27/12/2026"));
+            v.catalogVerified(java.time.LocalDate.of(2026,12,27).atStartOfDay(WindowsCatalog.ZONE).toInstant().toEpochMilli());
+            assertEquals(WindowsView.tr("catalog","27/12/2026"),v.catalogDate.getText());
+            assertEquals(v.version.getText(),v.catalogDate.getText());
             for(int[] size:new int[][]{{960,580},{1280,720},{1366,768},{1920,1080}}){
                 v.setSize(size[0],size[1]);
                 for(String key:new String[]{"home","search","settings","library","journal","sources","search"}){
@@ -86,10 +88,11 @@ public class WindowsViewTest {
                         assertTrue(v.actions.get("recycle_copy").getWidth()>=v.actions.get("recycle_copy").getPreferredSize().width);
                     }
                     if(key.equals("settings")){
-                        for(String item:java.util.List.of("schedule","storage","filtering","computer")){
+                        for(String item:java.util.List.of("schedule","storage","filtering","reference_section","quota","appearance","computer","guide","catalog_options")){
                             v.actions.get(item).doClick(0);layout(v);
-                            assertTrue(v.actions.get("back_"+item).getParent().getParent().getParent().isVisible());
-                            if(item.equals("schedule")){
+                            assertTrue(v.actions.get(item).isVisible());assertEquals(WindowsView.ACTIVE,v.actions.get(item).getBackground());
+                            if(item.equals("storage"))v.months.setSelectedIndex(2);
+                            {
                                 v.schedule(new WindowsSchedule(1,0,0,60));
                                 v.weekdays[0].doClick(0);
                                 assertTrue(v.weekdays[0].isSelected());
@@ -97,15 +100,16 @@ public class WindowsViewTest {
                                 v.schedule(plan);
                                 assertEquals(plan,v.schedule());
                                 layout(v);
-                                assertTrue(v.period.getWidth()>=v.period.getPreferredSize().width);
+                                var choice=item.equals("storage")?v.months:v.period;
+                                if(item.equals("schedule")||item.equals("storage"))assertTrue(choice.getWidth()>=choice.getPreferredSize().width);
                                 BufferedImage screen=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_RGB);
                                 Graphics2D pen=screen.createGraphics();v.printAll(pen);pen.dispose();
                                 try{
                                     Path path=Files.createDirectories(Path.of("build","screens"));
-                                    javax.imageio.ImageIO.write(screen,"PNG",path.resolve("schedule"+size[0]+".png").toFile());
+                                    javax.imageio.ImageIO.write(screen,"PNG",path.resolve(item+size[0]+".png").toFile());
                                 }catch(Exception e){throw new IllegalStateException(e);}
                             }
-                            v.actions.get("back_"+item).doClick(0);layout(v);
+                            v.openSection("schedule");layout(v);
                         }
                     }
                     if(key.equals("search")&&!v.dates){

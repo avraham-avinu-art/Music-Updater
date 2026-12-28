@@ -345,6 +345,7 @@
     <string name="settings_back_aria_label">חזרה להגדרות</string>
     <string name="settings_schedule">מועדים, טווח עדכונים ותנאי חיבור</string>
     <string name="settings_storage">תיקייה וסידור קבצים</string>
+    <string name="appearance_summary">תצוגת הרשימות, ערכת צבעים וגודל הטקסט</string>
     <string name="settings_appearance">ערכת צבעים</string>
     <string name="settings_save_settings">שמירת ההגדרות</string>
     <string name="settings_save_note">יש להשלים ערך תקין כדי לשמור.</string>
@@ -467,10 +468,9 @@
     <string name="schedule_button_5">ה׳</string>
     <string name="schedule_button_6">ו׳</string>
     <string name="schedule_button_7">ש׳</string>
-    <string name="schedule_p">העדכון האוטומטי יפעל רק ביום שסומן, גם כשהטווח עובר את חצות.</string>
     <string name="schedule_window_start">משעה</string>
     <string name="schedule_window_end">עד שעה</string>
-    <string name="schedule_p_2">אפשר לבחור שעות שעוברות את חצות. אם שתי השעות זהות, אפשר לעדכן בכל שעה. Android לפעמים דוחה עדכונים בגלל הסוללה או החיבור. לחיצה על ״עדכון עכשיו״ מאפשרת לעדכן גם מחוץ לשעות האלה, לפי מגבלת הנפח ותנאי החיבור שבחרתם.</string>
+    <string name="schedule_p_2">העדכון האוטומטי יפעל רק ביום שסומן, גם כשהטווח עובר את חצות. אם שתי השעות זהות, אפשר לעדכן בכל שעה. Android לפעמים דוחה עדכונים בגלל הסוללה או החיבור. לחיצה על ״עדכון עכשיו״ מאפשרת לעדכן גם מחוץ לשעות האלה, לפי מגבלת הנפח ותנאי החיבור שבחרתם.</string>
     <string name="schedule_strong_2">Wi-Fi או כבל רשת</string>
     <string name="schedule_strong_3">רק בזמן טעינה</string>
     <string name="schedule_open_battery_settings">בדיקת הגדרות הסוללה</string>
@@ -1036,7 +1036,7 @@
     <string name="duplicate_audio">בדיקת שמע</string>
     <string name="duplicate_audio_help">כשהבדיקה כבויה, הסריקה קוראת רק שם וגודל. בלי משך ההקלטה לא ניתן להפעיל את ההשוואה הנוספת של הסינון המחמיר. אחרי הפעלת הבדיקה סרקו שוב כדי להשלים את הנתונים.</string>
     <string name="filters_settings_title">העדפות חיפוש והורדות</string>
-    <string name="filters_settings_menu">חיפוש, תצוגת הרשימות, גודל קבצים וחילוץ</string>
+    <string name="filters_settings_menu">תאריכים, שמירת תוצאות, הורדות וחילוץ</string>
     <string name="traffic_dashboard_title">ניצול נפח הגלישה</string>
     <string name="traffic_period_label">תקופת הדוח</string>
     <string name="traffic_cycle">מחזור נוכחי</string>
@@ -1422,7 +1422,7 @@
     <string name="saved_list_error">לא ניתן להשלים את הפעולה. בדקו ששם הרשימה אינו ריק ושהחיפוש הסתיים.</string>
     <string name="saved_list_busy">אפשר לפתוח רשימה לאחר סיום הפעולה הנוכחית.</string>
     <string name="saved_list_replace">להחליף את התוצאות המוצגות ברשימה השמורה? תוצאות שלא שמרתם ייעלמו.</string>
-    <string name="saved_search_range">מ־{0} עד {1}</string>
+    <string name="saved_search_range">{0} - {1}</string>
     <string name="app_name_personal">מעדכן music אישי</string>
     <string name="personal_guide_sources">במסך המקורות הוסיפו תיקיית Google Drive. חזרו למסך הראשי ורעננו את הרשימה כדי לראות את השירים שנמצאו.</string>
     <string name="personal_updates_summary">בדיקת גרסה חדשה למהדורה האישית</string>

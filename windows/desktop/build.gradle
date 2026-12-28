@@ -10,7 +10,7 @@ dependencies {
 }
 sourceSets.main.java {
     srcDir '../../app/src/main/java'
-    include 'com/musicupdater/app/Windows*.java', 'com/musicupdater/app/PreparedSearch.java', 'com/musicupdater/app/CatalogDeliveryPackage.java'
+    include 'com/musicupdater/app/Windows*.java', 'com/musicupdater/app/HebrewYearFormatter.java', 'com/musicupdater/app/PreparedSearch.java', 'com/musicupdater/app/CatalogDeliveryPackage.java'
 }
 application { mainClass='com.musicupdater.app.WindowsApp' }
 test { systemProperty 'java.awt.headless','true' }
@@ -31,3 +31,14 @@ def reviewed = tasks.register('reviewedIds') {
     }
 }
 processResources { from(reviewed) }
+
+sourceSets { months }
+dependencies { monthsImplementation 'com.ibm.icu:icu4j:76.1' }
+def monthTable = layout.buildDirectory.file('generated/calendar/hebrew-months.bin')
+def generateMonths = tasks.register('generateMonths', JavaExec) {
+    classpath = sourceSets.months.runtimeClasspath
+    mainClass = 'BuildMonths'
+    outputs.file(monthTable)
+    args monthTable.get().asFile.absolutePath
+}
+processResources { from(generateMonths) }

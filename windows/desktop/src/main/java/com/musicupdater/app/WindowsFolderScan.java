@@ -10,6 +10,9 @@ import java.util.function.*;
 final class WindowsFolderScan {
     record Result(List<String> paths,int inaccessible,boolean stopped){}
     static Result scan(Path root,BooleanSupplier stop,IntConsumer progress)throws IOException{
+        return scan(root,stop,progress,null);
+    }
+    static Result scan(Path root,BooleanSupplier stop,IntConsumer progress,Consumer<WindowsCopies.Stamp> collect)throws IOException{
         if(!Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS))throw new NoSuchFileException(root.toString());
         List<String> paths=new ArrayList<>();
         class Walker extends SimpleFileVisitor<Path>{
@@ -25,6 +28,7 @@ final class WindowsFolderScan {
                 if(stop.getAsBoolean())return FileVisitResult.TERMINATE;
                 if(attr.isRegularFile()&&!attr.isOther()&&attr.size()>0&&audioName(path)){
                     paths.add(path.toAbsolutePath().normalize().toString());
+                    if(collect!=null)collect.accept(new WindowsCopies.Stamp(path.toAbsolutePath().normalize(),attr));
                     if(paths.size()%256==0)progress.accept(paths.size());
                 }
                 return next();
