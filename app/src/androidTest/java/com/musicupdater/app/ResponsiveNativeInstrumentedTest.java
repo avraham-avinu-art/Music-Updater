@@ -895,7 +895,35 @@ public final class ResponsiveNativeInstrumentedTest {
             cursor.addRow(new Object[]{-1L,"י״א טבת תשפ״ו - י״ט טבת תשפ״ו","test","relevance"});
             cursor.moveToFirst();
             Store.SavedList list=new Store.SavedList(cursor);
-            ins.runOnMainSync(()->opened.set(ui.openBookmark(list)));
+            View panel=waitView(activity,v->"saved-list-panel".equals(v.getTag()));
+            ins.runOnMainSync(()->{
+                ViewGroup frame=(ViewGroup)panel;
+                assertTrue(label(frame.getChildAt(0),AppText.saved_search_add));
+                assertNull(find(panel,v->v instanceof TextView&&AppText.saved_searches.contentEquals(((TextView)v).getText())));
+                ui.renderBookmarks(java.util.Collections.singletonList(list));
+            });
+            captureControl(activity,dir,"saved-list-items");
+            ins.runOnMainSync(()->{
+                ViewGroup items=(ViewGroup)find(panel,v->"saved-list-items".equals(v.getTag()));
+                assertEquals(1,items.getChildCount());
+                Button entry=(Button)items.getChildAt(0);
+                assertTrue(entry.isClickable());
+                assertEquals(View.TEXT_ALIGNMENT_CENTER,entry.getTextAlignment());
+                assertEquals(list.name,entry.getText().toString());
+                assertTrue(find(panel,v->"saved-searches".equals(v.getTag())).performClick());
+                assertEquals(View.GONE,items.getVisibility());
+                opened.set(ui.confirmBookmarkRemoval(list));
+            });
+            ins.waitForIdleSync();
+            captureSurface(opened.get().getWindow(),dir,"saved-list-remove");
+            ins.runOnMainSync(()->{
+                android.app.AlertDialog remove=opened.get();
+                assertEquals(AppText.saved_search_delete,remove.getButton(android.app.AlertDialog.BUTTON_POSITIVE).getText().toString());
+                assertTrue(remove.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).getWidth()>0);
+                remove.onBackPressed();
+                assertFalse(remove.isShowing());
+                opened.set(ui.openBookmark(list));
+            });
         }
         ins.waitForIdleSync();
         android.app.AlertDialog dialog=opened.get();

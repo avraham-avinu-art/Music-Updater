@@ -27,8 +27,9 @@ final class WindowsFolderScan {
             @Override public FileVisitResult visitFile(Path path,BasicFileAttributes attr){
                 if(stop.getAsBoolean())return FileVisitResult.TERMINATE;
                 if(attr.isRegularFile()&&!attr.isOther()&&attr.size()>0&&audioName(path)){
-                    paths.add(path.toAbsolutePath().normalize().toString());
-                    if(collect!=null)collect.accept(new WindowsCopies.Stamp(path.toAbsolutePath().normalize(),attr));
+                    Path absolute=path.toAbsolutePath().normalize();
+                    paths.add(absolute.toString());
+                    if(collect!=null)collect.accept(new WindowsCopies.Stamp(absolute,attr));
                     if(paths.size()%256==0)progress.accept(paths.size());
                 }
                 return next();

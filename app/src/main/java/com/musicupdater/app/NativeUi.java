@@ -966,7 +966,7 @@ final class NativeUi {
         dailyLimitNote=null;monthlyLimitNote=null;heroTitle=null;homeMode=null;lastSync=null;homeAutomatic=null;libraryScanStatus=null;libraryScanButton=null;libraryResetButton=null;
         datePolicyControls=null;
         if(list!=null)list.setAdapter(null);
-        savedRows=null;saveResults=null;searchSelection=null;searchScroll=null;resultsPaneScroll=null;controlsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
+        savedRows=null;savedToggle=null;saveResults=null;searchSelection=null;searchScroll=null;resultsPaneScroll=null;controlsPaneScroll=null;searchResultsPanel=null;searchResultActions=null;searchDownloadArea=null;
         catalogSize=null;catalogRange=null;searchCatalogSize=null;searchTransferStatus=null;searchTransferPanel=null;searchTransferProgress=null;searchTransferStop=null;clearSelection=null;selectVisible=null;clearResults=null;sourceDetailsButton=null;searchSortButton=null;downloadAllResults=null;
         searchResultSummary=null;searchSourcePanel=null;searchFormFields=null;searchFormMode=null;shownSearchSources="";
         int available=windowPixels();renderedWindowWidth=available;
@@ -1146,12 +1146,71 @@ final class NativeUi {
             });
         });
     }
+    private void savedArrow(Button button,int icon,int color){
+        // Reserve the same space on both sides, including on RTL screens.
+        android.graphics.drawable.ColorDrawable pad=new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT);
+        pad.setBounds(0,0,dp(16),dp(16));
+        button.setCompoundDrawablesRelative(pad,null,tintedIcon(icon,color,16),null);
+        button.setGravity(Gravity.CENTER);
+        button.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+    }
+
+    private LinearLayout savedDialogBody(String name){
+        LinearLayout body=column();
+        body.setPadding(dp(16),dp(18),dp(16),0);
+        TextView title=text(name,16,true);
+        title.setTag("saved-list-name");
+        title.setGravity(Gravity.CENTER);
+        title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        if(android.os.Build.VERSION.SDK_INT>=29)title.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+        title.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        lineGap(body,title,14);
+        return body;
+    }
+
+    private AlertDialog showSavedDialog(AlertDialog dialog){
+        dialog.show();
+        NativeDialogs.style(dialog,settings.theme);
+        if(dialog.getWindow()!=null)dialog.getWindow().setLayout(
+                Math.min(dp(500),host.getResources().getDisplayMetrics().widthPixels-dp(24)),-2);
+        // Keep the system Back/cancel semantics and share the footer evenly.
+        Button close=dialog.getButton(AlertDialog.BUTTON_NEGATIVE);
+        if(close!=null&&close.getParent() instanceof LinearLayout){
+            LinearLayout bar=(LinearLayout)close.getParent();
+            if(bar.getOrientation()==LinearLayout.HORIZONTAL){
+                for(int i=0;i<bar.getChildCount();i++){
+                    View child=bar.getChildAt(i);
+                    if(child instanceof android.widget.Space)child.setVisibility(View.GONE);
+                    if(!(child instanceof Button))continue;
+                    if(child.getVisibility()!=View.VISIBLE)continue;
+                    LinearLayout.LayoutParams lp=(LinearLayout.LayoutParams)child.getLayoutParams();
+                    lp.width=0;lp.weight=1;
+                    child.setLayoutParams(lp);
+                }
+            }
+        }
+        return dialog;
+    }
+
+    AlertDialog confirmBookmarkRemoval(Store.SavedList item){
+        LinearLayout body=savedDialogBody(item.name);
+        TextView question=text(AppText.saved_search_confirm,15,false);
+        question.setGravity(Gravity.CENTER);
+        question.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        lineGap(body,question,2);
+        ScrollView scroll=new DesktopScrollView(host);
+        scroll.addView(body);
+        return showSavedDialog(NativeDialogs.builder(host,false).setView(scroll)
+                .setNegativeButton(AppText.cancel_action,null)
+                .setPositiveButton(AppText.saved_search_delete,(d,w)->
+                        listAction(db->db.changeList(item.id,null),this::showBookmarks)).create());
+    }
+
     AlertDialog openBookmark(Store.SavedList item){
-        LinearLayout actions=column();
-        actions.setPadding(dp(16),0,dp(16),dp(8));
-        ScrollView scroll=new ScrollView(host);
+        LinearLayout actions=savedDialogBody(item.name);
+        ScrollView scroll=new DesktopScrollView(host);
         scroll.addView(actions);
-        AlertDialog dialog=NativeDialogs.builder(host,false).setTitle(item.name).setView(scroll)
+        AlertDialog dialog=NativeDialogs.builder(host,false).setView(scroll)
                 .setNegativeButton(AppText.close,null).create();
         line(actions,settingButton(AppText.saved_search_restore,()->{
                 dialog.dismiss();
@@ -1175,55 +1234,78 @@ final class NativeUi {
             textEdit(AppText.saved_list_name,item.name,false,
                     name->listAction(db->db.changeList(item.id,name),this::showBookmarks));
         }));
-        line(actions,settingButton(AppText.saved_search_delete,()->{
+        lineGap(actions,button(AppText.saved_search_delete,()->{
             dialog.dismiss();
-            confirm(AppText.format(AppText.saved_search_confirm,item.name),
-                    ()->listAction(db->db.changeList(item.id,null),this::showBookmarks));
-        }));
-        dialog.show();
-        NativeDialogs.style(dialog,settings.theme);
-        if(dialog.getWindow()!=null)dialog.getWindow().setLayout(
-                Math.min(dp(500),host.getResources().getDisplayMetrics().widthPixels-dp(24)),-2);
-        return dialog;
+            confirmBookmarkRemoval(item);
+        }),0);
+        return showSavedDialog(dialog);
     }
+
     private LinearLayout savedRows;
-    private Button saveResults;
+    private Button saveResults,savedToggle;
+    private int savedRequest;
+
     private void buildSavedLists(LinearLayout parent){
-        LinearLayout card=settingsGroup(parent,AppText.saved_searches,R.drawable.action_bookmark);
-        lineGap(card,caption(AppText.saved_search_empty),6);
-        card.setTag("saved-list-panel");
+        LinearLayout panel=column();
+        card(panel);
+        panel.setTag("saved-list-panel");
+        lineGap(parent,panel,12);
         saveResults=settingButton(AppText.saved_search_add,this::saveCurrentList);
-        line(card,saveResults);
-        Button expand=settingButton(AppText.saved_search_open,()->{
-            if(savedRows.getVisibility()==View.VISIBLE)savedRows.setVisibility(View.GONE);
-            else showBookmarks();
-        });
-        expand.setContentDescription(AppText.saved_searches);
-        expand.setTag("saved-searches");
+        savedArrow(saveResults,R.drawable.entry_back,muted);
+        line(panel,saveResults);
         LinearLayout group=column();
         group.setBackground(gradient(control,control,controlLine,14));
-        line(card,group);
-        group.addView(expand,new LinearLayout.LayoutParams(-1,-2));
-        savedRows=column();savedRows.setTag("saved-list-items");savedRows.setVisibility(View.GONE);group.addView(savedRows,new LinearLayout.LayoutParams(-1,-2));
+        line(panel,group);
+        savedToggle=settingButton(AppText.saved_search_open,()->{
+            if(savedRows.getVisibility()==View.VISIBLE)collapseBookmarks();
+            else showBookmarks();
+        });
+        savedToggle.setContentDescription(AppText.saved_searches);
+        savedToggle.setTag("saved-searches");
+        savedToggle.setBackground(new android.graphics.drawable.RippleDrawable(
+                ColorStateList.valueOf((accent&0xffffff)|0x33000000),null,bg(Color.WHITE,false)));
+        group.addView(savedToggle,new LinearLayout.LayoutParams(-1,-2));
+        savedRows=column();
+        savedRows.setTag("saved-list-items");
+        savedRows.setPadding(dp(8),0,dp(8),dp(2));
+        group.addView(savedRows,new LinearLayout.LayoutParams(-1,-2));
+        collapseBookmarks();
+        lineGap(panel,caption(AppText.saved_search_empty),0);
+    }
+    private void collapseBookmarks(){
+        savedRequest++;
+        savedRows.setVisibility(View.GONE);
+        savedRows.removeAllViews();
+        savedArrow(savedToggle,R.drawable.entry_expand,muted);
     }
     private void showBookmarks(){
         LinearLayout target=savedRows;
+        int request=++savedRequest;
         java.util.List<Store.SavedList> lists=new java.util.ArrayList<>();
         listAction(db->{lists.addAll(db.savedLists());return true;},()->{
-            if(target!=savedRows)return;
-            target.removeAllViews();
-            if(lists.isEmpty())line(target,caption(AppText.saved_list_none));
-            for(Store.SavedList item:lists){
-                divider(target,0,0);
-                TextView entry=text(item.name,14,false);
-                entry.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-                entry.setMinHeight(dp(44));entry.setPadding(dp(14),dp(8),dp(14),dp(8));
-                entry.setBackground(new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(accentSoft),null,new android.graphics.drawable.ColorDrawable(0xffffffff)));
-                entry.setOnClickListener(v->openBookmark(item));
-                target.addView(entry,new LinearLayout.LayoutParams(-1,-2));
-            }
-            target.setVisibility(View.VISIBLE);
+            if(target==null||target!=savedRows||request!=savedRequest)return;
+            renderBookmarks(lists);
         });
+    }
+    void renderBookmarks(java.util.List<Store.SavedList> lists){
+        savedRows.removeAllViews();
+        if(lists.isEmpty()){
+            TextView empty=caption(AppText.saved_list_none);
+            empty.setGravity(Gravity.CENTER);
+            line(savedRows,empty);
+        }
+        for(Store.SavedList item:lists){
+            Button entry=button(item.name,()->openBookmark(item));
+            entry.setTag("saved-list-entry");
+            entry.setTextSize(sp(14));
+            if(android.os.Build.VERSION.SDK_INT>=29)entry.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED);
+            entry.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+            styleButton(entry,raised,foreground,false);
+            savedArrow(entry,R.drawable.entry_back,accent);
+            lineGap(savedRows,entry,6);
+        }
+        savedArrow(savedToggle,R.drawable.entry_up,accent);
+        savedRows.setVisibility(View.VISIBLE);
     }
     private boolean canSaveResults(){
         return total>0&&!requestKey.isEmpty()&&!busy&&!clearingSearch&&!searchDownloading;
@@ -3226,18 +3308,33 @@ final class NativeUi {
     }
     private void settingsEntry(LinearLayout parent,String page,String label,String description,int resource){
         LinearLayout tile=row();
-        card(tile);boolean desktop=layoutWidth()>=1100;
-        tile.setBackground(cardSurface(raised,surface,20));
+        boolean desktop=layoutWidth()>=1100;
+        boolean light="light".equals(settings.theme);
+        // Pool the menu accents into the same violet, blue and mint family as the logo.
+        int tint;
+        switch(page){
+            case "storage":case "duplicates":case "guide":tint=mint;break;
+            case "filter":case "catalog":tint=light?0xff205ca4:0xff89caff;break;
+            default:tint=accent;
+        }
+        int glow=CardSurfaceDrawable.mix(raised,tint,light?0.09f:0.16f);
+        int edge=CardSurfaceDrawable.mix(border,tint,0.30f);
+        GradientDrawable background=new GradientDrawable(GradientDrawable.Orientation.TR_BL,
+                new int[]{glow,CardSurfaceDrawable.mix(surface,tint,0.045f),surface});
+        background.setCornerRadius(dp(20));
+        background.setStroke(Math.max(1,dp(1)),edge);
+        tile.setBackground(background);
         tile.setPadding(dp(desktop?20:14),dp(desktop?24:14),dp(desktop?20:14),dp(desktop?24:14));
         tile.setMinimumHeight(dp(desktop?138:layoutWidth()>=760?90:78));
         tile.setForeground(new android.graphics.drawable.RippleDrawable(
-                ColorStateList.valueOf(0x22009e80),null,bg(Color.WHITE,false)));
+                ColorStateList.valueOf((tint&0x00ffffff)|0x28000000),null,gradient(Color.WHITE,Color.WHITE,0,20)));
         tile.setOnClickListener(v->openSettingsPage(page));
         tile.setFocusable(true);
         ImageView icon=new ImageView(host);
-        icon.setImageDrawable(tintedIcon(resource,accent,desktop?28:22));
+        icon.setImageDrawable(tintedIcon(resource,tint,desktop?28:22));
         icon.setScaleType(ImageView.ScaleType.CENTER);
-        icon.setBackground(gradient(accentSoft,raised,border,14));
+        icon.setBackground(gradient(CardSurfaceDrawable.mix(control,tint,light?0.06f:0.16f),
+                control,CardSurfaceDrawable.mix(edge,tint,0.38f),14));
         LinearLayout.LayoutParams iconLayout=new LinearLayout.LayoutParams(dp(desktop?54:40),dp(desktop?54:40));
         iconLayout.setMarginEnd(dp(12));
         tile.addView(icon,iconLayout);
@@ -3246,7 +3343,7 @@ final class NativeUi {
         copy.addView(caption(description));
         tile.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
         ImageView chevron=new ImageView(host);
-        chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,accent,18));
+        chevron.setImageDrawable(tintedIcon(R.drawable.entry_back,tint,18));
         chevron.setScaleType(ImageView.ScaleType.CENTER);
         tile.addView(chevron,new LinearLayout.LayoutParams(dp(25),dp(28)));
         lineGap(parent,tile,12);

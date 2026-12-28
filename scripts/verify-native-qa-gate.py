@@ -41,6 +41,7 @@ def verify(jobs,before_performance_merge=False,shirbot_deferred=False):
     for job in jobs:
         name=job["name"]
         if name in ("publish-preview","publish-preview / publish"):continue
+        if name=="verify-desktop" and job.get("conclusion")=="skipped":continue
         key=canonical(name)
         if before_performance_merge and key=="merge-verified":
             if job.get("conclusion") not in (None,"success"):failed.append(key)
@@ -51,6 +52,7 @@ def verify(jobs,before_performance_merge=False,shirbot_deferred=False):
     # Old immutable releases remain verifiable against their original full
     # matrix; a partial legacy run must never qualify as the new policy.
     required=DARK_REQUIRED if "responsive-established (29, standard-phone)" in seen else LEGACY_REQUIRED
+    if "verify-desktop / desktop" in seen:required=required|{"verify-desktop / desktop"}
     if active:required=required|GESHER_REQUIRED
     if performance:
         required=(PERFORMANCE_DEFERRED_REQUIRED if shirbot_deferred else PERFORMANCE_REQUIRED)-({"merge-verified"} if before_performance_merge else set())
@@ -62,6 +64,15 @@ def verify(jobs,before_performance_merge=False,shirbot_deferred=False):
     return len(seen)
 
 class Tests(unittest.TestCase):
+    def test_desktop_verification(self):
+        jobs=self.sample()
+        desktop={"name":"verify-desktop / desktop","conclusion":"success"}
+        self.assertEqual(verify(jobs+[{"name":"verify-desktop","conclusion":"skipped"}]),len(jobs))
+        self.assertEqual(verify(jobs+[desktop]),len(jobs)+1)
+        for bad in ["failure","cancelled",None]:
+            with self.assertRaises(ValueError):verify(jobs+[dict(desktop,conclusion=bad)])
+        with self.assertRaises(ValueError):verify(jobs+[desktop,desktop])
+
     def sample(self,required=REQUIRED):
         jobs=[]
         for key in sorted(required):

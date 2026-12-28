@@ -58,7 +58,38 @@ final class WindowsView extends JPanel {
     }
     final JCheckBox hebrewDates=check("hebrew_dates"),preferSmaller=check("smaller_files"),exactGroups=check("exact_groups");
     static final List<String> preferenceKeys=List.of("no_preference","nigun","news","shmil","bot");
-    final JComboBox<String> preferred=new JComboBox<>(preferenceKeys.stream().map(WindowsView::tr).toArray(String[]::new));
+    final List<JComboBox<String>> ranks=new ArrayList<>();
+    boolean ranking;
+    private String priority="no_preference";
+    String priority(){return priority;}
+    static boolean validPriority(String value){
+        if("no_preference".equals(value))return true;
+        List<String> ids=Arrays.asList(value.split(",",-1));
+        return !ids.contains("no_preference")&&preferenceKeys.containsAll(ids)
+                &&new HashSet<>(ids).size()==ids.size();
+    }
+    void priority(String value){
+        priority=validPriority(value)?value:"no_preference";
+        var order=priority.split(",");
+        ranking=true;
+        try{
+            for(int i=0;i<ranks.size();i++)ranks.get(i).setSelectedIndex(i<order.length?preferenceKeys.indexOf(order[i]):0);
+        }finally{ranking=false;}
+    }
+    void rank(int slot){
+        if(ranking)return;
+        int selected=ranks.get(slot).getSelectedIndex();
+        List<String> order=new ArrayList<>();
+        if(!priority.equals("no_preference"))order.addAll(Arrays.asList(priority.split(",")));
+        if(selected==0){
+            if(slot<order.size())order.remove(slot);
+        }else{
+            String source=preferenceKeys.get(selected);
+            order.remove(source);
+            order.add(Math.min(slot,order.size()),source);
+        }
+        priority(order.isEmpty()?"no_preference":String.join(",",order));
+    }
     final JComboBox<String> density=new JComboBox<>(new String[]{tr("compact"),tr("normal"),tr("spacious")});
     private JPanel pickerRow(String key,JPanel picker){
         JPanel row=new JPanel(new BorderLayout(6,0));row.setOpaque(false);
@@ -132,6 +163,20 @@ final class WindowsView extends JPanel {
             return true;
         }
     }
+    final JCheckBox fixedStart=check("fixed_start");
+    final JSpinner updateFrom=date();
+    final HebrewPicker updateHebrew=new HebrewPicker(updateFrom);
+    private JPanel rollingRow;
+    private final JPanel fixedRow=band(label(tr("from"),INK,16),updateFrom);
+    private final JPanel fixedHebrewRow=band(pickerRow("from",updateHebrew));
+    void updateRange(){
+        boolean fixed=fixedStart.isSelected();
+        boolean hebrew=fixed&&hebrewDates.isSelected()&&updateHebrew.sync();
+        rollingRow.setVisible(!fixed);
+        fixedRow.setVisible(fixed&&!hebrew);
+        fixedHebrewRow.setVisible(hebrew);
+        revalidate();
+    }
     HebrewPicker fromHebrew,toHebrew;
     private JPanel hebrewLine,datesPanel;
     void calendarLabels(){
@@ -140,6 +185,7 @@ final class WindowsView extends JPanel {
         hebrew=hebrew&&fromHebrew.sync()&&toHebrew.sync();
         datesPanel.setVisible(!hebrew);
         hebrewLine.setVisible(hebrew);
+        if(rollingRow!=null)updateRange();
         repaint();
     }
     final JCheckBox dailyCatalog=check("daily_catalog");
@@ -165,6 +211,24 @@ final class WindowsView extends JPanel {
             Integer.parseInt(resetDay.getText().strip()),current.maximum(),current.defer(),current.words());
         return new WindowsLimits(current.daily(),current.monthly(),current.reset(),Integer.parseInt(maximumMb.getText().strip()),
             Integer.parseInt(deferMb.getText().strip()),Arrays.asList(excluded.getText().split(",")));
+    }
+    static JPanel quotaPresets(JTextField field,int... sizes){
+        JButton[] buttons=new JButton[sizes.length];
+        for(int i=0;i<sizes.length;i++){
+            int size=sizes[i];
+            var button=actionButton(size<1024?"quota_mb":"quota_gb",false,size<1024?size:size/1024);
+            button.addActionListener(e->field.setText(Integer.toString(size)));
+            buttons[i]=button;
+        }
+        Runnable mark=()->{
+            for(int i=0;i<sizes.length;i++){
+                boolean active=Integer.toString(sizes[i]).equals(field.getText().strip());
+                buttons[i].setBackground(active?ACTIVE:BG);
+                buttons[i].setForeground(active?ACCENT:INK);
+            }
+        };
+        onText(field,mark);mark.run();
+        return band(buttons);
     }
     private static void limitField(JPanel group,String key,JTextField field){
         input(field);field.setHorizontalAlignment(SwingConstants.CENTER);
@@ -271,6 +335,7 @@ final class WindowsView extends JPanel {
     final JLabel libraryCount=label("",new Color(0x68dfcd),21);
     final JList<String> library=new JList<>(),savedLists=new JList<>();
     final JPanel savedDetails=column();
+    private final JScrollPane savedChoices=scroll(savedLists);
     final Table rows=new Table(),sourceRows=new Table();
     final Map<String,JLabel> sourceTotals=new LinkedHashMap<>();
     final Map<String,JButton> sourceActions=new LinkedHashMap<>();
@@ -418,8 +483,8 @@ final class WindowsView extends JPanel {
     private boolean isNavigation(String key){
         return java.util.Arrays.asList("home","search","library","sources","journal","settings").contains(key);
     }
-    static JButton actionButton(String key,boolean nav){
-        JButton b=new JButton(tr(key.startsWith("back_")?"back_settings":key)){
+    static JButton actionButton(String key,boolean nav,Object... values){
+        JButton b=new JButton(tr(key.startsWith("back_")?"back_settings":key,values)){
             @Override protected void paintComponent(Graphics g){
                 ((Graphics2D)g).setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
@@ -427,6 +492,13 @@ final class WindowsView extends JPanel {
                 if(nav){
                     if(getBackground().equals(ACTIVE)||getModel().isRollover()||isFocusOwner())
                         g.fillRoundRect(6,0,getWidth()-12,getHeight(),22,22);
+                }else if(getClientProperty("menuAccent") instanceof Color tone){
+                    Graphics2D pen=(Graphics2D)g.create();
+                    pen.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
+                    pen.setPaint(new GradientPaint(getWidth(),0,new Color(tone.getRed(),tone.getGreen(),tone.getBlue(),48),
+                            0,getHeight(),new Color(tone.getRed(),tone.getGreen(),tone.getBlue(),3)));
+                    pen.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
+                    pen.dispose();
                 }else g.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
                 if(!nav&&!getBackground().equals(ACCENT)){g.setColor(isFocusOwner()||getBackground().equals(ACTIVE)?ACCENT:EDGE);g.drawRoundRect(1,1,getWidth()-3,getHeight()-3,17,17);}
                 super.paintComponent(g);
@@ -503,9 +575,17 @@ final class WindowsView extends JPanel {
         actions.get("detach_folder").setVisible(!busy&&attached);
         scanInfo.getParent().revalidate();
     }
+    final JCheckBox copiesOnly=check("copies_only");
     Map<String,WindowsCopies.Pair> duplicates=Map.of();
     void markCopies(Map<String,WindowsCopies.Pair> found){
         duplicates=found;
+        copiesOnly.setVisible(!found.isEmpty());
+        copiesOnly.setText(tr("copies_count",found.size()));
+        if(copiesOnly.isSelected()){
+            if(found.isEmpty())copiesOnly.setSelected(false);
+            filterLibrary();
+        }
+        copiesOnly.getParent().revalidate();
         updateRecycle();
         library.repaint();
     }
@@ -525,13 +605,28 @@ final class WindowsView extends JPanel {
     private void filterLibrary(){
         String q=libraryQuery.getText().strip().toLowerCase(Locale.ROOT);
         String[] visible=java.util.stream.IntStream.range(0,files.size())
-                .filter(i->q.isEmpty()||fileNames.get(i).contains(q)).mapToObj(files::get).toArray(String[]::new);
+                .filter(i->q.isEmpty()||fileNames.get(i).contains(q)).mapToObj(files::get)
+                .filter(path->!copiesOnly.isSelected()||duplicates.containsKey(path)).toArray(String[]::new);
         library.setListData(visible);
         libraryCount.setText(tr("library_count",visible.length,files.size()));
     }
     private void preference(JPanel menu,String key,String icon,JPanel pane){
         JButton entry=button(key);
-        entry.setIcon(icon(icon,"b69fff",24));entry.setHorizontalAlignment(SwingConstants.RIGHT);
+        Color tone=switch(key){
+            case "storage","filtering","reference_section","guide"->new Color(0x79d8bd);
+            case "archive_options","catalog_options"->new Color(0x89caff);
+            default->ACCENT;
+        };
+        entry.putClientProperty("menuAccent",tone);
+        var image=new java.awt.image.BufferedImage(24,24,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics=image.createGraphics();
+        try{
+            icon(icon,"b69fff",24).paintIcon(entry,graphics,0,0);
+            graphics.setComposite(AlphaComposite.SrcIn);
+            graphics.setColor(tone);
+            graphics.fillRect(0,0,24,24);
+        }finally{graphics.dispose();}
+        entry.setIcon(new ImageIcon(image));entry.setHorizontalAlignment(SwingConstants.RIGHT);
         entry.setIconTextGap(14);entry.setFont(BOLD.deriveFont(18f));entry.setBackground(PANEL);
         entry.setBorder(new EmptyBorder(8,12,8,12));entry.setPreferredSize(new Dimension(252,48));
         entry.setHorizontalTextPosition(SwingConstants.LEFT);
@@ -626,7 +721,7 @@ final class WindowsView extends JPanel {
         from.addChangeListener(e->calendarLabels());to.addChangeListener(e->calendarLabels());
         hebrewDates.addItemListener(e->calendarLabels());calendarLabels();
         searchFields.setOpaque(false);searchFields.add(name,"name");searchFields.add(range,"range");
-        for(JSpinner spinner:List.of(from,to,days)){
+        for(JSpinner spinner:List.of(from,to,days,updateFrom)){
             spinner.setUI(new javax.swing.plaf.basic.BasicSpinnerUI(){
                 protected Component createNextButton(){JButton b=chevron(true);installNextButtonListeners(b);return b;}
                 protected Component createPreviousButton(){JButton b=chevron(false);installPreviousButtonListeners(b);return b;}
@@ -717,18 +812,57 @@ final class WindowsView extends JPanel {
         history.addListSelectionListener(e->actions.get("play_history").setEnabled(history.getSelectedIndex()>=0));
         actions.get("play_history").setEnabled(false);
         highlight("select",true);
-        saveBar.add(band(section("saved_title","action_bookmark")));saveBar.add(band(button("save")));saveBar.add(band(button("saved")));saveBar.add(band(hint("saved_help")));
+        saveBar.add(band(button("save")));
+        saveBar.add(band(button("saved")));
         savedLists.setBackground(BG);savedLists.setForeground(INK);savedLists.setFont(BASE);
         savedLists.setSelectionBackground(ACTIVE);savedLists.setSelectionForeground(ACCENT);
-        savedLists.setFixedCellHeight(34);savedLists.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        savedLists.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        savedLists.setFixedCellHeight(42);savedLists.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         savedLists.setCellRenderer((list,value,index,selected,focus)->{
-            JLabel item=label("",selected?ACCENT:INK,15);item.putClientProperty("html.disable",Boolean.TRUE);item.setText(value);
-            item.setBorder(new EmptyBorder(4,10,4,10));item.setOpaque(true);item.setBackground(selected?ACTIVE:BG);
-            item.setHorizontalAlignment(SwingConstants.RIGHT);return item;
+            JLabel item=new JLabel(){
+                @Override protected void paintComponent(Graphics g){
+                    Graphics2D pen=(Graphics2D)g.create();
+                    pen.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                    pen.setColor(selected?ACTIVE:PANEL);
+                    pen.fillRoundRect(5,2,getWidth()-10,getHeight()-4,16,16);
+                    pen.setColor(selected||focus?ACCENT:EDGE);
+                    pen.drawRoundRect(5,2,getWidth()-11,getHeight()-5,16,16);
+                    int y=getHeight()/2;
+                    pen.setColor(ACCENT);
+                    pen.setStroke(new BasicStroke(1.6f));
+                    pen.drawPolyline(new int[]{21,16,21},new int[]{y-5,y,y+5},3);
+                    pen.dispose();
+                    super.paintComponent(g);
+                }
+            };
+            item.putClientProperty("html.disable",Boolean.TRUE);item.setText(value);item.setToolTipText(" "+value);
+            item.setFont(BOLD);item.setForeground(selected?ACCENT:INK);
+            item.setBorder(new EmptyBorder(4,28,4,28));
+            item.setHorizontalAlignment(SwingConstants.CENTER);return item;
         });
-        JScrollPane choices=scroll(savedLists);choices.setPreferredSize(new Dimension(310,112));
-        savedDetails.add(choices);savedDetails.add(band(button("open"),button("rename")));savedDetails.add(band(button("remove")));
+        savedChoices.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        savedChoices.setOpaque(false);
+        savedLists.setOpaque(false);
+        savedChoices.getViewport().setOpaque(false);
+        savedChoices.getViewport().addChangeListener(e->{
+            int width=savedChoices.getViewport().getExtentSize().width;
+            if(width>0&&savedLists.getFixedCellWidth()!=width)savedLists.setFixedCellWidth(width);
+        });
+        savedDetails.add(savedChoices);savedDetails.add(band(button("open"),button("rename")));savedDetails.add(band(button("remove")));
         savedDetails.setVisible(false);saveBar.add(savedDetails);
+        saveBar.add(band(hint("saved_help")));
+        savedLists.getInputMap().put(KeyStroke.getKeyStroke("ENTER"),"open");
+        savedLists.getActionMap().put("open",new AbstractAction(){
+            public void actionPerformed(java.awt.event.ActionEvent e){actions.get("open").doClick();}
+        });
+        savedLists.addMouseListener(new java.awt.event.MouseAdapter(){
+            @Override public void mouseClicked(java.awt.event.MouseEvent e){
+                if(e.getClickCount()!=2||!SwingUtilities.isLeftMouseButton(e))return;
+                int index=savedLists.locationToIndex(e.getPoint());
+                if(index>=0&&savedLists.getCellBounds(index,index).contains(e.getPoint()))
+                    actions.get("open").doClick();
+            }
+        });
         top.add(Box.createVerticalStrut(10));top.add(downloadBar);
         top.add(Box.createVerticalStrut(10));top.add(saveBar);
         Component controls=topAligned(top);
@@ -766,7 +900,7 @@ final class WindowsView extends JPanel {
         }
         for(int minutes:WindowsSchedule.PERIODS)period.addItem(tr("period_"+minutes));
         period.setSelectedIndex(1);
-        for(var choice:List.of(startAt,endAt,period,months,density,preferred)){
+        for(var choice:List.of(startAt,endAt,period,months,density)){
             styleChoice(choice);
             var renderer=new DefaultListCellRenderer();renderer.setHorizontalAlignment(SwingConstants.CENTER);
             choice.setRenderer(renderer);
@@ -777,7 +911,15 @@ final class WindowsView extends JPanel {
         var editor=((JSpinner.DefaultEditor)days.getEditor()).getTextField();
         editor.setFont(BOLD);editor.setBackground(BG);editor.setForeground(INK);editor.setCaretColor(INK);
         editor.setHorizontalAlignment(JTextField.CENTER);days.setPreferredSize(new Dimension(84,34));
-        line(updates,label(tr("days"),INK,15),days);
+        var updateModel=(SpinnerDateModel)updateFrom.getModel();
+        updateModel.setStart(Date.from(LocalDate.ofEpochDay(0).atStartOfDay(ZoneId.systemDefault()).toInstant()));
+        updateModel.setEnd(Date.from(LocalDate.of(9999,12,31).atTime(23,59,59).atZone(ZoneId.systemDefault()).toInstant()));
+        line(updates,fixedStart);
+        rollingRow=band(label(tr("days"),INK,16),days);
+        updates.add(rollingRow);updates.add(fixedRow);updates.add(fixedHebrewRow);
+        fixedStart.addItemListener(e->updateRange());
+        updateFrom.addChangeListener(e->updateRange());
+        updateRange();
         storage.add(band(section("storage","entry_folder")));
         storage.add(band(button("choose")));folder.setHorizontalAlignment(SwingConstants.CENTER);
         storage.add(band(folder));
@@ -799,9 +941,9 @@ final class WindowsView extends JPanel {
         line(duplicates,exactGroups);line(duplicates,preferSmaller);
         filter.addItemListener(e->{
             exactGroups.setEnabled(filter.isSelected());preferSmaller.setEnabled(filter.isSelected());
-            preferred.setEnabled(filter.isSelected());
+
         });
-        duplicates.add(band(label(tr("preferred_source"),INK,16),preferred));
+
         JPanel appearance=card();appearance.add(band(section("appearance","entry_theme")));
         line(appearance,hebrewDates);
         density.setSelectedIndex(1);
@@ -812,11 +954,11 @@ final class WindowsView extends JPanel {
         duplicates.add(band(scheduleHint("words_help")));input(excluded);duplicates.add(band(excluded));
         duplicates.add(band(button("apply_filters")));
         JPanel packages=card();
-        packages.add(band(section("archive_options","entry_folder")));
+        packages.add(band(section("archive_options","entry_archive")));
         line(packages,archives);line(packages,unpack);line(packages,removeZip);
         packages.add(band(scheduleHint("archive_help")));
         archiveControls();
-        JPanel reference=card();reference.add(band(section("reference_section","entry_folder")));
+        JPanel reference=card();reference.add(band(section("reference_section","entry_folder_scan")));
         line(reference,compareBytes);
         reference.add(band(scheduleHint("reference_note")));
         reference.add(band(scheduleHint("reference_fallback")));
@@ -825,7 +967,10 @@ final class WindowsView extends JPanel {
         referenceBusy(false);
         JPanel quota=card();quota.add(band(section("quota","entry_network_quota")));
         usageLine.setHorizontalAlignment(SwingConstants.RIGHT);quota.add(band(usageLine));
-        limitField(quota,"daily_limit",dailyMb);limitField(quota,"monthly_limit",monthlyMb);
+        limitField(quota,"daily_limit",dailyMb);
+        quota.add(quotaPresets(dailyMb,100,500,1024,2048));
+        limitField(quota,"monthly_limit",monthlyMb);
+        quota.add(quotaPresets(monthlyMb,1024,5120,10240,20480));
         limitField(quota,"reset_limit",resetDay);
         quota.add(band(scheduleHint("quota_hint")));quota.add(band(button("apply_quota")));
         JPanel catalogPanel=card();
@@ -847,8 +992,8 @@ final class WindowsView extends JPanel {
         preference(menu,"schedule","entry_time",updates);
         preference(menu,"storage","entry_folder",storage);
         preference(menu,"filtering","entry_shield",duplicates);
-        preference(menu,"reference_section","entry_folder",reference);
-        preference(menu,"archive_options","entry_folder",packages);
+        preference(menu,"reference_section","entry_folder_scan",reference);
+        preference(menu,"archive_options","entry_archive",packages);
         preference(menu,"quota","entry_network_quota",quota);
         preference(menu,"appearance","entry_theme",appearance);
         preference(menu,"computer","nav_settings",computer);
@@ -883,7 +1028,23 @@ final class WindowsView extends JPanel {
             browse.addActionListener(e->browse(key));
             source.add(band(browse));grid.add(source);
         }
-        src.add(grid);src.add(band(hint("format")));
+        src.add(grid);
+        JPanel ordering=card();
+        ordering.add(band(section("preferred_source","entry_switch_source")));
+        ordering.add(band(scheduleHint("priority_help")));
+        for(int i=0;i<4;i++){
+            int slot=i;
+            var choice=new JComboBox<>(preferenceKeys.stream().map(WindowsView::tr).toArray(String[]::new));
+            styleChoice(choice);
+            var renderer=new DefaultListCellRenderer();renderer.setHorizontalAlignment(SwingConstants.CENTER);
+            choice.setRenderer(renderer);
+            String rankLabel=tr("priority_slot",slot+1);
+            choice.getAccessibleContext().setAccessibleName(rankLabel);
+            ranks.add(choice);
+            choice.addActionListener(e->rank(slot));
+            ordering.add(band(label(rankLabel,INK,16),choice));
+        }
+        src.add(Box.createVerticalStrut(10));src.add(ordering);src.add(band(hint("format")));
         JPanel sourcePage=new JPanel(new BorderLayout(14,0));sourcePage.setOpaque(false);
         Component sourceControls=topAligned(src);sourceControls.setPreferredSize(new Dimension(388,400));
         sourcePage.add(sourceControls,BorderLayout.EAST);
@@ -921,7 +1082,9 @@ final class WindowsView extends JPanel {
         actions.get("stop_scan").setVisible(false);actions.get("detach_folder").setVisible(false);
         summary.add(band(scanInfo));
         scanInfo.setText(tr("scan_help"));
-        summary.add(band(section("filter_files","nav_library")));
+        copiesOnly.setVisible(false);
+        copiesOnly.addActionListener(e->filterLibrary());
+        summary.add(band(section("filter_files","nav_library"),copiesOnly));
         input(libraryQuery);summary.add(band(libraryQuery));lib.add(summary,BorderLayout.NORTH);
         onText(libraryQuery,this::filterLibrary);
         filterLibrary();
@@ -930,7 +1093,7 @@ final class WindowsView extends JPanel {
         library.setFixedCellWidth(800);library.setFixedCellHeight(82);
         JPanel fileCard=listCard();
         JLabel fileName=label("",INK,16),filePath=label("",FAINT,14);
-        fileName.setIcon(icon("entry_folder","b69fff",20));
+        fileName.setIcon(icon("track_note","b69fff",20));
         fileName.setHorizontalTextPosition(SwingConstants.LEFT);
         for(JLabel field:List.of(fileName,filePath)){
             field.putClientProperty("html.disable",Boolean.TRUE);
@@ -1028,9 +1191,19 @@ final class WindowsView extends JPanel {
     void showSaved(List<String> names){
         savedLists.setListData(names.toArray(String[]::new));savedDetails.setVisible(!names.isEmpty());
         if(!names.isEmpty())savedLists.setSelectedIndex(0);
+        savedLists.setVisibleRowCount(Math.max(1,Math.min(3,names.size())));
+        savedChoices.setPreferredSize(new Dimension(310,savedLists.getVisibleRowCount()*savedLists.getFixedCellHeight()));
+        // Invalidate both nested BoxLayouts before the outer scroll pane
+        // asks for the expanded height, including on the first opening.
+        savedDetails.invalidate();
+        saveBar.invalidate();
+        saveBar.getParent().invalidate();
         saveBar.revalidate();saveBar.repaint();
-        if(!names.isEmpty())SwingUtilities.invokeLater(()->savedDetails.scrollRectToVisible(
-                new Rectangle(0,0,savedDetails.getWidth(),savedDetails.getHeight())));
+        if(!names.isEmpty())SwingUtilities.invokeLater(this::revealSaved);
+    }
+    void revealSaved(){
+        if(savedDetails.isVisible()&&saveBar.isVisible())
+            savedDetails.scrollRectToVisible(new Rectangle(0,0,savedDetails.getWidth(),savedDetails.getHeight()));
     }
     void catalogVerified(long timestamp){
         String date=timestamp<=0?tr("no_catalog"):tr("catalog",java.time.Instant.ofEpochMilli(timestamp)

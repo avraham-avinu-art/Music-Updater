@@ -356,6 +356,25 @@ public final class StoreInstrumentedTest {
         store.clearLibraryListing();assertEquals("{}",store.readState("libraryIndexSync","{}"));assertEquals(home,store.readState("sync",""));
     }
 
+    @Test public void libraryScanDistinguishesMissingTagsHiddenAndReplacedFiles() {
+        String uri="content://test/scan-state";
+        AudioHasher.Hashes original=hashes('a','b','c');
+        store.recordFile(uri,"content://test/tree","Original.mp3",original.size,1234,original);
+        assertEquals(Store.LibraryIndex.CHANGED,store.libraryIndex(uri,original.size,1234));
+        store.recordExisting(uri,"Original.mp3",original);
+        assertEquals(Store.LibraryIndex.TAGS_NEEDED,store.libraryIndex(uri,original.size,1234));
+        store.recordMetadata(uri,AudioMetadata.empty());
+        assertEquals(Store.LibraryIndex.CURRENT,store.libraryIndex(uri,original.size,1234));
+        store.clearLibraryListing();
+        assertEquals(Store.LibraryIndex.HIDDEN,store.libraryIndex(uri,original.size,1234));
+        assertEquals(0,store.visibleLibrarySavedCount());
+        store.revealLibraryFile(uri);
+        assertEquals(Store.LibraryIndex.CURRENT,store.libraryIndex(uri,original.size,1234));
+        assertEquals(Store.LibraryIndex.CHANGED,store.libraryIndex(uri,original.size+1,1234));
+        assertEquals(Store.LibraryIndex.CHANGED,store.libraryIndex(uri,original.size,1235));
+        assertEquals(Store.LibraryIndex.CHANGED,store.libraryIndex(uri,original.size,0));
+    }
+
     @Test public void indexedExistingFileAppearsInHistoryAndMatchesRenamedAudio() throws Exception {
         String uri = "content://test/existing";
         AudioHasher.Hashes original = hashes('a', 'b', 'c');

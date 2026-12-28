@@ -46,6 +46,23 @@ public class WindowsViewTest {
         SwingUtilities.invokeAndWait(()->{
             WindowsView.theme();
             var v=new WindowsView();
+            var field=new javax.swing.JTextField("5120");
+            var presets=(javax.swing.JPanel)WindowsView.quotaPresets(field,1024,5120,10240,20480).getComponent(0);
+            assertEquals(WindowsView.ACTIVE,presets.getComponent(1).getBackground());
+            ((javax.swing.JButton)presets.getComponent(3)).doClick(0);
+            assertEquals("20480",field.getText());
+            field.setText("12345");
+            assertEquals(WindowsView.BG,presets.getComponent(3).getBackground());
+            v.priority("news");
+            v.ranks.get(1).setSelectedIndex(4);
+            assertEquals("news,bot",v.priority());
+            v.ranks.get(0).setSelectedIndex(4);
+            assertEquals("bot,news",v.priority());
+            v.ranks.get(0).setSelectedIndex(0);
+            assertEquals("news",v.priority());
+            assertFalse(WindowsView.validPriority("bot,bot"));
+            assertFalse(WindowsView.validPriority("news,unknown"));
+            v.priority("no_preference");
             v.rows.tracks=java.util.List.of(new WindowsCatalog.Track("news","1","מקהלת מלכות","ניגון של שמחה","",1798234000000L,5344334,1,"audio/mpeg","",""));
             assertTrue(WindowsView.BASE.canDisplayUpTo("מוזיקה 123")==-1);
             assertTrue(WindowsView.BOLD.getFontName(java.util.Locale.ROOT).contains("Bold"));
@@ -81,6 +98,17 @@ public class WindowsViewTest {
                     v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);layout(v);
                     if(key.equals("library")){
                         v.libraryFiles(paths);v.markCopies(copies);
+                        assertTrue(v.copiesOnly.isVisible());
+                        v.copiesOnly.doClick(0);
+                        assertEquals(copies.size(),v.library.getModel().getSize());
+                        v.libraryQuery.setText("missing-search-value");
+                        assertEquals(0,v.library.getModel().getSize());
+                        v.libraryQuery.setText("");
+                        v.markCopies(java.util.Map.of());
+                        assertFalse(v.copiesOnly.isSelected());
+                        assertFalse(v.copiesOnly.isVisible());
+                        assertEquals(paths.length,v.library.getModel().getSize());
+                        v.markCopies(copies);
                         v.library.setSelectedIndex(0);assertFalse(v.actions.get("recycle_copy").isVisible());
                         v.library.setSelectedIndex(1);assertTrue(v.actions.get("recycle_copy").isVisible());
                         v.markCopies(java.util.Map.of());assertFalse(v.actions.get("recycle_copy").isVisible());
@@ -91,6 +119,15 @@ public class WindowsViewTest {
                         for(String item:java.util.List.of("schedule","storage","filtering","reference_section","archive_options","quota","appearance","computer","guide","catalog_options")){
                             v.actions.get(item).doClick(0);layout(v);
                             assertTrue(v.actions.get(item).isVisible());assertEquals(WindowsView.ACTIVE,v.actions.get(item).getBackground());
+                            if(item.equals("schedule")){
+                                var before=WindowsView.day(v.updateFrom);
+                                v.fixedStart.setSelected(true);v.hebrewDates.setSelected(true);
+                                assertTrue(v.updateHebrew.getParent().isVisible());
+                                assertEquals(before,WindowsView.day(v.updateFrom));
+                                v.hebrewDates.setSelected(false);
+                                assertTrue(v.updateFrom.getParent().isVisible());
+                                v.fixedStart.setSelected(false);assertTrue(v.days.getParent().isVisible());
+                            }
                             if(item.equals("storage"))v.months.setSelectedIndex(2);
                             {
                                 v.schedule(new WindowsSchedule(1,0,0,60));
@@ -116,6 +153,23 @@ public class WindowsViewTest {
                         v.showSaved(java.util.List.of("ניגון","ניגון (2)"));layout(v);layout(v);
                         assertTrue(v.savedDetails.isVisible());assertEquals("ניגון",v.savedLists.getSelectedValue());
                         for(String name:new String[]{"rename","remove","open"})assertTrue(name,v.actions.get(name).getWidth()>=v.actions.get(name).getPreferredSize().width);
+                        assertTrue(SwingUtilities.isDescendingFrom(v.actions.get("save"),(Container)v.saveBar.getComponent(0)));
+                        assertTrue(SwingUtilities.isDescendingFrom(v.actions.get("saved"),(Container)v.saveBar.getComponent(1)));
+                        var renderer=v.savedLists.getCellRenderer().getListCellRendererComponent(v.savedLists,"ניגון",0,true,true);
+                        assertEquals(SwingConstants.CENTER,((JLabel)renderer).getHorizontalAlignment());
+                        assertEquals("open",v.savedLists.getInputMap().get(KeyStroke.getKeyStroke("ENTER")));
+                        try{
+                            BufferedImage card=new BufferedImage(v.saveBar.getWidth(),v.saveBar.getHeight(),BufferedImage.TYPE_INT_RGB);
+                            Graphics2D canvas=card.createGraphics();
+                            try{v.saveBar.printAll(canvas);}finally{canvas.dispose();}
+                            javax.imageio.ImageIO.write(card,"PNG",Path.of("build","screens","saved"+size[0]+".png").toFile());
+                        }catch(Exception e){throw new IllegalStateException(e);}
+                        // This whole test runs on the EDT. Apply the deferred scroll after layout.
+                        v.revealSaved();layout(v);
+                        assertTrue(v.savedLists.getVisibleRect().toString(),
+                                v.savedLists.getVisibleRect().height>=2*v.savedLists.getFixedCellHeight());
+                        var remove=v.actions.get("remove");
+                        assertTrue(SwingUtilities.convertRectangle(remove.getParent(),remove.getBounds(),v.saveBar).getMaxY()<=v.saveBar.getHeight());
                         v.showSaved(java.util.List.of());layout(v);layout(v);
                     }
                     BufferedImage im=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_RGB);

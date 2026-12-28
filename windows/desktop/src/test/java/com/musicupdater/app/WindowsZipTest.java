@@ -40,10 +40,22 @@ public class WindowsZipTest {
         assertTrue(Files.isRegularFile(dir.resolve("album.zip")));
         assertFalse(Files.exists(root.getParent().resolve("outside.m4a")));
         assertFalse(Files.exists(dir.resolve("run.exe")));
-        var history=new WindowsLibrary(tmp.newFolder().toPath());
+        Path historyDir=tmp.newFolder().toPath();
+        var history=new WindowsLibrary(historyDir);
         var track=new WindowsCatalog.Track("news","a","","album","",0,size,0,WindowsZip.MIME,"","");
         history.record(track,saved.paths(),size);
         assertEquals(2,history.completed().size());
+        var reopened=new WindowsLibrary(historyDir);
+        var candidates=reopened.extracted();
+        Path temp=tmp.newFile().toPath();
+        Files.write(temp,bytes);
+        assertNull(WindowsDownloads.matchingSong(temp,Map.of(),()->false));
+        assertThrows(InterruptedIOException.class,()->WindowsDownloads.matchingSong(temp,candidates,()->true));
+        Path match=WindowsDownloads.matchingSong(temp,candidates,()->false);
+        assertNotNull(match);
+        assertEquals(-1,Files.mismatch(temp,match));
+        Files.delete(match);
+        assertNull(WindowsDownloads.matchingSong(temp,candidates,()->false));
         assertEquals(size,history.usage(WindowsLimits.DEFAULT,LocalDate.now(WindowsCatalog.ZONE)).today());
     }
     @Test public void removeOnlyAfterSuccessfulExtractionAndKeepZipWhenRequested()throws Exception{

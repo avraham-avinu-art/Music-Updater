@@ -21,7 +21,7 @@ final class CardSurfaceDrawable extends GradientDrawable {
         return result;
     }
 
-    private static int mix(int base,int hue,float amount){
+    static int mix(int base,int hue,float amount){
         float keep=1f-amount;
         return Color.argb(Color.alpha(base),
                 Math.round(Color.red(base)*keep+Color.red(hue)*amount),

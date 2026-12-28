@@ -1,5 +1,10 @@
 name: Windows desktop verification
 on:
+  workflow_call:
+    outputs:
+      installer_sha256:
+        description: SHA-256 of the tested installer
+        value: ${{ jobs.desktop.outputs.installer_sha256 }}
   workflow_dispatch:
   push:
     branches: [codex/windows-desktop]
@@ -11,6 +16,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   desktop:
+    outputs:
+      installer_sha256: ${{ steps.installed.outputs.sha256 }}
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
@@ -35,6 +42,7 @@ jobs:
         shell: pwsh
         run: .\gradlew.bat -p windows/desktop --no-daemon test installDist
       - name: Package and exercise the actual Windows launcher
+        id: installed
         shell: pwsh
         working-directory: windows/desktop
         run: |
@@ -55,7 +63,8 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Launcher exit code $($p.ExitCode)" }
           $uninstall = Start-Process -FilePath "$dest/unins000.exe" -ArgumentList '/VERYSILENT /NORESTART' -Wait -PassThru
           if ($uninstall.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
-          Get-FileHash build/MusicUpdater-Setup-x64.exe
+          $hash = (Get-FileHash build/MusicUpdater-Setup-x64.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         if: always()
         with:
