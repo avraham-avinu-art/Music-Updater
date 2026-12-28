@@ -28,6 +28,14 @@ enum WindowsMonths {
             }catch(IOException ex){throw new UncheckedIOException(ex);}
         }
     }
+    static String date(LocalDate day,boolean hebrew){
+        long n=day.toEpochDay();
+        if(hebrew&&n>=0&&n<Hebrew.names.lastKey()){
+            var month=Hebrew.names.floorEntry((int)n);
+            return HebrewYearFormatter.format(1+(int)n-month.getKey())+" "+month.getValue();
+        }
+        return DateTimeFormatter.ofPattern("dd/MM/uuuu",Locale.ROOT).format(day);
+    }
     String folder(long timestamp){
         if(this==NONE)return "";
         if(timestamp<=0)return tr("undated");

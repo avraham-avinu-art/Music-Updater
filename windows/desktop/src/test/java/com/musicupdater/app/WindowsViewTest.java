@@ -88,11 +88,11 @@ public class WindowsViewTest {
                         assertTrue(v.actions.get("recycle_copy").getWidth()>=v.actions.get("recycle_copy").getPreferredSize().width);
                     }
                     if(key.equals("settings")){
-                        for(String item:java.util.List.of("schedule","storage","filtering","computer","guide","catalog_options")){
+                        for(String item:java.util.List.of("schedule","storage","filtering","reference_section","quota","appearance","computer","guide","catalog_options")){
                             v.actions.get(item).doClick(0);layout(v);
-                            assertTrue(v.actions.get("back_"+item).getParent().getParent().getParent().isVisible());
+                            assertTrue(v.actions.get(item).isVisible());assertEquals(WindowsView.ACTIVE,v.actions.get(item).getBackground());
                             if(item.equals("storage"))v.months.setSelectedIndex(2);
-                            if(item.equals("schedule")||item.equals("storage")||item.equals("guide")||item.equals("catalog_options")){
+                            {
                                 v.schedule(new WindowsSchedule(1,0,0,60));
                                 v.weekdays[0].doClick(0);
                                 assertTrue(v.weekdays[0].isSelected());
@@ -109,7 +109,7 @@ public class WindowsViewTest {
                                     javax.imageio.ImageIO.write(screen,"PNG",path.resolve(item+size[0]+".png").toFile());
                                 }catch(Exception e){throw new IllegalStateException(e);}
                             }
-                            v.actions.get("back_"+item).doClick(0);layout(v);
+                            v.openSection("schedule");layout(v);
                         }
                     }
                     if(key.equals("search")&&!v.dates){

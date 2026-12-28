@@ -86,12 +86,12 @@ final class WindowsCatalog {
                 }
                 if(code!=200)throw new IOException("HTTP "+code);
                 long expected=c.getContentLengthLong(),count=0;
-                if(expected>limit)throw new IOException("Length limit");
+                if(expected>limit)throw new WindowsLimits.Exceeded();
                 try(InputStream in=c.getInputStream()){
                     byte[] buf=new byte[65536];
                     for(int n;(n=in.read(buf))!=-1;){
                         if(cancelled.getAsBoolean()||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
-                        if((count+=n)>limit)throw new IOException("Length limit");
+                        if((count+=n)>limit)throw new WindowsLimits.Exceeded();
                         out.write(buf,0,n);
                     }
                 }
@@ -141,6 +141,7 @@ final class WindowsCatalog {
             Files.deleteIfExists(packed);Files.deleteIfExists(staged);Files.deleteIfExists(pointer);
         }
     }
+    static boolean allowed(String source,String id){return !EXCLUDED.contains(source+":"+id);}
     static Connection open(Path p)throws SQLException{
         return DriverManager.getConnection("jdbc:sqlite:"+p.toUri().toASCIIString()+"?mode=ro&immutable=1");
     }
@@ -148,17 +149,40 @@ final class WindowsCatalog {
         return Normalizer.normalize(text,Normalizer.Form.NFKD).replaceAll("\\p{M}+","").toLowerCase(Locale.ROOT)
             .replaceAll("[^\\p{L}\\p{N}]+"," ").trim().replace('ך','כ').replace('ם','מ').replace('ן','נ').replace('ף','פ').replace('ץ','צ');
     }
+    record Source(int count,List<Track> latest){}
+    static Map<String,Source> overview(Path path)throws Exception{
+        Map<String,Source> sources=new LinkedHashMap<>();
+        try(Connection db=open(path);Statement stmt=db.createStatement();
+            ResultSet r=stmt.executeQuery("SELECT i.source,i.id,i.start,i.item,coalesce(f.size,0),d.smart_group,coalesce(f.duration_ms,0) FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE coalesce(json_extract(i.item,'$.mime'),'audio/mpeg')='audio/mpeg' ORDER BY i.start DESC,i.id")){
+            Map<String,Integer> counts=new HashMap<>();
+            Map<String,List<Track>> recent=new HashMap<>();
+            while(r.next()){
+                String key=r.getString(1),id=r.getString(2);
+                if(EXCLUDED.contains(key+":"+id))continue;
+                if(counts.merge(key,1,Integer::sum)>50)continue;
+                JSONObject song=new JSONObject(r.getString(4));
+                recent.computeIfAbsent(key,k->new ArrayList<>()).add(new Track(key,id,song.optString("artist"),song.optString("title"),
+                    song.optString("url"),r.getLong(3),r.getLong(5),r.getLong(6),"audio/mpeg",song.optString("botIdentity"),song.optString("botRevision"),r.getLong(7)));
+            }
+            recent.forEach((key,tracks)->sources.put(key,new Source(counts.get(key),List.copyOf(tracks))));
+        }
+        return Map.copyOf(sources);
+    }
     static List<Track> search(Path path,String name,LocalDate from,LocalDate to,Set<String> sources,boolean group,BooleanSupplier stop)throws Exception{
+        return search(path,name,from,to,sources,group,false,false,"",null,stop);
+    }
+    static List<Track> search(Path path,String name,LocalDate from,LocalDate to,Set<String> sources,boolean group,
+            boolean exact,boolean smaller,String preferred,WindowsLimits policy,BooleanSupplier stop)throws Exception{
         if(name.length()>256||from!=null&&(to==null||to.isBefore(from)))throw new IllegalArgumentException();
         String term=normalize(name);
         if(term.isEmpty()&&from==null)throw new IllegalArgumentException();
         PreparedSearch q=term.isEmpty()?null:new PreparedSearch(term);
         String[] hints=q==null?new String[0]:q.requiredFragments();
-        String sql="SELECT i.source,i.id,i.start,i.words,i.item,coalesce(f.size,0),d.smart_group,coalesce(f.duration_ms,0) FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE 1=1"
+        String sql="SELECT i.source,i.id,i.start,i.words,i.item,coalesce(f.size,0),"+(exact?"d.exact_group":"d.smart_group")+",coalesce(f.duration_ms,0) FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE 1=1"
             +(from==null?"":" AND i.start>0 AND i.end>=? AND i.start<?")
             +(hints.length==0?"":hints.length==1?" AND instr(i.words,?)>0":" AND (instr(i.words,?)>0 OR instr(i.words,?)>0)")
             +" ORDER BY i.start DESC,i.source,i.id";
-        List<Track> tracks=new ArrayList<>();Set<Long> groups=new HashSet<>();
+        List<Track> tracks=new ArrayList<>();Map<Long,Integer> groups=new HashMap<>();
         try(Connection db=open(path);PreparedStatement stmt=db.prepareStatement(sql)){
             int arg=1;
             if(from!=null){
@@ -174,12 +198,25 @@ final class WindowsCatalog {
                     JSONObject s=new JSONObject(r.getString(5));
                     if(!"audio/mpeg".equals(s.optString("mime","audio/mpeg")))continue;
                     long key=r.getLong(7);
-                    if(group&&key>0&&!groups.add(key))continue;
-                    tracks.add(new Track(r.getString(1),r.getString(2),s.optString("artist"),s.optString("title"),
-                        s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision"),r.getLong(8)));
+                    Track track=new Track(r.getString(1),r.getString(2),s.optString("artist"),s.optString("title"),
+                        s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision"),r.getLong(8));
+                    if(policy!=null&&!policy.accept(track))continue;
+                    if(group&&key>0){
+                        Integer position=groups.putIfAbsent(key,tracks.size());
+                        if(position!=null){
+                            if(prefer(track,tracks.get(position),preferred,smaller))tracks.set(position,track);
+                            continue;
+                        }
+                    }
+                    tracks.add(track);
                 }
             }
         }
         return List.copyOf(tracks);
+    }
+    static boolean prefer(Track next,Track before,String preferred,boolean smaller){
+        boolean a=next.source().equals(preferred),b=before.source().equals(preferred);
+        if(a!=b)return a;
+        return smaller&&next.bytes()>0&&(before.bytes()<=0||next.bytes()<before.bytes());
     }
 }

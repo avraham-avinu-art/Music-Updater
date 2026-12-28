@@ -20,6 +20,12 @@ final class WindowsLibrary {
             c.setAutoCommit(false);
             try{
                 s.execute("CREATE TABLE IF NOT EXISTS completed(event INTEGER PRIMARY KEY,source TEXT,id TEXT,path TEXT,name TEXT,at INTEGER)");
+                boolean measured=false;
+                try(ResultSet columns=s.executeQuery("PRAGMA table_info(completed)")){
+                    while(columns.next())if(columns.getString("name").equals("bytes"))measured=true;
+                }
+                if(!measured)s.execute("ALTER TABLE completed ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0");
+                s.execute("CREATE INDEX IF NOT EXISTS completed_at ON completed(at)");
                 s.execute("INSERT INTO completed(source,id,path,name,at) SELECT source,id,path,name,at FROM downloads WHERE NOT EXISTS(SELECT 1 FROM completed) ORDER BY at");
                 c.commit();
             }catch(SQLException problem){c.rollback();throw problem;}
@@ -41,34 +47,46 @@ final class WindowsLibrary {
         return c;
     }
     synchronized String save(String requested,List<Track> rows)throws SQLException{
-        String base=requested.trim();
-        if(rows.isEmpty()||base.isEmpty())throw new IllegalArgumentException();
         try(Connection c=connect()){
             c.setAutoCommit(false);
-            String name=base;
-            try(PreparedStatement p=c.prepareStatement("INSERT OR IGNORE INTO lists(name) VALUES(?)")){
-                for(int i=2;;i++){
-                    p.setString(1,name);
-                    if(p.executeUpdate()==1)break;
-                    name=base+" ("+i+")";
-                }
-            }
-            long id;
-            try(Statement p=c.createStatement();ResultSet r=p.executeQuery("SELECT last_insert_rowid()")){r.next();id=r.getLong(1);}
-            try(PreparedStatement p=c.prepareStatement("INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")){
-                int n=0;
-                for(Track t:rows){
-                    p.setLong(1,id);p.setInt(2,n++);p.setString(3,t.source());p.setString(4,t.id());
-                    p.setString(5,t.artist());p.setString(6,t.title());p.setString(7,t.url());
-                    p.setLong(8,t.date());p.setLong(9,t.bytes());p.setLong(10,t.groupId());
-                    p.setString(11,t.mime());p.setString(12,t.identity());p.setString(13,t.revision());p.setLong(14,t.durationMs());
-                    p.addBatch();
-                    if(n%200==0)p.executeBatch();
-                }
-                p.executeBatch();
-            }
-            c.commit();return name;
+            String name=save(c,requested,rows);c.commit();return name;
         }
+    }
+    synchronized void importLists(List<Map.Entry<String,List<Track>>> lists)throws SQLException{
+        try(Connection c=connect()){
+            c.setAutoCommit(false);
+            try{
+                for(var list:lists)save(c,list.getKey(),list.getValue());
+                c.commit();
+            }catch(SQLException|RuntimeException error){c.rollback();throw error;}
+        }
+    }
+    private String save(Connection c,String requested,List<Track> rows)throws SQLException{
+        String base=requested.trim();
+        if(rows.isEmpty()||base.isEmpty())throw new IllegalArgumentException();
+        String name=base;
+        try(PreparedStatement p=c.prepareStatement("INSERT OR IGNORE INTO lists(name) VALUES(?)")){
+            for(int i=2;;i++){
+                p.setString(1,name);
+                if(p.executeUpdate()==1)break;
+                name=base+" ("+i+")";
+            }
+        }
+        long id;
+        try(Statement p=c.createStatement();ResultSet r=p.executeQuery("SELECT last_insert_rowid()")){r.next();id=r.getLong(1);}
+        try(PreparedStatement p=c.prepareStatement("INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")){
+            int n=0;
+            for(Track t:rows){
+                p.setLong(1,id);p.setInt(2,n++);p.setString(3,t.source());p.setString(4,t.id());
+                p.setString(5,t.artist());p.setString(6,t.title());p.setString(7,t.url());
+                p.setLong(8,t.date());p.setLong(9,t.bytes());p.setLong(10,t.groupId());
+                p.setString(11,t.mime());p.setString(12,t.identity());p.setString(13,t.revision());p.setLong(14,t.durationMs());
+                p.addBatch();
+                if(n%200==0)p.executeBatch();
+            }
+            p.executeBatch();
+        }
+        return name;
     }
     List<String> names()throws SQLException{
         List<String> out=new ArrayList<>();
@@ -121,13 +139,22 @@ final class WindowsLibrary {
         }
         return List.copyOf(rows);
     }
+    WindowsLimits.Usage usage(WindowsLimits limits,LocalDate today)throws SQLException{
+        try(Connection c=connect();PreparedStatement p=c.prepareStatement(
+            "SELECT sum(CASE WHEN at>=? THEN bytes ELSE 0 END),sum(bytes) FROM completed WHERE at>=? AND at<?")){
+            p.setLong(1,today.atStartOfDay(WindowsCatalog.ZONE).toInstant().toEpochMilli());
+            p.setLong(2,limits.monthStart(today).atStartOfDay(WindowsCatalog.ZONE).toInstant().toEpochMilli());
+            p.setLong(3,today.plusDays(1).atStartOfDay(WindowsCatalog.ZONE).toInstant().toEpochMilli());
+            try(ResultSet r=p.executeQuery()){r.next();return new WindowsLimits.Usage(r.getLong(1),r.getLong(2));}
+        }
+    }
     void record(Track t,Path path)throws SQLException{
         try(Connection c=connect();PreparedStatement p=c.prepareStatement("INSERT OR REPLACE INTO downloads VALUES(?,?,?,?,?)")){
             c.setAutoCommit(false);
             p.setString(1,t.source());p.setString(2,t.id());p.setString(3,path.toString());
             p.setString(4,t.name());p.setLong(5,System.currentTimeMillis());p.executeUpdate();
-            try(PreparedStatement event=c.prepareStatement("INSERT INTO completed(source,id,path,name,at) SELECT source,id,path,name,at FROM downloads WHERE source=? AND id=?")){
-                event.setString(1,t.source());event.setString(2,t.id());event.executeUpdate();
+            try(PreparedStatement event=c.prepareStatement("INSERT INTO completed(source,id,path,name,at,bytes) SELECT source,id,path,name,at,? FROM downloads WHERE source=? AND id=?")){
+                event.setLong(1,path.toFile().length());event.setString(2,t.source());event.setString(3,t.id());event.executeUpdate();
             }
             try(PreparedStatement clear=c.prepareStatement("DELETE FROM failures WHERE source=? AND id=?")){
                 clear.setString(1,t.source());clear.setString(2,t.id());clear.executeUpdate();
