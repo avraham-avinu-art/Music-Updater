@@ -13,14 +13,20 @@ public class WindowsViewTest {
     }
     @Test public void layouts()throws Exception{
         SwingUtilities.invokeAndWait(()->{
+            WindowsView.theme();
             var v=new WindowsView();
             v.rows.tracks=java.util.List.of(new WindowsCatalog.Track("news","1","מקהלת מלכות","ניגון של שמחה","",1798234000000L,5344334,1,"audio/mpeg","",""));
             v.rows.fireTableDataChanged();
+            assertNull(v.results.getTableHeader());
+            assertEquals(1,v.results.getColumnCount());
+            assertTrue(v.results.getDefaultRenderer(Object.class) instanceof WindowsSongCard);
+            v.results.changeSelection(0,0,false,false);assertEquals(1,v.results.getSelectedRowCount());
+            v.results.clearSelection();
             v.version.setText(WindowsView.tr("catalog","27/12/2026"));
             for(int[] size:new int[][]{{960,580},{1280,720},{1920,1080}}){
                 v.setSize(size[0],size[1]);
-                for(String key:new String[]{"home","search","settings","library","sources","search"}){
-                    v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);
+                for(String key:new String[]{"home","search","settings","library","journal","sources","search"}){
+                    v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);layout(v);
                     BufferedImage im=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_RGB);
                     Graphics2D g=im.createGraphics();v.printAll(g);g.dispose();
                     for(var b:v.actions.values()){

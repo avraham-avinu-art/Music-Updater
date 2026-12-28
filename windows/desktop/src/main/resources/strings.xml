@@ -69,4 +69,15 @@
 <string name="background">מזעור לאזור ההודעות</string>
 <string name="first_error">לא ניתן לפתוח את מסד הנתונים המקומי</string>
 <string name="format">התצוגה וההורדה בגרסת הניסיון מוגבלות לקובצי MP3 מהקטלוג הציבורי.</string>
+<string name="empty_library">כאן יופיעו השירים שהורדתם בתוכנה</string>
+<string name="saved_help">שמרו את רשימת התוצאות המלאה ופתחו אותה גם ללא חיבור לרשת.</string>
+<string name="cancel">ביטול</string>
+<string name="ok">אישור</string>
+<string name="sources_caption">מקורות פעילים לחיפוש ולעדכון</string>
+<string name="computer">הפעלה במחשב</string>
+<string name="library_title">ספרייה</string>
+<string name="journal">יומן</string>
+<string name="failures">הורדות שנכשלו</string>
+<string name="retry">ניסיון חוזר להורדת הנבחרים</string>
+<string name="no_failures">אין הורדות שנכשלו</string>
 </resources>

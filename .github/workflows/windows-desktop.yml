@@ -41,6 +41,7 @@ jobs:
           jpackage --type app-image --input build/install/MusicUpdater/lib --dest build/package --name MusicUpdater --main-jar MusicUpdater.jar --main-class com.musicupdater.app.WindowsApp --add-modules java.desktop,java.sql,java.prefs,java.naming,jdk.crypto.ec,jdk.unsupported,jdk.charsets
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           $exe = Resolve-Path build/package/MusicUpdater/MusicUpdater.exe
+          $env:WINDOWS_SCREEN_REPORT = (Resolve-Path build/screens).Path
           $p = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + $env:WINDOWS_CATALOG_FIXTURE + '"')) -PassThru
           if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Launcher timeout' }
           if ($p.ExitCode -ne 0) { throw "Launcher exit code $($p.ExitCode)" }

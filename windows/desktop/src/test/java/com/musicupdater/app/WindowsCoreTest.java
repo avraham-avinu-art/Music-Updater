@@ -11,6 +11,16 @@ import java.time.LocalDate;
 
 public class WindowsCoreTest {
     @Rule public TemporaryFolder temp=new TemporaryFolder();
+    @Test public void retrySurvivesRestartAndClearsOnSuccess()throws Exception{
+        Path dir=temp.newFolder().toPath();
+        var db=new WindowsLibrary(dir);
+        var track=new WindowsCatalog.Track("news","123","a","b","https://example.org/a.mp3",50,60,70,"audio/mpeg","i","r");
+        db.failed(track);db.failed(track);
+        assertEquals(List.of(track),new WindowsLibrary(dir).failures());
+        assertTrue(db.downloaded().isEmpty());
+        db.record(track,dir.resolve("a.mp3"));
+        assertTrue(db.failures().isEmpty());assertTrue(db.downloaded().containsKey(track.key()));
+    }
     @Test public void reconnectChecksVolumeNotLetterAndFiresOnce()throws Exception{
         Path a=temp.newFolder().toPath().toRealPath(),b=temp.newFolder().toPath().toRealPath();
         Map<Path,String> ids=new HashMap<>();

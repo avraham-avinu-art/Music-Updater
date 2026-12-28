@@ -13,6 +13,7 @@ final class WindowsLibrary {
     WindowsLibrary(Path dir)throws Exception{
         db=dir.resolve("library.db");
         try(Connection c=connect();Statement s=c.createStatement()){
+            s.execute("CREATE TABLE IF NOT EXISTS failures(source TEXT,id TEXT,artist TEXT,title TEXT,url TEXT,date INTEGER,bytes INTEGER,groupId INTEGER,mime TEXT,identity TEXT,revision TEXT,PRIMARY KEY(source,id))");
             s.execute("CREATE TABLE IF NOT EXISTS downloads(source TEXT,id TEXT,path TEXT,name TEXT,at INTEGER,PRIMARY KEY(source,id))");
             s.execute("CREATE TABLE IF NOT EXISTS lists(number INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS results(list INTEGER NOT NULL REFERENCES lists(number) ON DELETE CASCADE,position INTEGER,source TEXT,id TEXT,artist TEXT,title TEXT,url TEXT,date INTEGER,bytes INTEGER,groupId INTEGER,mime TEXT,identity TEXT,revision TEXT,PRIMARY KEY(list,position))");
@@ -76,10 +77,30 @@ final class WindowsLibrary {
             p.setString(1,name);p.executeUpdate();
         }
     }
+    void failed(Track t)throws SQLException{
+        try(Connection c=connect();PreparedStatement p=c.prepareStatement("INSERT OR REPLACE INTO failures VALUES(?,?,?,?,?,?,?,?,?,?,?)")){
+            p.setString(1,t.source());p.setString(2,t.id());p.setString(3,t.artist());p.setString(4,t.title());
+            p.setString(5,t.url());p.setLong(6,t.date());p.setLong(7,t.bytes());p.setLong(8,t.groupId());
+            p.setString(9,t.mime());p.setString(10,t.identity());p.setString(11,t.revision());p.executeUpdate();
+        }
+    }
+    List<Track> failures()throws SQLException{
+        List<Track> rows=new ArrayList<>();
+        try(Connection c=connect();Statement s=c.createStatement();ResultSet r=s.executeQuery("SELECT * FROM failures ORDER BY rowid DESC")){
+            while(r.next())rows.add(new Track(r.getString(1),r.getString(2),r.getString(3),r.getString(4),
+                r.getString(5),r.getLong(6),r.getLong(7),r.getLong(8),r.getString(9),r.getString(10),r.getString(11)));
+        }
+        return List.copyOf(rows);
+    }
     void record(Track t,Path path)throws SQLException{
         try(Connection c=connect();PreparedStatement p=c.prepareStatement("INSERT OR REPLACE INTO downloads VALUES(?,?,?,?,?)")){
+            c.setAutoCommit(false);
             p.setString(1,t.source());p.setString(2,t.id());p.setString(3,path.toString());
             p.setString(4,t.name());p.setLong(5,System.currentTimeMillis());p.executeUpdate();
+            try(PreparedStatement clear=c.prepareStatement("DELETE FROM failures WHERE source=? AND id=?")){
+                clear.setString(1,t.source());clear.setString(2,t.id());clear.executeUpdate();
+            }
+            c.commit();
         }
     }
     Map<String,String> downloaded()throws SQLException{

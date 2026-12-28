@@ -101,6 +101,15 @@ public final class WindowsApp {
         var a=view.actions;
         a.get("home").addActionListener(e->display(home));
         a.get("search").addActionListener(e->display(search));
+        a.get("journal").addActionListener(e->{
+            display(List.of());worker.execute(this::reloadFailures);
+        });
+        a.get("retry").addActionListener(e->{
+            var selected=Arrays.stream(view.results.getSelectedRows()).mapToObj(view.rows.tracks::get).toList();
+            if(selected.isEmpty()){status("not_selected");return;}
+            if(dest==null){status("no_folder");return;}
+            run(()->download(selected,false,true));
+        });
         a.get("library").addActionListener(e->run(()->{
             String[] paths=library.downloaded().values().toArray(String[]::new);
             ui(()->view.library.setListData(paths));
@@ -215,7 +224,19 @@ public final class WindowsApp {
         if(dest==null){status("no_folder");return;}
         run(()->download(items,false));
     }
-    private void download(List<Track> rows,boolean auto)throws Exception{
+    private void reloadFailures(){
+        try{
+            var list=library.failures();
+            ui(()->{if(view.screen.equals("journal")){
+                display(list);if(list.isEmpty())view.status.setText(tr("no_failures"));
+            }});
+        }catch(java.sql.SQLException e){status("first_error");}
+    }
+    private void download(List<Track> rows,boolean auto)throws Exception{download(rows,auto,false);}
+    private void download(List<Track> rows,boolean auto,boolean retry)throws Exception{
+        try{transfer(rows,auto,retry);}finally{reloadFailures();}
+    }
+    private void transfer(List<Track> rows,boolean auto,boolean retry)throws Exception{
         WindowsDestination target=dest;
         if(rows.isEmpty()||target==null)return;
         int saved=0,failed=0,skipped=0,position=0;
@@ -223,7 +244,7 @@ public final class WindowsApp {
         for(Track t:rows){
             if(cancel.get()||auto&&!automatic){status("stopped");return;}
             position++;
-            if((auto||settings.grouped)&&known.contains(t.key())){skipped++;continue;}
+            if(!retry&&(auto||settings.grouped)&&known.contains(t.key())){skipped++;continue;}
             if(target.locate(WindowsDestination.SYSTEM).isEmpty()){
                 if(auto&&automatic)reconnect.missed();
                 status(auto?"waiting":"unavailable");return;
@@ -237,7 +258,7 @@ public final class WindowsApp {
                 if(auto&&target.locate(WindowsDestination.SYSTEM).isEmpty()){
                     reconnect.missed();status("waiting");return;
                 }
-                failed++;
+                library.failed(t);failed++;
             }
         }
         status("done",saved,failed,skipped);
@@ -301,6 +322,16 @@ public final class WindowsApp {
             if(!a.frame.isShowing()||a.view.results.getRowCount()<100||!a.view.results.isShowing())
                 throw new IllegalStateException("Missing catalog results");
             System.out.println("WINDOWS_VISIBLE_ROWS="+a.view.results.getRowCount());
+            String dir=System.getenv("WINDOWS_SCREEN_REPORT");
+            if(dir!=null){
+                var image=new java.awt.image.BufferedImage(a.view.getWidth(),a.view.getHeight(),java.awt.image.BufferedImage.TYPE_INT_RGB);
+                java.awt.Graphics2D graphics=image.createGraphics();
+                try{
+                    a.view.printAll(graphics);
+                    javax.imageio.ImageIO.write(image,"PNG",Path.of(dir,"installed-search.png").toFile());
+                }catch(IOException e){throw new UncheckedIOException(e);}
+                finally{graphics.dispose();}
+            }
             a.frame.dispose();
         });
         a.worker.shutdownNow();a.lockFile.close();
@@ -311,6 +342,7 @@ public final class WindowsApp {
     }
     public static void main(String[] args){
         System.setProperty("awt.useSystemAAFontSettings","on");
+        WindowsView.theme();
         UIManager.put("Button.foreground",WindowsView.INK);
         UIManager.put("Button.background",WindowsView.PANEL);
         UIManager.put("Button.gradient",null);
