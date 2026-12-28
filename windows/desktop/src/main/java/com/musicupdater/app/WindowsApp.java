@@ -1,0 +1,325 @@
+package com.musicupdater.app;
+
+import javax.swing.*;
+import java.awt.*;
+import java.io.*;
+import java.nio.file.*;
+import java.nio.channels.*;
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.List;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+import java.util.prefs.Preferences;
+import static com.musicupdater.app.WindowsView.tr;
+import static com.musicupdater.app.WindowsCatalog.Track;
+
+public final class WindowsApp {
+    private final WindowsView view=new WindowsView();
+    private final Preferences prefs=Preferences.userRoot().node("MusicUpdater/Windows");
+    private final WindowsCatalog catalog;
+    private final WindowsLibrary library;
+    private final WindowsDestination.Trigger reconnect=new WindowsDestination.Trigger();
+    private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{
+        Thread t=new Thread(r,"music-updater-io");t.setDaemon(true);return t;
+    });
+    private final AtomicBoolean running=new AtomicBoolean(),cancel=new AtomicBoolean();
+    private volatile WindowsDestination dest;
+    private volatile boolean automatic;
+    private volatile long nextCheck;
+    private final JFrame frame=new JFrame(tr("app"));
+    private final FileChannel lockFile;
+    private List<Track> home=List.of(),search=List.of();
+    private String searchName="";
+    private record Options(Set<String> sources,boolean grouped,int days){}
+    private volatile Options settings;
+    private TrayIcon tray;
+    private WindowsApp(Path dir,boolean startup)throws Exception{
+        Files.createDirectories(dir);
+        lockFile=FileChannel.open(dir.resolve("running.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);
+        if(lockFile.tryLock()==null)throw new IOException("Already running");
+        catalog=new WindowsCatalog(dir);library=new WindowsLibrary(dir);
+        var icon=new ImageIcon(Objects.requireNonNull(getClass().getResource("/brand-logo.png"))).getImage();
+        frame.setIconImage(icon);frame.setContentPane(view);frame.setMinimumSize(new Dimension(980,620));
+        Rectangle usable=GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        frame.setSize(Math.min(1240,usable.width),Math.min(800,usable.height));frame.setLocationRelativeTo(null);
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new java.awt.event.WindowAdapter(){
+            public void windowClosing(java.awt.event.WindowEvent e){
+                if(automatic&&tray!=null)frame.setVisible(false);else quit();
+            }
+        });
+        setupTray(icon);loadSettings();bind();
+        if(!startup||tray==null)frame.setVisible(true);
+        worker.scheduleWithFixedDelay(this::tick,5,5,TimeUnit.SECONDS);
+        if(automatic)autoUpdate();else refresh(catalog.snapshot()==null);
+    }
+    private void setupTray(Image image){
+        if(!SystemTray.isSupported())return;
+        try{
+            PopupMenu menu=new PopupMenu();
+            MenuItem open=new MenuItem(tr("open")),exit=new MenuItem(tr("exit"));
+            open.addActionListener(e->reveal());exit.addActionListener(e->quit());
+            menu.add(open);menu.add(exit);
+            TrayIcon t=new TrayIcon(image,tr("app"),menu);
+            t.setImageAutoSize(true);t.addActionListener(e->reveal());SystemTray.getSystemTray().add(t);tray=t;
+        }catch(AWTException ignored){tray=null;}
+    }
+    private void reveal(){frame.setVisible(true);frame.setExtendedState(JFrame.NORMAL);frame.toFront();}
+    private void quit(){
+        cancel.set(true);worker.shutdownNow();
+        if(tray!=null)SystemTray.getSystemTray().remove(tray);
+        frame.dispose();
+        new Thread(()->{try{worker.awaitTermination(25,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}System.exit(0);}).start();
+    }
+    private void loadSettings(){
+        String id=prefs.get("volume","");
+        if(!id.isBlank()){
+            dest=new WindowsDestination(id,prefs.get("relative",""));
+            folder(prefs.get("path",""));
+        }
+        view.auto.setSelected(dest!=null&&prefs.getBoolean("auto",false));
+        view.startup.setSelected(prefs.getBoolean("startup",false));
+        view.filter.setSelected(prefs.getBoolean("filter",true));
+        view.days.setValue(Math.max(0,Math.min(365,prefs.getInt("days",1))));
+        view.sources.forEach((k,b)->b.setSelected(prefs.getBoolean(k,true)));options();
+    }
+    private void folder(String path){
+        view.folder.setToolTipText(path);
+        view.folder.setText(path.length()>39?"…"+path.substring(path.length()-38):path);
+    }
+    private void options(){
+        Set<String> sources=new LinkedHashSet<>();
+        view.sources.forEach((k,b)->{prefs.putBoolean(k,b.isSelected());if(b.isSelected())sources.add(k);});
+        settings=new Options(Set.copyOf(sources),view.filter.isSelected(),(int)view.days.getValue());
+        automatic=view.auto.isSelected();prefs.putBoolean("auto",automatic);
+        prefs.putBoolean("filter",settings.grouped);prefs.putInt("days",settings.days);
+        if(!automatic)reconnect.cancel();
+    }
+    private void bind(){
+        var a=view.actions;
+        a.get("home").addActionListener(e->display(home));
+        a.get("search").addActionListener(e->display(search));
+        a.get("library").addActionListener(e->run(()->{
+            String[] paths=library.downloaded().values().toArray(String[]::new);
+            ui(()->view.library.setListData(paths));
+        }));
+        a.get("open_folder").addActionListener(e->{
+            String value=view.library.getSelectedValue();
+            if(value!=null)run(()->Desktop.getDesktop().open(Path.of(value).getParent().toFile()));
+        });
+        a.get("refresh").addActionListener(e->refresh(true));
+        a.get("find").addActionListener(e->find());
+        a.get("save").addActionListener(e->{
+            if(search.isEmpty()){status("empty");return;}
+            String name=(String)JOptionPane.showInputDialog(frame,tr("name"),tr("save"),JOptionPane.PLAIN_MESSAGE,null,null,searchName);
+            if(name==null||name.isBlank())return;
+            List<Track> snapshot=search;
+            run(()->status("list_saved",library.save(name,snapshot)));
+        });
+        a.get("saved").addActionListener(e->run(()->{
+            List<String> names=library.names();
+            if(names.isEmpty()){status("no_saved");return;}
+            ui(()->openSaved(names));
+        }));
+        a.get("stop").addActionListener(e->cancel.set(true));
+        a.get("all").addActionListener(e->manual(view.rows.tracks));
+        a.get("select").addActionListener(e->manual(Arrays.stream(view.results.getSelectedRows()).mapToObj(view.rows.tracks::get).toList()));
+        a.get("choose").addActionListener(e->selectFolder());
+        view.days.addChangeListener(e->options());
+        view.filter.addActionListener(e->options());
+        view.sources.values().forEach(b->b.addActionListener(e->options()));
+        view.auto.addActionListener(e->{
+            if(view.auto.isSelected()&&dest==null){view.auto.setSelected(false);status("no_folder");return;}
+            options();if(automatic)autoUpdate();
+        });
+        view.startup.addActionListener(e->{
+            boolean selected=view.startup.isSelected();
+            view.startup.setEnabled(false);
+            worker.execute(()->{
+                try{WindowsDestination.startup(selected);prefs.putBoolean("startup",selected);}
+                catch(Exception failure){ui(()->view.startup.setSelected(!selected));status("startup_failed");}
+                finally{ui(()->view.startup.setEnabled(true));}
+            });
+        });
+    }
+    private void openSaved(List<String> names){
+        JComboBox<String> box=new JComboBox<>(names.toArray(String[]::new));
+        Object[] choices={tr("open"),tr("remove")};
+        int choice=JOptionPane.showOptionDialog(frame,box,tr("saved"),JOptionPane.DEFAULT_OPTION,
+                JOptionPane.PLAIN_MESSAGE,null,choices,choices[0]);
+        String name=(String)box.getSelectedItem();
+        if(choice==0)run(()->{
+            var saved=library.open(name);
+            ui(()->{searchName=name;search=saved;if(view.screen.equals("search"))display(saved);});
+        });
+        if(choice==1&&JOptionPane.showConfirmDialog(frame,tr("confirm",name),tr("remove"),JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)
+            run(()->library.remove(name));
+    }
+    private void selectFolder(){
+        if(running.get()){status("wait");return;}
+        JFileChooser chooser=new JFileChooser();
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
+        Path p=chooser.getSelectedFile().toPath();
+        run(()->{
+            var target=WindowsDestination.choose(p,WindowsDestination.SYSTEM);
+            prefs.put("volume",target.volume());prefs.put("relative",target.relative());prefs.put("path",p.toString());
+            dest=target;reconnect.cancel();
+            ui(()->folder(p.toString()));
+        });
+    }
+    private void find(){
+        if(catalog.snapshot()==null){status("no_catalog");return;}
+        String name=view.dates?"":view.query.getText().trim();
+        try{view.from.commitEdit();view.to.commitEdit();}catch(java.text.ParseException invalid){status("invalid");return;}
+        LocalDate from=view.dates?WindowsView.day(view.from):null,to=view.dates?WindowsView.day(view.to):null;
+        if(from==null&&WindowsCatalog.normalize(name).isEmpty()||from!=null&&to.isBefore(from)||name.length()>256){status("invalid");return;}
+        Options o=settings;
+        if(o.sources.isEmpty()){status("select_source");return;}
+        run(()->{
+            status("loading");
+            var rows=query(o,name,from,to);
+            ui(()->{searchName=from==null?name:from+" – "+to;search=rows;if(view.screen.equals("search"))display(rows);});
+        });
+    }
+    private List<Track> query(Options o,String name,LocalDate from,LocalDate to)throws Exception{
+        return WindowsCatalog.search(catalog.snapshot().db(),name,from,to,o.sources,o.grouped,cancel::get)
+            .stream().filter(t->"audio/mpeg".equals(t.mime())).toList();
+    }
+    private void display(List<Track> result){
+        view.rows.tracks=result;view.rows.fireTableDataChanged();
+        view.counter.setText(tr("count",result.size()));view.status.setText(result.isEmpty()?tr("empty"):" ");
+    }
+    private List<Track> recent(boolean online)throws Exception{
+        boolean failed=false;
+        if(online){
+            status("refreshing");
+            try{catalog.refresh(cancel::get);}
+            catch(Exception failure){if(cancel.get())throw new InterruptedIOException();failed=true;}
+        }
+        var snap=catalog.snapshot();
+        if(snap==null){status("no_catalog");return List.of();}
+        if(snap.verified()>0)ui(()->view.version.setText(tr("catalog",Instant.ofEpochMilli(snap.verified())
+                .atZone(WindowsCatalog.ZONE).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))));
+        Options o=settings;
+        LocalDate today=LocalDate.now(WindowsCatalog.ZONE);
+        var rows=query(o,"",today.minusDays(o.days),today);
+        ui(()->{home=rows;if(view.screen.equals("home"))display(rows);});
+        if(failed)status("offline");
+        return rows;
+    }
+    private void refresh(boolean online){run(()->recent(online));}
+    private void manual(List<Track> items){
+        if(items.isEmpty()){status("not_selected");return;}
+        if(dest==null){status("no_folder");return;}
+        run(()->download(items,false));
+    }
+    private void download(List<Track> rows,boolean auto)throws Exception{
+        WindowsDestination target=dest;
+        if(rows.isEmpty()||target==null)return;
+        int saved=0,failed=0,skipped=0,position=0;
+        Set<String> known=new HashSet<>(library.downloaded().keySet());
+        for(Track t:rows){
+            if(cancel.get()||auto&&!automatic){status("stopped");return;}
+            position++;
+            if((auto||settings.grouped)&&known.contains(t.key())){skipped++;continue;}
+            if(target.locate(WindowsDestination.SYSTEM).isEmpty()){
+                if(auto&&automatic)reconnect.missed();
+                status(auto?"waiting":"unavailable");return;
+            }
+            status("progress",position,rows.size());
+            try{
+                Path path=WindowsDownloads.save(t,target,()->cancel.get()||auto&&!automatic);
+                library.record(t,path);known.add(t.key());saved++;
+            }catch(IOException failure){
+                if(cancel.get()||auto&&!automatic){status("stopped");return;}
+                if(auto&&target.locate(WindowsDestination.SYSTEM).isEmpty()){
+                    reconnect.missed();status("waiting");return;
+                }
+                failed++;
+            }
+        }
+        status("done",saved,failed,skipped);
+    }
+    private void tick(){
+        if(!automatic||running.get())return;
+        if(reconnect.pending()){
+            if(reconnect.poll(dest,WindowsDestination.SYSTEM).isPresent())autoUpdate();
+        }else if(System.nanoTime()-nextCheck>=0)autoUpdate();
+    }
+    private void autoUpdate(){
+        if(!automatic)return;
+        if(running.get()){nextCheck=System.nanoTime();return;}
+        nextCheck=System.nanoTime()+TimeUnit.HOURS.toNanos(1);
+        run(()->{
+            if(!automatic)return;
+            if(dest==null||dest.locate(WindowsDestination.SYSTEM).isEmpty()){
+                reconnect.missed();status("waiting");return;
+            }
+            download(recent(true),true);
+        });
+    }
+    private static void ui(Runnable r){SwingUtilities.invokeLater(r);}
+    private void status(String key,Object...args){ui(()->view.status.setText(tr(key,args)));}
+    interface Work{void perform()throws Exception;}
+    private void run(Work work){
+        if(!running.compareAndSet(false,true)){status("wait");return;}
+        cancel.set(false);
+        worker.execute(()->{
+            try{work.perform();}
+            catch(Exception failure){status(cancel.get()?"stopped":"error");}
+            finally{running.set(false);}
+        });
+    }
+    private static void smoke(Path fixture)throws Exception{
+        Path tmp=Files.createTempDirectory("MusicUpdaterSmoke");
+        String raw=Files.readString(fixture.resolve("catalog.json"));
+        var m=CatalogDeliveryPackage.verify(raw,System.currentTimeMillis());
+        CatalogDeliveryPackage.verifyAndUnpack(Files.copy(fixture.resolve("catalog.sqlite.gz"),tmp.resolve("test.gz")).toFile(),
+                tmp.resolve(m.dbSha256+".db").toFile(),m,()->false);
+        Files.writeString(tmp.resolve("catalog.json"),raw);
+        var target=WindowsDestination.choose(tmp,WindowsDestination.SYSTEM);
+        if(!target.locate(WindowsDestination.SYSTEM).orElseThrow().equals(tmp.toRealPath()))throw new IOException("Volume mismatch");
+        var ref=new AtomicReference<WindowsApp>();
+        SwingUtilities.invokeAndWait(()->{
+            try{ref.set(new WindowsApp(tmp,false));}catch(Exception e){throw new IllegalStateException(e);}
+        });
+        WindowsApp a=ref.get();
+        a.idle();
+        SwingUtilities.invokeAndWait(()->{
+            a.view.actions.get("search").doClick();
+            a.view.query.setText(WindowsView.tr("qa_query"));
+            a.view.actions.get("find").doClick();
+        });
+        a.idle();
+        SwingUtilities.invokeAndWait(()->{
+            if(!a.frame.isShowing()||a.view.results.getRowCount()<100||!a.view.results.isShowing())
+                throw new IllegalStateException("Missing catalog results");
+            System.out.println("WINDOWS_VISIBLE_ROWS="+a.view.results.getRowCount());
+            a.frame.dispose();
+        });
+        a.worker.shutdownNow();a.lockFile.close();
+    }
+    private void idle()throws Exception{
+        worker.submit(()->{}).get(60,TimeUnit.SECONDS);
+        SwingUtilities.invokeAndWait(()->{});
+    }
+    public static void main(String[] args){
+        System.setProperty("awt.useSystemAAFontSettings","on");
+        UIManager.put("Button.foreground",WindowsView.INK);
+        UIManager.put("Button.background",WindowsView.PANEL);
+        UIManager.put("Button.gradient",null);
+        if(args.length==2&&args[0].equals("--smoke-test")){
+            try{smoke(Path.of(args[1]));System.exit(0);}
+            catch(Throwable error){error.printStackTrace();System.exit(1);}
+        }
+        ui(()->{
+            try{
+                Path dir=Path.of(System.getenv().getOrDefault("LOCALAPPDATA",System.getProperty("user.home")),"MusicUpdater");
+                new WindowsApp(dir,Arrays.asList(args).contains("--startup"));
+            }catch(Exception failure){JOptionPane.showMessageDialog(null,tr("first_error"));}
+        });
+    }
+}

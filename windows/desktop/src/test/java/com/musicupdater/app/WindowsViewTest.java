@@ -1,0 +1,39 @@
+package com.musicupdater.app;
+import static org.junit.Assert.*;
+import java.awt.*;
+import javax.swing.*;
+import java.awt.image.BufferedImage;
+import java.nio.file.*;
+import org.junit.Test;
+
+public class WindowsViewTest {
+    static void layout(Container parent){
+        parent.doLayout();
+        for(Component child:parent.getComponents())if(child instanceof Container && child.isVisible())layout((Container)child);
+    }
+    @Test public void layouts()throws Exception{
+        SwingUtilities.invokeAndWait(()->{
+            var v=new WindowsView();
+            v.rows.tracks=java.util.List.of(new WindowsCatalog.Track("news","1","מקהלת מלכות","ניגון של שמחה","",1798234000000L,5344334,1,"audio/mpeg","",""));
+            v.rows.fireTableDataChanged();
+            v.version.setText(WindowsView.tr("catalog","27/12/2026"));
+            for(int[] size:new int[][]{{960,580},{1280,720},{1920,1080}}){
+                v.setSize(size[0],size[1]);
+                for(String key:new String[]{"home","search","settings","library","sources","search"}){
+                    v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);
+                    BufferedImage im=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_RGB);
+                    Graphics2D g=im.createGraphics();v.printAll(g);g.dispose();
+                    for(var b:v.actions.values()){
+                        if(!b.isVisible()||b.getWidth()==0)continue;
+                        assertTrue(key+" "+b.getText(),b.getWidth()>=b.getPreferredSize().width-2);
+                    }
+                    if(key.equals("search")||key.equals("home"))assertTrue(v.results.getWidth()>500);
+                    try{
+                        Path target=Files.createDirectories(Path.of("build","screens"));
+                        javax.imageio.ImageIO.write(im,"PNG",target.resolve(key+size[0]+v.dates+".png").toFile());
+                    }catch(Exception e){throw new IllegalStateException(e);}
+                }
+            }
+        });
+    }
+}

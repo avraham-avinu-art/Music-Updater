@@ -1,0 +1,141 @@
+package com.musicupdater.app;
+
+import org.json.JSONObject;
+import java.io.*;
+import java.net.*;
+import java.nio.file.*;
+import java.sql.*;
+import java.text.Normalizer;
+import java.time.*;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+
+/** Catalog downloads never take the last usable offline version out of service. */
+final class WindowsCatalog {
+    static final ZoneId ZONE=ZoneId.of("Asia/Jerusalem");
+    record Track(String source,String id,String artist,String title,String url,long date,long bytes,long groupId,String mime,String identity,String revision) {
+        String key(){return source+"\n"+id;}
+        String name(){return artist.isBlank()||title.startsWith(artist)?title:artist+" - "+title;}
+        String day(){return date>0?Instant.ofEpochMilli(date).atZone(ZONE).toLocalDate().toString():"";}
+    }
+    record Snapshot(Path db,long published,long verified) {}
+    private volatile Snapshot current;
+    private final Path home;
+    WindowsCatalog(Path home)throws Exception{
+        this.home=Files.createDirectories(home);
+        Path pointer=home.resolve("catalog.json");
+        if(Files.isRegularFile(pointer)){
+            var m=CatalogDeliveryPackage.verify(Files.readString(pointer),System.currentTimeMillis());
+            Path db=home.resolve(m.dbSha256+".db");
+            if(Files.isRegularFile(db)&&Files.size(db)==m.dbBytes&&digest(db).equals(m.dbSha256))
+                current=new Snapshot(db,m.publishedAt,m.verifiedAt);
+        }
+    }
+    Snapshot snapshot(){return current;}
+    static String digest(Path path)throws Exception{
+        var md=java.security.MessageDigest.getInstance("SHA-256");
+        try(InputStream in=new java.security.DigestInputStream(Files.newInputStream(path),md)){
+            in.transferTo(OutputStream.nullOutputStream());
+        }
+        return CatalogDeliveryPackage.hex(md.digest());
+    }
+    static void transfer(String address,OutputStream out,long limit,BooleanSupplier cancelled)throws IOException{
+        URL url=new URL(address);
+        for(int hop=0;hop<7;hop++){
+            if(!url.getProtocol().equals("https")||url.getUserInfo()!=null||url.getHost().isBlank()
+                    ||(url.getPort()!=-1&&url.getPort()!=443))throw new IOException("Invalid source");
+            HttpURLConnection c=(HttpURLConnection)url.openConnection();
+            c.setConnectTimeout(10000);c.setReadTimeout(20000);c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent","MusicUpdater-Windows/1.0");
+            try{
+                int code=c.getResponseCode();
+                if(Set.of(301,302,303,307,308).contains(code)&&c.getHeaderField("Location")!=null){
+                    url=new URL(url,c.getHeaderField("Location"));continue;
+                }
+                if(code!=200)throw new IOException("HTTP "+code);
+                long expected=c.getContentLengthLong(),count=0;
+                if(expected>limit)throw new IOException("Length limit");
+                try(InputStream in=c.getInputStream()){
+                    byte[] buf=new byte[65536];
+                    for(int n;(n=in.read(buf))!=-1;){
+                        if(cancelled.getAsBoolean()||Thread.currentThread().isInterrupted())throw new InterruptedIOException();
+                        if((count+=n)>limit)throw new IOException("Length limit");
+                        out.write(buf,0,n);
+                    }
+                }
+                if(count==0||expected>=0&&count!=expected)throw new EOFException();
+                return;
+            }finally{c.disconnect();}
+        }
+        throw new IOException("Too many redirects");
+    }
+    synchronized boolean refresh(BooleanSupplier stop)throws Exception{
+        ByteArrayOutputStream envelope=new ByteArrayOutputStream();
+        transfer(CatalogDeliveryPackage.RELEASE_BASE+"catalog-latest/catalog.json",envelope,CatalogDeliveryPackage.ENVELOPE_LIMIT,stop);
+        String raw=envelope.toString(java.nio.charset.StandardCharsets.UTF_8);
+        var m=CatalogDeliveryPackage.verify(raw,System.currentTimeMillis());
+        if(current!=null&&current.published()>=m.publishedAt)return false;
+        Path packed=Files.createTempFile(home,"update",".gz"),staged=Files.createTempFile(home,"verify",".db");
+        Path pointer=Files.createTempFile(home,"pointer",".tmp");
+        try{
+            try(OutputStream out=Files.newOutputStream(packed)){transfer(m.packageUrl(),out,m.gzipBytes,stop);}
+            CatalogDeliveryPackage.verifyAndUnpack(packed.toFile(),staged.toFile(),m,stop);
+            try(Connection db=open(staged);Statement stmt=db.createStatement()){
+                try(ResultSet rs=stmt.executeQuery("PRAGMA integrity_check")){
+                    if(!rs.next()||!"ok".equals(rs.getString(1)))throw new IOException("Integrity");
+                }
+                try(ResultSet rs=stmt.executeQuery("SELECT count(*) FROM items JOIN catalog_duplicate_index USING(source,id)")){
+                    if(!rs.next()||rs.getLong(1)!=m.rows)throw new IOException("Incomplete catalog");
+                }
+            }
+            Path target=home.resolve(m.dbSha256+".db");
+            if(current==null||!current.db().equals(target))
+                Files.move(staged,target,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            Files.writeString(pointer,raw);
+            Files.move(pointer,home.resolve("catalog.json"),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+            current=new Snapshot(target,m.publishedAt,m.verifiedAt);
+            return true;
+        }finally{
+            Files.deleteIfExists(packed);Files.deleteIfExists(staged);Files.deleteIfExists(pointer);
+        }
+    }
+    static Connection open(Path p)throws SQLException{
+        return DriverManager.getConnection("jdbc:sqlite:"+p.toUri().toASCIIString()+"?mode=ro&immutable=1");
+    }
+    static String normalize(String text){
+        return Normalizer.normalize(text,Normalizer.Form.NFKD).replaceAll("\\p{M}+","").toLowerCase(Locale.ROOT)
+            .replaceAll("[^\\p{L}\\p{N}]+"," ").trim().replace('ך','כ').replace('ם','מ').replace('ן','נ').replace('ף','פ').replace('ץ','צ');
+    }
+    static List<Track> search(Path path,String name,LocalDate from,LocalDate to,Set<String> sources,boolean group,BooleanSupplier stop)throws Exception{
+        if(name.length()>256||from!=null&&(to==null||to.isBefore(from)))throw new IllegalArgumentException();
+        String term=normalize(name);
+        if(term.isEmpty()&&from==null)throw new IllegalArgumentException();
+        PreparedSearch q=term.isEmpty()?null:new PreparedSearch(term);
+        String[] hints=q==null?new String[0]:q.requiredFragments();
+        String sql="SELECT i.source,i.id,i.start,i.words,i.item,coalesce(f.size,0),d.smart_group FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE 1=1"
+            +(from==null?"":" AND i.start>0 AND i.end>=? AND i.start<?")
+            +(hints.length==0?"":hints.length==1?" AND instr(i.words,?)>0":" AND (instr(i.words,?)>0 OR instr(i.words,?)>0)")
+            +" ORDER BY i.start DESC,i.source,i.id";
+        List<Track> tracks=new ArrayList<>();Set<Long> groups=new HashSet<>();
+        try(Connection db=open(path);PreparedStatement stmt=db.prepareStatement(sql)){
+            int arg=1;
+            if(from!=null){
+                stmt.setLong(arg++,from.atStartOfDay(ZONE).toInstant().toEpochMilli());
+                stmt.setLong(arg++,to.plusDays(1).atStartOfDay(ZONE).toInstant().toEpochMilli());
+            }
+            for(String hint:hints)stmt.setString(arg++,hint);
+            try(ResultSet r=stmt.executeQuery()){
+                while(r.next()){
+                    if(stop.getAsBoolean())throw new InterruptedIOException();
+                    if(!sources.contains(r.getString(1))||q!=null&&!q.matchesDocument(r.getString(4)))continue;
+                    long key=r.getLong(7);
+                    if(group&&key>0&&!groups.add(key))continue;
+                    JSONObject s=new JSONObject(r.getString(5));
+                    tracks.add(new Track(r.getString(1),r.getString(2),s.optString("artist"),s.optString("title"),
+                        s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision")));
+                }
+            }
+        }
+        return List.copyOf(tracks);
+    }
+}
