@@ -8,6 +8,33 @@ import java.util.*;
 import java.util.function.*;
 
 final class WindowsCopies {
+    // A middle block avoids identical leading artwork and tags. Its checksum
+    // only rejects mismatches. Equal samples still require the full hash.
+    private static List<Stamp> shortlist(List<Stamp> bucket,BooleanSupplier stop) {
+        if(bucket.get(0).attrs.size()<512*1024)return bucket;
+        Map<Long,List<Stamp>> bySample=new LinkedHashMap<>();
+        var block=java.nio.ByteBuffer.allocate(16384);
+        var checksum=new java.util.zip.CRC32();
+        for(Stamp s:bucket){
+            if(stop.getAsBoolean())return List.of();
+            try(var channel=Files.newByteChannel(s.path,StandardOpenOption.READ,LinkOption.NOFOLLOW_LINKS)){
+                channel.position(s.attrs.size()/2);
+                block.clear();
+                while(block.hasRemaining()){
+                    if(channel.read(block)<=0)return bucket;
+                    if(stop.getAsBoolean())return List.of();
+                }
+                checksum.reset();
+                checksum.update(block.array());
+                bySample.computeIfAbsent(checksum.getValue(),ignored->new ArrayList<>()).add(s);
+            }catch(IOException|SecurityException|UnsupportedOperationException unavailable){
+                return bucket;
+            }
+        }
+        List<Stamp> selected=new ArrayList<>();
+        for(var matches:bySample.values())if(matches.size()>1)selected.addAll(matches);
+        return selected;
+    }
     record Stamp(Path path, BasicFileAttributes attrs) {
         static Stamp read(Path path) throws IOException {
             var attrs=Files.readAttributes(path,BasicFileAttributes.class,LinkOption.NOFOLLOW_LINKS);
@@ -43,7 +70,7 @@ final class WindowsCopies {
         for(var candidates:sizes.values()){
             if(candidates.size()<2)continue;
             Map<String,Stamp> originals=new HashMap<>();
-            for(var s:candidates){
+            for(var s:shortlist(candidates,cancelled)){
                 if(cancelled.getAsBoolean())return Map.of();
                 try(var in=Files.newInputStream(s.path,LinkOption.NOFOLLOW_LINKS)){
                     var hash=MessageDigest.getInstance("SHA-256");
