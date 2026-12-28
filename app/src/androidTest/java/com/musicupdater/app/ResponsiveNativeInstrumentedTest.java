@@ -549,6 +549,11 @@ public final class ResponsiveNativeInstrumentedTest {
                     if(current.getGlobalVisibleRect(bounds)&&!bounds.isEmpty())actualBounds.set(bounds);
                 });
                 android.view.accessibility.AccessibilityNodeInfo window=ins.getUiAutomation().getRootInActiveWindow();
+                // Older Android versions can lose the active accessibility window after dialog dismissal.
+                if(window==null)ins.runOnMainSync(()->{
+                    View decor=a.getWindow().getDecorView();
+                    if(decor.hasWindowFocus())decor.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+                });
                 if(window!=null){
                     try{
                         diagnostic="package="+window.getPackageName()+", viewBounds="+actualBounds.get();
@@ -1389,7 +1394,6 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertEquals(AppText.saved_searches,bookmark.getContentDescription());
                         assertTrue(bookmark.getWidth()>=48*bookmark.getResources().getDisplayMetrics().density-1);
                     });
-                    checkSavedListBack(a,dir);
                     View modes=waitView(a,v->"reference-search-mode".equals(v.getTag()));
                     ins.runOnMainSync(()->{
                         assertTrue(((ViewGroup)modes).getChildAt(0).isSelected());
@@ -1399,7 +1403,7 @@ public final class ResponsiveNativeInstrumentedTest {
                     ins.runOnMainSync(()->{q.requestFocus();q.setText("בדיקת חיפוש");});
                     assertTrue(q.getText().toString().contains("בדיקת"));
                     ins.runOnMainSync(()->q.clearFocus());
-                    checkClear(a);checkReversibleAlternateSelection(a);checkOriginalSongRows(a,dir);open(a,AppText.search_mode_dates,false);
+                    checkClear(a);checkReversibleAlternateSelection(a);checkOriginalSongRows(a,dir);checkSavedListBack(a,dir);open(a,AppText.search_mode_dates,false);
                     checkDates(a,true);
                     final MainActivity dateActivity=a;
                     ins.runOnMainSync(()->{
