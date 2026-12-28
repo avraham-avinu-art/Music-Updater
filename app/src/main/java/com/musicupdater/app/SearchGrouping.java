@@ -71,6 +71,11 @@ final class SearchGrouping {
     }
     static int build(SQLiteDatabase db,String query,AppSettings settings,String destination){
         if(query.isEmpty()||!settings.filterDuplicates)return 0;
+        // Streaming publishes an empty page and then the first song before the
+        // rest. Two indexed entries suffice to decide whether grouping is possible.
+        try(Cursor pair=db.rawQuery("SELECT 1 FROM search_results WHERE query=? LIMIT 1 OFFSET 1",new String[]{query})){
+            if(!pair.moveToFirst())return 0;
+        }
         String prefix=PreparedDuplicates.prefix();
         // A retained search can still use its validated, generation-consistent
         // SQL keys. Never compare numeric group IDs across generations.

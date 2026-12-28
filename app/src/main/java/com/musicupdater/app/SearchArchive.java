@@ -917,6 +917,31 @@ final class SearchArchive extends SQLiteOpenHelper {
         return prepared;
     }
 
+    static int compareBotRows(SQLiteDatabase db,BotSearchDelta delta,BooleanSupplier stop)throws Exception {
+        int count=0;
+        // SQLite JSON functions are optional on older devices. Probe once per
+        // comparison, before mutating the delta, then use the portable path.
+        boolean project;
+        try(Cursor probe=db.rawQuery("SELECT json_extract('{\"ok\":1}', '$.ok')",null)){
+            project=probe.moveToFirst()&&probe.getInt(0)==1;
+        }catch(android.database.sqlite.SQLiteException noJson){project=false;}
+        String columns=project?
+                "coalesce(json_extract(item,'$.botIdentity'),''),coalesce(json_extract(item,'$.archiveMonthLabel'),''),"+
+                "coalesce(json_extract(item,'$.artist'),''),coalesce(json_extract(item,'$.album'),''),"+
+                "coalesce(json_extract(item,'$.title'),''),coalesce(json_extract(item,'$.sourceTitle'),''),"+
+                "coalesce(json_extract(item,'$.fileName'),'')":"item";
+        try(Cursor rows=db.rawQuery("SELECT id,"+columns+
+                " FROM items WHERE source='bot' AND substr(words,1,1)=char(10)",null)){
+            while(rows.moveToNext()){
+                if((count++&63)==0)NetClient.checkCancelled(stop);
+                if(project)delta.checkFields(rows.getString(0),rows.getString(1),rows.getString(2),rows.getString(3),
+                        rows.getString(4),rows.getString(5),rows.getString(6),rows.getString(7));
+                else delta.check(rows.getString(0),new JSONObject(rows.getString(1)));
+            }
+        }
+        return count;
+    }
+
     private volatile BotSearchDelta botDelta;
     private volatile long botChecked;
     BotSearchDelta botChanges(String text,long interval,BooleanSupplier stop) throws Exception {
@@ -933,14 +958,7 @@ final class SearchArchive extends SQLiteOpenHelper {
                 return cached;
             }
             BotSearchDelta delta=new BotSearchDelta(new JSONObject(text),stop);
-            int count=0;
-            try(Cursor rows=getReadableDatabase().rawQuery(
-                    "SELECT id,item FROM items WHERE source='bot' AND substr(words,1,1)=char(10)",null)){
-                while(rows.moveToNext()){
-                    if((count++&63)==0)NetClient.checkCancelled(stop);
-                    delta.check(rows.getString(0),new JSONObject(rows.getString(1)));
-                }
-            }
+            int count=compareBotRows(getReadableDatabase(),delta,stop);
             // A truncated index must not suppress the ordinary two-feed fallback.
             if(count==0||delta.total<count)return null;
             NetClient.checkCancelled(stop);

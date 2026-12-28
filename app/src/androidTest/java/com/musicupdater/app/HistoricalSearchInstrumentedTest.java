@@ -12,6 +12,41 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class HistoricalSearchInstrumentedTest {
+    @Test public void streamingPreviewDoesNotLoadGroupingTablesForOneSong(){
+        AppSettings settings=AppSettings.load(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        settings.filterDuplicates=true;
+        try(android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.create(null)){
+            db.execSQL("CREATE TABLE search_results(query TEXT)");
+            db.execSQL("INSERT INTO search_results VALUES('other')");
+            assertEquals(0,SearchGrouping.build(db,"preview",settings,"grouped"));
+            db.execSQL("INSERT INTO search_results VALUES('preview')");
+            assertEquals(0,SearchGrouping.build(db,"preview",settings,"grouped"));
+        }
+    }
+    @Test public void botIndexOnlySkipsVerifiedPreparedRows() throws Exception {
+        String hash="0123456789abcdef0123456789abcdef";
+        JSONObject index=new JSONObject("{'revision':'r1','artists':[['Singer']],'albums':['Singles'],'months':[]}");
+        org.json.JSONArray entries=new org.json.JSONArray();
+        for(int i=1;i<=4;i++)entries.put(new org.json.JSONArray().put(""+i).put("Song").put(0).put(0).put(0).put(hash));
+        index.put("songs",entries);
+        try(android.database.sqlite.SQLiteDatabase db=android.database.sqlite.SQLiteDatabase.create(null)){
+            db.execSQL("CREATE TABLE items(source TEXT,id TEXT,item TEXT,words TEXT)");
+            for(int i=1;i<=4;i++){
+                JSONObject item=new JSONObject().put("artist","Singer").put("title","Song")
+                        .put("botIdentity",i==2?"another":hash);
+                db.execSQL("INSERT INTO items VALUES(?,?,?,?)",new Object[]{i==4?"news":"bot","s:"+i,item.toString(),i==3?"pending":"\nSong"});
+            }
+            BotSearchDelta delta=new BotSearchDelta(index,()->false);
+            assertEquals(2,SearchArchive.compareBotRows(db,delta,()->false));
+            Set<String> remaining=new HashSet<>();
+            for(org.json.JSONArray row:delta.rows())remaining.add(row.getString(0));
+            assertEquals(new HashSet<>(java.util.Arrays.asList("2","3","4")),remaining);
+            try{
+                SearchArchive.compareBotRows(db,new BotSearchDelta(index,()->false),()->true);
+                fail("Cancelled comparison ran to completion");
+            }catch(java.io.InterruptedIOException expected){}
+        }
+    }
     @Test public void movePreferencesWithoutDeviceCredentials() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         AppSettings origin=AppSettings.load(ctx);

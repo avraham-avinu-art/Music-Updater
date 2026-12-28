@@ -50,15 +50,21 @@ final class BotSearchDelta {
         if(pending.put("s:"+row.getString(0),row)!=null)throw new IllegalArgumentException();
     }
     void check(String key,JSONObject stored) throws JSONException {
+        checkFields(key,stored.optString("botIdentity"),stored.optString("archiveMonthLabel"),
+                stored.optString("artist"),stored.optString("album"),stored.optString("title"),
+                stored.optString("sourceTitle"),stored.optString("fileName"));
+    }
+    void checkFields(String key,String botIdentity,String archiveMonthLabel,String artist,String albumName,
+                     String storedTitle,String sourceTitle,String fileName) throws JSONException {
         JSONArray row=pending.get(key);
-        if(row==null||!row.getString(5).equals(stored.optString("botIdentity")))return;
+        if(row==null||!row.getString(5).equals(botIdentity))return;
         int album=row.getInt(2);
         String month=months.contains(albums.get(album))?albums.get(album):"";
-        if(!month.equals(stored.optString("archiveMonthLabel")))return;
+        if(!month.equals(archiveMonthLabel))return;
         String title=row.getString(1);
-        if(artists.get(row.getInt(3)).equals(stored.optString("artist"))
-                &&labels.get(album).equals(stored.optString("album"))
-                &&(title.equals(stored.optString("title"))||title.equals(stored.optString("sourceTitle")))){
+        if(artists.get(row.getInt(3)).equals(artist)
+                &&labels.get(album).equals(albumName)
+                &&(title.equals(storedTitle)||title.equals(sourceTitle))){
             pending.remove(key);
             return;
         }
@@ -68,7 +74,7 @@ final class BotSearchDelta {
         if(song==null)return;
         if(!month.isEmpty())song.album="";
         CatalogRecordPolicy.normalize(song);
-        if(SongSearch.sameDocumentInputs(song,stored))pending.remove(key);
+        if(SongSearch.sameDocumentInputs(song,storedTitle,artist,albumName,sourceTitle,fileName))pending.remove(key);
     }
     int size(){return pending.size();}
     Collection<JSONArray> rows(){return pending.values();}
