@@ -940,7 +940,7 @@ public final class SyncSession {
                 reason = AppText.sync_session_reason;
             }
             if(uri.isEmpty()){
-                uri=store.referenceMd5Uri(item.md5);
+                uri=referenceBeforeTransfer(item);
                 if(!uri.isEmpty())reason=AppText.reference_duplicate_reason;
             }
             if (uri.isEmpty()) {
@@ -949,6 +949,13 @@ public final class SyncSession {
             }
             if (!uri.isEmpty()) { store.complete(item, uri, true, kind, reason); store.recordDuplicate(item, uri, kind, reason, origin); }
         }
+    }
+    private String referenceBeforeTransfer(Song song){
+        if(!settings.filterDuplicates)return "";
+        if(settings.duplicateAudio)return store.referenceMd5Uri(song.md5);
+        if(!settings.referenceNameOnly()||song.size<=0)return "";
+        // Never infer an extension from MIME, a guessed size or a title.
+        return store.referenceNameSize(song.fileName,song.size);
     }
     private TransferResult preflight(Song song, Storage storage, DuplicateDetector detector, boolean[] approved) throws Exception {
         check();
@@ -975,7 +982,7 @@ public final class SyncSession {
         }
         if (!matchingFile.isEmpty() && skipDuplicate(song, matchingFile, "exact", AppText.sync_session_reason, approved))
             return new TransferResult(false, matchingFile);
-        String reference=approved[0]?"":store.referenceMd5Uri(song.md5);
+        String reference=approved[0]?"":referenceBeforeTransfer(song);
         if(!reference.isEmpty()&&skipDuplicate(song,reference,"exact",AppText.reference_duplicate_reason,approved))return new TransferResult(false,reference);
         if (!approved[0]) {
             DuplicateDetector.Match match = detector.beforeDownload(song);
@@ -1034,7 +1041,10 @@ public final class SyncSession {
                 usageResult = NetworkUsage.DUPLICATE;
                 return new TransferResult(false, historical);
             }
-            String referenceHash=approved[0]?"":store.referenceDuplicateUri(hashes,settings.duplicateAudio&&!"light".equals(settings.duplicateLevel));
+            String referenceHash=approved[0]||!settings.filterDuplicates?"":
+                    settings.referenceNameOnly()?store.referenceNameSize(song.fileName.isEmpty()
+                            ?Storage.storageStem(song)+hashes.extension:song.fileName,hashes.size):
+                    settings.duplicateAudio?store.referenceDuplicateUri(hashes,!"light".equals(settings.duplicateLevel)):"";
             if(!referenceHash.isEmpty()&&skipDuplicate(song,referenceHash,"exact",AppText.reference_duplicate_reason,approved)){
                 usageResult=NetworkUsage.DUPLICATE;return new TransferResult(false,referenceHash);
             }
@@ -1164,7 +1174,7 @@ public final class SyncSession {
             File disk=destination==null?ctx.getCacheDir():destination;
             if(disk.getUsableSpace()<firstLength+next.size+64L*1024*1024)return;
             if(settings.filterDuplicates&&(!store.knownUri(next).isEmpty()||!store.historicalUri(next).isEmpty()
-                    ||!store.md5DuplicateUri(next.md5).isEmpty()||!store.referenceMd5Uri(next.md5).isEmpty()
+                    ||!store.md5DuplicateUri(next.md5).isEmpty()||!referenceBeforeTransfer(next).isEmpty()
                     ||detector.beforeDownload(next).found()))return;
             check();
             PrefetchedDownload work=new PrefetchedDownload(ctx,store,settings,next,destination,scheduled,this::cancelled);

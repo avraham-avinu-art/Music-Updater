@@ -11,7 +11,7 @@ import java.util.zip.*;
 import org.json.*;
 
 final class PortableBackup {
-    static final int SETTINGS=0,SEARCHES=1,SITES=2;
+    static final int SETTINGS=0,SEARCHES=1;
     private static final String MAGIC="MusicUpdater/1/";
     private static final String[] FIELDS="wifiOnly chargingOnly sourceNigun sourceNews sourceBot sourceShmil driveRecursive driveAlbums completeAlbums includeArchives extractArchives removeExtractedArchive windowStart windowEnd dateMode dateFrom dateTo dateCalendar folderMode theme textScale displayScale listDensity sourceOrder freshUpdatesPolicy excludedTitleWords quotaMode monthlyLimitMb quotaResetDay generalQuotaMode generalMonthlyLimitMb generalQuotaResetDay maxFileMb deferFileMb updateDays scanIntervalMinutes fallbackDownload fallbackPlayback duplicateAudio filterDuplicates duplicateLevel lookupSearchSizes lookupUpdateDetails catalogAuto searchPageSize searchRetention preferSmaller parallelDownloads duplicatePriority dailyLimitMb lookbackDays".split(" ");
     static JSONObject preferences(JSONObject raw)throws Exception{
@@ -38,12 +38,15 @@ final class PortableBackup {
         return new JSONObject(new String(data,StandardCharsets.UTF_8));
     }
     void exportFile(Context ctx,int kind,OutputStream dest)throws Exception{
-        AppSettings settings=AppSettings.load(ctx);
+        exportFile(ctx,kind,dest,AppSettings.load(ctx));
+    }
+    void exportFile(Context ctx,int kind,OutputStream dest,AppSettings settings)throws Exception{
         try(DataOutputStream stream=new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(dest)))){
             out=stream;out.writeUTF(MAGIC+kind);
-            if(kind==SETTINGS)write(preferences(settings.toJson()));
+            if(kind==SETTINGS){
+                write(preferences(settings.toJson()));
+            }
             else if(kind==SEARCHES)Store.get(ctx).exportLists(this);
-            else if(kind==SITES)SearchArchive.get(ctx).exportSites(this,settings.personalSites);
             else throw new IOException();
             out.writeInt(0);
         }
@@ -52,7 +55,8 @@ final class PortableBackup {
     void importFile(Context ctx,int kind,InputStream file,SettingsSink sink)throws Exception{
         try(DataInputStream stream=new DataInputStream(new BufferedInputStream(new GZIPInputStream(file)))){
             in=stream;
-            if(!(MAGIC+kind).equals(in.readUTF()))throw new IOException();
+            String type=in.readUTF();
+            if(!(MAGIC+kind).equals(type))throw new IOException();
             if(kind==SEARCHES){Store.get(ctx).importLists(this);return;}
             JSONObject header=read();
             if(header==null)throw new IOException();
@@ -60,15 +64,6 @@ final class PortableBackup {
                 JSONObject values=preferences(header);
                 if(read()!=null)throw new IOException();
                 sink.apply(values);
-            }else if(kind==SITES){
-                List<PersonalSite> sites=PersonalSite.parse(header.getJSONArray("sites"));
-                SearchArchive.get(ctx).importSites(this,sites);
-                synchronized(App.SETTINGS_LOCK){
-                    AppSettings settings=AppSettings.load(ctx);
-                    for(PersonalSite site:sites)if(settings.site(site.id)==null)
-                        settings.personalSites.add(new PersonalSite(site.url,false,site.name));
-                    sink.apply(new JSONObject().put("personalSites",PersonalSite.encode(settings.personalSites)));
-                }
             }else throw new IOException();
         }
     }

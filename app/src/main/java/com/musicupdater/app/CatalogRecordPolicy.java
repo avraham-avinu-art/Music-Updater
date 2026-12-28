@@ -28,6 +28,16 @@ final class CatalogRecordPolicy {
         for(String[] r:CatalogData.NAMES)reviewed.put(key(r[0],r[1]),r);
     }
     private CatalogRecordPolicy(){}
+    private static final java.time.ZoneId ISRAEL=java.time.ZoneId.of("Asia/Jerusalem");
+    // Date-only publications use the existing SQLite day-boundary representation.
+    // Feed revisions, observation times, recording lengths and date ranges are independent.
+    static void publicationDay(Song song){
+        if(song.date<=0||song.dateEnd>song.date||!"publication".equals(song.dateKind)
+                ||!("news".equals(song.source)||"nigun".equals(song.source)))return;
+        song.date=java.time.Instant.ofEpochMilli(song.date).atZone(ISRAEL).toLocalDate()
+                .atStartOfDay(ISRAEL).toInstant().toEpochMilli();
+        song.dateEnd=0;
+    }
     private static String key(String source,String id){return source+"\u0000"+id;}
     static boolean excluded(Song s){
         if(s!=null&&"bot".equals(s.source)&&s.botIdentity.isEmpty()&&s.botKey().startsWith("shirbot_row_")){

@@ -90,6 +90,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             }
             instance=new SearchArchive(app,active);
             PreparedDuplicates.setGeneration(active);
+            instance.resumeIndexing();
         }
         if(!BuildConfig.PERSONAL_EDITION)instance.requestPackagedUpgrade();
         return instance;
@@ -608,11 +609,8 @@ final class SearchArchive extends SQLiteOpenHelper {
             // Activation happens separately, under the short reader lock.
     }
 
-    // A signed catalog contains only built-in sources. Personal rows belong
-    // to the device and must survive both legacy migration and delta replay.
     private static boolean retainedSource(Song song) {
-        return CatalogAnalysis.publicSource(song.source)
-                || (song.source.startsWith("site:") && song.id.startsWith("web:"));
+        return CatalogAnalysis.publicSource(song.source);
     }
 
     private static void replayLocalDelta(SQLiteDatabase db,BooleanSupplier cancelled) throws Exception {
@@ -933,6 +931,9 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
 
     private static void put(SQLiteDatabase db,String source,Song incoming,boolean seed) {
+        put(db,source,incoming,seed,null);
+    }
+    private static void put(SQLiteDatabase db,String source,Song incoming,boolean seed,java.util.function.Predicate<Song> matches) {
         if(incoming==null || incoming.id.isEmpty() || !source.equals(incoming.source)||CatalogRecordPolicy.excluded(incoming)) return;
         Song song=incoming;
         Song prior=null;
@@ -986,6 +987,7 @@ final class SearchArchive extends SQLiteOpenHelper {
             }
         }
         enrichFileInfo(db,song);
+        CatalogRecordPolicy.publicationDay(song);
         CatalogRecordPolicy.normalize(song);
         if(prior!=null&&!prior.duplicateStamp.isEmpty()&&CatalogAnalysis.cached(prior)!=null
                 &&priorFacts.equals(CatalogLocalDelta.facts(song))){
@@ -1005,7 +1007,11 @@ final class SearchArchive extends SQLiteOpenHelper {
         if(db.insertWithOnConflict("items",null,row,SQLiteDatabase.CONFLICT_IGNORE)<0)
             db.update("items",row,"source=? AND id=? AND (item IS NOT ? OR start IS NOT ? OR end IS NOT ? OR words IS NOT ?)",
                     new String[]{source,song.id,item.toString(),Long.toString(song.date),Long.toString(Math.max(song.date,song.dateEnd)),words(song)});
-        ArchiveDuplicateIndex.observe(db,song);
+        if(matches!=null&&!matches.test(song)&&PreparedDuplicates.indexKey(song).isEmpty()){
+            // A stale group cannot participate while the new identity is queued.
+            db.delete(PreparedDuplicates.TABLE,"source=? AND id=?",new String[]{source,song.id});
+            db.execSQL("INSERT OR IGNORE INTO pending_groups(source,id) VALUES(?,?)",new Object[]{source,song.id});
+        }else ArchiveDuplicateIndex.observe(db,song);
         if(incoming!=song)PreparedDuplicates.retain(incoming,song);
     }
 
@@ -1356,6 +1362,74 @@ final class SearchArchive extends SQLiteOpenHelper {
         read(source,from,to,"",cancelled,accept,()->false);
     }
 
+    // Commit the full observations with their pending work. Until indexed, reads
+    // use the existing unprepared-song matcher, never an obsolete membership.
+    void saveDiscovery(String source,Collection<Song> songs,java.util.function.Predicate<Song> matches,
+                       BooleanSupplier cancelled)throws Exception{
+        if(songs.isEmpty())return;
+        beginMutation();
+        try{
+            SQLiteDatabase db=getWritableDatabase();
+            db.beginTransaction();
+            try{
+                db.execSQL("CREATE TABLE IF NOT EXISTS pending_groups(source TEXT NOT NULL,id TEXT NOT NULL,UNIQUE(source,id))");
+                for(Song song:songs){NetClient.checkCancelled(cancelled);put(db,source,song,false,matches);}
+                NetClient.checkCancelled(cancelled);
+                db.setTransactionSuccessful();
+            }finally{db.endTransaction();}
+        }finally{endMutation();}
+    }
+    private boolean indexing,indexRequested;
+    synchronized void resumeIndexing(){
+        if(BuildConfig.PERSONAL_EDITION)return;
+        indexRequested=true;
+        if(indexing)return;
+        indexing=true;
+        Thread worker=new Thread(()->{
+            try{
+                MusicIdentity.beginMigration();
+                while(true){
+                    synchronized(this){
+                        if(!indexRequested){indexing=false;return;}
+                        indexRequested=false;
+                    }
+                    while(indexOne())Thread.yield();
+                }
+            }catch(Exception failure){
+                android.util.Log.w("CatalogQA","Pending group retained",failure);
+                synchronized(this){indexing=false;}
+            }finally{MusicIdentity.endMigration();}
+        },"catalog-groups");
+        worker.setPriority(Thread.MIN_PRIORITY);
+        worker.setDaemon(true);
+        worker.start();
+    }
+    private boolean indexOne() throws Exception{
+        if(yieldForSearch())return false;
+        beginMutation();
+        try{
+            SQLiteDatabase db=getWritableDatabase();
+            if(!table(db,"main","pending_groups"))return false;
+            db.beginTransactionNonExclusive();
+            try{
+                String source,id;
+                Song song=null;
+                try(Cursor row=db.rawQuery("SELECT p.source,p.id,i.item,a.analysis FROM pending_groups p LEFT JOIN items i USING(source,id) LEFT JOIN catalog_analysis a USING(source,id) ORDER BY p.rowid LIMIT 1",null)){
+                    if(!row.moveToFirst())return false;
+                    source=row.getString(0);id=row.getString(1);
+                    if(!row.isNull(2)){
+                        song=Song.fromJson(new JSONObject(row.getString(2)));
+                        CatalogAnalysis.attach(song,row.getString(3));
+                    }
+                }
+                if(song!=null){enrichFileInfo(db,song);ArchiveDuplicateIndex.observe(db,song);}
+                db.delete("pending_groups","source=? AND id=?",new String[]{source,id});
+                db.setTransactionSuccessful();
+                return true;
+            }finally{db.endTransaction();}
+        }finally{endMutation();}
+    }
+
     void save(String source,Collection<Song> songs,long from,long to,boolean complete,BooleanSupplier cancelled) throws Exception {
         beginMutation();
         try {
@@ -1369,35 +1443,6 @@ final class SearchArchive extends SQLiteOpenHelper {
         } finally { endMutation(); }
     }
 
-    void exportSites(PortableBackup file,java.util.List<PersonalSite> sites)throws Exception{
-        file.write(new JSONObject().put("sites",PersonalSite.encode(sites)));
-        access.readLock().lock();
-        try{
-            for(PersonalSite site:sites)try(Cursor rows=getReadableDatabase().rawQuery(
-                    "SELECT item FROM items WHERE source=? ORDER BY id",new String[]{site.id})){
-                while(rows.moveToNext())file.write(new JSONObject(rows.getString(0)));
-            }
-        }finally{access.readLock().unlock();}
-    }
-    void importSites(PortableBackup file,java.util.List<PersonalSite> sites)throws Exception{
-        java.util.Set<String> allowed=new java.util.HashSet<>();
-        for(PersonalSite site:sites)allowed.add(site.id);
-        beginMutation();
-        try{
-            SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
-            try{
-                for(JSONObject row;(row=file.read())!=null;){
-                    Song song=Song.fromJson(row);
-                    if(!allowed.contains(song.source)||!song.id.equals("web:"+SourceRepository.shortHash(song.source+"\n"+song.url)))
-                        throw new java.io.IOException();
-                    NetClient.validatedUrl(song.url);
-                    if(android.database.DatabaseUtils.longForQuery(db,"SELECT EXISTS(SELECT 1 FROM items WHERE source=? AND id=?)",
-                            new String[]{song.source,song.id})==0)put(db,song.source,song,false);
-                }
-                db.setTransactionSuccessful();
-            }finally{db.endTransaction();}
-        }finally{endMutation();}
-    }
     void markName(String source,String query) {
         beginMutation();
         try {

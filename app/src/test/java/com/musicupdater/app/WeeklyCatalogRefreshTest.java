@@ -5,6 +5,11 @@ import org.json.JSONObject;
 import org.junit.Test;
 import static org.junit.Assert.*;
 public final class WeeklyCatalogRefreshTest {
+    @Test public void dailyNewsOnlyCertifiesWholeDaysInsideFeedOverlap(){
+        assertEquals(0,RefreshHistoricalCatalog.newsClosedStart(0));
+        assertEquals(java.time.Instant.parse("2026-12-23T22:00:00Z").toEpochMilli(),
+            RefreshHistoricalCatalog.newsClosedStart(java.time.Instant.parse("2026-12-24T15:42:00Z").toEpochMilli()));
+    }
     @Test public void overnightArchiveBelongsToCompletedDay(){
         for(String time:new String[]{"2026-01-01T00:10","2026-07-01T05:10","2026-10-25T04:10"}){
             java.time.LocalDateTime local=java.time.LocalDateTime.parse(time);

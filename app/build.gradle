@@ -117,8 +117,8 @@ android {
         manifestPlaceholders.driveOAuthEnabled = driveOAuth.toString()
         minSdk 26
         targetSdk 35
-        versionCode 209
-        versionName '1.0.208'
+        versionCode 210
+        versionName '1.0.209'
         buildConfigField 'boolean', 'NATIVE_UI', 'true'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -222,7 +222,6 @@ tasks.configureEach {
 dependencies {
     // 2.10.3 fixes missed initial network callbacks on foreground promotion (b/427115602).
     if (driveOAuth) implementation 'com.google.android.gms:play-services-auth:21.4.0'
-    implementation 'androidx.webkit:webkit:1.12.1'
     implementation 'androidx.work:work-runtime:2.10.5'
     implementation 'androidx.documentfile:documentfile:1.0.1'
     implementation 'org.jsoup:jsoup:1.18.3'

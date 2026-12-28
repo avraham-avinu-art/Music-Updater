@@ -78,7 +78,20 @@ public final class AppSettings {
     public long deferFileBytes() { return deferFileMb == 0 ? Long.MAX_VALUE : deferFileMb * 1048576L; }
     public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
     public boolean newOnly() { return "new".equals(dateMode); }
+    // Settings describe calendar dates on the device. Apply those labels to
+    // publication days in Israel, including at DST and month boundaries.
+    static long publicationBoundary(long timestamp, boolean end){
+        if(timestamp<=0||timestamp==Long.MAX_VALUE)return timestamp;
+        LocalDate day=java.time.Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate();
+        ZoneId zone=ZoneId.of("Asia/Jerusalem");
+        return end?day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1
+                :day.atStartOfDay(zone).toInstant().toEpochMilli();
+    }
+    boolean referenceNameOnly(){return filterDuplicates&&!duplicateAudio&&"light".equals(duplicateLevel);}
     public boolean matchesUpdate(Song song) {
+        if(song!=null&&"publication".equals(song.dateKind)&&("news".equals(song.source)||"nigun".equals(song.source)))
+            return CoreRules.inDateRange(song,publicationBoundary(earliestDate(),false),
+                    publicationBoundary(latestDate(),true),includeUndated&&!continuousUpdates&&!newOnly());
         if (continuousUpdates) {
             if (song == null || song.date <= 0) return false;
             if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))
@@ -140,6 +153,17 @@ public final class AppSettings {
         boolean migratePolicy = false;
         try {
             JSONObject persisted = new JSONObject(p.getString("json", "{}"));
+            if(persisted.remove("personalSites")!=null){
+                org.json.JSONArray order=persisted.optJSONArray("sourceOrder");
+                if(order!=null)for(int i=order.length()-1;i>=0;i--)
+                    if(order.optString(i).startsWith("site:"))order.remove(i);
+                p.edit().putString("json",persisted.toString()).apply();
+                ctx.deleteSharedPreferences("site-profiles");
+                SharedPreferences history=ctx.getSharedPreferences("source_status",Context.MODE_PRIVATE);
+                SharedPreferences.Editor cleanup=history.edit();
+                for(String key:history.getAll().keySet())if(key.contains("site:"))cleanup.remove(key);
+                cleanup.apply();
+            }
             s = fromPersistedJson(persisted);
             migratePolicy = !persisted.has("continuousUpdates");
         }
@@ -314,10 +338,7 @@ public final class AppSettings {
         if(BuildConfig.PERSONAL_EDITION){
             sourceNigun=sourceNews=sourceBot=sourceShmil=false;
         }
-        if(j.has("personalSites"))personalSites=PersonalSite.parse(j.optJSONArray("personalSites"));
         if (j.has("sourceOrder")) sourceOrder = parseSourceOrder(j.optJSONArray("sourceOrder"));
-        if(j.has("personalSites")||j.has("sourceOrder"))
-            sourceOrder.removeIf(id->id.startsWith("site:")&&site(id)==null);
         freshUpdatesPolicy = j.optString("freshUpdatesPolicy", freshUpdatesPolicy);
         if (j.has("excludedTitleWords")) excludedTitleWords = TitleFilter.parse(j.optJSONArray("excludedTitleWords"));
         dateFrom = j.optString("dateFrom", dateFrom); dateTo = j.optString("dateTo", dateTo);
@@ -454,7 +475,6 @@ public final class AppSettings {
             org.json.JSONArray sources = new org.json.JSONArray();
             for (DriveSource source : effectiveDriveSources()) sources.put(source.toJson());
             j.put("driveSources", sources);
-            j.put("personalSites",PersonalSite.encode(personalSites));
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }
         return j;
     }
@@ -550,7 +570,8 @@ public final class AppSettings {
         java.util.List<String> order = new java.util.ArrayList<>();
         for (int i = 0; i < value.length(); i++) {
             Object item = value.opt(i);
-            if (!(item instanceof String) || (!known.contains(item) && !((String)item).matches("site:[a-z0-9.-]+:[a-f0-9]{24}")) || order.contains(item))
+            if(item instanceof String && ((String)item).startsWith("site:"))continue; // obsolete source in upgraded preferences
+            if (!(item instanceof String) || !known.contains(item) || order.contains(item))
                 throw new UserMessage.Input(AppText.app_settings_illegal_argument_exception_19);
             order.add((String) item);
         }
@@ -571,32 +592,14 @@ public final class AppSettings {
             if (!current.get(i).toJson().toString().equals(previous.get(i).toJson().toString())) return false;
         return true;
     }
-    java.util.List<PersonalSite> personalSites=new java.util.ArrayList<>();
-    PersonalSite site(String id){
-        for(PersonalSite site:personalSites)if(site.id.equals(id))return site;
-        return null;
-    }
-    boolean anyPersonalSite(){
-        for(PersonalSite site:personalSites)if(site.enabled)return true;
-        return false;
-    }
-    String siteLabel(String id){
-        PersonalSite entry=site(id);
-        return entry==null?PersonalSite.label(id):entry.name;
-    }
     java.util.List<String> scanOrder(){
         java.util.List<String> ids=new java.util.ArrayList<>();
         for(String id:sourceOrder){
-            if(id.startsWith("site:")?site(id)!=null:!BuildConfig.PERSONAL_EDITION||"drive".equals(id))ids.add(id);
+            if(!BuildConfig.PERSONAL_EDITION||"drive".equals(id))ids.add(id);
         }
-        for(PersonalSite site:personalSites)if(!ids.contains(site.id))ids.add(site.id);
         return ids;
     }
     public boolean sourceEnabled(String source) {
-        if(source.startsWith("site:")){
-            PersonalSite entry=site(source);
-            return entry!=null && entry.enabled;
-        }
         if(BuildConfig.PERSONAL_EDITION && !"drive".equals(source))return false;
         switch (source) { case "nigun": return sourceNigun; case "news": return sourceNews; case "bot": return sourceBot; case "shmil": return sourceShmil; case "drive": return driveEnabled; default: return false; }
     }

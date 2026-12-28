@@ -191,6 +191,7 @@ public final class Storage {
         IndexResult result=new IndexResult();
         ArrayDeque<DocumentFile> todo=new ArrayDeque<>();Set<String> visited=new HashSet<>();todo.add(root);
         store.beginReferenceScan();
+        Store.ReferenceBatch batch=store.new ReferenceBatch(tree);
         boolean committed=false;
         try {
             while(!todo.isEmpty()) {
@@ -223,28 +224,28 @@ public final class Storage {
                                 !=android.content.pm.PackageManager.PERMISSION_GRANTED){result.failed++;continue;}
                         String uri=file.getUri().toString();
                         long size=entry==null?file.length():entry.size,modified=entry==null?file.lastModified():entry.modified;
-                        if(!store.stageUnchangedReference(uri,tree,name,size,modified,settings.duplicateAudio)){
-                            if(settings.duplicateAudio){
-                                AudioHasher.Hashes hash=hashDocument(file.getUri(),name,type,cancelled);
-                                AudioMetadata.Value tags=CompressedFile.is(name,type)?AudioMetadata.empty():
-                                        ("content".equals(file.getUri().getScheme())?AudioMetadata.read(ctx,file.getUri(),cancelled):metadata(uri,cancelled));
-                                store.stageReference(tree,uri,name,hash.size,modified,hash,tags);
-                                result.hashed++;
-                            }else{
-                                store.stageReference(tree,uri,name,size,modified,new AudioHasher.Hashes(),AudioMetadata.empty());
-                            }
+                        if(!settings.duplicateAudio)batch.quick(uri,name,size,modified);
+                        else if(!batch.reuseAudio(uri,name,size,modified)){
+                            AudioHasher.Hashes hash=hashDocument(file.getUri(),name,type,cancelled);
+                            AudioMetadata.Value tags=CompressedFile.is(name,type)?AudioMetadata.empty():
+                                    ("content".equals(file.getUri().getScheme())?AudioMetadata.read(ctx,file.getUri(),cancelled):metadata(uri,cancelled));
+                            batch.audio(uri,name,modified,hash,tags);
+                            result.hashed++;
                         }
                         result.accepted++;
                         if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));
                     }catch(InterruptedException stopped){throw stopped;}catch(Exception unavailable){result.failed++;}
+                    batch.flushIfFull();
                 }
             }
             if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+            batch.flush();
             store.finishReferenceScan(tree,!result.incomplete&&result.failed==0);
             committed=true;return result;
         }catch(InterruptedException stopped){
             // Merge only fully staged files. A partial traversal cannot prove deletions.
             if(result.accepted>0){
+                batch.flush();
                 store.finishReferenceScan(tree,false,result.accepted);
                 committed=true;
             }
@@ -342,6 +343,12 @@ public final class Storage {
             }
         }
     }
+    static String storageStem(Song song){
+        String originalTitle=song.sourceTitle.isEmpty()?song.title:song.sourceTitle;
+        String stem = CoreRules.safeName(originalTitle.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
+        if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(originalTitle));
+        return stem;
+    }
     private static boolean isAudio(String name, String mime) {
         return CompressedFile.is(name,mime) || (mime != null && mime.startsWith("audio/")) || name.toLowerCase(Locale.ROOT).matches(".*\\.(mp3|m4a|aac|flac|ogg|opus|wav)$");
     }
@@ -387,7 +394,8 @@ public final class Storage {
     }
     String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled,
                 AudioMetadata.Value metadata, AcousticFingerprint.Result acoustic, String transfer) throws Exception {
-        DocumentFile folder = root(); String month = searchDownload ? "" : monthFolder(song.date);
+        DocumentFile folder = root(); String month = searchDownload ? "" : monthFolder(settings.folderMode,song.date,
+                "publication".equals(song.dateKind)?ZoneId.of("Asia/Jerusalem"):ZoneId.systemDefault());
         boolean direct="file".equals(folder.getUri().getScheme())&&source.getName().startsWith(".mu-")
                 &&source.getName().endsWith(".part")&&source.getCanonicalFile().getParentFile().equals(localFile(folder.getUri(),true));
         if (searchDownload) folder = directory(folder, SEARCH_FOLDER, AppText.storage_save);
@@ -418,9 +426,7 @@ public final class Storage {
                 return uri;
             }
         }
-        String originalTitle=song.sourceTitle.isEmpty()?song.title:song.sourceTitle;
-        String stem = CoreRules.safeName(originalTitle.replaceAll("(?i)\\.(mp3|m4a|aac|flac|ogg|opus|wav)$", ""));
-        if(CompressedFile.is(song))stem=CoreRules.safeName(CompressedFile.strip(originalTitle));
+        String stem = storageStem(song);
         String name = stem + hashes.extension;
         if (folder.findFile(name) != null) name = stem + " [" + hashes.fullSha256.substring(0, 10) + "]" + hashes.extension;
         // A content collision with a different existing file never overwrites it.

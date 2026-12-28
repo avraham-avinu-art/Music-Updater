@@ -80,7 +80,7 @@ public final class DownloadEngine {
         long pauseSerial = UpdatePause.serial();
         ResumeCheckpoint checkpoint=new ResumeCheckpoint(new File(ctx.getCacheDir(),"download-resume"),
                 new org.json.JSONArray().put(song.source).put(song.id).put(song.url).put(song.driveId)
-                        .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString()+SiteAccount.profile(ctx,song.source)+(DriveAccess.privateSource(transferSource)?SourceRepository.shortHash(transferSource+DriveAccess.account(ctx,transferSource)):""));
+                        .put(song.resourceKey).put(song.revision).put(song.md5).put(song.observedMd5).put(address).toString()+(DriveAccess.privateSource(transferSource)?SourceRepository.shortHash(transferSource+DriveAccess.account(ctx,transferSource)):""));
         ResumePolicy.Validator validator=null;
         java.security.MessageDigest prefixDigest=null;
         long received=0,written=0;

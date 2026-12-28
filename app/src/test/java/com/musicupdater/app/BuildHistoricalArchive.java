@@ -464,6 +464,7 @@ public final class BuildHistoricalArchive {
         JSONObject measurements=readFacts(detailsPath.resolveSibling("shirbot-measurements.json.gz"));
         long started=System.nanoTime();int total=0,exact=0,estimated=0,withGroup=0,checksums=0,durations=0;
         java.util.List<Song> duplicateInventory=new java.util.ArrayList<>();
+        java.util.Map<String,String> previousBasis=new java.util.HashMap<>();
         try(Statement query=db.createStatement();
             ResultSet rows=query.executeQuery("SELECT source,id,item FROM items ORDER BY source,id");
             PreparedStatement identity=db.prepareStatement("INSERT INTO catalog_analysis VALUES(?,?,?,?)");
@@ -495,6 +496,14 @@ public final class BuildHistoricalArchive {
                 if(!song.botIdentity.isEmpty()&&applyBotMeasurement(song,measurements.optJSONObject(song.botIdentity)))
                     stored=CatalogAnalysis.archiveItem(song);
                 CatalogRecordPolicy.normalize(song);
+                long originalDate=song.date;
+                String originalBasis=PreparedDuplicates.basis(song);
+                CatalogRecordPolicy.publicationDay(song);
+                if(originalDate!=song.date)previousBasis.put(PreparedDuplicates.basis(song),originalBasis);
+                if("publication".equals(song.dateKind)&&song.date>0){
+                    stored.put("date",song.date);
+                    if(song.dateEnd==0)stored.remove("dateEnd");
+                }
                 // Keep the measured-field overlay and original source filename
                 // intact; only canonical naming fields are changed here.
                 stored.put("title",song.title);
@@ -540,7 +549,7 @@ public final class BuildHistoricalArchive {
                 }
             insert.executeBatch();
         }
-        BuildDuplicateIndex.write(db,duplicateInventory,snapshotVersion,detailsPath.resolveSibling("reviewed-recordings.json"));
+        BuildDuplicateIndex.write(db,duplicateInventory,snapshotVersion,detailsPath.resolveSibling("reviewed-recordings.json"),previousBasis);
     }
 
     private void finish() throws Exception {
