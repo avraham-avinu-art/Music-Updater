@@ -40,7 +40,7 @@ final class DriveAccess {
 
     // Metadata probes are unauthenticated. Never submit a private link to a public viewer.
     static boolean skipPublicProbe(Context context,Song song) {
-        return privateSource(source(context,song)) || !SiteAccount.profile(context,song.source).isEmpty();
+        return privateSource(source(context,song));
     }
 
     static boolean privateSource(String source) {
@@ -60,7 +60,7 @@ final class DriveAccess {
     }
 
     static Map<String,String> headers(Context context,String source,String address,String key) throws IOException {
-        if(!privateSource(source))return SiteAccount.headers(context,source,address);
+        if(!privateSource(source))return java.util.Collections.emptyMap();
         if(!mediaAddress(address))throw new IOException(AppText.drive_account_error);
         Map<String,String> result=new HashMap<>();
         if(key!=null && key.matches("[a-zA-Z0-9_-]{10,200}")){

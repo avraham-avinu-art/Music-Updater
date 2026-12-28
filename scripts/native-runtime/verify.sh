@@ -4,6 +4,11 @@ mkdir -p metrics
 # sys.boot_completed can precede a usable window service on API 30.
 # Retry only the idempotent device preparation, never a test or assertion.
 prepare_device() {
+  local setting
+  for setting in window_animation_scale transition_animation_scale animator_duration_scale; do
+    timeout 10s adb shell settings put global "$setting" 0.0 || return 1
+    [[ "$(timeout 10s adb shell settings get global "$setting" | tr -d '\r')" =~ ^0([.]0+)?$ ]] || return 1
+  done
   timeout 10s adb shell svc power stayon true &&
     timeout 10s adb shell input keyevent KEYCODE_WAKEUP &&
     timeout 10s adb shell wm dismiss-keyguard

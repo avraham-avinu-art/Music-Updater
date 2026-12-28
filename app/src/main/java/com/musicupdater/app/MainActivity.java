@@ -663,7 +663,7 @@ public final class MainActivity extends Activity {
         if("sync".equals(mode)&&ManualUpdateService.requestPreparedDownload()){Store.uiChanged();publish();return;}
         if (App.running || ManualUpdateService.isRequested()) { message(AppText.main_activity_enqueue, false); return; }
         if("sync".equals(mode)||"refresh".equals(mode))BotRangePolicy.enforceVerifiedDates(Store.get(this),settings);
-        if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled && !settings.anyPersonalSite()) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
+        if (!mode.equals("index") && !mode.equals("referenceIndex") && !settings.sourceNigun && !settings.sourceNews && !settings.sourceBot && !settings.sourceShmil && !settings.driveEnabled) throw new UserMessage.Input(AppText.main_activity_ask_bot_range);
         if(SyncSession.reuseBlockedPreparedCatalog(this,mode)){publish();return;}
         // Searching should not pause the results screen for a notification prompt.
         if(!"search".equals(mode))requestUpdateNotifications();
@@ -945,11 +945,12 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if(requestCode>=BACKUP_BASE&&requestCode<BACKUP_BASE+6){
+        if(requestCode>=BACKUP_BASE&&requestCode<BACKUP_BASE+5){
             if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
                 int code=requestCode-BACKUP_BASE;Uri uri=data.getData();
-                if(code<3)backupFile(code,uri);
-                else NativeDialogs.builder(this).setMessage(new String[]{AppText.backup_apply_settings,AppText.backup_apply_lists,AppText.backup_apply_sites}[code-3])
+                if(code==2)return;
+                if(code<2)backupFile(code,uri);
+                else NativeDialogs.builder(this).setMessage(new String[]{AppText.backup_apply_settings,AppText.backup_apply_lists}[code-3])
                     .setNegativeButton(AppText.cancel,null).setPositiveButton(AppText.backup_import,(d,w)->backupFile(code,uri)).show();
             }
             return;
