@@ -46,6 +46,7 @@ processResources { from(generateMonths) }
 // Keep the desktop display version synchronized with the installer.
 def desktopVersion = file('setup.iss').readLines('UTF-8').find { it.startsWith('AppVersion=') }.split('=')[1]
 processResources {
+    filteringCharset = 'UTF-8'
     inputs.property('desktopVersion',desktopVersion)
     filesMatching('strings.xml') { filter { it.replace('@DESKTOP_VERSION@',desktopVersion) } }
 }
