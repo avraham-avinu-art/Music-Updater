@@ -34,9 +34,8 @@ record WindowsLimits(int daily,int monthly,int reset,int maximum,int defer,List<
         String title=" "+clean(t.title())+" ";
         return words.stream().noneMatch(word->title.contains(" "+word+" "));
     }
-    List<Track> updates(List<Track> tracks){
-        var filtered=tracks.stream().filter(this::accept);
-        if(defer>0)filtered=filtered.sorted(Comparator.comparing(t->t.bytes()>defer*MB));
-        return filtered.toList();
+    List<Track> prioritize(List<Track> accepted){
+        if(defer==0)return accepted;
+        return accepted.stream().sorted(Comparator.comparing(t->t.bytes()>defer*MB)).toList();
     }
 }

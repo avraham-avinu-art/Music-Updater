@@ -249,7 +249,7 @@
 <string name="spacious">מרווחת</string>
 <string name="exact_groups">סינון קל · איחוד עותקים זהים בלבד</string>
 <string name="smaller_files">העדפת הקובץ הקטן יותר מבין הכפילויות</string>
-<string name="preferred_source">מקור מועדף כשיש כפילויות</string>
+<string name="preferred_source">סדר העדפת המקורות</string>
 <string name="no_preference">ללא העדפה</string>
 <string name="backup">גיבוי ויבוא</string>
 <string name="export_settings">גיבוי הגדרות</string>
@@ -287,4 +287,11 @@
 <string name="archive_disabled">כדי להוריד קובץ ZIP יש להפעיל את האפשרות בהגדרות הקבצים הדחוסים.</string>
 <string name="archive_play">להשמעה יש להוריד את הקובץ ולחלץ את השירים.</string>
 <string name="zip_type">ZIP</string>
+<string name="copies_only">הצגת עותקים זהים בלבד</string>
+<string name="copies_count">הצגת עותקים זהים בלבד (%,d)</string>
+<string name="fixed_start">עדכון מתאריך קבוע</string>
+<string name="priority_help">כשסינון הכפילויות פעיל ושיר מופיע בכמה מקורות, תוצג הגרסה מהמקור הראשון שזמין לפי הסדר שבחרתם.</string>
+<string name="priority_slot">עדיפות %d</string>
+<string name="quota_mb">‏%d מ״ב</string>
+<string name="quota_gb">‏%d ג״ב</string>
 </resources>

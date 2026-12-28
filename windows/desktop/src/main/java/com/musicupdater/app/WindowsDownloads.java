@@ -115,7 +115,24 @@ final class WindowsDownloads {
     static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,long limit,BooleanSupplier stop)throws IOException{
         return save(track,destination,months,limit,null,stop);
     }
+    static Path matchingSong(Path temp,Map<Long,List<Path>> extracted,BooleanSupplier stop)throws IOException{
+        if(extracted.isEmpty())return null;
+        long length=Files.size(temp);
+        for(Path candidate:extracted.getOrDefault(length,List.of())){
+            if(stop.getAsBoolean())throw new InterruptedIOException();
+            try{
+                if(!Files.isRegularFile(candidate,LinkOption.NOFOLLOW_LINKS)||Files.size(candidate)!=length)continue;
+                var modified=Files.getLastModifiedTime(candidate);
+                if(Files.mismatch(candidate,temp)==-1&&Files.size(candidate)==length
+                        &&modified.equals(Files.getLastModifiedTime(candidate)))return candidate;
+            }catch(IOException unavailable){/* Missing or disconnected album must not suppress a download. */}
+        }
+        return null;
+    }
     static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,long limit,WindowsReferences references,BooleanSupplier stop)throws IOException{
+        return save(track,destination,months,limit,references,Map.of(),stop);
+    }
+    static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,long limit,WindowsReferences references,Map<Long,List<Path>> albums,BooleanSupplier stop)throws IOException{
         if(!supported(track.mime()))throw new IOException("Unsupported media");
         String address=resolve(track,stop);
         Path folder=destination.locate(WindowsDestination.SYSTEM).orElseThrow(IOException::new);
@@ -127,6 +144,9 @@ final class WindowsDownloads {
             validate(temp,track);
             if(stop.getAsBoolean())throw new InterruptedIOException();
             if(!destination.locate(WindowsDestination.SYSTEM).filter(folder::equals).isPresent())throw new IOException("Volume disconnected");
+            Path existing=matchingSong(temp,albums,stop);
+            if(stop.getAsBoolean())throw new InterruptedIOException();
+            if(existing!=null)return existing;
             if(references!=null&&references.identical(track,temp,stop))throw new AlreadyPresent();
             Path directory=months.directory(folder,track.date());
             if(stop.getAsBoolean())throw new InterruptedIOException();

@@ -46,6 +46,23 @@ public class WindowsViewTest {
         SwingUtilities.invokeAndWait(()->{
             WindowsView.theme();
             var v=new WindowsView();
+            var field=new javax.swing.JTextField("5120");
+            var presets=(javax.swing.JPanel)WindowsView.quotaPresets(field,1024,5120,10240,20480).getComponent(0);
+            assertEquals(WindowsView.ACTIVE,presets.getComponent(1).getBackground());
+            ((javax.swing.JButton)presets.getComponent(3)).doClick(0);
+            assertEquals("20480",field.getText());
+            field.setText("12345");
+            assertEquals(WindowsView.BG,presets.getComponent(3).getBackground());
+            v.priority("news");
+            v.ranks.get(1).setSelectedIndex(4);
+            assertEquals("news,bot",v.priority());
+            v.ranks.get(0).setSelectedIndex(4);
+            assertEquals("bot,news",v.priority());
+            v.ranks.get(0).setSelectedIndex(0);
+            assertEquals("news",v.priority());
+            assertFalse(WindowsView.validPriority("bot,bot"));
+            assertFalse(WindowsView.validPriority("news,unknown"));
+            v.priority("no_preference");
             v.rows.tracks=java.util.List.of(new WindowsCatalog.Track("news","1","מקהלת מלכות","ניגון של שמחה","",1798234000000L,5344334,1,"audio/mpeg","",""));
             assertTrue(WindowsView.BASE.canDisplayUpTo("מוזיקה 123")==-1);
             assertTrue(WindowsView.BOLD.getFontName(java.util.Locale.ROOT).contains("Bold"));
@@ -81,6 +98,17 @@ public class WindowsViewTest {
                     v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);layout(v);
                     if(key.equals("library")){
                         v.libraryFiles(paths);v.markCopies(copies);
+                        assertTrue(v.copiesOnly.isVisible());
+                        v.copiesOnly.doClick(0);
+                        assertEquals(copies.size(),v.library.getModel().getSize());
+                        v.libraryQuery.setText("missing-search-value");
+                        assertEquals(0,v.library.getModel().getSize());
+                        v.libraryQuery.setText("");
+                        v.markCopies(java.util.Map.of());
+                        assertFalse(v.copiesOnly.isSelected());
+                        assertFalse(v.copiesOnly.isVisible());
+                        assertEquals(paths.length,v.library.getModel().getSize());
+                        v.markCopies(copies);
                         v.library.setSelectedIndex(0);assertFalse(v.actions.get("recycle_copy").isVisible());
                         v.library.setSelectedIndex(1);assertTrue(v.actions.get("recycle_copy").isVisible());
                         v.markCopies(java.util.Map.of());assertFalse(v.actions.get("recycle_copy").isVisible());
@@ -91,6 +119,15 @@ public class WindowsViewTest {
                         for(String item:java.util.List.of("schedule","storage","filtering","reference_section","archive_options","quota","appearance","computer","guide","catalog_options")){
                             v.actions.get(item).doClick(0);layout(v);
                             assertTrue(v.actions.get(item).isVisible());assertEquals(WindowsView.ACTIVE,v.actions.get(item).getBackground());
+                            if(item.equals("schedule")){
+                                var before=WindowsView.day(v.updateFrom);
+                                v.fixedStart.setSelected(true);v.hebrewDates.setSelected(true);
+                                assertTrue(v.updateHebrew.getParent().isVisible());
+                                assertEquals(before,WindowsView.day(v.updateFrom));
+                                v.hebrewDates.setSelected(false);
+                                assertTrue(v.updateFrom.getParent().isVisible());
+                                v.fixedStart.setSelected(false);assertTrue(v.days.getParent().isVisible());
+                            }
                             if(item.equals("storage"))v.months.setSelectedIndex(2);
                             {
                                 v.schedule(new WindowsSchedule(1,0,0,60));

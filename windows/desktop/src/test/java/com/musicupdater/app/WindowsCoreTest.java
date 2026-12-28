@@ -15,9 +15,11 @@ public class WindowsCoreTest {
         Path file=Files.createTempDirectory("backup-test").resolve("prefs.mub");
         try{
             prefs.putBoolean("dailyCatalog",true);prefs.putInt("resetDay",28);prefs.put("path","A");prefs.putBoolean("startup",true);
+            prefs.putInt("updateFrom",20500);prefs.putBoolean("archives",true);prefs.putBoolean("unpack",true);
             WindowsBackup.export(file,false,prefs,null);
             prefs.clear();prefs.put("path","B");
             WindowsBackup.restore(file,false,prefs,null,null);
+            assertEquals(20500,prefs.getInt("updateFrom",0));assertTrue(prefs.getBoolean("archives",false));assertTrue(prefs.getBoolean("unpack",false));
             assertTrue(prefs.getBoolean("dailyCatalog",false));assertEquals(28,prefs.getInt("resetDay",1));
             assertEquals("B",prefs.get("path",""));assertFalse(prefs.getBoolean("startup",false));
             assertThrows(IOException.class,()->WindowsBackup.restore(file,true,prefs,null,null));
@@ -147,6 +149,11 @@ public class WindowsCoreTest {
         var all=WindowsCatalog.search(db,"ניגון",null,null,sources,false,()->false);
         var groups=WindowsCatalog.search(db,"ניגון",null,null,sources,true,()->false);
         assertTrue(all.size()>200);
+        for(var subset:List.of(Set.of("news"),Set.of("bot","shmil"),Set.of("shmil","news","nigun"))){
+            assertEquals(all.stream().filter(t->subset.contains(t.source())).toList(),
+                    WindowsCatalog.search(db,"ניגון",null,null,subset,false,()->false));
+        }
+        assertTrue(WindowsCatalog.search(db,"ניגון",null,null,Set.of(),false,()->false).isEmpty());
         assertTrue(groups.size()<=all.size());
         LocalDate d=LocalDate.parse("2026-12-24");
         var day=WindowsCatalog.search(db,"",d,d,Set.of("news"),false,()->false);
