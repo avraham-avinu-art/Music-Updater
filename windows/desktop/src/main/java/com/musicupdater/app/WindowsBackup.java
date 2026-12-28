@@ -11,7 +11,7 @@ import static com.musicupdater.app.WindowsCatalog.Track;
 /** Portable settings and ordered lists only. Never restore paths, startup or network URLs from a file. */
 final class WindowsBackup {
     private static final String MAGIC="MusicUpdater.Windows.1";
-    private static final Set<String> FLAGS=Set.of("compareBytes","dailyCatalog","exactGroups","preferSmaller","hebrewDates","filter","news","bot","nigun","shmil");
+    private static final Set<String> FLAGS=Set.of("archives","unpack","removeZip","compareBytes","dailyCatalog","exactGroups","preferSmaller","hebrewDates","filter","news","bot","nigun","shmil");
     private static final Set<String> NUMBERS=Set.of("dailyMb","monthlyMb","maximumMb","deferMb","days","density","resetDay","startSlot","endSlot","weekdays","interval");
     private static final Set<String> STRINGS=Set.of("excluded","preferred","months");
     private static void check(boolean ok)throws IOException{if(!ok)throw new IOException("Invalid backup");}
@@ -96,7 +96,7 @@ final class WindowsBackup {
                                 try(ResultSet r=query.executeQuery()){
                                     check(r.next());
                                     var song=new org.json.JSONObject(r.getString(2));
-                                    check(WindowsDownloads.supported(song.optString("mime","audio/mpeg"))&&WindowsCatalog.allowed(source,id));
+                                    check((WindowsZip.MIME.equals(song.optString("mime"))||WindowsDownloads.supported(song.optString("mime","audio/mpeg")))&&WindowsCatalog.allowed(source,id));
                                     t=new Track(source,id,song.optString("artist"),song.optString("title"),song.optString("url"),r.getLong(1),
                                             r.getLong(3),r.getLong(4),song.optString("mime","audio/mpeg"),song.optString("botIdentity"),song.optString("botRevision"),r.getLong(5));
                                     loaded.put(key,t);
@@ -113,6 +113,9 @@ final class WindowsBackup {
                 for(int i=0;i<count;i++){
                     String key=in.readUTF(),value=in.readUTF();validate(key,value);
                     check(values.put(key,value)==null);
+                }
+                if(!values.containsKey("archives")&&!values.containsKey("unpack")&&!values.containsKey("removeZip")){
+                    for(String key:List.of("archives","unpack","removeZip"))values.put(key,"false");
                 }
                 check(in.read()==-1&&values.size()==FLAGS.size()+NUMBERS.size()+STRINGS.size());
                 Map<String,String> previous=new HashMap<>();

@@ -150,12 +150,23 @@ final class WindowsLibrary {
         }
     }
     void record(Track t,Path path)throws SQLException{
+        record(t,List.of(path),path.toFile().length());
+    }
+    void record(Track t,List<Path> paths,long transferred)throws SQLException{
+        Path path=paths.get(0);
         try(Connection c=connect();PreparedStatement p=c.prepareStatement("INSERT OR REPLACE INTO downloads VALUES(?,?,?,?,?)")){
             c.setAutoCommit(false);
             p.setString(1,t.source());p.setString(2,t.id());p.setString(3,path.toString());
             p.setString(4,t.name());p.setLong(5,System.currentTimeMillis());p.executeUpdate();
-            try(PreparedStatement event=c.prepareStatement("INSERT INTO completed(source,id,path,name,at,bytes) SELECT source,id,path,name,at,? FROM downloads WHERE source=? AND id=?")){
-                event.setLong(1,path.toFile().length());event.setString(2,t.source());event.setString(3,t.id());event.executeUpdate();
+            try(PreparedStatement event=c.prepareStatement("INSERT INTO completed(source,id,path,name,at,bytes) VALUES(?,?,?,?,?,?)")){
+                long now=System.currentTimeMillis();
+                for(Path saved:paths){
+                    event.setString(1,t.source());event.setString(2,t.id());event.setString(3,saved.toString());
+                    event.setString(4,t.archive()?saved.getFileName().toString():t.name());event.setLong(5,now);
+                    event.setLong(6,transferred);event.addBatch();
+                    transferred=0; // An album is one network transfer, including when it yields multiple songs.
+                }
+                event.executeBatch();
             }
             try(PreparedStatement clear=c.prepareStatement("DELETE FROM failures WHERE source=? AND id=?")){
                 clear.setString(1,t.source());clear.setString(2,t.id());clear.executeUpdate();

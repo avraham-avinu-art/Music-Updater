@@ -23,6 +23,7 @@ final class WindowsCatalog {
         Track(String source,String id,String artist,String title,String url,long date,long bytes,long groupId,String mime,String identity,String revision){
             this(source,id,artist,title,url,date,bytes,groupId,mime,identity,revision,0);
         }
+        boolean archive(){return WindowsZip.MIME.equals(mime);}
         String key(){return source+"\n"+id;}
         String name(){return artist.isBlank()||title.startsWith(artist)?title:artist+" - "+title;}
         String day(){return date>0?Instant.ofEpochMilli(date).atZone(ZONE).toLocalDate().toString():"";}
@@ -180,6 +181,10 @@ final class WindowsCatalog {
     }
     static List<Track> search(Path path,String name,LocalDate from,LocalDate to,Set<String> sources,boolean group,
             boolean exact,boolean smaller,String preferred,WindowsLimits policy,BooleanSupplier stop)throws Exception{
+        return search(path,name,from,to,sources,group,exact,smaller,preferred,policy,false,stop);
+    }
+    static List<Track> search(Path path,String name,LocalDate from,LocalDate to,Set<String> sources,boolean group,
+            boolean exact,boolean smaller,String preferred,WindowsLimits policy,boolean archives,BooleanSupplier stop)throws Exception{
         if(name.length()>256||from!=null&&(to==null||to.isBefore(from)))throw new IllegalArgumentException();
         String term=normalize(name);
         if(term.isEmpty()&&from==null)throw new IllegalArgumentException();
@@ -203,8 +208,9 @@ final class WindowsCatalog {
                     if(!sources.contains(r.getString(1))||q!=null&&!q.matchesDocument(r.getString(4)))continue;
                     if(EXCLUDED.contains(r.getString(1)+":"+r.getString(2)))continue;
                     JSONObject s=new JSONObject(r.getString(5));
-                    if(!WindowsDownloads.supported(s.optString("mime","audio/mpeg")))continue;
-                    long key=r.getLong(7);
+                    boolean archive=WindowsZip.MIME.equals(s.optString("mime"));
+                    if(archive?!archives:!WindowsDownloads.supported(s.optString("mime","audio/mpeg")))continue;
+                    long key=archive?0:r.getLong(7);
                     Track track=new Track(r.getString(1),r.getString(2),s.optString("artist"),s.optString("title"),
                         s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision"),r.getLong(8));
                     if(policy!=null&&!policy.accept(track))continue;

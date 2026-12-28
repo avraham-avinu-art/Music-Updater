@@ -6,6 +6,7 @@ import javax.swing.table.TableCellRenderer;
 import static com.musicupdater.app.WindowsView.*;
 
 final class WindowsSongCard extends JPanel implements TableCellRenderer {
+    private boolean archive;
     private final JLabel title=label("",INK,17),meta=label("",FAINT,14),source=label("",new Color(0x68dfcd),14);
     private boolean selected,focused;
     private final Icon play=icon("action_play","b69fff",20),download=icon("entry_download","b69fff",20);
@@ -31,11 +32,13 @@ final class WindowsSongCard extends JPanel implements TableCellRenderer {
         var model=(WindowsView.Table)table.getModel();
         int n=table.convertRowIndexToModel(row);
         var t=model.tracks.get(n);
+        archive=t.archive();
         String artist=t.artist();
         title.putClientProperty("html.disable",Boolean.TRUE);
         title.setText(artist.isBlank()||t.title().contains(artist)?t.title():artist+" – "+t.title());
         String date=model.getValueAt(n,2).toString();
         var fields=new java.util.ArrayList<String>();
+        if(archive)fields.add(tr("zip_type"));
         if(!date.isBlank())fields.add(date);
         if(t.bytes()>0)fields.add(model.getValueAt(n,4).toString());
         if(t.durationMs()>0){
@@ -51,7 +54,7 @@ final class WindowsSongCard extends JPanel implements TableCellRenderer {
         int w=getWidth(),h=getHeight();
         g.setColor(selected?ACTIVE:PANEL);g.fillRoundRect(1,4,w-3,h-9,26,26);
         g.setColor(focused||selected?ACCENT:EDGE);g.drawRoundRect(1,4,w-3,h-9,26,26);
-        action(g,download,12,h-49);action(g,play,60,h-49);
+        action(g,download,12,h-49);if(!archive)action(g,play,60,h-49);
         g.setColor(ACCENT);int x=w-36,y=17;
         Graphics2D pen=(Graphics2D)g.create();pen.setStroke(new BasicStroke(2));
         pen.drawRoundRect(x,y,17,17,3,3);
