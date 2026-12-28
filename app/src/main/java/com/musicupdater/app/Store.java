@@ -1832,7 +1832,9 @@ public final class Store extends SQLiteOpenHelper {
         return query.equals(current.optString("query")) && "running".equals(current.optString("status"));
     }
     synchronized void updateSearchMessage(String query, String message) {
-        if (!searchRunning(query) || message.equals(currentSearchState().optString("message"))) return;
+        JSONObject current=currentSearchState();
+        if (!query.equals(current.optString("query")) || !"running".equals(current.optString("status"))
+                || message.equals(current.optString("message"))) return;
         state("search", searchState(query, "running", message).toString());
         searchPageCache = null;
     }
@@ -2197,6 +2199,7 @@ public final class Store extends SQLiteOpenHelper {
         SQLiteDatabase db=getWritableDatabase();
         db.beginTransaction();
         int count=0;
+        long started=BuildConfig.DEBUG?android.os.SystemClock.elapsedRealtime():0;
         try {
             db.execSQL("CREATE TABLE IF NOT EXISTS "+NATIVE_GROUP_TABLE+" (id TEXT PRIMARY KEY, representative TEXT NOT NULL, priority INTEGER NOT NULL)");
             db.execSQL("CREATE INDEX IF NOT EXISTS native_search_representative ON "+NATIVE_GROUP_TABLE+"(representative,priority)");
@@ -2204,6 +2207,8 @@ public final class Store extends SQLiteOpenHelper {
             count=SearchGrouping.build(db,query,settings,NATIVE_GROUP_TABLE);
             db.setTransactionSuccessful();
         } finally {db.endTransaction();}
+        if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_GROUP hidden="+count
+                +" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
         nativeGroupingHiddenCount=count;nativeGroupingKey=groupingKey;
         // Page readers immediately query this table. Trim after the page,
         // not between building the grouping and consuming it.
@@ -2211,6 +2216,7 @@ public final class Store extends SQLiteOpenHelper {
     }
     private SongPage readNativeSearchPage(AppSettings settings,int offset,int limit,String order,String sort,String key,JSONObject state,String query,int rawTotal,String sourcePolicy){
         ensureNativeGrouping(settings,query,sourcePolicy,false);
+        long pageStarted=BuildConfig.DEBUG?android.os.SystemClock.elapsedRealtime():0;
         final int total=Math.max(0,rawTotal-nativeGroupingHiddenCount);
         JSONArray rows=new JSONArray();
         // Sort only the representative IDs and sort keys; attach the wide JSON
@@ -2253,6 +2259,8 @@ public final class Store extends SQLiteOpenHelper {
                 .put("status",state.optString("status","idle")).put("message",state.optString("message",""));
         }catch(org.json.JSONException impossible){throw new IllegalStateException(impossible);}
         searchPageCache=new PageCache(key,songRevision,page);
+        if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_PAGE raw="+rawTotal
+                +" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-pageStarted));
         // Preserve hot SQLite pages while matching and inserting the next batch.
         // Large result sets still get bounded intermediate memory reclamation.
         if(rawTotal>=1000 || !"running".equals(state.optString("status")))SQLiteDatabase.releaseMemory();
