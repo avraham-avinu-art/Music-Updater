@@ -37,6 +37,19 @@ final class WindowsView extends JPanel {
     static String tr(String key,Object...args){return String.format(Locale.ROOT,Objects.requireNonNull(labels.getProperty(key),key),args);}
     final Map<String,JButton> actions=new LinkedHashMap<>(),navigation=new LinkedHashMap<>();
     final Map<String,JCheckBox> sources=new LinkedHashMap<>();
+    final JToggleButton[] weekdays=new JToggleButton[7];
+    final JComboBox<String> startAt=new JComboBox<>(),endAt=new JComboBox<>(),period=new JComboBox<>();
+    void schedule(WindowsSchedule schedule){
+        for(int i=0;i<7;i++)weekdays[i].setSelected((schedule.mask()&(1<<i))!=0);
+        startAt.setSelectedIndex(schedule.start());endAt.setSelectedIndex(schedule.end());
+        period.setSelectedIndex(WindowsSchedule.PERIODS.indexOf(schedule.minutes()));
+    }
+    WindowsSchedule schedule(){
+        int mask=0;
+        for(int i=0;i<7;i++)if(weekdays[i].isSelected())mask|=1<<i;
+        return new WindowsSchedule(mask,startAt.getSelectedIndex(),endAt.getSelectedIndex(),
+                WindowsSchedule.PERIODS.get(period.getSelectedIndex()));
+    }
     final JCheckBox auto=check("auto"),startup=check("startup"),filter=check("filter");
     final JTextField query=new JTextField(19);
     final JSpinner from=date(),to=date(),days=new JSpinner(new SpinnerNumberModel(1,0,365,1));
@@ -463,7 +476,43 @@ final class WindowsView extends JPanel {
         listing.add(controls,BorderLayout.EAST);pages.add(listing,"results");
         JPanel updates=card(),storage=card(),computer=card(),duplicates=card();
         updates.add(band(section("schedule","entry_time")));line(updates,auto);
-        updates.add(band(hint("auto_help")));
+        updates.add(band(scheduleHint("auto_help")));
+        for(int i=0;i<7;i++){
+            var b=new JToggleButton(tr("weekday_"+i),true){
+                @Override protected void paintComponent(Graphics g){
+                    g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
+                    g.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
+                    g.setColor(isFocusOwner()?INK:isSelected()?ACCENT:EDGE);
+                    g.drawRoundRect(1,1,getWidth()-3,getHeight()-3,17,17);
+                    super.paintComponent(g);
+                }
+            };
+            weekdays[i]=b;b.setContentAreaFilled(false);b.setOpaque(false);
+            b.setRolloverEnabled(true);b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            b.setFont(BOLD);b.setFocusPainted(false);
+            b.setBorder(new EmptyBorder(6,2,6,2));
+            b.addItemListener(e->{b.setBackground(b.isSelected()?ACTIVE:BG);b.setForeground(b.isSelected()?ACCENT:FAINT);});
+            b.setForeground(ACCENT);b.setBackground(ACTIVE);
+            b.addActionListener(e->{
+                if(Arrays.stream(weekdays).noneMatch(AbstractButton::isSelected))b.setSelected(true);
+            });
+        }
+        updates.add(band(label(tr("schedule_days"),INK,16)));
+        updates.add(band(weekdays));
+        for(int n=0;n<96;n++){
+            String t=String.format(Locale.ROOT,"%02d:%02d",n/4,n%4*15);
+            startAt.addItem(t);endAt.addItem(t);
+        }
+        for(int minutes:WindowsSchedule.PERIODS)period.addItem(tr("period_"+minutes));
+        period.setSelectedIndex(1);
+        for(var choice:List.of(startAt,endAt,period)){
+            choice.setBackground(BG);choice.setForeground(INK);choice.setFont(BOLD);
+            var renderer=new DefaultListCellRenderer();renderer.setHorizontalAlignment(SwingConstants.CENTER);
+            choice.setRenderer(renderer);
+        }
+        updates.add(band(label(tr("start_time"),INK,16),startAt,label(tr("end_time"),INK,16),endAt));
+        updates.add(band(scheduleHint("window_help")));
+        updates.add(band(label(tr("interval"),INK,16),period));
         var editor=((JSpinner.DefaultEditor)days.getEditor()).getTextField();
         editor.setFont(BOLD);editor.setBackground(BG);editor.setForeground(INK);editor.setCaretColor(INK);
         editor.setHorizontalAlignment(JTextField.CENTER);days.setPreferredSize(new Dimension(84,34));
@@ -594,6 +643,11 @@ final class WindowsView extends JPanel {
         viewport.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         viewport.getVerticalScrollBar().setUnitIncrement(24);
         return viewport;
+    }
+    static JLabel scheduleHint(String key){
+        JLabel text=label(tr(key),FAINT,14);
+        text.setHorizontalAlignment(SwingConstants.RIGHT);
+        return text;
     }
     static JLabel hint(String name){
         JLabel text=label("<html><div style='width:240px;text-align:right'>"+tr(name)+"</div></html>",FAINT,14);
