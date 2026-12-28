@@ -69,7 +69,7 @@
 <string name="background">מזעור לאזור ההודעות</string>
 <string name="first_error">לא ניתן לפתוח את מסד הנתונים המקומי</string>
 <string name="format">התצוגה וההורדה בגרסת הניסיון מוגבלות לקובצי MP3 מהקטלוג הציבורי.</string>
-<string name="empty_library">כאן יופיעו השירים שהורדתם בתוכנה</string>
+<string name="empty_library">כאן יופיעו השירים שהורדתם או מצאתם בסריקה</string>
 <string name="saved_help">שמרו את רשימת התוצאות המלאה ופתחו אותה גם ללא חיבור לרשת.</string>
 <string name="cancel">ביטול</string>
 <string name="ok">אישור</string>
@@ -97,8 +97,8 @@
 <string name="order_SHORTEST">מהקצר לארוך</string>
 <string name="intro_home">שירים חדשים מהמקורות שבחרתם</string>
 <string name="intro_search">חיפוש לפי שם שיר, זמר או טווח תאריכים</string>
-<string name="intro_library">שירים שהורדתם בתוכנה למחשב</string>
-<string name="intro_journal">בחרו שירים כדי לנסות להוריד אותם שוב</string>
+<string name="intro_library">שירים שהורדתם ושירים מהתיקייה שבחרתם</string>
+<string name="intro_journal">הורדות שהושלמו וניסיונות הורדה שנכשלו</string>
 <string name="intro_sources">בחירת המקורות לחיפוש ולעדכון</string>
 <string name="intro_settings">שמירה, עדכונים והפעלה במחשב</string>
 <string name="home_help">רעננו את הרשימה כדי לבדוק אילו שירים נוספו לקטלוג.</string>
@@ -115,10 +115,25 @@
 <string name="filtering">סינון הורדות</string>
 <string name="replace_folder">החלפת תיקיית השמירה</string>
 <string name="duplicate_help">הקלטות כפולות בקטלוג יוצגו יחד. עדכון אוטומטי יזכור מה כבר הורד גם כשהסינון כבוי.</string>
-<string name="journal_search">חיפוש בהורדות שנכשלו</string>
+<string name="journal_search">חיפוש ביומן</string>
 <string name="update_now">עדכון עכשיו</string>
 <string name="auto_toggle">הפעלת עדכון אוטומטי</string>
 <string name="pause_auto">השהיית העדכון האוטומטי</string>
 <string name="choose_help">כדי להוריד שירים יש לבחור תיקייה שבה יישמרו הקבצים. לאחר הבחירה יתחיל העדכון.</string>
 <string name="back_settings">חזרה להגדרות</string>
+<string name="scan_folder">סריקת תיקייה</string>
+<string name="stop_scan">עצירת הסריקה</string>
+<string name="detach_folder">הסרת התיקייה מהרשימה</string>
+<string name="play_file">השמעה</string>
+<string name="missing_file">הקובץ אינו זמין. בדקו שהכונן מחובר ונסו לסרוק שוב.</string>
+<string name="scan_help">אפשר להציג שירים מתיקייה ומתיקיות המשנה שלה עד לסגירת התוכנה. הקבצים עצמם לא ישתנו.</string>
+<string name="scanning">סריקת התיקייה מתבצעת. נמצאו %d שירים</string>
+<string name="scan_complete">נמצאו %d שירים. פריטים שלא ניתן לקרוא — %d</string>
+<string name="scan_partial">הסריקה נעצרה. נשמרו ברשימה %d שירים. פריטים שלא ניתן לקרוא — %d</string>
+<string name="scan_failed">לא ניתן לסרוק את התיקייה. הרשימה הקודמת נשמרה.</string>
+<string name="completed">הורדות שהושלמו</string>
+<string name="failed_tab">הורדות שנכשלו</string>
+<string name="no_history">עדיין אין הורדות שהושלמו</string>
+<string name="play_history">השמעת הקובץ שנבחר</string>
+<string name="history_meta">%1$s · %2$s</string>
 </resources>

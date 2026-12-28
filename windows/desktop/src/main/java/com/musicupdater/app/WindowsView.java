@@ -46,11 +46,17 @@ final class WindowsView extends JPanel {
     final JLabel status=label("",FAINT,14),folder=label(tr("none"),FAINT,15),counter=label("",ACCENT,15),
             heading=label(tr("recent"),INK,25),version=label(tr("no_catalog"),FAINT,14);
     final JLabel subtitle=label("",FAINT,14),resultHeading=label("",INK,19),emptyState=label("",FAINT,16);
+    final JLabel scanInfo=label("",FAINT,14);
     final JTextField libraryQuery=new JTextField(),journalQuery=new JTextField();
     final JPanel journalTools=card();
     private final CardLayout preferences=new CardLayout();
     private final JPanel preferencePages=new JPanel(preferences);
     private final JLabel brand=new JLabel();
+    private boolean showCompleted;
+    private final JPanel contentRows=new JPanel(new CardLayout());
+    final JList<WindowsLibrary.Entry> history=new JList<>();
+    private List<WindowsLibrary.Entry> events=List.of();
+    void completed(List<WindowsLibrary.Entry> data){events=List.copyOf(data);}
     private List<Track> failed=List.of();
     void failures(List<Track> data){
         failed=List.copyOf(data);filterFailures();
@@ -58,6 +64,24 @@ final class WindowsView extends JPanel {
     private void filterFailures(){
         if(!screen.equals("journal"))return;
         String text=journalQuery.getText().strip().toLowerCase(Locale.ROOT);
+        var cards=(CardLayout)contentRows.getLayout();
+        for(String key:List.of("completed","failed_tab")){
+            boolean active=key.equals("completed")==showCompleted;
+            actions.get(key).setBackground(active?ACTIVE:BG);
+            actions.get(key).setForeground(active?ACCENT:FAINT);
+        }
+        actions.get("retry").setVisible(!showCompleted);
+        actions.get("play_history").setVisible(showCompleted);
+        resultHeading.setText(tr(showCompleted?"completed":"failures"));
+        if(showCompleted){
+            var filtered=events.stream().filter(t->t.name().toLowerCase(Locale.ROOT).contains(text)).toArray(WindowsLibrary.Entry[]::new);
+            history.setListData(filtered);
+            cards.show(contentRows,filtered.length>0?"history":"empty");
+            emptyState.setText(tr(events.isEmpty()?"no_history":"empty"));
+            counter.setText(tr("count",filtered.length));
+            downloadBar.setVisible(filtered.length>0||actions.get("stop").isVisible());
+            return;
+        }
         rows.tracks=failed.stream().filter(t->t.name().toLowerCase(Locale.ROOT).contains(text)).toList();
         rows.fireTableDataChanged();
         emptyState.setText(tr(failed.isEmpty()?"no_failures":"empty"));
@@ -71,6 +95,7 @@ final class WindowsView extends JPanel {
         });
     }
     private List<String> files=List.of();
+    private List<String> fileNames=List.of();
     final JLabel libraryCount=label("",new Color(0x68dfcd),21);
     final JList<String> library=new JList<>(),savedLists=new JList<>();
     final JPanel savedDetails=column();
@@ -197,7 +222,7 @@ final class WindowsView extends JPanel {
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.setBorder(new EmptyBorder(8,6,8,6));
         String drawable=switch(key){
-            case "update_now"->"entry_download";case "refresh"->"action_refresh";case "find"->"nav_search";case "choose"->"entry_folder";
+            case "update_now"->"entry_download";case "refresh"->"action_refresh";case "find"->"nav_search";case "choose","scan_folder"->"entry_folder";
             case "save","saved"->"action_bookmark";case "select","all"->"entry_download";default->"";
         };
         if(!drawable.isEmpty())b.setIcon(icon(drawable,List.of("update_now","find","select").contains(key)?"101624":"b69fff",18));
@@ -233,13 +258,22 @@ final class WindowsView extends JPanel {
             }
         });
     }
+    void scanning(boolean busy,boolean attached){
+        actions.get("scan_folder").setVisible(!busy);
+        actions.get("stop_scan").setVisible(busy);
+        actions.get("detach_folder").setVisible(!busy&&attached);
+        scanInfo.getParent().revalidate();
+    }
     void libraryFiles(String[] paths){
-        files=List.copyOf(Arrays.asList(paths));filterLibrary();
+        files=List.copyOf(Arrays.asList(paths));
+        fileNames=files.stream().map(path->java.nio.file.Path.of(path).getFileName()
+                .toString().toLowerCase(Locale.ROOT)).toList();
+        filterLibrary();
     }
     private void filterLibrary(){
         String q=libraryQuery.getText().strip().toLowerCase(Locale.ROOT);
-        String[] visible=files.stream().filter(path->q.isEmpty()||java.nio.file.Path.of(path).getFileName()
-                .toString().toLowerCase(Locale.ROOT).contains(q)).toArray(String[]::new);
+        String[] visible=java.util.stream.IntStream.range(0,files.size())
+                .filter(i->q.isEmpty()||fileNames.get(i).contains(q)).mapToObj(files::get).toArray(String[]::new);
         library.setListData(visible);
         libraryCount.setText(tr("library_count",visible.length,files.size()));
     }
@@ -290,6 +324,9 @@ final class WindowsView extends JPanel {
         quick.add(band(button("auto_toggle")));
         top.add(quick);
         journalTools.add(band(section("journal_search","nav_journal")));
+        journalTools.add(band(button("failed_tab"),button("completed")));
+        actions.get("failed_tab").addActionListener(e->{showCompleted=false;filterFailures();});
+        actions.get("completed").addActionListener(e->{showCompleted=true;filterFailures();});
         input(journalQuery);journalTools.add(band(journalQuery));
         onText(journalQuery,this::filterFailures);top.add(journalTools);
         filters.add(band(section("criteria","nav_search")));filters.add(band(button("by_name"),button("by_date")));
@@ -330,7 +367,28 @@ final class WindowsView extends JPanel {
         resultHeading.setHorizontalTextPosition(SwingConstants.LEFT);
         resultHeading.setIconTextGap(9);
         resultPanel.add(band(resultHeading),BorderLayout.NORTH);
-        JPanel contentRows=new JPanel(new CardLayout());contentRows.setOpaque(false);
+        contentRows.setOpaque(false);
+        history.setFixedCellHeight(92);history.setFixedCellWidth(400);history.setBackground(PANEL);
+        history.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        JPanel historyCard=card();
+        JLabel historyName=label("",INK,16),historyMeta=label("",FAINT,14),historyPath=label("",FAINT,14);
+        for(JLabel field:List.of(historyName,historyMeta,historyPath)){
+            field.putClientProperty("html.disable",Boolean.TRUE);
+            field.setHorizontalAlignment(SwingConstants.RIGHT);historyCard.add(band(field));
+        }
+        var when=java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault());
+        history.setCellRenderer((list,item,n,selected,focus)->{
+            historyName.setForeground(selected?ACCENT:INK);historyName.setText(item.name());
+            historyMeta.setText(tr("history_meta",tr(item.source()),when.format(java.time.Instant.ofEpochMilli(item.at()))));
+            historyPath.setText(item.path());return historyCard;
+        });
+        JScrollPane historyScroll=scroll(history);
+        historyScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        historyScroll.getViewport().addChangeListener(e->{
+            int w=historyScroll.getViewport().getExtentSize().width;
+            if(w>0&&w!=history.getFixedCellWidth())history.setFixedCellWidth(w);
+        });
+        contentRows.add(historyScroll,"history");
         emptyState.setHorizontalAlignment(SwingConstants.CENTER);
         emptyState.setVerticalTextPosition(SwingConstants.BOTTOM);
         emptyState.setHorizontalTextPosition(SwingConstants.CENTER);emptyState.setIconTextGap(14);
@@ -360,7 +418,9 @@ final class WindowsView extends JPanel {
         sortBar.add(label(tr("sort"),INK,15));sortBar.add(order);
         downloadBar.add(sortBar);
         downloadBar.add(band(counter,button("stop")));
-        downloadBar.add(band(button("select"),button("all"),button("retry")));
+        downloadBar.add(band(button("select"),button("all"),button("retry"),button("play_history")));
+        history.addListSelectionListener(e->actions.get("play_history").setEnabled(history.getSelectedIndex()>=0));
+        actions.get("play_history").setEnabled(false);
         highlight("select",true);
         saveBar.add(band(section("saved_title","action_bookmark")));saveBar.add(band(button("save")));saveBar.add(band(button("saved")));saveBar.add(band(hint("saved_help")));
         savedLists.setBackground(BG);savedLists.setForeground(INK);savedLists.setFont(BASE);
@@ -423,19 +483,40 @@ final class WindowsView extends JPanel {
         JPanel lib=new JPanel(new BorderLayout(0,10));lib.setOpaque(false);
         JPanel summary=card(new Color(0x173735),new Color(0x202c42));
         libraryCount.setHorizontalAlignment(SwingConstants.RIGHT);
-        summary.add(band(libraryCount));summary.add(band(section("filter_files","nav_library")));
+        scanInfo.setHorizontalAlignment(SwingConstants.RIGHT);
+        summary.add(band(libraryCount,button("scan_folder"),button("stop_scan"),button("detach_folder")));
+        actions.get("stop_scan").setVisible(false);actions.get("detach_folder").setVisible(false);
+        summary.add(band(scanInfo));
+        scanInfo.setText(tr("scan_help"));
+        summary.add(band(section("filter_files","nav_library")));
         input(libraryQuery);summary.add(band(libraryQuery));lib.add(summary,BorderLayout.NORTH);
         onText(libraryQuery,this::filterLibrary);
         filterLibrary();
+        // A variable cell width makes Swing measure every file on every keystroke.
+        library.setFixedCellWidth(800);library.setFixedCellHeight(82);
+        JPanel fileCard=card();
+        JLabel fileName=label("",INK,16),filePath=label("",FAINT,14);
+        fileName.setIcon(icon("entry_folder","b69fff",20));
+        fileName.setHorizontalTextPosition(SwingConstants.LEFT);
+        for(JLabel field:List.of(fileName,filePath)){
+            field.putClientProperty("html.disable",Boolean.TRUE);
+            field.setHorizontalAlignment(SwingConstants.RIGHT);
+            fileCard.add(band(field));
+        }
         library.setCellRenderer((list,value,index,selected,focus)->{
-            JPanel item=card();
-            JLabel file=label(java.nio.file.Path.of(value).getFileName().toString(),selected?ACCENT:INK,16);
-            file.setIcon(icon("entry_folder","b69fff",20));line(item,file);
-            line(item,label(value,FAINT,14));return item;
+            fileName.setText(java.nio.file.Path.of(value).getFileName().toString());
+            fileName.setForeground(selected?ACCENT:INK);
+            filePath.setText(value);return fileCard;
         });
-        library.setBackground(BG);library.setForeground(INK);library.setFont(BASE);library.setFixedCellHeight(82);
+        library.setBackground(BG);library.setForeground(INK);library.setFont(BASE);
         JPanel libraryPages=new JPanel(new CardLayout());
-        libraryPages.add(scroll(library),"files");
+        JScrollPane fileScroll=scroll(library);
+        fileScroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        fileScroll.getViewport().addChangeListener(e->{
+            int w=fileScroll.getViewport().getExtentSize().width;
+            if(w>0&&w!=library.getFixedCellWidth())library.setFixedCellWidth(w);
+        });
+        libraryPages.add(fileScroll,"files");
         JPanel empty=card();JLabel missing=label(tr("empty_library"),FAINT,16);
         missing.setHorizontalAlignment(SwingConstants.CENTER);empty.add(band(missing));libraryPages.add(topAligned(empty),"empty");
         libraryPages.setOpaque(false);
@@ -445,8 +526,14 @@ final class WindowsView extends JPanel {
         });change.run();
         lib.add(libraryPages,BorderLayout.CENTER);
         JButton openFolder=button("open_folder");openFolder.setVisible(false);
-        library.addListSelectionListener(e->openFolder.setVisible(library.getSelectedIndex()>=0));
-        lib.add(openFolder,BorderLayout.SOUTH);pages.add(lib,"library");
+        JButton playFile=button("play_file");
+        JPanel fileActions=band(openFolder,playFile);
+        fileActions.setVisible(false);
+        library.addListSelectionListener(e->{
+            boolean active=library.getSelectedIndex()>=0;
+            openFolder.setVisible(active);fileActions.setVisible(active);
+        });
+        lib.add(fileActions,BorderLayout.SOUTH);pages.add(lib,"library");
         applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
         busy(false);showScreen("home");
     }
@@ -512,7 +599,7 @@ final class WindowsView extends JPanel {
         actions.get("stop").setVisible(value);
         for(String key:List.of("update_now","refresh","find","select","all","retry"))
             actions.get(key).setEnabled(!value);
-        downloadBar.setVisible(value||rows.getRowCount()>0);
+        downloadBar.setVisible(value||(screen.equals("journal")&&showCompleted?history.getModel().getSize():rows.getRowCount())>0);
         downloadBar.revalidate();downloadBar.repaint();
     }
     void mode(boolean range){
@@ -528,6 +615,8 @@ final class WindowsView extends JPanel {
         boolean journal=key.equals("journal");
         actions.get("select").setVisible(!journal);actions.get("all").setVisible(!journal);
         actions.get("retry").setVisible(journal);
+        actions.get("play_history").setVisible(false);
+        showCompleted=false;
         journalTools.setVisible(journal);sortBar.setVisible(search);quick.setVisible(home);filters.setVisible(search);saveBar.setVisible(search);
         heading.setText(tr(home?"app":key));
         subtitle.setText(tr("intro_"+key));
@@ -536,6 +625,7 @@ final class WindowsView extends JPanel {
         resultHeading.setIcon(symbol);emptyState.setIcon(symbol);
         emptyState.setText(tr(journal?"no_failures":home?"empty":"search_empty"));
         navigation.forEach((name,b)->{b.setIcon(icon("nav_"+name,name.equals(key)?"b69fff":"b6c1cf",22));b.setForeground(name.equals(key)?ACCENT:FAINT);b.setBackground(name.equals(key)?ACTIVE:PANEL);});
+        if(journal)filterFailures();
         screens.show(pages,home||search||journal?"results":key);revalidate();repaint();
     }
     static final class Table extends AbstractTableModel{

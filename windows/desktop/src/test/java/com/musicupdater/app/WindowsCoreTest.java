@@ -24,6 +24,19 @@ public class WindowsCoreTest {
             assertEquals(expected,order.apply(rows));
         }
     }
+    @Test public void earlierLibraryDownloadsMigrateOnce()throws Exception{
+        Path dir=temp.newFolder().toPath();
+        try(var db=java.sql.DriverManager.getConnection("jdbc:sqlite:"+dir.resolve("library.db").toUri().toASCIIString());
+            var sql=db.createStatement()){
+            sql.execute("CREATE TABLE downloads(source TEXT,id TEXT,path TEXT,name TEXT,at INTEGER,PRIMARY KEY(source,id))");
+            sql.execute("INSERT INTO downloads VALUES('news','1','original.mp3','song',1234)");
+        }
+        for(int attempt=0;attempt<2;attempt++){
+            var storage=new WindowsLibrary(dir);
+            assertEquals(List.of(new WindowsLibrary.Entry("news","song","original.mp3",1234)),storage.completed());
+            assertEquals("original.mp3",storage.downloaded().get("news\n1"));
+        }
+    }
     @Rule public TemporaryFolder temp=new TemporaryFolder();
     @Test public void retrySurvivesRestartAndClearsOnSuccess()throws Exception{
         Path dir=temp.newFolder().toPath();
@@ -34,6 +47,12 @@ public class WindowsCoreTest {
         assertTrue(db.downloaded().isEmpty());
         db.record(track,dir.resolve("a.mp3"));
         assertTrue(db.failures().isEmpty());assertTrue(db.downloaded().containsKey(track.key()));
+        db.record(track,dir.resolve("b.mp3"));
+        var reopened=new WindowsLibrary(dir);
+        assertEquals(2,reopened.completed().size());
+        assertEquals(1,reopened.downloaded().size());
+        assertEquals(dir.resolve("b.mp3").toString(),reopened.completed().get(0).path());
+        assertEquals(dir.resolve("a.mp3").toString(),reopened.completed().get(1).path());
     }
     @Test public void reconnectChecksVolumeNotLetterAndFiresOnce()throws Exception{
         Path a=temp.newFolder().toPath().toRealPath(),b=temp.newFolder().toPath().toRealPath();

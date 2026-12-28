@@ -15,6 +15,15 @@ final class WindowsLibrary {
         try(Connection c=connect();Statement s=c.createStatement()){
             s.execute("CREATE TABLE IF NOT EXISTS failures(source TEXT,id TEXT,artist TEXT,title TEXT,url TEXT,date INTEGER,bytes INTEGER,groupId INTEGER,mime TEXT,identity TEXT,revision TEXT,PRIMARY KEY(source,id))");
             s.execute("CREATE TABLE IF NOT EXISTS downloads(source TEXT,id TEXT,path TEXT,name TEXT,at INTEGER,PRIMARY KEY(source,id))");
+            // Preserve the latest-path map for automatic updates. Keep individual
+            // completed downloads separately, including deliberate repeat downloads.
+            c.setAutoCommit(false);
+            try{
+                s.execute("CREATE TABLE IF NOT EXISTS completed(event INTEGER PRIMARY KEY,source TEXT,id TEXT,path TEXT,name TEXT,at INTEGER)");
+                s.execute("INSERT INTO completed(source,id,path,name,at) SELECT source,id,path,name,at FROM downloads WHERE NOT EXISTS(SELECT 1 FROM completed) ORDER BY at");
+                c.commit();
+            }catch(SQLException problem){c.rollback();throw problem;}
+            finally{c.setAutoCommit(true);}
             s.execute("CREATE TABLE IF NOT EXISTS lists(number INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS results(list INTEGER NOT NULL REFERENCES lists(number) ON DELETE CASCADE,position INTEGER,source TEXT,id TEXT,artist TEXT,title TEXT,url TEXT,date INTEGER,bytes INTEGER,groupId INTEGER,mime TEXT,identity TEXT,revision TEXT,PRIMARY KEY(list,position))");
             for(String table:List.of("results","failures")){
@@ -117,11 +126,22 @@ final class WindowsLibrary {
             c.setAutoCommit(false);
             p.setString(1,t.source());p.setString(2,t.id());p.setString(3,path.toString());
             p.setString(4,t.name());p.setLong(5,System.currentTimeMillis());p.executeUpdate();
+            try(PreparedStatement event=c.prepareStatement("INSERT INTO completed(source,id,path,name,at) SELECT source,id,path,name,at FROM downloads WHERE source=? AND id=?")){
+                event.setString(1,t.source());event.setString(2,t.id());event.executeUpdate();
+            }
             try(PreparedStatement clear=c.prepareStatement("DELETE FROM failures WHERE source=? AND id=?")){
                 clear.setString(1,t.source());clear.setString(2,t.id());clear.executeUpdate();
             }
             c.commit();
         }
+    }
+    record Entry(String source,String name,String path,long at){}
+    List<Entry> completed()throws SQLException{
+        List<Entry> out=new ArrayList<>();
+        try(Connection c=connect();Statement s=c.createStatement();ResultSet r=s.executeQuery("SELECT source,name,path,at FROM completed ORDER BY event DESC")){
+            while(r.next())out.add(new Entry(r.getString(1),r.getString(2),r.getString(3),r.getLong(4)));
+        }
+        return List.copyOf(out);
     }
     Map<String,String> downloaded()throws SQLException{
         Map<String,String> out=new LinkedHashMap<>();

@@ -24,6 +24,11 @@ public final class WindowsApp {
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{
         Thread t=new Thread(r,"music-updater-io");t.setDaemon(true);return t;
     });
+    private final ExecutorService scanner=Executors.newSingleThreadExecutor(r->{
+        Thread t=new Thread(r,"folder-scan");t.setDaemon(true);return t;
+    });
+    private final AtomicBoolean stopScan=new AtomicBoolean();
+    private volatile List<String> scannedFiles=List.of();
     private final AtomicBoolean running=new AtomicBoolean(),cancel=new AtomicBoolean();
     private volatile WindowsDestination dest;
     private volatile boolean automatic;
@@ -68,7 +73,7 @@ public final class WindowsApp {
     }
     private void reveal(){frame.setVisible(true);frame.setExtendedState(JFrame.NORMAL);frame.toFront();}
     private void quit(){
-        cancel.set(true);worker.shutdownNow();
+        stopScan.set(true);scanner.shutdownNow();cancel.set(true);worker.shutdownNow();
         if(tray!=null)SystemTray.getSystemTray().remove(tray);
         frame.dispose();
         new Thread(()->{try{worker.awaitTermination(25,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}System.exit(0);}).start();
@@ -132,20 +137,26 @@ public final class WindowsApp {
         a.get("journal").addActionListener(e->{
             view.failures(List.of());worker.execute(this::reloadFailures);
         });
+        a.get("play_history").addActionListener(e->{
+            var row=view.history.getSelectedValue();
+            if(row!=null)openFile(row.path(),true);
+        });
         a.get("retry").addActionListener(e->{
             var selected=Arrays.stream(view.results.getSelectedRows()).mapToObj(view.rows.tracks::get).toList();
             if(selected.isEmpty()){status("not_selected");return;}
             if(dest==null){status("no_folder");return;}
             run(()->download(selected,false,true));
         });
-        a.get("library").addActionListener(e->run(()->{
-            String[] paths=library.downloaded().values().toArray(String[]::new);
-            ui(()->view.libraryFiles(paths));
-        }));
-        a.get("open_folder").addActionListener(e->{
-            String value=view.library.getSelectedValue();
-            if(value!=null)run(()->Desktop.getDesktop().open(Path.of(value).getParent().toFile()));
+        a.get("library").addActionListener(e->scanner.execute(this::refreshLibrary));
+        a.get("scan_folder").addActionListener(e->chooseLibrary());
+        a.get("stop_scan").addActionListener(e->stopScan.set(true));
+        a.get("detach_folder").addActionListener(e->{
+            scannedFiles=List.of();view.scanning(false,false);
+            view.scanInfo.setText(tr("scan_help"));view.scanInfo.setToolTipText(null);
+            scanner.execute(this::refreshLibrary);
         });
+        a.get("open_folder").addActionListener(e->openLibraryFile(false));
+        a.get("play_file").addActionListener(e->openLibraryFile(true));
         a.get("auto_toggle").addActionListener(e->view.auto.doClick());
         a.get("update_now").addActionListener(e->{
             if(dest==null){selectFolder(this::updateNow);return;}
@@ -208,6 +219,46 @@ public final class WindowsApp {
                 catch(Exception failure){ui(()->view.startup.setSelected(!selected));status("startup_failed");}
                 finally{ui(()->view.startup.setEnabled(true));}
             });
+        });
+    }
+    private void refreshLibrary(){
+        try{
+            String[] paths=WindowsFolderScan.combine(library.completed().stream().map(WindowsLibrary.Entry::path).toList(),scannedFiles);
+            ui(()->view.libraryFiles(paths));
+        }catch(Exception failure){status("error");}
+    }
+    private void openLibraryFile(boolean play){
+        openFile(view.library.getSelectedValue(),play);
+    }
+    private void openFile(String value,boolean play){
+        if(value==null)return;
+        run(()->{
+            Path file=Path.of(value);
+            if(!WindowsFolderScan.audioName(file)||!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)){
+                status("missing_file");return;
+            }
+            Desktop.getDesktop().open((play?file:file.getParent()).toFile());
+        });
+    }
+    private void chooseLibrary(){
+        JFileChooser chooser=new JFileChooser();
+        chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+        chooser.setDialogTitle(tr("scan_folder"));
+        if(chooser.showOpenDialog(frame)!=JFileChooser.APPROVE_OPTION)return;
+        Path root=chooser.getSelectedFile().toPath();
+        stopScan.set(false);view.scanning(true,false);view.scanInfo.setText(tr("scanning",0));
+        scanner.execute(()->{
+            try{
+                var result=WindowsFolderScan.scan(root,stopScan::get,n->ui(()->view.scanInfo.setText(tr("scanning",n))));
+                scannedFiles=result.paths();
+                refreshLibrary();
+                ui(()->{
+                    view.scanInfo.setToolTipText(root.toString());
+                    view.scanInfo.setText(tr(result.stopped()?"scan_partial":"scan_complete",result.paths().size(),result.inaccessible())+" · "+root);
+                });
+            }catch(IOException|SecurityException failure){
+                ui(()->view.scanInfo.setText(tr("scan_failed")));
+            }finally{ui(()->view.scanning(false,!scannedFiles.isEmpty()));}
         });
     }
     private void reloadLists()throws Exception{
@@ -287,15 +338,18 @@ public final class WindowsApp {
     }
     private void reloadFailures(){
         try{
+
             var list=library.failures();
+            var events=library.completed();
             ui(()->{if(view.screen.equals("journal")){
-                view.failures(list);view.status.setText(" ");
+                view.completed(events);view.failures(list);
             }});
         }catch(java.sql.SQLException e){status("first_error");}
     }
     private void download(List<Track> rows,boolean auto)throws Exception{download(rows,auto,false);}
     private void download(List<Track> rows,boolean auto,boolean retry)throws Exception{
-        try{transfer(rows,auto,retry);}finally{reloadFailures();}
+        try{transfer(rows,auto,retry);}finally{ui(()->{if(view.screen.equals("journal"))worker.execute(this::reloadFailures);
+            if(view.screen.equals("library"))scanner.execute(this::refreshLibrary);});}
     }
     private void transfer(List<Track> rows,boolean auto,boolean retry)throws Exception{
         WindowsDestination target=dest;
