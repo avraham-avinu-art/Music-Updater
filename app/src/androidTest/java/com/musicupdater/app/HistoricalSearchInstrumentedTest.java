@@ -12,7 +12,7 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class HistoricalSearchInstrumentedTest {
-    @Test public void movePreferencesAndPersonalCatalogWithoutDeviceCredentials() throws Exception {
+    @Test public void movePreferencesAndSiteAddressesWithoutDeviceCredentials() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         AppSettings origin=AppSettings.load(ctx);
         origin.searchPageSize="50";
@@ -28,7 +28,7 @@ public final class HistoricalSearchInstrumentedTest {
         target.autoEnabled=false;
         target.searchPageSize="20";
         new PortableBackup().importFile(ctx,PortableBackup.SETTINGS,new java.io.ByteArrayInputStream(data.toByteArray()),obj->{
-            for(String key:new String[]{"driveApiKey","treeUri","autoEnabled","personalSites"})assertFalse(obj.has(key));
+            for(String key:new String[]{"driveApiKey","treeUri","autoEnabled"})assertFalse(obj.has(key));
             target.apply(obj);
         });
         assertEquals("50",target.searchPageSize);assertFalse(target.autoEnabled);
@@ -39,13 +39,14 @@ public final class HistoricalSearchInstrumentedTest {
         try{
             archive.save(site.id,java.util.Collections.singletonList(song),0,0,false,()->false);
             data.reset();
-            new PortableBackup().exportFile(ctx,PortableBackup.SITES,data,origin);
+            new PortableBackup().exportFile(ctx,PortableBackup.SETTINGS,data,origin);
             assertEquals(1,archive.getWritableDatabase().delete("items","source=? AND id=?",args));
             for(int i=0;i<2;i++){
-                new PortableBackup().importFile(ctx,PortableBackup.SITES,new java.io.ByteArrayInputStream(data.toByteArray()),target::apply);
+                new PortableBackup().importFile(ctx,PortableBackup.SETTINGS,new java.io.ByteArrayInputStream(data.toByteArray()),target::apply);
                 assertNotNull(target.site(site.id));assertFalse(target.site(site.id).enabled);
                 assertEquals(site.name,target.site(site.id).name);
-                assertEquals(1,android.database.DatabaseUtils.longForQuery(archive.getReadableDatabase(),
+                assertEquals(site.url,target.site(site.id).url);
+                assertEquals(0,android.database.DatabaseUtils.longForQuery(archive.getReadableDatabase(),
                         "SELECT count(*) FROM items WHERE source=? AND id=?",args));
             }
         }finally{

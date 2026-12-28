@@ -911,13 +911,13 @@ public final class MainActivity extends Activity {
     }
     private static final int BACKUP_BASE=8110;
     void chooseBackup(boolean restore){
-        String[] kinds={AppText.backup_settings,AppText.saved_searches,AppText.backup_sites};
+        String[] kinds={AppText.backup_settings,AppText.saved_searches};
         NativeDialogs.builder(this).setTitle(restore?AppText.backup_import:AppText.backup_export)
             .setItems(kinds,(dialog,kind)->{
                 Intent intent=new Intent(restore?Intent.ACTION_OPEN_DOCUMENT:Intent.ACTION_CREATE_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.setType(restore?"*/*":"application/octet-stream");
-                if(!restore)intent.putExtra(Intent.EXTRA_TITLE,"Music-Updater-"+new String[]{"settings","searches","sites"}[kind]+".mub");
+                if(!restore)intent.putExtra(Intent.EXTRA_TITLE,"Music-Updater-"+new String[]{"settings","searches"}[kind]+".mub");
                 try{startActivityForResult(intent,BACKUP_BASE+kind+(restore?3:0));}
                 catch(android.content.ActivityNotFoundException unavailable){message(AppText.backup_failed,true);}
             }).setNegativeButton(AppText.cancel,null).show();

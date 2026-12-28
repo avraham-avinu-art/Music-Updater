@@ -43,34 +43,46 @@ final class PortableBackup {
     void exportFile(Context ctx,int kind,OutputStream dest,AppSettings settings)throws Exception{
         try(DataOutputStream stream=new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(dest)))){
             out=stream;out.writeUTF(MAGIC+kind);
-            if(kind==SETTINGS)write(preferences(settings.toJson()));
+            if(kind==SETTINGS){
+                JSONArray sites=new JSONArray();
+                for(PersonalSite site:settings.personalSites)
+                    sites.put(new JSONObject().put("name",site.name).put("url",site.url));
+                write(preferences(settings.toJson()).put("sites",sites));
+            }
             else if(kind==SEARCHES)Store.get(ctx).exportLists(this);
-            else if(kind==SITES)SearchArchive.get(ctx).exportSites(this,settings.personalSites);
             else throw new IOException();
             out.writeInt(0);
+        }
+    }
+    private static void mergeSites(Context ctx,JSONObject values,List<PersonalSite> sites,SettingsSink sink)throws Exception{
+        synchronized(App.SETTINGS_LOCK){
+            AppSettings current=AppSettings.load(ctx);
+            for(PersonalSite site:sites)if(current.site(site.id)==null)
+                current.personalSites.add(new PersonalSite(site.url,false,site.name));
+            sink.apply(values.put("personalSites",PersonalSite.encode(current.personalSites)));
         }
     }
     interface SettingsSink { void apply(JSONObject values)throws Exception; }
     void importFile(Context ctx,int kind,InputStream file,SettingsSink sink)throws Exception{
         try(DataInputStream stream=new DataInputStream(new BufferedInputStream(new GZIPInputStream(file)))){
             in=stream;
-            if(!(MAGIC+kind).equals(in.readUTF()))throw new IOException();
+            String type=in.readUTF();
+            // Older releases exported sites separately. Allow restoring those
+            // files through Settings without offering a third export type.
+            if(kind==SETTINGS&&(MAGIC+SITES).equals(type))kind=SITES;
+            if(!(MAGIC+kind).equals(type))throw new IOException();
             if(kind==SEARCHES){Store.get(ctx).importLists(this);return;}
             JSONObject header=read();
             if(header==null)throw new IOException();
             if(kind==SETTINGS){
                 JSONObject values=preferences(header);
                 if(read()!=null)throw new IOException();
-                sink.apply(values);
+                if(!header.has("sites"))sink.apply(values);
+                else mergeSites(ctx,values,PersonalSite.parse(header.getJSONArray("sites")),sink);
             }else if(kind==SITES){
                 List<PersonalSite> sites=PersonalSite.parse(header.getJSONArray("sites"));
                 SearchArchive.get(ctx).importSites(this,sites);
-                synchronized(App.SETTINGS_LOCK){
-                    AppSettings settings=AppSettings.load(ctx);
-                    for(PersonalSite site:sites)if(settings.site(site.id)==null)
-                        settings.personalSites.add(new PersonalSite(site.url,false,site.name));
-                    sink.apply(new JSONObject().put("personalSites",PersonalSite.encode(settings.personalSites)));
-                }
+                mergeSites(ctx,new JSONObject(),sites,sink);
             }else throw new IOException();
         }
     }

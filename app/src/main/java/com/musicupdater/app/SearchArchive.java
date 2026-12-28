@@ -1446,24 +1446,6 @@ final class SearchArchive extends SQLiteOpenHelper {
         } finally { endMutation(); }
     }
 
-    long personalCount(PersonalSite site){
-        access.readLock().lock();
-        try{
-            return android.database.DatabaseUtils.longForQuery(getReadableDatabase(),
-                    "SELECT COUNT(*) FROM items WHERE source=?",new String[]{site.id});
-        }finally{access.readLock().unlock();}
-    }
-
-    void exportSites(PortableBackup file,java.util.List<PersonalSite> sites)throws Exception{
-        file.write(new JSONObject().put("sites",PersonalSite.encode(sites)));
-        access.readLock().lock();
-        try{
-            for(PersonalSite site:sites)try(Cursor rows=getReadableDatabase().rawQuery(
-                    "SELECT item FROM items WHERE source=? ORDER BY id",new String[]{site.id})){
-                while(rows.moveToNext())file.write(new JSONObject(rows.getString(0)));
-            }
-        }finally{access.readLock().unlock();}
-    }
     void importSites(PortableBackup file,java.util.List<PersonalSite> sites)throws Exception{
         java.util.Set<String> allowed=new java.util.HashSet<>();
         for(PersonalSite site:sites)allowed.add(site.id);

@@ -1511,20 +1511,7 @@ public final class SourceRepository {
         return CatalogRecordPolicy.excluded(song)?null:song;
     }
 
-    private static final Set<String> activeSites=java.util.concurrent.ConcurrentHashMap.newKeySet();
     private void loadPersonalSite(PersonalSite site,Batch batch) throws Exception {
-        if(!activeSites.add(site.id)){batch.warn(AppText.personal_catalog_busy);return;}
-        try{scanSite(site,batch,null);}finally{activeSites.remove(site.id);}
-    }
-    String buildPersonalCatalog(PersonalSite site,java.util.function.IntConsumer progress)throws Exception{
-        if(!activeSites.add(site.id))return AppText.personal_catalog_busy;
-        try{
-            Batch batch=newBatch(site.id);
-            scanSite(site,batch,progress);
-            return batch.partial?batch.note:AppText.personal_catalog_finished;
-        }finally{activeSites.remove(site.id);}
-    }
-    private void scanSite(PersonalSite site,Batch batch,java.util.function.IntConsumer progress) throws Exception {
         // Fetch a bounded slice, preserving the queue for the next scan. Always check the
         // entry page, so a deep backlog never hides new releases.
         String key="web-progress-"+site.id;
@@ -1546,31 +1533,26 @@ public final class SourceRepository {
         int discovered=0;
         long start=System.nanoTime();
         java.util.LinkedHashMap<String,Boolean> retry=new java.util.LinkedHashMap<>();
-        int limit=progress!=null?5000:recentPass?1:24;
-        int completed=0;
-        String current=null;
-        boolean currentFollow=false;
-        try{
+        int limit=recentPass?1:24;
         for(int count=0;count<limit&&!pending.isEmpty();count++){
             NetClient.checkCancelled(cancelled);
-            if(progress==null&&count>0&&System.nanoTime()-start>java.util.concurrent.TimeUnit.SECONDS.toNanos(15))break;
+            if(count>0&&System.nanoTime()-start>java.util.concurrent.TimeUnit.SECONDS.toNanos(15))break;
             String address=pending.keySet().iterator().next();
             boolean follow=pending.remove(address);
-            current=address;currentFollow=follow;
             seen.add(address);
             String content;
             try{content=getText(address,SiteAccount.headers(appContext,site.id,address),2*1024*1024);}
             catch(InterruptedIOException stop){throw stop;}
             catch(IOException failure){
                 if(address.equals(site.url))throw failure;
-                retry.put(address,follow);current=null;
+                retry.put(address,follow);
                 if(failure instanceof NetClient.HttpFailure)break;
                 continue;
             }
             PersonalSite.Page page=site.parsePage(address,content,PUBLIC_CALENDAR_ZONE,follow);
             if(!page.tracks.isEmpty())rememberPage(site.id,page.tracks);
             discovered+=page.tracks.size();
-            if(progress==null)for(Song track:page.tracks){
+            for(Song track:page.tracks){
                 NetClient.checkCancelled(cancelled);
                 if(!nameSearch()&&!CoreRules.inDateRange(track,queryStart(site.id,true),queryEnd(site.id),false)){
                     batch.scanned++;
@@ -1580,19 +1562,7 @@ public final class SourceRepository {
             }
             for(String next:page.pages)if(!seen.contains(next))pending.put(next,true);
             for(String post:page.posts)if(!seen.contains(post))pending.putIfAbsent(post,false);
-            current=null;
-            if(progress!=null){
-                progress.accept(++completed);
-                if(history!=null&&completed%24==0)checkpointSite(key,pending,retry,seen);
-            }
             if(seen.size()+pending.size()>5000)break;
-        }
-        }catch(Exception failure){
-            if(progress!=null&&history!=null){
-                if(current!=null){pending.put(current,currentFollow);seen.remove(current);}
-                checkpointSite(key,pending,retry,seen);
-            }
-            throw failure;
         }
         if(recentPass)return;
         pending.putAll(retry);
@@ -1603,20 +1573,16 @@ public final class SourceRepository {
         }
         if(!pending.isEmpty()){
             batch.warn(AppText.personal_site_partial);
-            if(history!=null)checkpointSite(key,pending,retry,seen);
+            if(history!=null){
+                JSONArray todo=new JSONArray();
+                for(Map.Entry<String,Boolean> entry:pending.entrySet())
+                    todo.put(new JSONObject().put("url",entry.getKey()).put("follow",entry.getValue()));
+                history.edit().putString(key,new JSONObject().put("todo",todo).put("done",new JSONArray(seen)).toString()).apply();
+            }
         }else{
             if(history!=null)history.edit().remove(key).apply();
             if(discovered==0 && seen.size()==1)throw new UserMessage.Technical("media_type",AppText.personal_site_empty);
         }
-    }
-
-    private void checkpointSite(String key,Map<String,Boolean> pending,Map<String,Boolean> retry,Set<String> seen)throws Exception{
-        Map<String,Boolean> remaining=new java.util.LinkedHashMap<>(pending);
-        remaining.putAll(retry);
-        JSONArray todo=new JSONArray();
-        for(Map.Entry<String,Boolean> entry:remaining.entrySet())
-            todo.put(new JSONObject().put("url",entry.getKey()).put("follow",entry.getValue()));
-        history.edit().putString(key,new JSONObject().put("todo",todo).put("done",new JSONArray(seen)).toString()).apply();
     }
 
     private void loadShmil(Batch batch) throws Exception {
