@@ -16,6 +16,29 @@ public final class RecordingContinuityTest {
         return s;
     }
 
+    @Test public void mixedSearchReusesProfilesWithoutChangingReviewedGroups(){
+        List<Song> input=Arrays.asList(song("a"),song("b"),song("c"),song("d"));
+        input.get(3).title="עולו (הופעה חיה)";
+        Map<String,String> ready=new HashMap<>();
+        ready.put("a","1");ready.put("b","2");
+        for(int pass=0;pass<3;pass++){
+            List<RecordingGroups.Membership> expected=RecordingGroups.compile(input,ready);
+            List<RecordingGroups.Membership> actual=MusicIdentity.withBatchMatchers(()->{
+                Map<Song,MusicIdentity.Profile> cached=new IdentityHashMap<>();
+                for(Song item:input)cached.put(item,CatalogAnalysis.profile(item));
+                return MusicIdentity.withBatchMatchers(()->RecordingGroups.compile(input,ready,Collections.emptyMap(),cached));
+            });
+            assertEquals(input.size(),actual.size());
+            assertNotEquals(actual.get(0).smart,actual.get(1).smart);
+            for(int n=0;n<input.size();n++){
+                assertSame(input.get(n),actual.get(n).song);
+                assertEquals(expected.get(n).smart,actual.get(n).smart);
+                assertEquals(expected.get(n).exact,actual.get(n).exact);
+            }
+            ready.put(pass==0?"c":"d",pass==0?"1":"3");
+        }
+    }
+
     // A comma separates explicit performances. Each argument is an independent review.
     private static void apply(List<BuildDuplicateIndex.Membership> rows,String... reviews) throws Exception {
         JSONArray data=new JSONArray();

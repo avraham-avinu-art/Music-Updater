@@ -110,7 +110,7 @@ final class SearchGrouping {
             int x=root(a),y=root(b);
             parent.set(Math.max(x,y),Math.min(x,y));
         }
-        void add(Song song,String stamp,boolean exactOnly){
+        MusicIdentity.Profile add(Song song,String stamp,boolean exactOnly){
             int index=parent.size();parent.add(index);
             List<String> keys=UpdateQueue.exactKeys(song);
             if(!stamp.isEmpty())keys.add("stamp:"+stamp);
@@ -118,7 +118,7 @@ final class SearchGrouping {
                 Integer earlier=exact.putIfAbsent(key,index);
                 if(earlier!=null)join(index,earlier);
             }
-            if(exactOnly||CompressedFile.is(song))return;
+            if(exactOnly||CompressedFile.is(song))return null;
             MusicIdentity.Profile profile=CatalogAnalysis.profile(song);
             Set<Integer> possible=new HashSet<>();
             for(String key:CatalogDuplicateMatch.artistKeys(song,profile)){
@@ -130,15 +130,22 @@ final class SearchGrouping {
                 for(int id:ids)if(possible.contains(id))join(index,id);
                 ids.add(index);
             }
+            return profile;
         }
     }
     static int ranked(SQLiteDatabase db,String query,AppSettings settings,String destination,boolean exactOnly,int reuseLimit){
+        return MusicIdentity.withBatchMatchers(()->rankedPass(db,query,settings,destination,exactOnly,reuseLimit));
+    }
+    private static int rankedPass(SQLiteDatabase db,String query,AppSettings settings,String destination,boolean exactOnly,int reuseLimit){
         String sql="SELECT r.id,r.group_key FROM search_results r JOIN songs s ON r.id=s.id WHERE r.query=? ORDER BY "
                 +sourceOrder(settings)+",r.sort_date DESC,r.id";
+        long started=BuildConfig.DEBUG?android.os.SystemClock.elapsedRealtime():0;
+        int unprepared=0;
         Partitions parts=new Partitions();
         List<String> ids=new ArrayList<>();
         // The partition pass already decoded these rows. Keep a bounded prefix
         // only for this transaction. Large searches retain the disk fallback.
+        Map<Song,MusicIdentity.Profile> profiles=new java.util.IdentityHashMap<>();
         Map<String,Song> decoded=new HashMap<>();
         Map<String,String> stamps=new HashMap<>();
         int budget=512*1024;
@@ -153,15 +160,19 @@ final class SearchGrouping {
                     if(!rows.getString(0).equals(song.id)||!Store.retainedSearchSource(settings,song.source,song.driveSourceId))continue;
                     ids.add(song.id);
                     String stamp=PreparedDuplicates.groupFromKey(rows.getString(2),exactOnly);
-                    parts.add(song,stamp,exactOnly);
+                    if(stamp.isEmpty())unprepared++;
+                    MusicIdentity.Profile profile=parts.add(song,stamp,exactOnly);
                     if(decoded.size()<reuseLimit&&json.length()<=budget){
                         decoded.put(song.id,song);
+                        if(profile!=null && profiles.size()<128)profiles.put(song,profile);
                         if(!stamp.isEmpty())stamps.put(song.id,stamp);
                         budget-=json.length();
                     }
                 }
             }
             parts.exact.clear();parts.artists.clear();parts.titles.clear();
+            if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_PARTITION rows="+ids.size()
+                    +" unprepared="+unprepared+" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-started));
             Map<Integer,List<String>> batches=new LinkedHashMap<>();
             for(int i=0;i<ids.size();i++)batches.computeIfAbsent(parts.root(i),k->new ArrayList<>()).add(ids.get(i));
             try(SQLiteStatement insert=db.compileStatement("INSERT INTO "+destination+"(id,representative,priority) VALUES(?,?,?)")){
@@ -187,7 +198,7 @@ final class SearchGrouping {
                     }
                     if(exactOnly){count+=persist(songs,settings,insert);continue;}
                     Map<Integer,List<Song>> groups=new LinkedHashMap<>();
-                    for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready))
+                    for(RecordingGroups.Membership m:RecordingGroups.compile(songs,ready,java.util.Collections.emptyMap(),profiles))
                         groups.computeIfAbsent(m.smart,k->new ArrayList<>()).add(m.song);
                     for(List<Song> group:groups.values())count+=persist(group,settings,insert);
                 }
