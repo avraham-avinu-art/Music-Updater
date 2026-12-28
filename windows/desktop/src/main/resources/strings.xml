@@ -80,4 +80,5 @@
 <string name="failures">הורדות שנכשלו</string>
 <string name="retry">ניסיון חוזר להורדת הנבחרים</string>
 <string name="no_failures">אין הורדות שנכשלו</string>
+<string name="rename">שינוי שם</string>
 </resources>

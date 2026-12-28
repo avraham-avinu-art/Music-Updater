@@ -17,6 +17,13 @@ final class WindowsLibrary {
             s.execute("CREATE TABLE IF NOT EXISTS downloads(source TEXT,id TEXT,path TEXT,name TEXT,at INTEGER,PRIMARY KEY(source,id))");
             s.execute("CREATE TABLE IF NOT EXISTS lists(number INTEGER PRIMARY KEY,name TEXT UNIQUE NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS results(list INTEGER NOT NULL REFERENCES lists(number) ON DELETE CASCADE,position INTEGER,source TEXT,id TEXT,artist TEXT,title TEXT,url TEXT,date INTEGER,bytes INTEGER,groupId INTEGER,mime TEXT,identity TEXT,revision TEXT,PRIMARY KEY(list,position))");
+            for(String table:List.of("results","failures")){
+                boolean present=false;
+                try(ResultSet fields=s.executeQuery("PRAGMA table_info("+table+")")){
+                    while(fields.next())if(fields.getString("name").equals("duration_ms"))present=true;
+                }
+                if(!present)s.execute("ALTER TABLE "+table+" ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0");
+            }
         }
     }
     private Connection connect()throws SQLException{
@@ -39,13 +46,13 @@ final class WindowsLibrary {
             }
             long id;
             try(Statement p=c.createStatement();ResultSet r=p.executeQuery("SELECT last_insert_rowid()")){r.next();id=r.getLong(1);}
-            try(PreparedStatement p=c.prepareStatement("INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)")){
+            try(PreparedStatement p=c.prepareStatement("INSERT INTO results VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")){
                 int n=0;
                 for(Track t:rows){
                     p.setLong(1,id);p.setInt(2,n++);p.setString(3,t.source());p.setString(4,t.id());
                     p.setString(5,t.artist());p.setString(6,t.title());p.setString(7,t.url());
                     p.setLong(8,t.date());p.setLong(9,t.bytes());p.setLong(10,t.groupId());
-                    p.setString(11,t.mime());p.setString(12,t.identity());p.setString(13,t.revision());
+                    p.setString(11,t.mime());p.setString(12,t.identity());p.setString(13,t.revision());p.setLong(14,t.durationMs());
                     p.addBatch();
                     if(n%200==0)p.executeBatch();
                 }
@@ -67,10 +74,23 @@ final class WindowsLibrary {
             p.setString(1,name);
             try(ResultSet r=p.executeQuery()){
                 while(r.next())out.add(new Track(r.getString(3),r.getString(4),r.getString(5),r.getString(6),r.getString(7),
-                    r.getLong(8),r.getLong(9),r.getLong(10),r.getString(11),r.getString(12),r.getString(13)));
+                    r.getLong(8),r.getLong(9),r.getLong(10),r.getString(11),r.getString(12),r.getString(13),r.getLong(14)));
             }
         }
         return List.copyOf(out);
+    }
+    synchronized String rename(String previous,String requested)throws SQLException{
+        String base=requested.trim();
+        if(base.isBlank())throw new IllegalArgumentException();
+        try(Connection c=connect();PreparedStatement p=c.prepareStatement("UPDATE lists SET name=? WHERE name=?")){
+            Set<String> taken=new HashSet<>(names());
+            taken.remove(previous);
+            String name=base;
+            for(int i=2;taken.contains(name);i++)name=base+" ("+i+")";
+            p.setString(1,name);p.setString(2,previous);
+            if(p.executeUpdate()!=1)throw new SQLException("Missing list");
+            return name;
+        }
     }
     void remove(String name)throws SQLException{
         try(Connection c=connect();PreparedStatement p=c.prepareStatement("DELETE FROM lists WHERE name=?")){
@@ -78,17 +98,17 @@ final class WindowsLibrary {
         }
     }
     void failed(Track t)throws SQLException{
-        try(Connection c=connect();PreparedStatement p=c.prepareStatement("INSERT OR REPLACE INTO failures VALUES(?,?,?,?,?,?,?,?,?,?,?)")){
+        try(Connection c=connect();PreparedStatement p=c.prepareStatement("INSERT OR REPLACE INTO failures VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")){
             p.setString(1,t.source());p.setString(2,t.id());p.setString(3,t.artist());p.setString(4,t.title());
             p.setString(5,t.url());p.setLong(6,t.date());p.setLong(7,t.bytes());p.setLong(8,t.groupId());
-            p.setString(9,t.mime());p.setString(10,t.identity());p.setString(11,t.revision());p.executeUpdate();
+            p.setString(9,t.mime());p.setString(10,t.identity());p.setString(11,t.revision());p.setLong(12,t.durationMs());p.executeUpdate();
         }
     }
     List<Track> failures()throws SQLException{
         List<Track> rows=new ArrayList<>();
         try(Connection c=connect();Statement s=c.createStatement();ResultSet r=s.executeQuery("SELECT * FROM failures ORDER BY rowid DESC")){
             while(r.next())rows.add(new Track(r.getString(1),r.getString(2),r.getString(3),r.getString(4),
-                r.getString(5),r.getLong(6),r.getLong(7),r.getLong(8),r.getString(9),r.getString(10),r.getString(11)));
+                r.getString(5),r.getLong(6),r.getLong(7),r.getLong(8),r.getString(9),r.getString(10),r.getString(11),r.getLong(12)));
         }
         return List.copyOf(rows);
     }

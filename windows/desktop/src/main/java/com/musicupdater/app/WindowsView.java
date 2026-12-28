@@ -35,7 +35,8 @@ final class WindowsView extends JPanel {
     final JSpinner from=date(),to=date(),days=new JSpinner(new SpinnerNumberModel(1,0,365,1));
     final JLabel status=label("",FAINT,14),folder=label(tr("none"),FAINT,15),counter=label("",ACCENT,15),
             heading=label(tr("recent"),INK,25),version=label(tr("no_catalog"),FAINT,14);
-    final JList<String> library=new JList<>();
+    final JList<String> library=new JList<>(),savedLists=new JList<>();
+    final JPanel savedDetails=column();
     final Table rows=new Table();
     final JTable results=new JTable(rows){
         @Override public void changeSelection(int row,int col,boolean toggle,boolean extend){
@@ -204,6 +205,17 @@ final class WindowsView extends JPanel {
         downloadBar.add(band(button("select"),button("all"),button("retry")));
         highlight("select",true);
         saveBar.add(band(button("save")));saveBar.add(band(button("saved")));saveBar.add(band(hint("saved_help")));
+        savedLists.setBackground(BG);savedLists.setForeground(INK);savedLists.setFont(BASE);
+        savedLists.setSelectionBackground(ACTIVE);savedLists.setSelectionForeground(ACCENT);
+        savedLists.setFixedCellHeight(34);savedLists.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        savedLists.setCellRenderer((list,value,index,selected,focus)->{
+            JLabel item=label("",selected?ACCENT:INK,15);item.putClientProperty("html.disable",Boolean.TRUE);item.setText(value);
+            item.setBorder(new EmptyBorder(4,10,4,10));item.setOpaque(true);item.setBackground(selected?ACTIVE:BG);
+            item.setHorizontalAlignment(SwingConstants.RIGHT);return item;
+        });
+        JScrollPane choices=scroll(savedLists);choices.setPreferredSize(new Dimension(310,112));
+        savedDetails.add(choices);savedDetails.add(band(button("open"),button("rename")));savedDetails.add(band(button("remove")));
+        savedDetails.setVisible(false);saveBar.add(savedDetails);
         top.add(Box.createVerticalStrut(10));top.add(downloadBar);
         top.add(Box.createVerticalStrut(10));top.add(saveBar);
         Component controls=topAligned(top);controls.setPreferredSize(new Dimension(390,400));
@@ -287,6 +299,13 @@ final class WindowsView extends JPanel {
             protected void paintThumb(Graphics g,JComponent c,Rectangle r){g.setColor(EDGE);g.fillRoundRect(r.x+1,r.y,r.width-3,r.height,6,6);}
         });
         sc.getViewport().setBackground(BG);return sc;}
+    void showSaved(List<String> names){
+        savedLists.setListData(names.toArray(String[]::new));savedDetails.setVisible(!names.isEmpty());
+        if(!names.isEmpty())savedLists.setSelectedIndex(0);
+        saveBar.revalidate();saveBar.repaint();
+        if(!names.isEmpty())SwingUtilities.invokeLater(()->savedDetails.scrollRectToVisible(
+                new Rectangle(0,0,savedDetails.getWidth(),savedDetails.getHeight())));
+    }
     void busy(boolean value){
         actions.get("stop").setVisible(value);
         downloadBar.revalidate();downloadBar.repaint();

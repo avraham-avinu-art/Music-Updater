@@ -20,10 +20,17 @@ final class WindowsSongCard extends JPanel implements TableCellRenderer {
         int n=table.convertRowIndexToModel(row);
         var t=model.tracks.get(n);
         String artist=t.artist();
-        title.setText(artist.isBlank()||t.title().contains(artist)?t.title():artist+" – "+t.title());
         title.putClientProperty("html.disable",Boolean.TRUE);
+        title.setText(artist.isBlank()||t.title().contains(artist)?t.title():artist+" – "+t.title());
         String date=model.getValueAt(n,2).toString();
-        meta.setText("\u200e"+model.getValueAt(n,4)+(date.isBlank()?"":" • "+date));
+        var fields=new java.util.ArrayList<String>();
+        if(!date.isBlank())fields.add(date);
+        if(t.bytes()>0)fields.add(model.getValueAt(n,4).toString());
+        if(t.durationMs()>0){
+            long sec=Math.round(t.durationMs()/1000.0);
+            fields.add(String.format(java.util.Locale.ROOT,"%d:%02d",sec/60,sec%60));
+        }
+        meta.setText("\u200e"+String.join(" • ",fields));
         source.setText(tr("source")+" "+tr(t.source()));
         return this;
     }

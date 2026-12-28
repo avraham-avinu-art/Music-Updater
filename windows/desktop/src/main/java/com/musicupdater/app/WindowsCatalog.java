@@ -19,7 +19,10 @@ final class WindowsCatalog {
         }catch(IOException e){throw new ExceptionInInitializerError(e);}
     }
     static final ZoneId ZONE=ZoneId.of("Asia/Jerusalem");
-    record Track(String source,String id,String artist,String title,String url,long date,long bytes,long groupId,String mime,String identity,String revision) {
+    record Track(String source,String id,String artist,String title,String url,long date,long bytes,long groupId,String mime,String identity,String revision,long durationMs) {
+        Track(String source,String id,String artist,String title,String url,long date,long bytes,long groupId,String mime,String identity,String revision){
+            this(source,id,artist,title,url,date,bytes,groupId,mime,identity,revision,0);
+        }
         String key(){return source+"\n"+id;}
         String name(){return artist.isBlank()||title.startsWith(artist)?title:artist+" - "+title;}
         String day(){return date>0?Instant.ofEpochMilli(date).atZone(ZONE).toLocalDate().toString():"";}
@@ -125,7 +128,7 @@ final class WindowsCatalog {
         if(term.isEmpty()&&from==null)throw new IllegalArgumentException();
         PreparedSearch q=term.isEmpty()?null:new PreparedSearch(term);
         String[] hints=q==null?new String[0]:q.requiredFragments();
-        String sql="SELECT i.source,i.id,i.start,i.words,i.item,coalesce(f.size,0),d.smart_group FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE 1=1"
+        String sql="SELECT i.source,i.id,i.start,i.words,i.item,coalesce(f.size,0),d.smart_group,coalesce(f.duration_ms,0) FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE 1=1"
             +(from==null?"":" AND i.start>0 AND i.end>=? AND i.start<?")
             +(hints.length==0?"":hints.length==1?" AND instr(i.words,?)>0":" AND (instr(i.words,?)>0 OR instr(i.words,?)>0)")
             +" ORDER BY i.start DESC,i.source,i.id";
@@ -147,7 +150,7 @@ final class WindowsCatalog {
                     long key=r.getLong(7);
                     if(group&&key>0&&!groups.add(key))continue;
                     tracks.add(new Track(r.getString(1),r.getString(2),s.optString("artist"),s.optString("title"),
-                        s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision")));
+                        s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision"),r.getLong(8)));
                 }
             }
         }

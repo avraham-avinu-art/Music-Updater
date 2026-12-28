@@ -96,6 +96,11 @@ public class WindowsCoreTest {
         assertEquals("ניגון (2)",library.save("ניגון",groups));
         assertEquals(all,library.open("ניגון"));
         assertEquals(groups,library.open("ניגון (2)"));
+        assertTrue(all.stream().anyMatch(t->t.durationMs()>0));
+        assertEquals("שלישי",library.save("שלישי",groups));
+        assertEquals("ניגון (3)",library.rename("שלישי","ניגון"));
+        assertEquals(groups,library.open("ניגון (3)"));
+        assertEquals("שינוי",library.rename("ניגון (3)","שינוי"));library.remove("שינוי");
         library.remove("ניגון");
         assertEquals(List.of("ניגון (2)"),library.names());
         library.record(all.get(0),db);

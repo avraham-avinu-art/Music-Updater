@@ -125,13 +125,33 @@ public final class WindowsApp {
             String name=(String)JOptionPane.showInputDialog(frame,tr("name"),tr("save"),JOptionPane.PLAIN_MESSAGE,null,null,searchName);
             if(name==null||name.isBlank())return;
             List<Track> snapshot=search;
-            run(()->status("list_saved",library.save(name,snapshot)));
+            boolean expanded=view.savedDetails.isVisible();
+            run(()->{status("list_saved",library.save(name,snapshot));if(expanded)reloadLists();});
         });
-        a.get("saved").addActionListener(e->run(()->{
-            List<String> names=library.names();
-            if(names.isEmpty()){status("no_saved");return;}
-            ui(()->openSaved(names));
-        }));
+        a.get("saved").addActionListener(e->{
+            if(view.savedDetails.isVisible()){view.showSaved(List.of());return;}
+            run(this::reloadLists);
+        });
+        a.get("open").addActionListener(e->{
+            String name=view.savedLists.getSelectedValue();
+            if(name==null)return;
+            run(()->{
+                var saved=library.open(name);
+                ui(()->{searchName=name;search=saved;view.showSaved(List.of());if(view.screen.equals("search"))display(saved);});
+            });
+        });
+        a.get("rename").addActionListener(e->{
+            String current=view.savedLists.getSelectedValue();
+            if(current==null)return;
+            String name=(String)JOptionPane.showInputDialog(frame,tr("name"),tr("rename"),JOptionPane.PLAIN_MESSAGE,null,null,current);
+            if(name!=null&&!name.isBlank())run(()->{String saved=library.rename(current,name);reloadLists();
+                ui(()->view.savedLists.setSelectedValue(saved,true));});
+        });
+        a.get("remove").addActionListener(e->{
+            String name=view.savedLists.getSelectedValue();
+            if(name!=null&&JOptionPane.showConfirmDialog(frame,tr("confirm",name),tr("remove"),JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)
+                run(()->{library.remove(name);reloadLists();});
+        });
         a.get("stop").addActionListener(e->cancel.set(true));
         a.get("all").addActionListener(e->manual(view.rows.tracks));
         a.get("select").addActionListener(e->manual(Arrays.stream(view.results.getSelectedRows()).mapToObj(view.rows.tracks::get).toList()));
@@ -153,18 +173,10 @@ public final class WindowsApp {
             });
         });
     }
-    private void openSaved(List<String> names){
-        JComboBox<String> box=new JComboBox<>(names.toArray(String[]::new));
-        Object[] choices={tr("open"),tr("remove")};
-        int choice=JOptionPane.showOptionDialog(frame,box,tr("saved"),JOptionPane.DEFAULT_OPTION,
-                JOptionPane.PLAIN_MESSAGE,null,choices,choices[0]);
-        String name=(String)box.getSelectedItem();
-        if(choice==0)run(()->{
-            var saved=library.open(name);
-            ui(()->{searchName=name;search=saved;if(view.screen.equals("search"))display(saved);});
-        });
-        if(choice==1&&JOptionPane.showConfirmDialog(frame,tr("confirm",name),tr("remove"),JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)
-            run(()->library.remove(name));
+    private void reloadLists()throws Exception{
+        List<String> names=library.names();
+        ui(()->view.showSaved(names));
+        if(names.isEmpty())status("no_saved");
     }
     private void selectFolder(){
         if(running.get()){status("wait");return;}

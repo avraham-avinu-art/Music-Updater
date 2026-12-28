@@ -29,6 +29,12 @@ public class WindowsViewTest {
                 v.setSize(size[0],size[1]);
                 for(String key:new String[]{"home","search","settings","library","journal","sources","search"}){
                     v.showScreen(key);if(key.equals("search"))v.mode(!v.dates);layout(v);layout(v);
+                    if(key.equals("search")&&!v.dates){
+                        v.showSaved(java.util.List.of("ניגון","ניגון (2)"));layout(v);layout(v);
+                        assertTrue(v.savedDetails.isVisible());assertEquals("ניגון",v.savedLists.getSelectedValue());
+                        for(String name:new String[]{"rename","remove","open"})assertTrue(name,v.actions.get(name).getWidth()>=v.actions.get(name).getPreferredSize().width);
+                        v.showSaved(java.util.List.of());layout(v);layout(v);
+                    }
                     BufferedImage im=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_RGB);
                     Graphics2D g=im.createGraphics();v.printAll(g);g.dispose();
                     for(var b:v.actions.values()){
