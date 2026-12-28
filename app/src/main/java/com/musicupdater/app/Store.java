@@ -365,6 +365,46 @@ public final class Store extends SQLiteOpenHelper {
                 .put("lastResult",readState("referenceLastResult","")).put("lastCount",readState("referenceLastCount","")).put("scan",new JSONObject(readState("referenceIndexSync","{}"))).put("folders",folders).put("currentScanned",scanned.has(selected));
     }
     synchronized void beginReferenceScan() { getWritableDatabase().delete("reference_stage",null,null); }
+    // Defer only database writes. Never hold a transaction across provider or audio I/O.
+    final class ReferenceBatch {
+        private final String tree;
+        private final java.util.ArrayList<Runnable> pending=new java.util.ArrayList<>(64);
+        ReferenceBatch(String tree){this.tree=tree;}
+        void quick(String uri,String name,long size,long modified){
+            pending.add(()->{
+                if(!stageUnchangedReference(uri,tree,name,size,modified,false))
+                    stageReference(tree,uri,name,size,modified,new AudioHasher.Hashes(),AudioMetadata.empty());
+            });
+        }
+        boolean reuseAudio(String uri,String name,long size,long modified){
+            if(modified<=0)return false;
+            try(Cursor c=getReadableDatabase().rawQuery(
+                    "SELECT 1 FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=? AND full_hash<>''",
+                    new String[]{uri,Long.toString(size),Long.toString(modified),name})){
+                if(!c.moveToFirst())return false;
+            }
+            pending.add(()->{
+                if(!stageUnchangedReference(uri,tree,name,size,modified,true))
+                    throw new IllegalStateException("Reference changed during scan");
+            });
+            return true;
+        }
+        void audio(String uri,String name,long modified,AudioHasher.Hashes hash,AudioMetadata.Value tags){
+            pending.add(()->stageReference(tree,uri,name,hash.size,modified,hash,tags));
+        }
+        void flushIfFull(){if(pending.size()>=64)flush();}
+        void flush(){
+            if(pending.isEmpty())return;
+            synchronized(Store.this){
+                SQLiteDatabase db=getWritableDatabase();db.beginTransactionNonExclusive();
+                try{
+                    for(Runnable write:pending)write.run();
+                    db.setTransactionSuccessful();
+                }finally{db.endTransaction();}
+            }
+            pending.clear();
+        }
+    }
     synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified,boolean requireHash) {
         if (modified <= 0) return false;
         SQLiteDatabase db = getWritableDatabase();
@@ -380,7 +420,8 @@ public final class Store extends SQLiteOpenHelper {
         ContentValues v = new ContentValues(); v.put("tree_uri",tree);v.put("uri",uri);v.put("name",name);
         v.put("size",size);v.put("modified",modified);v.put("full_hash",hash.fullSha256);v.put("audio_hash",hash.audioSha256);
         v.put("md5",hash.md5);v.put("metadata_json",metadata.toJson().toString());v.put("duration_ms",metadata.durationMs);
-        getWritableDatabase().insertWithOnConflict("reference_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+        if(getWritableDatabase().insertWithOnConflict("reference_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)==-1)
+            throw new android.database.sqlite.SQLiteException("Reference staging failed");
     }
     private static void invalidateReferenceDecisions(SQLiteDatabase db,String where,String[] args) {
         String refs="SELECT 'reference:'||uri FROM reference_files"+where;

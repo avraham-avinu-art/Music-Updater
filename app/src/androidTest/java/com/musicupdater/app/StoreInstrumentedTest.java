@@ -268,6 +268,27 @@ public final class StoreInstrumentedTest {
         assertEquals("visible-older-song", visible.getJSONObject(0).getString("id"));
     }
 
+    @Test public void stoppedReferenceBatchKeepsTailAndPriorAudioEvidence(){
+        String tree="content://test/batch",first=tree+"/0";
+        store.beginReferenceScan();
+        store.stageReference(tree,first,"0.mp3",4000,1234,hashes('a','b','c'),AudioMetadata.empty());
+        store.stageReference(tree,tree+"/old","old.mp3",4000,1234,hashes('d','e','f'),AudioMetadata.empty());
+        store.finishReferenceScan(tree,true);
+        store.beginReferenceScan();
+        Store.ReferenceBatch batch=store.new ReferenceBatch(tree);
+        assertTrue(batch.reuseAudio(first,"0.mp3",4000,1234));
+        for(int i=1;i<131;i++){
+            batch.quick(tree+"/"+i,i+".mp3",4000,1234);
+            batch.flushIfFull();
+        }
+        batch.flush();
+        store.finishReferenceScan(tree,false,131);
+        assertEquals(132,android.database.DatabaseUtils.longForQuery(store.getReadableDatabase(),
+                "SELECT count(*) FROM reference_files WHERE tree_uri=?",new String[]{tree}));
+        assertEquals("reference:"+first,store.referenceDuplicateUri(hashes('a','b','c'),true));
+        assertFalse(batch.reuseAudio(tree+"/130","130.mp3",4000,1234));
+    }
+
     @Test public void fastReferenceScanCannotStandInForAudioVerification() {
         String tree="content://test/music",uri=tree+"/track";
         store.beginReferenceScan();

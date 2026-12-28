@@ -191,6 +191,7 @@ public final class Storage {
         IndexResult result=new IndexResult();
         ArrayDeque<DocumentFile> todo=new ArrayDeque<>();Set<String> visited=new HashSet<>();todo.add(root);
         store.beginReferenceScan();
+        Store.ReferenceBatch batch=store.new ReferenceBatch(tree);
         boolean committed=false;
         try {
             while(!todo.isEmpty()) {
@@ -223,28 +224,28 @@ public final class Storage {
                                 !=android.content.pm.PackageManager.PERMISSION_GRANTED){result.failed++;continue;}
                         String uri=file.getUri().toString();
                         long size=entry==null?file.length():entry.size,modified=entry==null?file.lastModified():entry.modified;
-                        if(!store.stageUnchangedReference(uri,tree,name,size,modified,settings.duplicateAudio)){
-                            if(settings.duplicateAudio){
-                                AudioHasher.Hashes hash=hashDocument(file.getUri(),name,type,cancelled);
-                                AudioMetadata.Value tags=CompressedFile.is(name,type)?AudioMetadata.empty():
-                                        ("content".equals(file.getUri().getScheme())?AudioMetadata.read(ctx,file.getUri(),cancelled):metadata(uri,cancelled));
-                                store.stageReference(tree,uri,name,hash.size,modified,hash,tags);
-                                result.hashed++;
-                            }else{
-                                store.stageReference(tree,uri,name,size,modified,new AudioHasher.Hashes(),AudioMetadata.empty());
-                            }
+                        if(!settings.duplicateAudio)batch.quick(uri,name,size,modified);
+                        else if(!batch.reuseAudio(uri,name,size,modified)){
+                            AudioHasher.Hashes hash=hashDocument(file.getUri(),name,type,cancelled);
+                            AudioMetadata.Value tags=CompressedFile.is(name,type)?AudioMetadata.empty():
+                                    ("content".equals(file.getUri().getScheme())?AudioMetadata.read(ctx,file.getUri(),cancelled):metadata(uri,cancelled));
+                            batch.audio(uri,name,modified,hash,tags);
+                            result.hashed++;
                         }
                         result.accepted++;
                         if(result.checked%10==0)progress.accept(AppText.format(AppText.storage_index_progress,result.checked));
                     }catch(InterruptedException stopped){throw stopped;}catch(Exception unavailable){result.failed++;}
+                    batch.flushIfFull();
                 }
             }
             if(cancelled.getAsBoolean())throw new InterruptedException(AppText.storage_index);
+            batch.flush();
             store.finishReferenceScan(tree,!result.incomplete&&result.failed==0);
             committed=true;return result;
         }catch(InterruptedException stopped){
             // Merge only fully staged files. A partial traversal cannot prove deletions.
             if(result.accepted>0){
+                batch.flush();
                 store.finishReferenceScan(tree,false,result.accepted);
                 committed=true;
             }
