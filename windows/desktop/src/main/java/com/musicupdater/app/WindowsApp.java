@@ -118,6 +118,14 @@ public final class WindowsApp {
             }else manual(List.of(track));
         };
         var a=view.actions;
+        view.order.addActionListener(e->{
+            if(!view.screen.equals("search"))return;
+            var selected=new HashSet<String>();
+            for(int row:view.results.getSelectedRows())selected.add(view.rows.tracks.get(row).key());
+            display(search);
+            for(int i=0;i<view.rows.tracks.size();i++)
+                if(selected.contains(view.rows.tracks.get(i).key()))view.results.addRowSelectionInterval(i,i);
+        });
         a.get("home").addActionListener(e->display(home));
         a.get("search").addActionListener(e->display(search));
         a.get("journal").addActionListener(e->{
@@ -143,7 +151,7 @@ public final class WindowsApp {
             if(search.isEmpty()){status("empty");return;}
             String name=(String)JOptionPane.showInputDialog(frame,tr("name"),tr("save"),JOptionPane.PLAIN_MESSAGE,null,null,searchName);
             if(name==null||name.isBlank())return;
-            List<Track> snapshot=search;
+            List<Track> snapshot=List.copyOf(view.rows.tracks);
             boolean expanded=view.savedDetails.isVisible();
             run(()->{status("list_saved",library.save(name,snapshot));if(expanded)reloadLists();});
         });
@@ -156,7 +164,7 @@ public final class WindowsApp {
             if(name==null)return;
             run(()->{
                 var saved=library.open(name);
-                ui(()->{searchName=name;search=saved;view.showSaved(List.of());if(view.screen.equals("search"))display(saved);});
+                ui(()->{searchName=name;search=saved;view.order.setSelectedIndex(0);view.showSaved(List.of());if(view.screen.equals("search"))display(saved);});
             });
         });
         a.get("rename").addActionListener(e->{
@@ -228,7 +236,8 @@ public final class WindowsApp {
         return WindowsCatalog.search(catalog.snapshot().db(),name,from,to,o.sources,o.grouped,cancel::get);
     }
     private void display(List<Track> result){
-        view.rows.tracks=result;view.rows.fireTableDataChanged();
+        view.rows.tracks=view.screen.equals("search")
+                ?WindowsCatalog.Order.values()[view.order.getSelectedIndex()].apply(result):result;view.rows.fireTableDataChanged();
         view.counter.setText(tr("count",result.size()));view.status.setText(result.isEmpty()?tr("empty"):" ");
     }
     private List<Track> recent(boolean online)throws Exception{

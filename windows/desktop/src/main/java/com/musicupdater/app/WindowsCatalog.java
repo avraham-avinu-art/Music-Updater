@@ -27,6 +27,26 @@ final class WindowsCatalog {
         String name(){return artist.isBlank()||title.startsWith(artist)?title:artist+" - "+title;}
         String day(){return date>0?Instant.ofEpochMilli(date).atZone(ZONE).toLocalDate().toString():"";}
     }
+    enum Order {
+        ORIGINAL, NEWEST, OLDEST, NAME, LARGE, SMALL, LONGEST, SHORTEST;
+        List<Track> apply(List<Track> rows) {
+            if(this==ORIGINAL)return rows;
+            if(this==NAME){
+                var hebrew=java.text.Collator.getInstance(Locale.forLanguageTag("he-IL"));
+                return rows.stream().sorted(Comparator.comparing(Track::name,hebrew)).toList();
+            }
+            java.util.function.ToLongFunction<Track> key=switch(this){
+                case LARGE,SMALL -> Track::bytes;
+                case LONGEST,SHORTEST -> Track::durationMs;
+                default -> Track::date;
+            };
+            boolean desc=this==NEWEST||this==LARGE||this==LONGEST;
+            return rows.stream().sorted(Comparator.comparingLong((Track t)->{
+                long v=key.applyAsLong(t);
+                return v<=0?Long.MAX_VALUE:desc?-v:v;
+            })).toList();
+        }
+    }
     record Snapshot(Path db,long published,long verified) {}
     private volatile Snapshot current;
     private final Path home;

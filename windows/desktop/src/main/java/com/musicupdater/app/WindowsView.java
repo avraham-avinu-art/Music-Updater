@@ -33,6 +33,9 @@ final class WindowsView extends JPanel {
     final JCheckBox auto=check("auto"),startup=check("startup"),filter=check("filter");
     final JTextField query=new JTextField(19);
     final JSpinner from=date(),to=date(),days=new JSpinner(new SpinnerNumberModel(1,0,365,1));
+    final JComboBox<String> order=new JComboBox<>(Arrays.stream(WindowsCatalog.Order.values())
+            .map(v->tr("order_"+v.name())).toArray(String[]::new));
+    final JPanel sortBar=new JPanel(new FlowLayout(FlowLayout.CENTER,8,4));
     final JLabel status=label("",FAINT,14),folder=label(tr("none"),FAINT,15),counter=label("",ACCENT,15),
             heading=label(tr("recent"),INK,25),version=label(tr("no_catalog"),FAINT,14);
     final JList<String> library=new JList<>(),savedLists=new JList<>();
@@ -236,6 +239,21 @@ final class WindowsView extends JPanel {
         JScrollPane table=scroll(results);
         listing.add(table,BorderLayout.CENTER);
         counter.setHorizontalAlignment(SwingConstants.CENTER);
+        order.setFont(BASE.deriveFont(Font.BOLD));order.setBackground(BG);order.setForeground(INK);
+        order.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        order.getAccessibleContext().setAccessibleName(tr("sort"));
+        order.setPreferredSize(new Dimension(155,34));
+        order.setRenderer(new DefaultListCellRenderer(){
+            @Override public Component getListCellRendererComponent(JList<?> list,Object value,int index,boolean selected,boolean focus){
+                super.getListCellRendererComponent(list,value,index,selected,focus);
+                setBackground(selected?ACTIVE:BG);setForeground(selected?ACCENT:INK);
+                setHorizontalAlignment(SwingConstants.CENTER);setBorder(new EmptyBorder(5,4,5,4));
+                return this;
+            }
+        });
+        sortBar.setOpaque(false);sortBar.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
+        sortBar.add(label(tr("sort"),INK,15));sortBar.add(order);
+        downloadBar.add(sortBar);
         downloadBar.add(band(counter,button("stop")));
         downloadBar.add(band(button("select"),button("all"),button("retry")));
         highlight("select",true);
@@ -356,7 +374,7 @@ final class WindowsView extends JPanel {
         boolean journal=key.equals("journal");
         actions.get("select").setVisible(!journal);actions.get("all").setVisible(!journal);
         actions.get("retry").setVisible(journal);
-        quick.setVisible(home);filters.setVisible(search);saveBar.setVisible(search);
+        sortBar.setVisible(search);quick.setVisible(home);filters.setVisible(search);saveBar.setVisible(search);
         heading.setText(tr(journal?"failures":home?"app":key.equals("library")?"saved_here":key));
         navigation.forEach((name,b)->{b.setIcon(icon("nav_"+name,name.equals(key)?"b69fff":"b6c1cf",22));b.setForeground(name.equals(key)?ACCENT:FAINT);b.setBackground(name.equals(key)?ACTIVE:PANEL);});
         screens.show(pages,home||search||journal?"results":key);revalidate();repaint();

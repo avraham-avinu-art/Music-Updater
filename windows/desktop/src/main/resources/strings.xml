@@ -86,4 +86,13 @@
 <string name="play_local">השיר נפתח בנגן המחשב</string>
 <string name="play_error">לא ניתן לפתוח את השיר בנגן המחשב.</string>
 <string name="download_track">הורדת השיר</string>
+<string name="sort">מיון תוצאות</string>
+<string name="order_ORIGINAL">הסדר המקורי</string>
+<string name="order_NEWEST">מהחדש לישן</string>
+<string name="order_OLDEST">מהישן לחדש</string>
+<string name="order_NAME">לפי שם</string>
+<string name="order_LARGE">מהגדול לקטן</string>
+<string name="order_SMALL">מהקטן לגדול</string>
+<string name="order_LONGEST">מהארוך לקצר</string>
+<string name="order_SHORTEST">מהקצר לארוך</string>
 </resources>

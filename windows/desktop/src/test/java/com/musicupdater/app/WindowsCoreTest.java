@@ -10,6 +10,20 @@ import java.util.*;
 import java.time.LocalDate;
 
 public class WindowsCoreTest {
+    @Test public void sortingKeepsUnknownValuesLastAndOriginalOrderIntact(){
+        var a=new WindowsCatalog.Track("s","1","","א","",50,8,0,"","","",12);
+        var b=new WindowsCatalog.Track("s","2","","ב","",60,4,0,"","","",13);
+        var c=new WindowsCatalog.Track("s","3","","ג","",0,0,0,"","","",0);
+        var rows=List.of(c,b,a);
+        for(var order:WindowsCatalog.Order.values()){
+            var expected=switch(order){
+                case ORIGINAL -> rows;
+                case NEWEST,SMALL,LONGEST -> List.of(b,a,c);
+                default -> List.of(a,b,c);
+            };
+            assertEquals(expected,order.apply(rows));
+        }
+    }
     @Rule public TemporaryFolder temp=new TemporaryFolder();
     @Test public void retrySurvivesRestartAndClearsOnSuccess()throws Exception{
         Path dir=temp.newFolder().toPath();
