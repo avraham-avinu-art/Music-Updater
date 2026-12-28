@@ -147,6 +147,11 @@ public class WindowsCoreTest {
         var all=WindowsCatalog.search(db,"ניגון",null,null,sources,false,()->false);
         var groups=WindowsCatalog.search(db,"ניגון",null,null,sources,true,()->false);
         assertTrue(all.size()>200);
+        for(var subset:List.of(Set.of("news"),Set.of("bot","shmil"),Set.of("shmil","news","nigun"))){
+            assertEquals(all.stream().filter(t->subset.contains(t.source())).toList(),
+                    WindowsCatalog.search(db,"ניגון",null,null,subset,false,()->false));
+        }
+        assertTrue(WindowsCatalog.search(db,"ניגון",null,null,Set.of(),false,()->false).isEmpty());
         assertTrue(groups.size()<=all.size());
         LocalDate d=LocalDate.parse("2026-12-24");
         var day=WindowsCatalog.search(db,"",d,d,Set.of("news"),false,()->false);

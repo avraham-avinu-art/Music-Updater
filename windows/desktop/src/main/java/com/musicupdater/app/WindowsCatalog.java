@@ -189,14 +189,19 @@ final class WindowsCatalog {
         String term=normalize(name);
         if(term.isEmpty()&&from==null)throw new IllegalArgumentException();
         PreparedSearch q=term.isEmpty()?null:new PreparedSearch(term);
+        if(sources.isEmpty())return List.of();
+        // Apply selective source filters before joins and sorting. Leave the all-source plan alone.
+        List<String> selected=sources.size()<4?List.copyOf(sources):List.of();
         String[] hints=q==null?new String[0]:q.requiredFragments();
         String sql="SELECT i.source,i.id,i.start,i.words,i.item,coalesce(f.size,0),"+(exact?"d.exact_group":"d.smart_group")+",coalesce(f.duration_ms,0) FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE 1=1"
+            +(selected.isEmpty()?"":" AND i.source IN ("+String.join(",",Collections.nCopies(selected.size(),"?"))+")")
             +(from==null?"":" AND i.start>0 AND i.end>=? AND i.start<?")
             +(hints.length==0?"":hints.length==1?" AND instr(i.words,?)>0":" AND (instr(i.words,?)>0 OR instr(i.words,?)>0)")
             +" ORDER BY i.start DESC,i.source,i.id";
         List<Track> tracks=new ArrayList<>();Map<Long,Integer> groups=new HashMap<>();
         try(Connection db=open(path);PreparedStatement stmt=db.prepareStatement(sql)){
             int arg=1;
+            for(String source:selected)stmt.setString(arg++,source);
             if(from!=null){
                 stmt.setLong(arg++,from.atStartOfDay(ZONE).toInstant().toEpochMilli());
                 stmt.setLong(arg++,to.plusDays(1).atStartOfDay(ZONE).toInstant().toEpochMilli());
