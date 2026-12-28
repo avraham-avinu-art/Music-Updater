@@ -2469,7 +2469,7 @@ final class NativeUi {
         String kind=item.optString("dateKind"),month=item.optString("archiveMonthLabel");
         if(!month.isEmpty()&&"archive-month".equals(kind))parts.add(month);
         else if(date>0&&!("local".equalsIgnoreCase(item.optString("source"))&&("unknown".equals(kind)||kind.isEmpty()))){
-            ZoneId zone = Song.ARCHIVE_ARRIVAL.equals(kind) ? ZoneId.of("Asia/Jerusalem") : ZoneId.systemDefault();
+            ZoneId zone = (Song.ARCHIVE_ARRIVAL.equals(kind)||"publication".equals(kind)) ? ZoneId.of("Asia/Jerusalem") : ZoneId.systemDefault();
             String day=gregorianLabel(Instant.ofEpochMilli(date).atZone(zone).toLocalDate());
             parts.add(day);
         }

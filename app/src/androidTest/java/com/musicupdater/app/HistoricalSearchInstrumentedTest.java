@@ -487,6 +487,36 @@ public final class HistoricalSearchInstrumentedTest {
             removePreparedFixture(archive.getWritableDatabase(),live);
         }
     }
+    @Test public void unrelatedRecordsAreSearchableBeforeAndAfterBackgroundIndex()throws Exception{
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SearchArchive archive=SearchArchive.get(ctx);
+        android.database.sqlite.SQLiteDatabase db=archive.getWritableDatabase();
+        Song song=fixture("deferred","news","מנגינתזריחה","בדיקהכסופה",146000);
+        song.dateKind="publication";
+        song.date=java.time.Instant.parse("2026-12-23T23:45:00Z").toEpochMilli();
+        String[] identity={song.source,song.id};
+        try{
+            archive.saveDiscovery(song.source,java.util.Collections.singletonList(song),s->false,()->false);
+            for(int pass=0;pass<2;pass++){
+                java.util.List<Song> rows=new java.util.ArrayList<>();
+                archive.read("news",0,Long.MAX_VALUE,"מנגינתזריחה",()->false,
+                        s->{if(s.id.equals(song.id))rows.add(s);},()->false);
+                assertEquals(1,rows.size());
+                assertEquals(java.time.Instant.parse("2026-12-23T22:00:00Z").toEpochMilli(),rows.get(0).date);
+                if(pass==0){
+                    archive.resumeIndexing();
+                    long limit=android.os.SystemClock.elapsedRealtime()+60000;
+                    while(android.database.DatabaseUtils.longForQuery(db,"SELECT count(*) FROM pending_groups WHERE source=? AND id=?",identity)>0){
+                        assertTrue(android.os.SystemClock.elapsedRealtime()<limit);
+                        android.os.SystemClock.sleep(100);
+                    }
+                }else assertFalse(PreparedDuplicates.indexKey(rows.get(0)).isEmpty());
+            }
+        }finally{
+            db.delete("pending_groups","source=? AND id=?",identity);
+            removePreparedFixture(db,song);
+        }
+    }
     @Test public void preparedArchiveClassifiesEveryRowAndIndexesOnlyChangedObservations() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);

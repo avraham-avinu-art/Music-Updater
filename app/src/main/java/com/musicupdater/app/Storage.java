@@ -387,7 +387,8 @@ public final class Storage {
     }
     String save(File source, Song song, AudioHasher.Hashes hashes, BooleanSupplier cancelled,
                 AudioMetadata.Value metadata, AcousticFingerprint.Result acoustic, String transfer) throws Exception {
-        DocumentFile folder = root(); String month = searchDownload ? "" : monthFolder(song.date);
+        DocumentFile folder = root(); String month = searchDownload ? "" : monthFolder(settings.folderMode,song.date,
+                "publication".equals(song.dateKind)?ZoneId.of("Asia/Jerusalem"):ZoneId.systemDefault());
         boolean direct="file".equals(folder.getUri().getScheme())&&source.getName().startsWith(".mu-")
                 &&source.getName().endsWith(".part")&&source.getCanonicalFile().getParentFile().equals(localFile(folder.getUri(),true));
         if (searchDownload) folder = directory(folder, SEARCH_FOLDER, AppText.storage_save);

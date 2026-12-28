@@ -256,7 +256,8 @@ public final class SourceRepository {
         AppSettings searched=searchSettings(key);
         SourceRepository repository=new SourceRepository(this,searched,key);
         repository.retainSearchSongs=false;
-        return repository.load(progress);
+        try{return repository.load(progress);}
+        finally{if(appContext!=null)SearchArchive.get(appContext).resumeIndexing();}
     }
 
     AppSettings searchSettings(String key) {
@@ -291,11 +292,15 @@ public final class SourceRepository {
             long from=CoreRules.startOfDay(SongSearch.dateFrom(searchKey),PUBLIC_CALENDAR_ZONE);
             return scan?Math.max(from,activeSearchFrom):from;
         }
-        return scan?Math.max(settings.scanEarliestDate(),activeSearchFrom):settings.earliestDate();
+        long start=scan?settings.scanEarliestDate():settings.earliestDate();
+        if("news".equals(source)||"nigun".equals(source))start=AppSettings.publicationBoundary(start,false);
+        return scan?Math.max(start,activeSearchFrom):start;
     }
     private long queryEnd(String source) {
         if(nameDeltaTo>0)return nameDeltaTo;
-        return publicDateSearch(source)?CoreRules.endOfDay(SongSearch.dateTo(searchKey),PUBLIC_CALENDAR_ZONE):settings.latestDate();
+        if(publicDateSearch(source))return CoreRules.endOfDay(SongSearch.dateTo(searchKey),PUBLIC_CALENDAR_ZONE);
+        long end=settings.latestDate();
+        return "news".equals(source)||"nigun".equals(source)?AppSettings.publicationBoundary(end,true):end;
     }
     private Batch newBatch(String source) {
         return new Batch(nameSearch() ? new SongSearch.Query(searchKey) : null,
@@ -638,9 +643,10 @@ public final class SourceRepository {
                 message = blocked.isEmpty() ? (searchKey.isEmpty()?AppText.source_repository_message:AppText.search_source_timeout)
                         : AppText.format(AppText.search_online_skipped,blocked);
             } catch (Exception error) {
-                if (appContext != null) android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName() + ")");
+                if (appContext != null) android.util.Log.w("MusicUpdater", "Catalog discovery failed: " + id + " (" + error.getClass().getSimpleName()
+                        + (error instanceof NetClient.HttpFailure ? " " + ((NetClient.HttpFailure)error).status : "") + ")");
                 status = batch.count() == 0 ? "error" : "partial";
-                message = friendlyError(error);
+                message = friendlyError(error,"drive".equals(id));
             } finally { settings.fetchSince = 0; activeSearchFrom=0;nameDeltaFrom=nameDeltaTo=0; }
         }
         if(attemptedLive&&searchKey.isEmpty())result.liveIds.addAll(batch.songs.keySet());
@@ -785,7 +791,10 @@ public final class SourceRepository {
     }
     private void rememberPage(String source,List<Song> songs) throws Exception {
         SearchArchive archive=archive(source);
-        if(archive!=null) archive.save(source,songs,0,0,false,cancelled);
+        if(archive==null)return;
+        if(!retainSearchSongs&&("nigun".equals(source)||"news".equals(source)))
+            archive.saveDiscovery(source,songs,newBatch(source)::matches,cancelled);
+        else archive.save(source,songs,0,0,false,cancelled);
     }
 
     /** Do not spend network quota on rows that cannot appear in this update.
@@ -805,7 +814,7 @@ public final class SourceRepository {
             // The page may also carry older tracks matching a manual date range.
         }
         void enrich(List<Song> rows,Batch batch) throws IOException {
-            if(appContext!=null){
+            if(appContext!=null&&retainSearchSongs){
                 boolean needed=false;
                 SearchArchive saved=archive("nigun");
                 for(Song s:rows){
@@ -954,8 +963,9 @@ public final class SourceRepository {
                 if((hasAudioExtension(candidate)||CompressedFile.is(candidate,link.attr("type")))
                         && publicHttps(candidate)&&!videoLink(link,candidate))links.putIfAbsent(candidate,link);
             }
-            int buttonIndex=card.select("button.pp[data-pid]").indexOf(button);
-            boolean multipleButtons=card.select("button.pp[data-pid]").size()>1;
+            Elements buttons=card.select("button.pp[data-pid]");
+            boolean multipleButtons=buttons.size()>1;
+            int buttonIndex=multipleButtons?buttons.indexOf(button):0;
             int index=0;
             for(java.util.Map.Entry<String,Element> entry:links.entrySet()){
             String url=entry.getKey();
@@ -1025,17 +1035,17 @@ public final class SourceRepository {
             } else if (posts.isEmpty()) {
                 throw new UserMessage.Io(AppText.source_repository_ioexception_5);
             }
-            List<Song> songs=parseNewsPosts(posts);
+            // Monthly pages frequently contain many already covered days. Read dates
+            // once, before decoding links and metadata. Keep undated posts.
+            long lower=nameDeltaFrom>0?nameDeltaFrom:publicDateSearch("news")?queryStart("news",true):0;
+            long upper=publicDateSearch("news")?queryEnd("news"):Long.MAX_VALUE;
+            NewsWindow window=new NewsWindow(posts,lower,upper);
+            List<Song> songs=parseNewsPosts(window.posts,window.dates);
             previewDiscoveryPage(songs,batch);
             publishedFiles.enrich(songs,batch);
             rememberPage("news",songs);
             for (Song song : songs) batch.add(song);
-            long earliest = Long.MAX_VALUE;
-            for (Element post : posts) {
-                long date = postDate(post);
-                if (date > 0) earliest = Math.min(earliest, date);
-            }
-            if (!literalName && earliest < queryStart("news",true)) { reachedStart = true; break; }
+            if (!literalName && window.earliest < queryStart("news",true)) { reachedStart = true; break; }
             next = nextPage(page, "a.blog-pager-older-link[href], a[rel=next]", "newsmusic.blogspot.com");
         }
         if (!next.isEmpty() && !reachedStart) batch.warn(literalName
@@ -1053,10 +1063,9 @@ public final class SourceRepository {
         private long deadline;
         private boolean rateLimited;
         void enrich(List<Song> songs,Batch batch) throws IOException {
-            // Published metadata is part of catalog discovery, not the optional
-            // media probing feature. Both the device's scan and online search
-            // use this path; it still requires the normal network quota budget.
-            if(!NetClient.metadataBudgetAvailable())return;
+            // Interactive searches use the fields on the page and the local archive.
+            // SearchSizeResolver handles user-enabled probes after results appear.
+            if(!retainSearchSongs||!NetClient.metadataBudgetAvailable())return;
             SearchArchive saved=archive("news");
             NetClient.SizeProbeScope scope=new NetClient.SizeProbeScope();
             try{
@@ -1126,7 +1135,26 @@ public final class SourceRepository {
         return parseNewsPosts(posts);
     }
 
+    static final class NewsWindow {
+        final Elements posts=new Elements();
+        final Map<Element,Long> dates=new java.util.IdentityHashMap<>();
+        long earliest=Long.MAX_VALUE;
+        NewsWindow(Elements all,long lower,long upper){
+            for(Element post:all){
+                long stamp=postDate(post);
+                if(stamp>0){
+                    earliest=Math.min(earliest,stamp);
+                    if(stamp<lower||stamp>upper)continue;
+                }
+                posts.add(post);
+                dates.put(post,stamp);
+            }
+        }
+    }
     private static List<Song> parseNewsPosts(Elements posts) {
+        return parseNewsPosts(posts,null);
+    }
+    private static List<Song> parseNewsPosts(Elements posts,Map<Element,Long> dates) {
         LinkedHashMap<String, Song> output = new LinkedHashMap<>();
         for (Element post : posts) {
             Element titleElement = post.selectFirst(".post-title, h3.entry-title, h2.entry-title");
@@ -1136,13 +1164,14 @@ public final class SourceRepository {
             LinkedHashMap<String, Element> drive = new LinkedHashMap<>();
             for (Element link : post.select("a[href], audio[src], source[src]")) {
                 String url = link.absUrl(link.hasAttr("href") ? "href" : "src");
-                if (!publicHttps(url) || videoLink(link, url)) continue;
-                if ((host(url).equals("archive.org") && hasAudioExtension(url)) || CompressedFile.is(url, link.attr("type"))) audio.putIfAbsent(url, link);
-                else if (!driveFileId(url).isEmpty()) drive.putIfAbsent(url, link);
+                if (!publicHttps(url)) continue;
+                boolean file=(host(url).equals("archive.org") && hasAudioExtension(url)) || CompressedFile.is(url, link.attr("type"));
+                if (!file && driveFileId(url).isEmpty()) continue;
+                if (!videoLink(link, url)) (file?audio:drive).putIfAbsent(url, link);
             }
             if (audio.isEmpty()) audio.putAll(drive);
             if (audio.isEmpty()) continue;
-            long date = postDate(post);
+            long date = dates==null?postDate(post):dates.get(post);
             Element image = post.selectFirst(".post-body img[src]");
             String cover = image == null ? "" : image.absUrl("src");
             if (!publicHttps(cover)) cover = "";
@@ -1723,7 +1752,7 @@ public final class SourceRepository {
         batch.failures++;
         batch.warn(failure instanceof InterruptedIOException
                 ? AppText.source_repository_drive_failure
-                : friendlyError(failure));
+                : friendlyError(failure,true));
     }
 
     private void loadDriveApi(Folder root, DriveSource source, DriveResults driveResults, Batch batch,boolean privateFolder) throws Exception {
@@ -2058,7 +2087,7 @@ public final class SourceRepository {
         try {
             URL url = new URL(address);
             if (!"drive.google.com".equalsIgnoreCase(url.getHost()) && !"drive.usercontent.google.com".equalsIgnoreCase(url.getHost())) return "";
-            Matcher match = Pattern.compile("/file/d/([A-Za-z0-9_-]{10,200})(?:/|$)").matcher(url.getPath());
+            Matcher match = DRIVE_FILE_PATH.matcher(url.getPath());
             if (match.find()) return match.group(1);
             if (url.getPath().equals("/uc") || url.getPath().equals("/open") || url.getPath().equals("/download")) {
                 String id = queryValue(address, "id");
@@ -2080,11 +2109,11 @@ public final class SourceRepository {
         try { return Instant.parse(text).toEpochMilli(); } catch (DateTimeParseException ignored) {}
         try { return OffsetDateTime.parse(text).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
         try { return LocalDateTime.parse(text).atZone(ZoneId.of("Asia/Jerusalem")).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
-        try { return LocalDate.parse(text).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
+        try { return LocalDate.parse(text).atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
         try { return LocalDate.parse(text, DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT))
-                .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
+                .atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
         try { return LocalDate.parse(text, DateTimeFormatter.ofPattern("d.M.uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT))
-                .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
+                .atStartOfDay(PUBLIC_CALENDAR_ZONE).toInstant().toEpochMilli(); } catch (DateTimeParseException ignored) {}
         return 0;
     }
 
@@ -2151,7 +2180,7 @@ public final class SourceRepository {
             for(Element element:new Element[]{track,audio,container}){
                 if(element==null)continue;
                 String ms=element.attr("data-duration-ms").trim();
-                try{long n=Long.parseLong(ms);if(n>0&&n<=86400000L){song.durationMs=n;break;}}catch(NumberFormatException ignored){}
+                if(!ms.isEmpty())try{long n=Long.parseLong(ms);if(n>0&&n<=86400000L){song.durationMs=n;break;}}catch(NumberFormatException ignored){}
                 long declared=trackDuration(element.attr("data-duration-seconds").trim());
                 if(declared>0){song.durationMs=declared;break;}
             }
@@ -2163,7 +2192,7 @@ public final class SourceRepository {
             if(element==null)continue;
             for(String attr:new String[]{"data-size-bytes","data-file-size-bytes"}) {
                 String size=element.attr(attr).trim();
-                if(song.size==0&&size.matches("[0-9]{1,15}"))try{song.size=Long.parseLong(size);}catch(NumberFormatException ignored){}
+                if(song.size==0&&!size.isEmpty()&&size.matches("[0-9]{1,15}"))try{song.size=Long.parseLong(size);}catch(NumberFormatException ignored){}
             }
         }
         // Nigun uses one audio item per card. Explicit byte counts may be
@@ -2184,16 +2213,23 @@ public final class SourceRepository {
         if(song.catalogSize()==0&&"nigun".equals(song.source))song.sizeEstimate=CatalogAnalysis.publishedSize(container.text());
     }
 
+    private static final Pattern FRACTIONAL_TIME=Pattern.compile("^(\\d{1,4}):([0-5]\\d)[:.](\\d{3})$");
+    private static final Pattern CLOCK_TIME=Pattern.compile("^(?:(\\d{1,2}):)?(\\d{1,4}):([0-5]\\d)$");
+    private static final Pattern DURATION_TEXT=Pattern.compile("(?:⏱|משך(?: השמע)?\\s*[:：]?|אורך(?: השמע)?\\s*[:：]?)\\s*(\\d{1,4}:\\d{2}(?:[:.]\\d{3}|:\\d{2})?)(?![:.\\d])");
+    private static final Pattern DRIVE_FILE_PATH=Pattern.compile("/file/d/([A-Za-z0-9_-]{10,200})(?:/|$)");
+    private static final Pattern TIME_MARKS=Pattern.compile("[\\u200e\\u200f\\u061c\\u202a-\\u202e\\u2066-\\u2069\\ufe0f\\u200b]");
+    private static final Pattern TIME_SPACES=Pattern.compile("\\s*([:.])\\s*");
     private static String durationLabel(String value){
-        return value.replaceAll("[\\u200e\\u200f\\u061c\\u202a-\\u202e\\u2066-\\u2069\\ufe0f\\u200b]", "")
-                .replace('\u00a0',' ').trim().replaceAll("\\s*([:.])\\s*","$1");
+        if(value.isEmpty())return "";
+        String clean=TIME_MARKS.matcher(value).replaceAll("").replace('\u00a0',' ').trim();
+        return TIME_SPACES.matcher(clean).replaceAll("$1");
     }
     // Scope to the exact audio card. Only explicit duration attributes,
     // duration-labelled elements and labelled visible clock values qualify.
     static long nigunPublishedDuration(Element card){
         Set<Long> machine=new HashSet<>(),visible=new HashSet<>();
         for(Element e:card.select("[data-duration-ms],[data-duration-seconds],[data-duration],[itemprop=duration],.track-duration,.song-duration,.duration,.durchip,.mdur")){
-            try{
+            if(e.hasAttr("data-duration-ms"))try{
                 long ms=Long.parseLong(e.attr("data-duration-ms").trim());
                 if(ms>0&&ms<=86400000L)machine.add(ms);
             }catch(NumberFormatException ignored){}
@@ -2205,12 +2241,14 @@ public final class SourceRepository {
                 long n=trackDuration(durationLabel(value));if(n>0)visible.add(n);
             }
         }
-        Matcher m=Pattern.compile("(?:⏱|משך(?: השמע)?\\s*[:：]?|אורך(?: השמע)?\\s*[:：]?)\\s*(\\d{1,4}:\\d{2}(?:[:.]\\d{3}|:\\d{2})?)(?![:.\\d])").matcher(durationLabel(card.text()));
+        Matcher m=DURATION_TEXT.matcher(durationLabel(card.text()));
         Pattern labelled=m.pattern();
         while(m.find()){long n=trackDuration(m.group(1));if(n>0)visible.add(n);}
         for(Element field:card.select("[title],[aria-label]")){
             for(String attribute:new String[]{"title","aria-label"}){
-                Matcher label=labelled.matcher(durationLabel(field.attr(attribute)));
+                String text=field.attr(attribute);
+                if(text.indexOf(':')<0)continue;
+                Matcher label=labelled.matcher(durationLabel(text));
                 while(label.find()){long n=trackDuration(label.group(1));if(n>0)visible.add(n);}
             }
         }
@@ -2241,13 +2279,14 @@ public final class SourceRepository {
     }
 
     private static long trackDuration(String value) {
+        if(value==null||value.isEmpty())return 0;
         try {
             value=value.trim();
             double seconds;
             if(value.startsWith("PT"))seconds=java.time.Duration.parse(value).toMillis()/1000.0;
             else {
-                Matcher fractional=Pattern.compile("^(\\d{1,4}):([0-5]\\d)[:.](\\d{3})$").matcher(value);
-                Matcher clock=Pattern.compile("^(?:(\\d{1,2}):)?(\\d{1,4}):([0-5]\\d)$").matcher(value);
+                Matcher fractional=FRACTIONAL_TIME.matcher(value);
+                Matcher clock=CLOCK_TIME.matcher(value);
                 if(fractional.matches())seconds=Long.parseLong(fractional.group(1))*60+Long.parseLong(fractional.group(2))+Long.parseLong(fractional.group(3))/1000.0;
                 else if(clock.matches()&&(clock.group(1)==null||Long.parseLong(clock.group(2))<60))
                     seconds=(clock.group(1)==null?0:Long.parseLong(clock.group(1))*3600)+Long.parseLong(clock.group(2))*60+Long.parseLong(clock.group(3));
@@ -2319,10 +2358,10 @@ public final class SourceRepository {
         } catch (Exception impossible) { throw new IllegalStateException(impossible); }
     }
 
-    private static String friendlyError(Exception error) {
+    static String friendlyError(Exception error,boolean drive) {
         if (error instanceof NetClient.HttpFailure) {
             int code = ((NetClient.HttpFailure) error).status;
-            if (code == 401 || code == 403) return AppText.source_repository_friendly_error;
+            if (drive && (code == 401 || code == 403)) return AppText.source_repository_friendly_error;
             if (code == 404) return AppText.source_repository_friendly_error_2;
             if (code == 429) return AppText.source_repository_friendly_error_3;
             return AppText.format(AppText.source_http_unavailable, code);

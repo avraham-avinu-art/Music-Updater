@@ -172,7 +172,13 @@ public final class RefreshHistoricalCatalog {
                     case "news":
                         JSONObject cache=prior.optJSONObject("newsArticleChecks");
                         if(cache==null){cache=new JSONObject();prior.put("newsArticleChecks",cache);}
-                        staged.newsWeekly(result,fresh.optLong(source),cache);break;
+                        staged.newsWeekly(result,fresh.optLong(source),cache);
+                        if(recentComplete(result)){
+                            // Older feed imports saved rows but omitted their date coverage.
+                            // Repair that gap via verified monthly pagination, once per month.
+                            staged.completeNewsDays(fresh.optLong(source),periods.values(),result);
+                        }
+                        break;
                     default:throw new IllegalStateException(source);
                 }
                 if(staged.songs.isEmpty()&&!("news".equals(source)&&result.optInt("reusedArticles")>0&&recentComplete(result)))throw new java.io.IOException("Empty weekly observation");
@@ -375,6 +381,42 @@ public final class RefreshHistoricalCatalog {
         }
         result.put("articleRequests",requested).put("reusedArticles",reused)
               .put("recentComplete",covered&&(reused>0||!songs.isEmpty()));
+    }
+    static long newsClosedStart(long previous){
+        if(previous<=0)return 0;
+        // The feed overlaps 24 hours. Only certify whole Israel days inside it.
+        long cutoff=previous-86400000L;
+        LocalDate day=Instant.ofEpochMilli(cutoff).atZone(ZONE).toLocalDate();
+        long start=day.atStartOfDay(ZONE).toInstant().toEpochMilli();
+        return start==cutoff?start:day.plusDays(1).atStartOfDay(ZONE).toInstant().toEpochMilli();
+    }
+    private void completeNewsDays(long previous,java.util.Collection<JSONObject> periods,JSONObject result)throws Exception{
+        long start=newsClosedStart(previous);
+        long today=Instant.ofEpochMilli(checked).atZone(ZONE).toLocalDate().atStartOfDay(ZONE).toInstant().toEpochMilli();
+        if(start<=0||start>today||!result.has("articleRequests"))return;
+        cover("news",start,today-1);
+        LocalDate last=Instant.ofEpochMilli(start).atZone(ZONE).toLocalDate().minusDays(1);
+        YearMonth month=YearMonth.from(last);
+        long first=month.atDay(1).atStartOfDay(ZONE).toInstant().toEpochMilli();
+        long next=first;
+        java.util.List<JSONObject> sorted=new java.util.ArrayList<>(periods);
+        sorted.sort(java.util.Comparator.comparingLong(row->row.optLong("from")));
+        for(JSONObject period:sorted)if("news".equals(period.optString("source"))
+                &&period.optLong("from")<=next)next=Math.max(next,period.optLong("to")+1);
+        // Do not let an unavailable archive discard the successfully verified feed.
+        if(next<start){
+            try{
+                Set<String> audio=new HashSet<>();
+                Map<String,Song> live=new java.util.LinkedHashMap<>(songs);
+                JSONObject audit;
+                try{ audit=scanNewsMonth(month,audio); }
+                finally{ songs.putAll(live); }
+                if(!audio.isEmpty()&&audit.optBoolean("terminal")){
+                    cover("news",first,start-1);
+                    result.put("reconciledMonth",month.toString());
+                }
+            }catch(Exception failure){result.put("archiveRepair",failure.getClass().getSimpleName());}
+        }
     }
     private void newsWeekly(JSONObject result,long previous,JSONObject cache) throws Exception {
         try{

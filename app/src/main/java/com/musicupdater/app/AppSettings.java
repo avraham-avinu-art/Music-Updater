@@ -78,7 +78,19 @@ public final class AppSettings {
     public long deferFileBytes() { return deferFileMb == 0 ? Long.MAX_VALUE : deferFileMb * 1048576L; }
     public boolean sizeBlocked(Song song) { return Math.max(song.size, song.sizeLowerBound) > maxFileBytes(); }
     public boolean newOnly() { return "new".equals(dateMode); }
+    // Settings describe calendar dates on the device. Apply those labels to
+    // publication days in Israel, including at DST and month boundaries.
+    static long publicationBoundary(long timestamp, boolean end){
+        if(timestamp<=0||timestamp==Long.MAX_VALUE)return timestamp;
+        LocalDate day=java.time.Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate();
+        ZoneId zone=ZoneId.of("Asia/Jerusalem");
+        return end?day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()-1
+                :day.atStartOfDay(zone).toInstant().toEpochMilli();
+    }
     public boolean matchesUpdate(Song song) {
+        if(song!=null&&"publication".equals(song.dateKind)&&("news".equals(song.source)||"nigun".equals(song.source)))
+            return CoreRules.inDateRange(song,publicationBoundary(earliestDate(),false),
+                    publicationBoundary(latestDate(),true),includeUndated&&!continuousUpdates&&!newOnly());
         if (continuousUpdates) {
             if (song == null || song.date <= 0) return false;
             if ("bot".equals(song.source) && "archive-month".equals(song.dateKind))

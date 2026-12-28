@@ -495,6 +495,11 @@ public final class BuildHistoricalArchive {
                 if(!song.botIdentity.isEmpty()&&applyBotMeasurement(song,measurements.optJSONObject(song.botIdentity)))
                     stored=CatalogAnalysis.archiveItem(song);
                 CatalogRecordPolicy.normalize(song);
+                CatalogRecordPolicy.publicationDay(song);
+                if("publication".equals(song.dateKind)&&song.date>0){
+                    stored.put("date",song.date);
+                    if(song.dateEnd==0)stored.remove("dateEnd");
+                }
                 // Keep the measured-field overlay and original source filename
                 // intact; only canonical naming fields are changed here.
                 stored.put("title",song.title);

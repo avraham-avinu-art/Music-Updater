@@ -19,6 +19,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.*;
 
 public class SourceRepositoryTest {
+    @Test public void publicSiteDenialNeverSuggestsChangingDrivePermissions(){
+        for(int code:new int[]{401,403}){
+            NetClient.HttpFailure denied=new NetClient.HttpFailure(code);
+            assertEquals(AppText.source_repository_friendly_error,SourceRepository.friendlyError(denied,true));
+            assertEquals(AppText.format(AppText.source_http_unavailable,code),SourceRepository.friendlyError(denied,false));
+        }
+    }
     @Test public void botIndexChecksBothFeedsIndependently() throws Exception {
         JSONObject index=new JSONObject("{'revision':'r1','artists':[['A'],['B']],'songs':[['1','old',0,0],['2','new',0,1]]}");
         SourceRepository.BotFeedIndex lookup=new SourceRepository.BotFeedIndex(index);
