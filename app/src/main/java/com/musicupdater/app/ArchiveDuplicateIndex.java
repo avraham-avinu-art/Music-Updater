@@ -76,6 +76,46 @@ final class ArchiveDuplicateIndex {
                     &&!CatalogDuplicateMatch.literalAlias(incoming,profile,member,members))return -1;
         return CatalogDuplicateMatch.bestEvidence(incoming,members);
     }
+    /** Only return rows whose *current* archive stamp covers the entire
+     * identity used for indexing. Unknown or changed rows stay on the full path.
+     * Exact-key grouping and stamp grouping always run, even on returned rows. */
+    static Set<String> outsideMetadataCandidates(SQLiteDatabase archive,List<Song> songs,
+                                                  java.util.Map<String,String> stamps){
+        Set<Integer> possible=new HashSet<>();
+        java.util.Map<String,List<Song>> sources=new java.util.HashMap<>();
+        for(Song song:songs){
+            PageRead.checkpoint();
+            if(stamps.containsKey(song.id)){
+                sources.computeIfAbsent(song.source,k->new ArrayList<>()).add(song);
+                continue;
+            }
+            if(CompressedFile.is(song))continue;
+            MusicIdentity.Profile profile=CatalogAnalysis.profile(song);
+            Set<Integer> hits=candidates(archive,CatalogDuplicateMatch.artistKeys(song,profile));
+            hits.retainAll(candidates(archive,CatalogDuplicateMatch.titleKeys(song,profile)));
+            possible.addAll(hits);
+        }
+        Set<String> outside=new HashSet<>();
+        for(java.util.Map.Entry<String,List<Song>> entry:sources.entrySet()){
+            PageRead.checkpoint();
+            List<Song> batch=entry.getValue();
+            java.util.Map<String,Song> byId=new java.util.HashMap<>();
+            String[] args=new String[batch.size()+1];args[0]=entry.getKey();
+            int n=1;
+            for(Song song:batch){byId.put(song.id,song);args[n++]=song.id;}
+            try(Cursor rows=archive.rawQuery("SELECT id,stamp,number FROM "+TABLE+
+                    " WHERE source=? AND id IN ("+slots(batch.size())+")",args)){
+                while(rows.moveToNext()){
+                    if(possible.contains(rows.getInt(2)))continue;
+                    Song song=byId.get(rows.getString(0));
+                    if(song!=null && rows.getString(1).equals(song.duplicateStamp)
+                            && stamps.get(song.id).equals(PreparedDuplicates.group(song,false)))outside.add(song.id);
+                }
+            }
+        }
+        return outside;
+    }
+
     private static long metadata(SQLiteDatabase db,Song song,MusicIdentity.Profile profile){
         Set<String> artists=CatalogDuplicateMatch.artistKeys(song,profile),titles=CatalogDuplicateMatch.titleKeys(song,profile);
         if(artists.isEmpty()||titles.isEmpty())return 0;
