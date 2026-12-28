@@ -38,6 +38,9 @@ public final class WindowsApp {
     private volatile boolean automatic;
     private volatile long nextCheck;
     private volatile WindowsSchedule timetable;
+    private volatile boolean dailyCatalog;
+    private volatile long lastCatalogCheck,retryCatalogAfter;
+    private volatile WindowsMonths months=WindowsMonths.NONE;
     private volatile boolean inWindow;
     private final JFrame frame=new JFrame(tr("app"));
     private final FileChannel lockFile;
@@ -100,6 +103,13 @@ public final class WindowsApp {
             dest=new WindowsDestination(id,prefs.get("relative",""));
             folder(prefs.get("path",""));
         }
+        var snapshot=catalog.snapshot();
+        if(snapshot!=null)view.catalogVerified(snapshot.verified());
+        dailyCatalog=prefs.getBoolean("dailyCatalog",false);
+        lastCatalogCheck=prefs.getLong("lastCatalogCheck",0);
+        view.dailyCatalog.setSelected(dailyCatalog);
+        months=WindowsMonths.load(prefs.get("months","NONE"));
+        view.months.setSelectedIndex(months.ordinal());
         view.auto.setSelected(dest!=null&&prefs.getBoolean("auto",false));
         view.startup.setSelected(prefs.getBoolean("startup",false));
         view.filter.setSelected(prefs.getBoolean("filter",true));
@@ -186,6 +196,11 @@ public final class WindowsApp {
             if(dest==null){selectFolder(this::updateNow);return;}
             updateNow();
         });
+        view.dailyCatalog.addActionListener(e->{
+            dailyCatalog=view.dailyCatalog.isSelected();prefs.putBoolean("dailyCatalog",dailyCatalog);
+            retryCatalogAfter=0;
+        });
+        a.get("check_catalog").addActionListener(e->refresh(true));
         a.get("refresh").addActionListener(e->refresh(true));
         a.get("find").addActionListener(e->find());
         a.get("save").addActionListener(e->{
@@ -228,6 +243,10 @@ public final class WindowsApp {
             if(Arrays.stream(view.weekdays).anyMatch(AbstractButton::isSelected))saveSchedule();
         });
         for(var field:List.of(view.startAt,view.endAt,view.period))field.addActionListener(e->saveSchedule());
+        view.months.addActionListener(e->{
+            months=WindowsMonths.values()[view.months.getSelectedIndex()];
+            prefs.put("months",months.name());
+        });
         view.days.addChangeListener(e->options());
         view.filter.addActionListener(e->{options();checkCopies();});
         view.sources.values().forEach(b->b.addActionListener(e->options()));
@@ -386,13 +405,17 @@ public final class WindowsApp {
         boolean failed=false;
         if(online){
             status("refreshing");
-            try{catalog.refresh(cancel::get);}
+            retryCatalogAfter=System.currentTimeMillis()+TimeUnit.HOURS.toMillis(1);
+            try{
+                boolean changed=catalog.refresh(cancel::get);
+                lastCatalogCheck=System.currentTimeMillis();prefs.putLong("lastCatalogCheck",lastCatalogCheck);
+                ui(()->{if(view.screen.equals("settings"))view.status.setText(tr(changed?"catalog_changed":"catalog_current"));});
+            }
             catch(Exception failure){if(cancel.get())throw new InterruptedIOException();failed=true;}
         }
         var snap=catalog.snapshot();
         if(snap==null){status("no_catalog");return List.of();}
-        if(snap.verified()>0)ui(()->view.version.setText(tr("catalog",Instant.ofEpochMilli(snap.verified())
-                .atZone(WindowsCatalog.ZONE).format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))));
+        ui(()->view.catalogVerified(snap.verified()));
         Options o=settings;
         LocalDate today=LocalDate.now(WindowsCatalog.ZONE);
         var rows=query(o,"",today.minusDays(o.days),today);
@@ -425,6 +448,7 @@ public final class WindowsApp {
         WindowsDestination target=dest;
         if(rows.isEmpty()||target==null)return;
         int saved=0,failed=0,skipped=0,position=0;
+        WindowsMonths layout=months;
         Set<String> known=new HashSet<>(library.downloaded().keySet());
         for(Track t:rows){
             if(cancel.get()||auto&&!automatic){status("stopped");return;}
@@ -441,7 +465,7 @@ public final class WindowsApp {
             }
             status("progress",position,rows.size());
             try{
-                Path path=WindowsDownloads.save(t,target,()->cancel.get()||auto&&!automatic);
+                Path path=WindowsDownloads.save(t,target,layout,()->cancel.get()||auto&&!automatic);
                 library.record(t,path);known.add(t.key());saved++;
             }catch(IOException failure){
                 if(cancel.get()||auto&&!automatic){status("stopped");return;}
@@ -469,8 +493,17 @@ public final class WindowsApp {
             if(automatic&&!inWindow&&!running.get())view.status.setText(tr("waiting_schedule"));
         });
     }
+    static boolean catalogDue(long now,long checked,long retry){
+        return (checked<=0||checked>now||now-checked>=TimeUnit.DAYS.toMillis(1))
+                &&(retry<=now||retry-now>TimeUnit.HOURS.toMillis(1));
+    }
     private void tick(){
-        if(!automatic||running.get())return;
+        if(running.get())return;
+        if(dailyCatalog&&catalogDue(System.currentTimeMillis(),lastCatalogCheck,retryCatalogAfter)
+                &&!(automatic&&timetable.allows(LocalDateTime.now())&&!reconnect.pending()&&System.nanoTime()-nextCheck>=0)){
+            refresh(true);return;
+        }
+        if(!automatic)return;
         boolean allowed=timetable.allows(LocalDateTime.now());
         if(allowed!=inWindow){
             showWindow(allowed);
