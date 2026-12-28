@@ -51,23 +51,72 @@ final class SearchArchive extends SQLiteOpenHelper {
     }
     private void endMutation(){access.readLock().unlock();mutations.unlock();}
 
+    private static java.util.Set<String> fullSearchPass(String reason){
+        if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_INDEX fallback="+reason);
+        return java.util.Collections.emptySet();
+    }
     // Store can already hold a write transaction. Never wait on an archive
     // mutation here: an archive writer may need Store to finish its work.
     static java.util.Set<String> outsideSearchCandidates(List<Song> songs,Map<String,String> stamps){
         SearchArchive current;
         synchronized(SearchArchive.class){current=instance;}
-        if(current==null||current.upgrading.get()||current.mutations.isHeldByCurrentThread()
-                ||!current.mutations.tryLock())return java.util.Collections.emptySet();
+        if(current==null)return fullSearchPass("uninitialized");
+        if(current.upgrading.get())return fullSearchPass("upgrading");
+        if(current.mutations.isHeldByCurrentThread())return fullSearchPass("same_writer");
+        if(!current.mutations.tryLock())return current.parallelCandidates(songs,stamps);
         try{
-            if(!current.access.readLock().tryLock())return java.util.Collections.emptySet();
+            if(!current.access.readLock().tryLock())return fullSearchPass("replacement");
             try{
                 if(PreparedDuplicates.generation().isEmpty()||!PreparedDuplicates.generation().equals(current.activeVersion))
-                    return java.util.Collections.emptySet();
+                    return fullSearchPass("generation");
                 return ArchiveDuplicateIndex.outsideMetadataCandidates(current.getReadableDatabase(),songs,stamps);
             }catch(android.database.sqlite.SQLiteException|IllegalArgumentException unavailable){
-                return java.util.Collections.emptySet();
+                return fullSearchPass(unavailable.getClass().getSimpleName());
             }finally{current.access.readLock().unlock();}
         }finally{current.mutations.unlock();}
+    }
+
+    // A writer may need Store, so never queue for its lock. A separate
+    // read-only connection sees committed data only. Discard the entire hint
+    // if a commit occurred across the posting and membership reads.
+    private final java.util.concurrent.atomic.AtomicBoolean candidateReader=new java.util.concurrent.atomic.AtomicBoolean();
+    private java.util.Set<String> parallelCandidates(List<Song> songs,Map<String,String> stamps){
+        String version=PreparedDuplicates.generation();
+        if(version.isEmpty()||!candidateReader.compareAndSet(false,true))return fullSearchPass("busy_reader");
+        List<Song> snapshot=new ArrayList<>(songs);
+        Map<String,String> keys=new HashMap<>(stamps);
+        java.util.concurrent.FutureTask<java.util.Set<String>> task=new java.util.concurrent.FutureTask<>(()->{
+            if(!access.readLock().tryLock())return fullSearchPass("replacement");
+            try{
+                if(!version.equals(activeVersion)||upgrading.get())return fullSearchPass("generation");
+                return readCommittedCandidates(context.getDatabasePath("search-archive.db"),snapshot,keys);
+            }finally{access.readLock().unlock();}
+        });
+        Thread reader=new Thread(()->{
+            try{task.run();}finally{candidateReader.set(false);}
+        },"catalog-candidates");
+        reader.start();
+        try{
+            java.util.Set<String> result=task.get(600,java.util.concurrent.TimeUnit.MILLISECONDS);
+            PageRead.checkpoint();
+            return result;
+        }catch(InterruptedException interrupted){
+            Thread.currentThread().interrupt();
+            throw new java.util.concurrent.CancellationException("Interrupted archive read");
+        }catch(java.util.concurrent.TimeoutException|java.util.concurrent.ExecutionException ex){
+            return fullSearchPass(ex.getClass().getSimpleName());
+        }finally{task.cancel(true);}
+    }
+    static java.util.Set<String> readCommittedCandidates(java.io.File file,List<Song> songs,Map<String,String> keys){
+        // Never let a speculative read invoke Android's default corruption
+        // handler, which can remove the database owned by the live helper.
+        try(SQLiteDatabase db=SQLiteDatabase.openDatabase(file.getPath(),null,
+                SQLiteDatabase.OPEN_READONLY|SQLiteDatabase.NO_LOCALIZED_COLLATORS,ignored->{})){
+            long before=android.database.DatabaseUtils.longForQuery(db,"PRAGMA data_version",null);
+            java.util.Set<String> hints=ArchiveDuplicateIndex.outsideMetadataCandidates(db,songs,keys);
+            long after=android.database.DatabaseUtils.longForQuery(db,"PRAGMA data_version",null);
+            return before==after?hints:fullSearchPass("concurrent_commit");
+        }
     }
 
     /** Close the read-heavy SQLite pool only between operations. Never wait for a reader
