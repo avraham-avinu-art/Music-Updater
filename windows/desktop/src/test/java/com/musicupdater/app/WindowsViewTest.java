@@ -46,6 +46,16 @@ public class WindowsViewTest {
         SwingUtilities.invokeAndWait(()->{
             WindowsView.theme();
             var v=new WindowsView();
+            v.priority("news");
+            v.ranks.get(1).setSelectedIndex(4);
+            assertEquals("news,bot",v.priority());
+            v.ranks.get(0).setSelectedIndex(4);
+            assertEquals("bot,news",v.priority());
+            v.ranks.get(0).setSelectedIndex(0);
+            assertEquals("news",v.priority());
+            assertFalse(WindowsView.validPriority("bot,bot"));
+            assertFalse(WindowsView.validPriority("news,unknown"));
+            v.priority("no_preference");
             v.rows.tracks=java.util.List.of(new WindowsCatalog.Track("news","1","מקהלת מלכות","ניגון של שמחה","",1798234000000L,5344334,1,"audio/mpeg","",""));
             assertTrue(WindowsView.BASE.canDisplayUpTo("מוזיקה 123")==-1);
             assertTrue(WindowsView.BOLD.getFontName(java.util.Locale.ROOT).contains("Bold"));

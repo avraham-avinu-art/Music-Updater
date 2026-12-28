@@ -34,7 +34,7 @@ final class WindowsBackup {
         }
         switch(key){
             case "months"->WindowsMonths.valueOf(value);
-            case "preferred"->check(WindowsView.preferenceKeys.contains(value));
+            case "preferred"->check(WindowsView.validPriority(value));
             case "excluded"->new WindowsLimits(0,0,1,0,0,Arrays.asList(value.split(",")));
             default->throw new IOException("Unknown preference");
         }

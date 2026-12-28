@@ -232,9 +232,13 @@ final class WindowsCatalog {
         }
         return List.copyOf(tracks);
     }
+    private static int rankOf(String order,String key){
+        int i=order.indexOf(key),end=i+key.length();
+        return i>=0&&(i==0||order.charAt(i-1)==',')&&(end==order.length()||order.charAt(end)==',')?i:-1;
+    }
     static boolean prefer(Track next,Track before,String preferred,boolean smaller){
-        boolean a=next.source().equals(preferred),b=before.source().equals(preferred);
-        if(a!=b)return a;
+        int a=rankOf(preferred,next.source()),b=rankOf(preferred,before.source());
+        if(a!=b)return a>=0&&(b<0||a<b);
         return smaller&&next.bytes()>0&&(before.bytes()<=0||next.bytes()<before.bytes());
     }
 }

@@ -58,7 +58,38 @@ final class WindowsView extends JPanel {
     }
     final JCheckBox hebrewDates=check("hebrew_dates"),preferSmaller=check("smaller_files"),exactGroups=check("exact_groups");
     static final List<String> preferenceKeys=List.of("no_preference","nigun","news","shmil","bot");
-    final JComboBox<String> preferred=new JComboBox<>(preferenceKeys.stream().map(WindowsView::tr).toArray(String[]::new));
+    final List<JComboBox<String>> ranks=new ArrayList<>();
+    boolean ranking;
+    private String priority="no_preference";
+    String priority(){return priority;}
+    static boolean validPriority(String value){
+        if("no_preference".equals(value))return true;
+        List<String> ids=Arrays.asList(value.split(",",-1));
+        return !ids.contains("no_preference")&&preferenceKeys.containsAll(ids)
+                &&new HashSet<>(ids).size()==ids.size();
+    }
+    void priority(String value){
+        priority=validPriority(value)?value:"no_preference";
+        var order=priority.split(",");
+        ranking=true;
+        try{
+            for(int i=0;i<ranks.size();i++)ranks.get(i).setSelectedIndex(i<order.length?preferenceKeys.indexOf(order[i]):0);
+        }finally{ranking=false;}
+    }
+    void rank(int slot){
+        if(ranking)return;
+        int selected=ranks.get(slot).getSelectedIndex();
+        List<String> order=new ArrayList<>();
+        if(!priority.equals("no_preference"))order.addAll(Arrays.asList(priority.split(",")));
+        if(selected==0){
+            if(slot<order.size())order.remove(slot);
+        }else{
+            String source=preferenceKeys.get(selected);
+            order.remove(source);
+            order.add(Math.min(slot,order.size()),source);
+        }
+        priority(order.isEmpty()?"no_preference":String.join(",",order));
+    }
     final JComboBox<String> density=new JComboBox<>(new String[]{tr("compact"),tr("normal"),tr("spacious")});
     private JPanel pickerRow(String key,JPanel picker){
         JPanel row=new JPanel(new BorderLayout(6,0));row.setOpaque(false);
@@ -790,7 +821,7 @@ final class WindowsView extends JPanel {
         }
         for(int minutes:WindowsSchedule.PERIODS)period.addItem(tr("period_"+minutes));
         period.setSelectedIndex(1);
-        for(var choice:List.of(startAt,endAt,period,months,density,preferred)){
+        for(var choice:List.of(startAt,endAt,period,months,density)){
             styleChoice(choice);
             var renderer=new DefaultListCellRenderer();renderer.setHorizontalAlignment(SwingConstants.CENTER);
             choice.setRenderer(renderer);
@@ -831,9 +862,9 @@ final class WindowsView extends JPanel {
         line(duplicates,exactGroups);line(duplicates,preferSmaller);
         filter.addItemListener(e->{
             exactGroups.setEnabled(filter.isSelected());preferSmaller.setEnabled(filter.isSelected());
-            preferred.setEnabled(filter.isSelected());
+
         });
-        duplicates.add(band(label(tr("preferred_source"),INK,16),preferred));
+
         JPanel appearance=card();appearance.add(band(section("appearance","entry_theme")));
         line(appearance,hebrewDates);
         density.setSelectedIndex(1);
@@ -915,7 +946,23 @@ final class WindowsView extends JPanel {
             browse.addActionListener(e->browse(key));
             source.add(band(browse));grid.add(source);
         }
-        src.add(grid);src.add(band(hint("format")));
+        src.add(grid);
+        JPanel ordering=card();
+        ordering.add(band(section("preferred_source","nav_sources")));
+        ordering.add(band(scheduleHint("priority_help")));
+        for(int i=0;i<4;i++){
+            int slot=i;
+            var choice=new JComboBox<>(preferenceKeys.stream().map(WindowsView::tr).toArray(String[]::new));
+            styleChoice(choice);
+            var renderer=new DefaultListCellRenderer();renderer.setHorizontalAlignment(SwingConstants.CENTER);
+            choice.setRenderer(renderer);
+            String rankLabel=tr("priority_slot",slot+1);
+            choice.getAccessibleContext().setAccessibleName(rankLabel);
+            ranks.add(choice);
+            choice.addActionListener(e->rank(slot));
+            ordering.add(band(label(rankLabel,INK,16),choice));
+        }
+        src.add(Box.createVerticalStrut(10));src.add(ordering);src.add(band(hint("format")));
         JPanel sourcePage=new JPanel(new BorderLayout(14,0));sourcePage.setOpaque(false);
         Component sourceControls=topAligned(src);sourceControls.setPreferredSize(new Dimension(388,400));
         sourcePage.add(sourceControls,BorderLayout.EAST);

@@ -131,7 +131,7 @@ public final class WindowsApp {
                 prefs.getInt("maximumMb",0),prefs.getInt("deferMb",0),Arrays.asList(prefs.get("excluded","").split(",")));
         }catch(IllegalArgumentException invalid){status("invalid_limits");}
         view.limits(limits);
-        view.preferred.setSelectedIndex(Math.max(0,WindowsView.preferenceKeys.indexOf(prefs.get("preferred","no_preference"))));
+        view.priority(prefs.get("preferred","no_preference"));
         view.exactGroups.setSelected(prefs.getBoolean("exactGroups",false));
         view.preferSmaller.setSelected(prefs.getBoolean("preferSmaller",false));
         view.hebrewDates.setSelected(prefs.getBoolean("hebrewDates",false));
@@ -160,7 +160,7 @@ public final class WindowsApp {
         Set<String> sources=new LinkedHashSet<>();
         view.sources.forEach((k,b)->{prefs.putBoolean(k,b.isSelected());if(b.isSelected())sources.add(k);});
         settings=new Options(Set.copyOf(sources),view.filter.isSelected(),(int)view.days.getValue(),view.fixedStart.isSelected()?WindowsView.day(view.updateFrom):null,
-                view.exactGroups.isSelected(),view.preferSmaller.isSelected(),WindowsView.preferenceKeys.get(view.preferred.getSelectedIndex()),
+                view.exactGroups.isSelected(),view.preferSmaller.isSelected(),view.priority(),
                 view.archives.isSelected(),view.unpack.isSelected(),view.removeZip.isSelected());
         prefs.putInt("updateFrom",settings.from==null?0:(int)settings.from.toEpochDay()+1);
         prefs.putBoolean("archives",settings.archives);prefs.putBoolean("unpack",settings.unpack);
@@ -407,7 +407,9 @@ public final class WindowsApp {
         view.density.addActionListener(e->prefs.putInt("density",view.density.getSelectedIndex()));
         view.hebrewDates.addActionListener(e->prefs.putBoolean("hebrewDates",view.hebrewDates.isSelected()));
         view.exactGroups.addActionListener(e->options());view.preferSmaller.addActionListener(e->options());
-        view.preferred.addActionListener(e->{if(!applyingBackup)options();});
+        for(var rank:view.ranks)rank.addActionListener(e->{
+            if(!applyingBackup&&!view.ranking)SwingUtilities.invokeLater(this::options);
+        });
         view.days.addChangeListener(e->{if(!applyingBackup)options();});
         view.fixedStart.addActionListener(e->options());
         view.updateFrom.addChangeListener(e->{if(!applyingBackup)options();});
