@@ -155,7 +155,7 @@ final class WindowsCatalog {
         try(Connection db=open(path);Statement stmt=db.createStatement();
             // Sort only identifiers. Load file details after exclusions and the per-source limit.
             PreparedStatement detail=db.prepareStatement("SELECT i.source,i.id,i.start,i.item,coalesce(f.size,0),d.smart_group,coalesce(f.duration_ms,0) FROM items i JOIN catalog_duplicate_index d USING(source,id) LEFT JOIN catalog_file_info f USING(source,id) WHERE i.source=? AND i.id=?");
-            ResultSet ids=stmt.executeQuery("SELECT i.source,i.id FROM items i JOIN catalog_duplicate_index d USING(source,id) WHERE coalesce(json_extract(i.item,'$.mime'),'audio/mpeg')='audio/mpeg' ORDER BY i.start DESC,i.id")){
+            ResultSet ids=stmt.executeQuery("SELECT i.source,i.id FROM items i JOIN catalog_duplicate_index d USING(source,id) WHERE coalesce(json_extract(i.item,'$.mime'),'audio/mpeg') IN ('audio/mpeg','audio/mp4') ORDER BY i.start DESC,i.id")){
             Map<String,Integer> counts=new HashMap<>();
             Map<String,List<Track>> recent=new HashMap<>();
             while(ids.next()){
@@ -168,7 +168,7 @@ final class WindowsCatalog {
                     if(!r.next())throw new SQLException("Missing source detail");
                     JSONObject song=new JSONObject(r.getString(4));
                     recent.computeIfAbsent(key,k->new ArrayList<>()).add(new Track(key,id,song.optString("artist"),song.optString("title"),
-                        song.optString("url"),r.getLong(3),r.getLong(5),r.getLong(6),"audio/mpeg",song.optString("botIdentity"),song.optString("botRevision"),r.getLong(7)));
+                        song.optString("url"),r.getLong(3),r.getLong(5),r.getLong(6),song.optString("mime","audio/mpeg"),song.optString("botIdentity"),song.optString("botRevision"),r.getLong(7)));
                 }
             }
             recent.forEach((key,tracks)->sources.put(key,new Source(counts.get(key),List.copyOf(tracks))));
@@ -203,7 +203,7 @@ final class WindowsCatalog {
                     if(!sources.contains(r.getString(1))||q!=null&&!q.matchesDocument(r.getString(4)))continue;
                     if(EXCLUDED.contains(r.getString(1)+":"+r.getString(2)))continue;
                     JSONObject s=new JSONObject(r.getString(5));
-                    if(!"audio/mpeg".equals(s.optString("mime","audio/mpeg")))continue;
+                    if(!WindowsDownloads.supported(s.optString("mime","audio/mpeg")))continue;
                     long key=r.getLong(7);
                     Track track=new Track(r.getString(1),r.getString(2),s.optString("artist"),s.optString("title"),
                         s.optString("url"),r.getLong(3),r.getLong(6),key,s.optString("mime","audio/mpeg"),s.optString("botIdentity"),s.optString("botRevision"),r.getLong(8));

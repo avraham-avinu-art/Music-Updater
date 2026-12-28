@@ -820,6 +820,8 @@ final class WindowsView extends JPanel {
         quota.add(band(scheduleHint("quota_hint")));quota.add(band(button("apply_quota")));
         JPanel catalogPanel=card();
         catalogPanel.add(band(section("catalog_options","action_refresh")));
+        catalogPanel.add(band(label(tr("current_desktop",tr("desktop_version")),FAINT,15)));
+        catalogPanel.add(band(button("desktop_check")));
         catalogDate.setHorizontalAlignment(SwingConstants.RIGHT);
         catalogPanel.add(band(catalogDate));
         line(catalogPanel,dailyCatalog);
