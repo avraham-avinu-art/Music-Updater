@@ -234,14 +234,14 @@
 <string name="limit_file">גודל קובץ מרבי במ״ב</string>
 <string name="defer_file">דחייה לסוף התור מעל מ״ב</string>
 <string name="words_help">מילים וביטויים לסינון בעדכונים בלבד, בהפרדה בפסיקים. אפס בשדות הנפח מבטל את ההגבלה.</string>
-<string name="quota_hint">אפס מבטל את המכסה. נספרים רק קובצי שירים שנשמרו בהצלחה במחשב מגרסה זו ואילך.</string>
+<string name="quota_hint">אפס מבטל את המכסה. נספרים רק קובצי שירים שנשמרו בהצלחה במחשב מגרסת ניסיון 8 ואילך.</string>
 <string name="quota_full">מכסת ההורדות נוצלה במלואה.</string>
 <string name="apply_quota">שמירת המכסות</string>
 <string name="apply_filters">שמירת הגדרות הסינון</string>
 <string name="limits_saved">ההגדרות נשמרו</string>
 <string name="invalid_limits">הזינו נפח שלם ולא שלילי, יום בין 1 ל־31 ועד 100 ביטויים באורך עד 64 תווים.</string>
 <string name="hebrew_dates">הצגת תאריכים עבריים</string>
-<string name="dates_help">בחיפוש לפי תאריך מוצג גם התאריך העברי המתאים לטווח שהוקלד.</string>
+<string name="dates_help">כשהאפשרות פעילה, בוחרים יום, חודש ושנה עבריים בחיפוש. החלפת לוח השנה שומרת על הטווח שנבחר.</string>
 <string name="appearance">תצוגה</string>
 <string name="row_density">צפיפות רשימת השירים</string>
 <string name="compact">צפופה</string>
