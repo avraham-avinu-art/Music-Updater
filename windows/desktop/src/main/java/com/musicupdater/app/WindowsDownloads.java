@@ -95,17 +95,25 @@ final class WindowsDownloads {
         }finally{if(!ok)Files.deleteIfExists(temp);}
     }
     static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,BooleanSupplier stop)throws IOException{
+        return save(track,destination,months,LIMIT,stop);
+    }
+    static final class AlreadyPresent extends IOException{}
+    static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,long limit,BooleanSupplier stop)throws IOException{
+        return save(track,destination,months,limit,null,stop);
+    }
+    static Path save(WindowsCatalog.Track track,WindowsDestination destination,WindowsMonths months,long limit,WindowsReferences references,BooleanSupplier stop)throws IOException{
         if(!"audio/mpeg".equals(track.mime()))throw new IOException("Unsupported media");
         String address=resolve(track,stop);
         Path folder=destination.locate(WindowsDestination.SYSTEM).orElseThrow(IOException::new);
         Path temp=Files.createTempFile(folder,".music-updater-",".part");
         try{
             try(OutputStream out=Files.newOutputStream(temp)){
-                WindowsCatalog.transfer(address,out,LIMIT,stop);
+                WindowsCatalog.transfer(address,out,Math.min(limit,LIMIT),stop);
             }
             mp3(temp);
             if(stop.getAsBoolean())throw new InterruptedIOException();
             if(!destination.locate(WindowsDestination.SYSTEM).filter(folder::equals).isPresent())throw new IOException("Volume disconnected");
+            if(references!=null&&references.identical(track,temp,stop))throw new AlreadyPresent();
             Path directory=months.directory(folder,track.date());
             if(stop.getAsBoolean())throw new InterruptedIOException();
             return publish(temp,track.name(),directory);

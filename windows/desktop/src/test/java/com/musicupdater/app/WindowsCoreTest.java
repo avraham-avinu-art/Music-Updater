@@ -10,6 +10,19 @@ import java.util.*;
 import java.time.LocalDate;
 
 public class WindowsCoreTest {
+    @Test public void restorePreferencesDoesNotImportDeviceState()throws Exception{
+        var prefs=java.util.prefs.Preferences.userRoot().node("MusicUpdaterTest/"+UUID.randomUUID());
+        Path file=Files.createTempDirectory("backup-test").resolve("prefs.mub");
+        try{
+            prefs.putBoolean("dailyCatalog",true);prefs.putInt("resetDay",28);prefs.put("path","A");prefs.putBoolean("startup",true);
+            WindowsBackup.export(file,false,prefs,null);
+            prefs.clear();prefs.put("path","B");
+            WindowsBackup.restore(file,false,prefs,null,null);
+            assertTrue(prefs.getBoolean("dailyCatalog",false));assertEquals(28,prefs.getInt("resetDay",1));
+            assertEquals("B",prefs.get("path",""));assertFalse(prefs.getBoolean("startup",false));
+            assertThrows(IOException.class,()->WindowsBackup.restore(file,true,prefs,null,null));
+        }finally{prefs.removeNode();Files.deleteIfExists(file);Files.delete(file.getParent());}
+    }
     @Test public void sortingKeepsUnknownValuesLastAndOriginalOrderIntact(){
         var a=new WindowsCatalog.Track("s","1","","א","",50,8,0,"","","",12);
         var b=new WindowsCatalog.Track("s","2","","ב","",60,4,0,"","","",13);
@@ -117,6 +130,13 @@ public class WindowsCoreTest {
         Files.writeString(dir.resolve("catalog.json"),raw);
         assertEquals(db,new WindowsCatalog(dir).snapshot().db());
         var sources=Set.of("bot","nigun","news","shmil");
+        var summary=WindowsCatalog.overview(db);
+        for(String source:sources){
+            var latest=summary.get(source);
+            assertTrue(latest.count()>=50);
+            assertEquals(50,latest.latest().size());
+            assertTrue(latest.latest().stream().allMatch(t->t.source().equals(source)));
+        }
         var all=WindowsCatalog.search(db,"ניגון",null,null,sources,false,()->false);
         var groups=WindowsCatalog.search(db,"ניגון",null,null,sources,true,()->false);
         assertTrue(all.size()>200);
@@ -140,6 +160,14 @@ public class WindowsCoreTest {
         assertEquals("שינוי",library.rename("ניגון (3)","שינוי"));library.remove("שינוי");
         library.remove("ניגון");
         assertEquals(List.of("ניגון (2)"),library.names());
+        Path backup=dir.resolve("saved.mub");
+        WindowsBackup.export(backup,true,null,library);
+        WindowsBackup.restore(backup,true,null,library,db);
+        assertEquals(groups,library.open("ניגון (2) (2)"));
+        byte[] bytes=Files.readAllBytes(backup);
+        Files.write(backup,Arrays.copyOf(bytes,bytes.length-3));
+        assertThrows(IOException.class,()->WindowsBackup.restore(backup,true,null,library,db));
+        assertEquals(2,library.names().size());
         library.record(all.get(0),db);
         assertTrue(new WindowsLibrary(dir).downloaded().containsKey(all.get(0).key()));
         Files.writeString(db,"broken");
