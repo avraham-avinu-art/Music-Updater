@@ -607,6 +607,12 @@ public final class WindowsApp {
         int saved=0,failed=0,skipped=0,position=0;
         WindowsMonths layout=months;
         Set<String> known=new HashSet<>(library.downloaded().keySet());
+        Options initial=settings;
+        Map<Long,List<Path>> albums=initial.grouped?library.extracted():Map.of();
+        if(initial.grouped&&initial.archives&&initial.unpack&&rows.stream().anyMatch(Track::archive)){
+            rows=new ArrayList<>(rows);
+            rows.sort(Comparator.comparing(track->!track.archive()));
+        }
         for(Track t:rows){
             if(cancel.get()||auto&&!automatic){status("stopped");return;}
             if(auto&&!timetable.allows(LocalDateTime.now())){
@@ -635,9 +641,11 @@ public final class WindowsApp {
                 if(t.archive()){
                     var album=WindowsZip.download(t,target,layout,Math.min(cap,allowance),current.unpack,current.removeZip,
                             ()->cancel.get()||auto&&!automatic);
-                    library.record(t,album.paths(),album.bytes());known.add(t.key());saved++;continue;
+                    library.record(t,album.paths(),album.bytes());
+                    if(current.grouped&&current.unpack)albums=library.extracted();
+                    known.add(t.key());saved++;continue;
                 }
-                Path path=WindowsDownloads.save(t,target,layout,Math.min(cap,allowance),compare&&compareBytes?references:null,()->cancel.get()||auto&&!automatic);
+                Path path=WindowsDownloads.save(t,target,layout,Math.min(cap,allowance),compare&&compareBytes?references:null,current.grouped?albums:Map.of(),()->cancel.get()||auto&&!automatic);
                 library.record(t,path);known.add(t.key());saved++;
             }catch(WindowsLimits.Exceeded|WindowsDownloads.AlreadyPresent limit){skipped++;}
             catch(IOException failure){

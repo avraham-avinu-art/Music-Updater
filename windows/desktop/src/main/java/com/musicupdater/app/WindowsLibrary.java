@@ -13,6 +13,7 @@ final class WindowsLibrary {
     WindowsLibrary(Path dir)throws Exception{
         db=dir.resolve("library.db");
         try(Connection c=connect();Statement s=c.createStatement()){
+            s.execute("CREATE TABLE IF NOT EXISTS extracted(path TEXT PRIMARY KEY,length INTEGER NOT NULL)");
             s.execute("CREATE TABLE IF NOT EXISTS failures(source TEXT,id TEXT,artist TEXT,title TEXT,url TEXT,date INTEGER,bytes INTEGER,groupId INTEGER,mime TEXT,identity TEXT,revision TEXT,PRIMARY KEY(source,id))");
             s.execute("CREATE TABLE IF NOT EXISTS downloads(source TEXT,id TEXT,path TEXT,name TEXT,at INTEGER,PRIMARY KEY(source,id))");
             // Preserve the latest-path map for automatic updates. Keep individual
@@ -168,11 +169,30 @@ final class WindowsLibrary {
                 }
                 event.executeBatch();
             }
+            if(t.archive()){
+                try(PreparedStatement add=c.prepareStatement("INSERT OR REPLACE INTO extracted VALUES(?,?)")){
+                    for(Path song:paths){
+                        if(!WindowsFolderScan.audioName(song))continue;
+                        long length=song.toFile().length();
+                        if(length<=0)continue;
+                        add.setString(1,song.toString());add.setLong(2,length);add.addBatch();
+                    }
+                    add.executeBatch();
+                }
+            }
             try(PreparedStatement clear=c.prepareStatement("DELETE FROM failures WHERE source=? AND id=?")){
                 clear.setString(1,t.source());clear.setString(2,t.id());clear.executeUpdate();
             }
             c.commit();
         }
+    }
+    Map<Long,List<Path>> extracted()throws SQLException{
+        Map<Long,List<Path>> files=new HashMap<>();
+        try(Connection c=connect();Statement s=c.createStatement();
+            ResultSet rows=s.executeQuery("SELECT length,path FROM extracted")){
+            while(rows.next())files.computeIfAbsent(rows.getLong(1),k->new ArrayList<>()).add(Path.of(rows.getString(2)));
+        }
+        return files;
     }
     record Entry(String source,String name,String path,long at){}
     List<Entry> completed()throws SQLException{
