@@ -4,7 +4,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell cmd connectivity airplane-mode disable
 adb shell svc wifi enable
-adb shell svc data enable
+bash scripts/qa/set-mobile-data.sh enable
 adb shell pm grant com.musicupdater.app android.permission.POST_NOTIFICATIONS
 adb shell wm size 1080x2800
 adb shell wm density 320
@@ -13,7 +13,7 @@ for mode in online offline; do
   if [[ $mode == offline ]]; then
     adb shell cmd connectivity airplane-mode enable
     adb shell svc wifi disable
-    adb shell svc data disable
+    bash scripts/qa/set-mobile-data.sh disable
   fi
   sleep 6
   adb logcat -c

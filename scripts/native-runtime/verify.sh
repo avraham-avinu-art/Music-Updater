@@ -24,7 +24,7 @@ done
 adb shell cmd connectivity airplane-mode enable
 sleep 2
 adb shell svc wifi disable
-adb shell svc data disable
+bash scripts/qa/set-mobile-data.sh disable
 sleep 5
 adb shell dumpsys connectivity > metrics/instrumentation-offline-connectivity.txt
 adb install -r deliver/native-debug.apk

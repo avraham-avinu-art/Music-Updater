@@ -36,7 +36,7 @@ python3 scripts/seed-catalog-upgrade.py seed deliver/previous.apk deliver/curren
 python3 scripts/native-upgrade/seed-history.py seed
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
-adb shell svc data disable
+bash scripts/qa/set-mobile-data.sh disable
 adb install -r deliver/current.apk
 adb shell am start -W -n com.musicupdater.app/.MainActivity
 failures=0
