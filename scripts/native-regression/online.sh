@@ -13,7 +13,7 @@ adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell cmd connectivity airplane-mode disable
 adb shell svc wifi enable
-adb shell svc data enable
+bash scripts/qa/set-mobile-data.sh enable
 adb install -r deliver/native-debug.apk
 adb install -r deliver/native-tests.apk
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then
