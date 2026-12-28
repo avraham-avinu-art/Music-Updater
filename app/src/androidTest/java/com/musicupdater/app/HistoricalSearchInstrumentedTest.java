@@ -12,6 +12,25 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class HistoricalSearchInstrumentedTest {
+    @Test public void movePreferencesWithoutDeviceCredentials() throws Exception {
+        Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        AppSettings origin=AppSettings.load(ctx);
+        origin.searchPageSize="50";
+        origin.driveApiKey="test-key";
+        origin.treeUri="content://example.org/test";
+        origin.autoEnabled=true;
+        java.io.ByteArrayOutputStream data=new java.io.ByteArrayOutputStream();
+        new PortableBackup().exportFile(ctx,PortableBackup.SETTINGS,data,origin);
+        AppSettings target=AppSettings.load(ctx);
+        target.autoEnabled=false;
+        target.searchPageSize="20";
+        new PortableBackup().importFile(ctx,PortableBackup.SETTINGS,new java.io.ByteArrayInputStream(data.toByteArray()),obj->{
+            for(String key:new String[]{"driveApiKey","treeUri","autoEnabled"})assertFalse(obj.has(key));
+            target.apply(obj);
+        });
+        assertEquals("50",target.searchPageSize);assertFalse(target.autoEnabled);
+    }
+
     @Test public void preparedAndLegacyArchiveRowsFindAlternateSpellingsOffline() throws Exception {
         Context ctx=InstrumentationRegistry.getInstrumentation().getTargetContext();
         SearchArchive archive=SearchArchive.get(ctx);

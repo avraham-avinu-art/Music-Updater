@@ -17,6 +17,18 @@ public class PortableBackupTest {
         assertEquals("content://local",restored.treeUri);
         assertFalse(restored.autoEnabled);
     }
+    @Test public void oldPreferencesKeepSupportedSourcesWithoutRestoringRemovedEntries()throws Exception{
+        JSONObject raw=new AppSettings().toJson().put("searchPageSize","40");
+        raw.put("sourceOrder",new org.json.JSONArray(java.util.Arrays.asList(
+                "news","site:example.org:1234567890abcdef12345678","drive","bot","shmil","nigun")));
+        raw.put("sites",new org.json.JSONArray().put("https://example.org"));
+        AppSettings restored=new AppSettings();
+        restored.apply(PortableBackup.preferences(raw));
+        restored.validate();
+        assertEquals(java.util.Arrays.asList("news","drive","bot","shmil","nigun"),restored.scanOrder());
+        assertEquals("40",restored.searchPageSize);
+        assertFalse(restored.toJson().toString().contains("example.org"));
+    }
     @Test public void unrelatedSettingsAreRejected(){
         assertThrows(java.io.IOException.class,()->PortableBackup.preferences(new JSONObject().put("unknown",1)));
     }

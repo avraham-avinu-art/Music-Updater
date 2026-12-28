@@ -728,18 +728,17 @@ public final class ResponsiveNativeInstrumentedTest {
                 if("desktop-source-columns".equals(tag)){
                     assertTrue("Desktop source groups not distributed 2:1",Math.abs(first.getWidth()-2*second.getWidth())<=3);
                     ViewGroup grid=(ViewGroup)tagged(first,"desktop-source-card-row").getParent();
-                    assertEquals("Two full rows plus the personal site",3,grid.getChildCount());
+                    assertEquals("Two built-in source rows",2,grid.getChildCount());
                     int width=((ViewGroup)grid.getChildAt(0)).getChildAt(0).getWidth();
                     assertTrue(width>0);
-                    for(int i=0;i<3;i++){
+                    for(int i=0;i<2;i++){
                         ViewGroup row=(ViewGroup)grid.getChildAt(i);
                         assertEquals("desktop-source-card-row",row.getTag());
                         assertEquals(2,row.getChildCount());
                         assertEquals(View.VISIBLE,row.getChildAt(0).getVisibility());
                         assertTrue(Math.abs(width-row.getChildAt(0).getWidth())<=1);
-                        assertEquals(i<2?View.VISIBLE:View.INVISIBLE,row.getChildAt(1).getVisibility());
-                        if(i<2)assertTrue(Math.abs(width-row.getChildAt(1).getWidth())<=1);
-                        else assertTrue(String.valueOf(row.getChildAt(0).getTag()).startsWith("personal-site-card:"));
+                        assertEquals(View.VISIBLE,row.getChildAt(1).getVisibility());
+                        assertTrue(Math.abs(width-row.getChildAt(1).getWidth())<=1);
                     }
                 }else assertTrue("Unequal wide columns",Math.abs(first.getWidth()-second.getWidth())<=2);
                 assertTrue("Wide column overlap",first.getLeft()>=second.getRight());
@@ -1285,8 +1284,6 @@ public final class ResponsiveNativeInstrumentedTest {
         settings.dateFrom=java.time.LocalDate.now().minusDays(10).toString();settings.dateTo=java.time.LocalDate.now().toString();
         settings.quotaMode="both";settings.generalQuotaMode="monthly";
         settings.excludedTitleWords=new ArrayList<>(java.util.Arrays.asList("ווקאלי","פורים","לייב","הופעה","רמיקס"));
-        PersonalSite sample=PersonalSite.entered("music.example","אתר מוזיקה אישי");
-        settings.personalSites=new ArrayList<>(java.util.Collections.singletonList(sample));
         settings.theme=args.getString("theme","dark");
         settings.textScale=args.getString("textScale","100");
         settings.displayScale=args.getString("displayScale","100");
@@ -1306,18 +1303,6 @@ public final class ResponsiveNativeInstrumentedTest {
                 if(i==2||i==3)checkDesktopResultPairs(a,i);
                 if(i==2){checkAttachedLibraryFilter(a);checkLocalLibraryRow(a);}
                 capture(a,dir,"screen-"+i);
-                if(i==4){
-                    captureControl(a,dir,"personal-site-card:"+sample.id);
-                    for(boolean expected:new boolean[]{false,true}){
-                        View control=waitView(a,v->v instanceof android.widget.Switch && sample.name.equals(v.getContentDescription()));
-                        ins.runOnMainSync(()->{control.performClick();assertEquals(expected,((android.widget.Switch)control).isChecked());});
-                        long deadline=SystemClock.elapsedRealtime()+8000;
-                        while(SystemClock.elapsedRealtime()<deadline&&AppSettings.load(context).site(sample.id).enabled!=expected)
-                            SystemClock.sleep(100);
-                        assertEquals(expected,AppSettings.load(context).site(sample.id).enabled);
-                        ins.waitForIdleSync();
-                    }
-                }
                 if(i==3){
                     final MainActivity current=a;
                     ins.runOnMainSync(()->{

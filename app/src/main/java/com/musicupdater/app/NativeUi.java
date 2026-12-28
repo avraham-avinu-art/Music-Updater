@@ -1214,7 +1214,15 @@ final class NativeUi {
     }
     private void buildSearch(){
         boolean compact=compactDesktopSearch();
-        LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");panel.setBackground(gradient(accentSoft,surface,border,20));
+        LinearLayout panel=column();card(panel);panel.setTag("search-controls-card");
+        boolean light="light".equals(settings.theme),dim="dim".equals(settings.theme);
+        GradientDrawable searchHero=new GradientDrawable(GradientDrawable.Orientation.TR_BL,
+                light?new int[]{0xffeee6fb,0xffedf0fc,0xffe3f2ec}:
+                dim?new int[]{0xff403951,0xff2f394f,0xff28474a}:
+                    new int[]{0xff302443,0xff202a41,0xff163438});
+        searchHero.setCornerRadius(dp(22));
+        searchHero.setStroke(dp(1),light?0xffc6cce5:dim?0xff626987:0xff475779);
+        panel.setBackground(searchHero);
         if(compact)panel.setPadding(dp(16),dp(16),dp(16),dp(16));
         line(body,panel);
         panelTitle(panel,AppText.search_form_title,R.drawable.nav_search);
@@ -1556,7 +1564,7 @@ final class NativeUi {
         for(JSONObject source:visible){
             LinearLayout entry=column();entry.setBackground(gradient(surface,surface,border,10));entry.setPadding(dp(10),dp(8),dp(10),dp(8));
             LinearLayout heading=row();
-            heading.addView(text(source.optString("id").startsWith("site:")?displaySource(source.optString("id")):source.optString("label",sourceLabel(source.optString("id"))),15,true),new LinearLayout.LayoutParams(0,-2,1));
+            heading.addView(text(source.optString("label",sourceLabel(source.optString("id"))),15,true),new LinearLayout.LayoutParams(0,-2,1));
             if(source.has("count"))heading.addView(caption(AppText.format(AppText.song_count_many,source.optInt("count"))));
             lineGap(entry,heading,4);
             String status=SourceRepository.DATE_LIMIT.equals(source.optString("message"))?SourceRepository.DATE_LIMIT:recordedStatus(source,false);
@@ -2448,7 +2456,7 @@ final class NativeUi {
     static String libraryResultTitle(JSONObject item){return originalResultTitle(item);}
     static String resultSourceLabel(JSONObject item){
         String source=item.optString("source").trim();
-        if(!source.startsWith("site:")&&!Arrays.asList(SOURCES).contains(source))return "";
+        if(!Arrays.asList(SOURCES).contains(source))return "";
         String label=item.optString("sourceLabel").trim();return label.isEmpty()?sourceLabel(source):label;
     }
     static String archiveType(JSONObject item){
@@ -2556,7 +2564,7 @@ final class NativeUi {
         row.boundBusy=busy;row.boundChecked=checked;row.boundKey=key;
         String title=library?libraryResultTitle(item):originalResultTitle(item);row.name.setText(title);
         CharSequence details=journalRow||library?resultDetailsWithSource(item,journalRow):coloredResultDetails(item);
-        String source=journalRow||library?"":item.optString("source").startsWith("site:")?displaySource(item.optString("source")):resultSourceLabel(item);
+        String source=journalRow||library?"":resultSourceLabel(item);
         // Align the footer with the text column, excluding the checkbox gutter.
         row.sourceActions.setPadding(0,0,selectable?dp(36):0,0);
         row.sourceMeta.setText(source.isEmpty()?"":AppText.format(AppText.source_caption,source));row.sourceMeta.setVisibility(source.isEmpty()?View.GONE:View.VISIBLE);
@@ -2633,8 +2641,7 @@ final class NativeUi {
         row.setOnClickListener(null);row.setClickable(false);row.setLongClickable(false);
         return row;
     }
-    private String displaySource(String id){return id.startsWith("site:")?settings.siteLabel(id):sourceLabel(id);}
-    private static String sourceLabel(String key){int n=Arrays.asList(SOURCES).indexOf(key);return n<0?PersonalSite.label(key):SOURCE_LABELS[n];}
+    private static String sourceLabel(String key){int n=Arrays.asList(SOURCES).indexOf(key);return n<0?key:SOURCE_LABELS[n];}
     boolean setAlternativeSelection(String representative,JSONObject item,boolean on){
         String option=item.optString("id"),previous=alternateChoices.getOrDefault(representative,representative);
         if(option.isEmpty())return false;
@@ -2961,7 +2968,7 @@ final class NativeUi {
             divider(p,14,8);
             choice(p,AppText.duplicate_level,"duplicateLevel",settings.duplicateLevel,
                     new String[]{"light","normal","strict"},new String[]{AppText.duplicate_light,AppText.duplicate_normal,AppText.duplicate_strict});
-            help(p,AppText.duplicate_levels_help);
+            lineGap(p,caption(AppText.duplicate_levels_help),6);
             divider(p,14,8);
             toggle(p,AppText.duplicate_audio,settings.duplicateAudio,v->save("duplicateAudio",v));
             lineGap(p,caption(AppText.audio_enabled_help),6);
@@ -3250,8 +3257,6 @@ final class NativeUi {
                 default:break;
             }
         }
-        for(PersonalSite site:settings.personalSites)
-            sourceCard(sites,site.id,site.enabled,on->saveSite(site,new PersonalSite(site.url,on,site.name)));
         if(desktop){
             ArrayList<View> cards=new ArrayList<>();
             while(sites.getChildCount()>0){cards.add(sites.getChildAt(0));sites.removeViewAt(0);}
@@ -3270,9 +3275,6 @@ final class NativeUi {
         }
         lineGap(siteColumn,orderPanel,12);
         section(driveColumn,AppText.sources_summary);
-        LinearLayout personal=settingsGroup(driveColumn,AppText.personal_sites,R.drawable.nav_sources);
-        help(personal,AppText.personal_site_help);
-        line(personal,settingButton(AppText.personal_site_add,this::addSiteDialog));
         LinearLayout drive=settingsGroup(driveColumn,AppText.sources_p_4,R.drawable.entry_cloud_folder);
         Switch driveToggle=settingSwitch(AppText.source_drive,settings.driveEnabled);driveToggle.setContentDescription(AppText.sources_drive_enabled_aria_label);driveToggle.setOnCheckedChangeListener((v,checked)->save("driveEnabled",checked));lineGap(drive,driveToggle,8);
         if(settings.effectiveDriveSources().isEmpty())help(drive,AppText.sources_drive_none);else statusForSource(drive,"drive");
@@ -3297,40 +3299,6 @@ final class NativeUi {
         line(keyDetails,settingButton(settings.driveApiKey.isEmpty()?AppText.drive_key_enter:AppText.drive_key_edit,()->textEdit(AppText.drive_key_label,settings.driveApiKey,true,v->save("driveApiKey",v))));
         help(keyDetails,AppText.drive_key_help);
     }
-    private void addSiteDialog(){
-        LinearLayout panel=column();panel.setPadding(dp(20),dp(12),dp(20),dp(8));
-        EditText address=edit("",false),name=edit("",false);
-        address.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_URI);
-        address.setTextDirection(View.TEXT_DIRECTION_LTR);
-        address.setHint(AppText.personal_site_address);name.setHint(AppText.personal_site_name);
-        address.setSingleLine(true);name.setSingleLine(true);
-        name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
-        lineGap(panel,name,8);lineGap(panel,address,0);
-        ScrollView fields=new DesktopScrollView(host);
-        fields.addView(panel,new ScrollView.LayoutParams(-1,-2));
-        AlertDialog dialog=NativeDialogs.builder(host).setTitle(AppText.personal_site_add).setView(fields)
-            .setPositiveButton(AppText.save_action,null).setNegativeButton(AppText.cancel,null).show();
-        if(dialog.getWindow()!=null)dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            try{
-                saveSite(null,PersonalSite.entered(address.getText().toString(),name.getText().toString()));
-                dialog.dismiss();
-            }catch(UserMessage.Input invalid){address.setError(SyncWorker.friendly(invalid));}
-        });
-    }
-    private void saveSite(PersonalSite old,PersonalSite replacement){
-        java.util.List<PersonalSite> sites=new java.util.ArrayList<>(settings.personalSites);
-        if(old==null)sites.add(replacement);
-        else {
-            int index=PersonalSite.findIndex(sites,old.id);
-            if(index<0)return;
-            if(replacement==null)sites.remove(index);else sites.set(index,replacement);
-        }
-        JSONArray rows=PersonalSite.encode(sites);
-        PersonalSite.parse(rows);
-        if(old!=null&&replacement==null)SiteAccount.disconnect(host,old.id);
-        save("personalSites",rows);
-    }
     private void sourceCard(LinearLayout parent,String source,boolean enabled,Consumer<Boolean> change){
         LinearLayout cardBody=column();
         card(cardBody);
@@ -3342,33 +3310,11 @@ final class NativeUi {
         ImageView logo=new ImageView(host);logo.setImageDrawable(tintedIcon(icon,tone,21));logo.setScaleType(ImageView.ScaleType.CENTER);
         logo.setBackground(gradient(news?mintSoft:accentSoft,news?mintSoft:accentSoft,0,12));
         LinearLayout.LayoutParams logoSize=new LinearLayout.LayoutParams(dp(38),dp(38));logoSize.setMarginEnd(dp(9));top.addView(logo,logoSize);
-        PersonalSite site=settings.site(source);
-        top.addView(text(site==null?sourceLabel(source):site.name,19,true),new LinearLayout.LayoutParams(0,-2,1));
-        if(site!=null){
-            toggle.setContentDescription(site.name);
-            cardBody.setTag("personal-site-card:"+site.id);
-            logo.setImageDrawable(tintedIcon(R.drawable.action_clear,accent,18));
-            logo.setContentDescription(AppText.personal_site_remove+" "+site.name);
-            logo.setFocusable(true);
-            logo.setOnClickListener(v->confirm(AppText.format(AppText.personal_site_confirm,site.name),()->saveSite(site,null)));
-            logo.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf((accent&0xffffff)|0x32000000),logo.getBackground(),null));
-            top.post(()->{
-                android.graphics.Rect bounds=new android.graphics.Rect();
-                logo.getHitRect(bounds);bounds.inset(-dp(5),-dp(5));
-                top.setTouchDelegate(new android.view.TouchDelegate(bounds,logo));
-            });
-        }
+        top.addView(text(sourceLabel(source),19,true),new LinearLayout.LayoutParams(0,-2,1));
         toggle.setShowText(false);toggle.setSwitchMinWidth(dp(48));toggle.setMinimumHeight(dp(44));top.addView(toggle,new LinearLayout.LayoutParams(-2,dp(44)));
         toggle.setOnCheckedChangeListener((v,checked)->change.accept(checked));
         cardBody.addView(top);divider(cardBody,14,10);
         statusForSource(cardBody,source);
-        if(site!=null){
-            if(SiteAccount.profile(host,site.id).isEmpty())
-                line(cardBody,settingButton(AppText.site_sign_in,()->SiteAccount.show(host,site,this::renderSettingsContent)));
-            else line(cardBody,settingButton(AppText.site_sign_out,()->{
-                SiteAccount.disconnect(host,site.id);renderSettingsContent();
-            }));
-        }
         lineGap(parent,cardBody,12);
     }
     private JSONObject recordedSource(String source){
@@ -3469,10 +3415,10 @@ final class NativeUi {
             LinearLayout line=row();
             TextView rank=text(Integer.toString(i+1),13,false);rank.setGravity(Gravity.CENTER);rank.setTextColor(accent);rank.setBackground(gradient(accentSoft,accentSoft,0,7));
             LinearLayout.LayoutParams rankSize=new LinearLayout.LayoutParams(dp(25),dp(25));rankSize.setMarginEnd(dp(9));line.addView(rank,rankSize);
-            TextView label=text(displaySource(order.get(i)),15,true);
+            TextView label=text(sourceLabel(order.get(i)),15,true);
             line.addView(label,new LinearLayout.LayoutParams(0,-2,1));
-            Button up=iconButton(R.drawable.entry_up,AppText.format(AppText.source_move_up,displaySource(order.get(i))),()->moveSource(index,-1));
-            Button down=iconButton(R.drawable.entry_expand,AppText.format(AppText.source_move_down,displaySource(order.get(i))),()->moveSource(index,1));
+            Button up=iconButton(R.drawable.entry_up,AppText.format(AppText.source_move_up,sourceLabel(order.get(i))),()->moveSource(index,-1));
+            Button down=iconButton(R.drawable.entry_expand,AppText.format(AppText.source_move_down,sourceLabel(order.get(i))),()->moveSource(index,1));
             up.setEnabled(i>0);
             down.setEnabled(i+1<order.size());
             styleButton(up,control,accent,true);styleButton(down,control,accent,true);up.setCompoundDrawables(null,tintedIcon(R.drawable.entry_up,accent,23),null,null);down.setCompoundDrawables(null,tintedIcon(R.drawable.entry_expand,accent,23),null,null);up.setPadding(0,dp(8),0,dp(8));down.setPadding(0,dp(8),0,dp(8));

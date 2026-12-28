@@ -233,6 +233,7 @@ public final class Store extends SQLiteOpenHelper {
         try (Cursor row = db.rawQuery("SELECT 1 FROM sqlite_master WHERE type='table' AND name='reference_files'", null)) {
             referenceExists = row.moveToFirst();
         }
+        if(referenceExists)db.execSQL("CREATE INDEX IF NOT EXISTS reference_name_size ON reference_files(name,size)");
         if (exists && lookupExists && referenceExists) try (Cursor row = db.rawQuery("SELECT value FROM state WHERE key='historyRepairVersion'", null)) {
             if (row.moveToFirst() && "1".equals(row.getString(0))) {ensureDuplicateEvidenceEpoch(db);return;}
         }
@@ -329,6 +330,7 @@ public final class Store extends SQLiteOpenHelper {
         String columns = "(uri TEXT PRIMARY KEY,tree_uri TEXT NOT NULL,name TEXT NOT NULL,size INTEGER NOT NULL,modified INTEGER NOT NULL,full_hash TEXT NOT NULL,audio_hash TEXT NOT NULL,md5 TEXT NOT NULL,metadata_json TEXT NOT NULL,duration_ms INTEGER NOT NULL,acoustic_signature TEXT NOT NULL DEFAULT '',acoustic_version INTEGER NOT NULL DEFAULT 0)";
         db.execSQL("CREATE TABLE IF NOT EXISTS reference_files"+columns);
         db.execSQL("CREATE TABLE IF NOT EXISTS reference_stage"+columns);
+        db.execSQL("CREATE INDEX IF NOT EXISTS reference_name_size ON reference_files(name,size)");
         for (String column : new String[]{"tree_uri","full_hash","audio_hash","md5"})
             db.execSQL("CREATE INDEX IF NOT EXISTS reference_"+column+" ON reference_files("+column+")");
         db.execSQL("CREATE TRIGGER IF NOT EXISTS reference_insert AFTER INSERT ON reference_files BEGIN INSERT OR IGNORE INTO duplicate_dirty(ref) VALUES('reference:'||NEW.uri); END");
@@ -365,6 +367,46 @@ public final class Store extends SQLiteOpenHelper {
                 .put("lastResult",readState("referenceLastResult","")).put("lastCount",readState("referenceLastCount","")).put("scan",new JSONObject(readState("referenceIndexSync","{}"))).put("folders",folders).put("currentScanned",scanned.has(selected));
     }
     synchronized void beginReferenceScan() { getWritableDatabase().delete("reference_stage",null,null); }
+    // Defer only database writes. Never hold a transaction across provider or audio I/O.
+    final class ReferenceBatch {
+        private final String tree;
+        private final java.util.ArrayList<Runnable> pending=new java.util.ArrayList<>(64);
+        ReferenceBatch(String tree){this.tree=tree;}
+        void quick(String uri,String name,long size,long modified){
+            pending.add(()->{
+                if(!stageUnchangedReference(uri,tree,name,size,modified,false))
+                    stageReference(tree,uri,name,size,modified,new AudioHasher.Hashes(),AudioMetadata.empty());
+            });
+        }
+        boolean reuseAudio(String uri,String name,long size,long modified){
+            if(modified<=0)return false;
+            try(Cursor c=getReadableDatabase().rawQuery(
+                    "SELECT 1 FROM reference_files WHERE uri=? AND size=? AND modified=? AND name=? AND full_hash<>''",
+                    new String[]{uri,Long.toString(size),Long.toString(modified),name})){
+                if(!c.moveToFirst())return false;
+            }
+            pending.add(()->{
+                if(!stageUnchangedReference(uri,tree,name,size,modified,true))
+                    throw new IllegalStateException("Reference changed during scan");
+            });
+            return true;
+        }
+        void audio(String uri,String name,long modified,AudioHasher.Hashes hash,AudioMetadata.Value tags){
+            pending.add(()->stageReference(tree,uri,name,hash.size,modified,hash,tags));
+        }
+        void flushIfFull(){if(pending.size()>=64)flush();}
+        void flush(){
+            if(pending.isEmpty())return;
+            synchronized(Store.this){
+                SQLiteDatabase db=getWritableDatabase();db.beginTransactionNonExclusive();
+                try{
+                    for(Runnable write:pending)write.run();
+                    db.setTransactionSuccessful();
+                }finally{db.endTransaction();}
+            }
+            pending.clear();
+        }
+    }
     synchronized boolean stageUnchangedReference(String uri,String tree,String name,long size,long modified,boolean requireHash) {
         if (modified <= 0) return false;
         SQLiteDatabase db = getWritableDatabase();
@@ -380,7 +422,8 @@ public final class Store extends SQLiteOpenHelper {
         ContentValues v = new ContentValues(); v.put("tree_uri",tree);v.put("uri",uri);v.put("name",name);
         v.put("size",size);v.put("modified",modified);v.put("full_hash",hash.fullSha256);v.put("audio_hash",hash.audioSha256);
         v.put("md5",hash.md5);v.put("metadata_json",metadata.toJson().toString());v.put("duration_ms",metadata.durationMs);
-        getWritableDatabase().insertWithOnConflict("reference_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE);
+        if(getWritableDatabase().insertWithOnConflict("reference_stage",null,v,SQLiteDatabase.CONFLICT_REPLACE)==-1)
+            throw new android.database.sqlite.SQLiteException("Reference staging failed");
     }
     private static void invalidateReferenceDecisions(SQLiteDatabase db,String where,String[] args) {
         String refs="SELECT 'reference:'||uri FROM reference_files"+where;
@@ -467,6 +510,13 @@ public final class Store extends SQLiteOpenHelper {
     private String referenceHash(String column,String hash) {
         if(hash==null||hash.isEmpty())return "";
         try(Cursor c=getReadableDatabase().rawQuery("SELECT uri FROM reference_files WHERE "+column+"=? LIMIT 1",new String[]{hash})){
+            return c.moveToFirst()?"reference:"+c.getString(0):"";
+        }
+    }
+    synchronized String referenceNameSize(String name,long bytes){
+        if(name==null||name.isEmpty()||bytes<=0)return "";
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT uri FROM reference_files WHERE name=? AND size=? LIMIT 1",
+                new String[]{name,Long.toString(bytes)})){
             return c.moveToFirst()?"reference:"+c.getString(0):"";
         }
     }
@@ -1247,7 +1297,6 @@ public final class Store extends SQLiteOpenHelper {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
-        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
         key+="|"+offset+"|"+limit;
@@ -1367,7 +1416,6 @@ public final class Store extends SQLiteOpenHelper {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
-        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
         key+="|"+offset+"|"+limit;
@@ -1485,7 +1533,6 @@ public final class Store extends SQLiteOpenHelper {
         String original = query == null ? "" : query.trim();
         if (original.length() > SongSearch.MAX_QUERY_CHARS) throw new UserMessage.Input(AppText.store_duplicate_log_page);
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
-        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = original + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords);
         key+="|"+offset+"|"+limit;
@@ -1529,7 +1576,7 @@ public final class Store extends SQLiteOpenHelper {
         String where;
         String[] args;
         if(automatic){
-            String range="((published>0 AND MAX(published,published_end)>="+earliest+" AND published<="+latest+")"
+            String range="("+publishedRange(earliest,latest)
                     +(!settings.continuousUpdates&&!settings.newOnly()&&settings.includeUndated?" OR (published<=0 AND source<>'bot')":"")+")";
             // Observation timestamps, rather than the publication interval, can
             // qualify Bot records for continuous or new-arrivals-only updates.
@@ -1625,7 +1672,6 @@ public final class Store extends SQLiteOpenHelper {
     // Source switches govern discovery and automatic updates, not explicit actions
     // on a retained search result. A removed Drive root is still unavailable.
     static boolean retainedSearchSource(AppSettings settings,String source,String driveSourceId) {
-        if(source!=null && source.startsWith("site:"))return settings.site(source)!=null;
         if ("nigun".equals(source)||"news".equals(source)||"bot".equals(source)||"shmil".equals(source)) return true;
         if (!"drive".equals(source)) return false;
         for (DriveSource root:settings.effectiveDriveSources())
@@ -2024,7 +2070,6 @@ public final class Store extends SQLiteOpenHelper {
         int limit=nativePage?Math.max(1,Math.min(50,requestedLimit)):Math.max(40,Math.min(50000,requestedLimit));
         JSONObject state = currentSearchState(); String query = state.optString("query", "");
         StringBuilder policy = new StringBuilder(enabledSources(settings).toString());
-        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for (DriveSource source : settings.effectiveDriveSources()) policy.append('|').append(source.id).append(':').append(source.enabled);
         String key = query + "\u0000" + state + "\u0000" + policy + "\u0000" + new JSONArray(settings.excludedTitleWords) + "\u0000" + limit + "\u0000" + sort;
         key+="|"+settings.sourceOrder+"|"+settings.preferSmaller+"|"+settings.duplicatePriority+"|"+settings.duplicateMode+"|"+settings.deferFileMb+"|"+offset+"|"+nativePage;
@@ -2196,7 +2241,6 @@ public final class Store extends SQLiteOpenHelper {
         if(query.isEmpty()||!query.equals(searchQuery())||!general&&!chain.hasBackupProof())return null;
         Song ordinary=null;
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
-        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
         SQLiteDatabase db=getReadableDatabase();
@@ -2227,7 +2271,6 @@ public final class Store extends SQLiteOpenHelper {
     synchronized SongPage nativeSearchAlternatives(AppSettings settings,String query,String representative,int offset){
         if(!query.equals(searchQuery()))return new SongPage(new JSONArray(),"",0);
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
-        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
         JSONArray rows=new JSONArray();int total=0;
@@ -2255,7 +2298,6 @@ public final class Store extends SQLiteOpenHelper {
     synchronized List<String> nativeAllSearchIds(AppSettings settings,String query,JSONArray alternatives){
         if(!query.equals(searchQuery())||"running".equals(currentSearchState().optString("status")))return Collections.emptyList();
         StringBuilder policy=new StringBuilder(enabledSources(settings).toString());
-        for(PersonalSite site:settings.personalSites)policy.append('|').append(site.id);
         for(DriveSource source:settings.effectiveDriveSources())policy.append('|').append(source.id).append(':').append(source.enabled);
         ensureNativeGrouping(settings,query,policy.toString());
         SQLiteDatabase db=getReadableDatabase();
@@ -2386,16 +2428,28 @@ public final class Store extends SQLiteOpenHelper {
             case "bot": return AppText.source_bot;
             case "shmil": return AppText.source_shmil;
             case "drive": return AppText.source_drive;
-            default: return settings.siteLabel(source);
+            default: return source;
         }
     }
 
     public synchronized JSONArray songList(boolean history, AppSettings settings) {
         return songPage(history, settings, "").rows;
     }
+    // SQL is a prefilter. A publication day starts at Israeli midnight even
+    // on a device west of Israel. The precise dateKind policy runs on the row.
+    static String publishedRange(long from,long to){
+        String local="(published>0 AND MAX(published,published_end)>="+from+" AND published<="+to+")";
+        long first=AppSettings.publicationBoundary(from,false),last=AppSettings.publicationBoundary(to,true);
+        if(first==from&&last==to)return local;
+        return "("+local+" OR (source IN ('nigun','news') AND published>0 AND MAX(published,published_end)>="+first+" AND published<="+last+"))";
+    }
+    private static boolean shiftedPublicationDays(AppSettings settings){
+        long start=settings.earliestDate(),end=settings.latestDate();
+        return start!=AppSettings.publicationBoundary(start,false)||end!=AppSettings.publicationBoundary(end,true);
+    }
     private static String datePredicate(AppSettings settings) {
         if (settings.newOnly()) return "1"; // observation dates live in source JSON
-        return "((published>0 AND MAX(published,published_end)>=" + settings.earliestDate() + " AND published<=" + settings.latestDate() + ")"
+        return "("+publishedRange(settings.earliestDate(),settings.latestDate())
                 + (settings.includeUndated ? " OR (published<=0 AND source<>'bot')" : "") + ")";
     }
     private static List<String> enabledSources(AppSettings settings) {
@@ -2554,7 +2608,7 @@ public final class Store extends SQLiteOpenHelper {
         String[] args = history || enabled.isEmpty() ? null : enabled.toArray(new String[0]);
         String order = history ? "downloaded_at DESC, updated DESC, id ASC"
                 : "CASE WHEN " + statusPredicate("new") + " THEN 0 WHEN status IN ('downloaded','existing') THEN 1 ELSE 2 END, published DESC, updated DESC, id ASC";
-        boolean inspectTitles = !history && (!settings.includeArchives || !settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot || settings.driveEnabled);
+        boolean inspectTitles = !history && (shiftedPublicationDays(settings) || !settings.includeArchives || !settings.excludedTitleWords.isEmpty() || settings.maxFileMb > 0 || settings.newOnly() || settings.continuousUpdates || settings.sourceBot || settings.driveEnabled);
         Set<String> alternatives = history ? Collections.emptySet() : pendingAlternatives(settings, policy);
         boolean inspectRows = inspectTitles || !search.isEmpty() || !alternatives.isEmpty();
         int total = 0, all = 0, fresh = 0, downloaded = 0;

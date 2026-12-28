@@ -189,7 +189,7 @@ final class BuildDuplicateIndex {
         acousticLinks(entries,file.resolveSibling("recording-links.json"),rules);
         verifyContinuity(before,entries,anchors,rules.splits);
     }
-    static void write(Connection db,List<Song> songs,String generation,java.nio.file.Path file) throws Exception {
+    static void write(Connection db,List<Song> songs,String generation,java.nio.file.Path file,Map<String,String> previousBasis) throws Exception {
         Map<String,String> anchors=new HashMap<>();
         for(String line:java.nio.file.Files.readAllLines(file.resolveSibling("recording-groups.txt"))){
             String[] tokens=line.split(" ");
@@ -197,6 +197,11 @@ final class BuildDuplicateIndex {
                 throw new IllegalStateException("Invalid or repeated recording anchor: "+token);
         }
         if(anchors.isEmpty())throw new IllegalStateException("Missing recording baseline");
+        // Carry over reviewed links when only the publication precision changed.
+        previousBasis.forEach((day,old)->{
+            String group=anchors.get(old);
+            if(group!=null)anchors.putIfAbsent(day,group);
+        });
         List<Membership> entries=new ArrayList<>();
         for(RecordingGroups.Membership m:RecordingGroups.compile(songs,Collections.emptyMap(),anchors))
             entries.add(new Membership(m.song,m.smart,m.exact));
