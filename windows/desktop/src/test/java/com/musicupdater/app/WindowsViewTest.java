@@ -133,4 +133,36 @@ public class WindowsViewTest {
             }
         });
     }
+    @Test public void hebrewSelectionClampsShortMonthsAndPreservesDayWhenSwitching() throws Exception {
+        SwingUtilities.invokeAndWait(()->{
+            var view=new WindowsView();
+            view.showScreen("search");view.mode(true);
+            view.hebrewDates.setSelected(true);
+            for(int width:new int[]{960,1280,1366,1920}){
+                view.setSize(width,width==960?600:768);layout(view);layout(view);
+                BufferedImage image=new BufferedImage(width,view.getHeight(),BufferedImage.TYPE_INT_RGB);
+                Graphics2D g=image.createGraphics();view.printAll(g);g.dispose();
+                try{
+                    Path out=Files.createDirectories(Path.of("build","screens"));
+                    javax.imageio.ImageIO.write(image,"PNG",out.resolve("hebrew"+width+".png").toFile());
+                }catch(Exception ex){throw new IllegalStateException(ex);}
+                assertTrue(view.fromHebrew.month.getWidth()>=65);
+            }
+            var p=view.fromHebrew;
+            for(int i=0;i<p.month.getItemCount()-1;i++){
+                p.month.setSelectedIndex(i);
+                if(p.number.getItemCount()!=30)continue;
+                p.number.setSelectedIndex(29);
+                p.month.setSelectedIndex(i+1);
+                if(p.number.getItemCount()!=29)continue;
+                assertEquals(28,p.number.getSelectedIndex());
+                var selected=WindowsView.day(view.from);
+                assertEquals(p.starts.get(i+1)+28,selected.toEpochDay());
+                view.hebrewDates.setSelected(false);
+                assertEquals(selected,WindowsView.day(view.from));
+                return;
+            }
+            fail();
+        });
+    }
 }

@@ -14,6 +14,7 @@ enum WindowsMonths {
         try{return valueOf(name);}catch(IllegalArgumentException e){return NONE;}
     }
     private static final class Hebrew {
+        static final NavigableMap<Integer,Integer> years=new TreeMap<>();
         static final NavigableMap<Integer,String> names=read();
         private static NavigableMap<Integer,String> read(){
             TreeMap<Integer,String> names=new TreeMap<>();
@@ -22,12 +23,15 @@ enum WindowsMonths {
                     int day;
                     try{day=in.readInt();}catch(EOFException done){break;}
                     int year=in.readInt(),month=in.readUnsignedByte();
+                    years.put(day,year);
                     names.put(day,tr("month_"+month)+" "+HebrewYearFormatter.format(year));
                 }
                 return names;
             }catch(IOException ex){throw new UncheckedIOException(ex);}
         }
     }
+    static NavigableMap<Integer,Integer> years(){return Collections.unmodifiableNavigableMap(Hebrew.years);}
+    static String monthLabel(int start){return Hebrew.names.get(start);}
     static String date(LocalDate day,boolean hebrew){
         long n=day.toEpochDay();
         if(hebrew&&n>=0&&n<Hebrew.names.lastKey()){
