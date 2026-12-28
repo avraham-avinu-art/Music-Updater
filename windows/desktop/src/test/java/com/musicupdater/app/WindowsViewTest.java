@@ -88,7 +88,7 @@ public class WindowsViewTest {
                         assertTrue(v.actions.get("recycle_copy").getWidth()>=v.actions.get("recycle_copy").getPreferredSize().width);
                     }
                     if(key.equals("settings")){
-                        for(String item:java.util.List.of("schedule","storage","filtering","reference_section","quota","appearance","computer","guide","catalog_options")){
+                        for(String item:java.util.List.of("schedule","storage","filtering","reference_section","archive_options","quota","appearance","computer","guide","catalog_options")){
                             v.actions.get(item).doClick(0);layout(v);
                             assertTrue(v.actions.get(item).isVisible());assertEquals(WindowsView.ACTIVE,v.actions.get(item).getBackground());
                             if(item.equals("storage"))v.months.setSelectedIndex(2);

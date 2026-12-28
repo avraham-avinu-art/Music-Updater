@@ -50,7 +50,7 @@ public final class WindowsApp {
     private List<Track> home=List.of(),search=List.of();
     private volatile WindowsLimits limits=WindowsLimits.DEFAULT;
     private String searchName="";
-    private record Options(Set<String> sources,boolean grouped,int days,boolean exact,boolean smaller,String preferred){}
+    private record Options(Set<String> sources,boolean grouped,int days,boolean exact,boolean smaller,String preferred,boolean archives,boolean unpack,boolean removeZip){}
     private volatile Options settings;
     private TrayIcon tray;
     private WindowsApp(Path dir,boolean startup)throws Exception{
@@ -137,6 +137,10 @@ public final class WindowsApp {
         view.hebrewDates.setSelected(prefs.getBoolean("hebrewDates",false));
         view.density.setSelectedIndex(Math.max(0,Math.min(2,prefs.getInt("density",1))));
         compareBytes=prefs.getBoolean("compareBytes",true);view.compareBytes.setSelected(compareBytes);
+        view.archives.setSelected(prefs.getBoolean("archives",false));
+        view.unpack.setSelected(prefs.getBoolean("unpack",false));
+        view.removeZip.setSelected(prefs.getBoolean("removeZip",false));
+        view.archiveControls();
         view.filter.setSelected(prefs.getBoolean("filter",true));
         timetable=new WindowsSchedule(prefs.getInt("weekdays",127),prefs.getInt("startSlot",0),
                 prefs.getInt("endSlot",0),prefs.getInt("interval",60));
@@ -153,7 +157,10 @@ public final class WindowsApp {
         Set<String> sources=new LinkedHashSet<>();
         view.sources.forEach((k,b)->{prefs.putBoolean(k,b.isSelected());if(b.isSelected())sources.add(k);});
         settings=new Options(Set.copyOf(sources),view.filter.isSelected(),(int)view.days.getValue(),
-                view.exactGroups.isSelected(),view.preferSmaller.isSelected(),WindowsView.preferenceKeys.get(view.preferred.getSelectedIndex()));
+                view.exactGroups.isSelected(),view.preferSmaller.isSelected(),WindowsView.preferenceKeys.get(view.preferred.getSelectedIndex()),
+                view.archives.isSelected(),view.unpack.isSelected(),view.removeZip.isSelected());
+        prefs.putBoolean("archives",settings.archives);prefs.putBoolean("unpack",settings.unpack);
+        prefs.putBoolean("removeZip",settings.removeZip);
         prefs.putBoolean("preferSmaller",settings.smaller);prefs.putBoolean("exactGroups",settings.exact);
         prefs.put("preferred",settings.preferred);
         automatic=view.auto.isSelected();
@@ -165,6 +172,7 @@ public final class WindowsApp {
         if(!automatic)reconnect.cancel();
     }
     private void play(Track track){
+        if(track.archive()){status("archive_play");return;}
         run(()->{
             Path local=library.playableCopy(track);
             if(local==null){
@@ -397,6 +405,9 @@ public final class WindowsApp {
         view.exactGroups.addActionListener(e->options());view.preferSmaller.addActionListener(e->options());
         view.preferred.addActionListener(e->{if(!applyingBackup)options();});
         view.days.addChangeListener(e->options());
+        for(var toggle:List.of(view.archives,view.unpack,view.removeZip)){
+            toggle.addActionListener(e->{view.archiveControls();options();});
+        }
         view.filter.addActionListener(e->options());
         view.sources.values().forEach(b->b.addActionListener(e->options()));
         view.auto.addActionListener(e->{
@@ -468,6 +479,9 @@ public final class WindowsApp {
         if(value==null)return;
         run(()->{
             Path file=Path.of(value);
+            if(file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")&&Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)){
+                Desktop.getDesktop().open(file.getParent().toFile());return;
+            }
             if(!WindowsFolderScan.audioName(file)||!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)){
                 status("missing_file");return;
             }
@@ -534,7 +548,7 @@ public final class WindowsApp {
         });
     }
     private List<Track> query(Options o,String name,LocalDate from,LocalDate to)throws Exception{
-        return WindowsCatalog.search(catalog.snapshot().db(),name,from,to,o.sources,o.grouped,o.exact,o.smaller,o.preferred,null,cancel::get);
+        return WindowsCatalog.search(catalog.snapshot().db(),name,from,to,o.sources,o.grouped,o.exact,o.smaller,o.preferred,null,o.archives,cancel::get);
     }
     private void display(List<Track> result){
         view.rows.tracks=view.screen.equals("search")
@@ -560,7 +574,7 @@ public final class WindowsApp {
         LocalDate today=LocalDate.now(WindowsCatalog.ZONE);
         WindowsLimits rules=limits;
         var rows=rules.updates(WindowsCatalog.search(snap.db(),"",today.minusDays(o.days),today,
-                o.sources,o.grouped,o.exact,o.smaller,o.preferred,rules,cancel::get));
+                o.sources,o.grouped,o.exact,o.smaller,o.preferred,rules,o.archives,cancel::get));
         ui(()->{home=rows;if(view.screen.equals("home"))display(rows);});
         if(problem!=null)status(problem);
         return rows;
@@ -606,7 +620,9 @@ public final class WindowsApp {
                 if(auto&&automatic)reconnect.missed();
                 status(auto?"waiting":"unavailable");return;
             }
-            boolean compare=settings.grouped&&hasReferences;
+            Options current=settings;
+            if(t.archive()&&!current.archives){skipped++;if(rows.size()==1){status("archive_disabled");return;}continue;}
+            boolean compare=!t.archive()&&settings.grouped&&hasReferences;
             if(compare&&references.match(t,catalog.snapshot()==null?null:catalog.snapshot().db(),compareBytes,cancel::get)!=null){skipped++;continue;}
             WindowsLimits policy=limits;
             long allowance=policy.daily()==0&&policy.monthly()==0?Long.MAX_VALUE:
@@ -616,6 +632,11 @@ public final class WindowsApp {
             if(t.bytes()>Math.min(cap,allowance)){skipped++;continue;}
             status("progress",position,rows.size());
             try{
+                if(t.archive()){
+                    var album=WindowsZip.download(t,target,layout,Math.min(cap,allowance),current.unpack,current.removeZip,
+                            ()->cancel.get()||auto&&!automatic);
+                    library.record(t,album.paths(),album.bytes());known.add(t.key());saved++;continue;
+                }
                 Path path=WindowsDownloads.save(t,target,layout,Math.min(cap,allowance),compare&&compareBytes?references:null,()->cancel.get()||auto&&!automatic);
                 library.record(t,path);known.add(t.key());saved++;
             }catch(WindowsLimits.Exceeded|WindowsDownloads.AlreadyPresent limit){skipped++;}
