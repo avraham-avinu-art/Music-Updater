@@ -1,0 +1,129 @@
+package com.musicupdater.app;
+
+import org.junit.*;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+import org.json.*;
+import java.io.*;
+import java.nio.file.*;
+import java.util.*;
+import java.time.LocalDate;
+
+public class WindowsCoreTest {
+    @Test public void sortingKeepsUnknownValuesLastAndOriginalOrderIntact(){
+        var a=new WindowsCatalog.Track("s","1","","א","",50,8,0,"","","",12);
+        var b=new WindowsCatalog.Track("s","2","","ב","",60,4,0,"","","",13);
+        var c=new WindowsCatalog.Track("s","3","","ג","",0,0,0,"","","",0);
+        var rows=List.of(c,b,a);
+        for(var order:WindowsCatalog.Order.values()){
+            var expected=switch(order){
+                case ORIGINAL -> rows;
+                case NEWEST,SMALL,LONGEST -> List.of(b,a,c);
+                default -> List.of(a,b,c);
+            };
+            assertEquals(expected,order.apply(rows));
+        }
+    }
+    @Rule public TemporaryFolder temp=new TemporaryFolder();
+    @Test public void retrySurvivesRestartAndClearsOnSuccess()throws Exception{
+        Path dir=temp.newFolder().toPath();
+        var db=new WindowsLibrary(dir);
+        var track=new WindowsCatalog.Track("news","123","a","b","https://example.org/a.mp3",50,60,70,"audio/mpeg","i","r");
+        db.failed(track);db.failed(track);
+        assertEquals(List.of(track),new WindowsLibrary(dir).failures());
+        assertTrue(db.downloaded().isEmpty());
+        db.record(track,dir.resolve("a.mp3"));
+        assertTrue(db.failures().isEmpty());assertTrue(db.downloaded().containsKey(track.key()));
+    }
+    @Test public void reconnectChecksVolumeNotLetterAndFiresOnce()throws Exception{
+        Path a=temp.newFolder().toPath().toRealPath(),b=temp.newFolder().toPath().toRealPath();
+        Map<Path,String> ids=new HashMap<>();
+        ids.put(a,"one");ids.put(b,"other");
+        WindowsDestination.Volumes v=new WindowsDestination.Volumes(){
+            public List<Path> roots(){return List.of(a,b);}
+            public String id(Path p){return ids.get(p);}
+        };
+        var folder=Files.createDirectory(a.resolve("music"));
+        var dest=WindowsDestination.choose(folder,v);
+        var trigger=new WindowsDestination.Trigger();
+        assertTrue(trigger.poll(dest,v).isEmpty());
+        ids.put(a,"replacement");trigger.missed();
+        assertTrue(trigger.poll(dest,v).isEmpty());
+        ids.put(b,"one");assertTrue(trigger.poll(dest,v).isEmpty());
+        Path expected=Files.createDirectory(b.resolve("music"));
+        assertEquals(expected,trigger.poll(dest,v).orElseThrow());
+        assertTrue(trigger.poll(dest,v).isEmpty());
+        trigger.missed();trigger.cancel();assertTrue(trigger.poll(dest,v).isEmpty());
+    }
+    @Test public void avoidsClobberingAndRejectsHtml()throws Exception{
+        Path part=temp.newFile().toPath();
+        Files.writeString(part,"<html>Not music</html>");
+        assertThrows(IOException.class,()->WindowsDownloads.mp3(part));
+        byte[] bytes=new byte[417*3];
+        for(int j=0;j<bytes.length;j+=417){bytes[j]=-1;bytes[j+1]=-5;bytes[j+2]=-112;}
+        Files.write(part,bytes);WindowsDownloads.mp3(part);
+        Path first=WindowsDownloads.publish(part,"song");
+        var track=new WindowsCatalog.Track("news","id","artist","song","",0,bytes.length,0,"audio/mpeg","","");
+        assertTrue(WindowsDownloads.playable(first,track));
+        assertFalse(WindowsDownloads.playable(first.resolveSibling("missing.mp3"),track));
+        assertFalse(WindowsDownloads.playable(null,track));
+        Files.writeString(part,"other");
+        assertEquals("song (2).mp3",WindowsDownloads.publish(part,"song").getFileName().toString());
+        assertArrayEquals(bytes,Files.readAllBytes(first));
+        assertFalse(WindowsDownloads.safeName("../CON\\music").contains("/"));
+        assertEquals("_NUL",WindowsDownloads.safeName("NUL"));
+    }
+    @Test public void reassignedSerialIsNotAValidDownload()throws Exception{
+        var t=new WindowsCatalog.Track("bot","s:1","A","T","",0,0,0,"audio/mpeg","a".repeat(32),"");
+        var part=new JSONObject().put("1",new JSONArray().put("b".repeat(32)).put("c".repeat(32)));
+        assertThrows(IOException.class,()->WindowsDownloads.entry(t,part,"1"));
+        part.getJSONArray("1").put(0,t.identity());
+        assertTrue(WindowsDownloads.entry(t,part,"1").endsWith("c".repeat(32)+".mp3"));
+    }
+    @Test public void preparedWordsMatchOnlyWholeTokens(){
+        var q=new PreparedSearch(WindowsCatalog.normalize("מוזיקה"));
+        assertTrue(q.matchesDocument("\nמוסיקה"));
+        assertFalse(q.matchesDocument("\nמוזיקאי"));
+    }
+    @Test public void publishedCatalogRoundtrip()throws Exception{
+        String input=System.getenv("WINDOWS_CATALOG_FIXTURE");
+        if(input==null)throw new AssertionError("Provide the signed public catalog fixture");
+        Path fixture=Path.of(input);
+        String raw=Files.readString(fixture.resolve("catalog.json"));
+        var m=CatalogDeliveryPackage.verify(raw,System.currentTimeMillis());
+        Path dir=temp.newFolder().toPath();
+        Path db=dir.resolve(m.dbSha256+".db");
+        Path packed=Files.copy(fixture.resolve("catalog.sqlite.gz"),dir.resolve("staged.gz"));
+        CatalogDeliveryPackage.verifyAndUnpack(packed.toFile(),db.toFile(),m,()->false);
+        Files.writeString(dir.resolve("catalog.json"),raw);
+        assertEquals(db,new WindowsCatalog(dir).snapshot().db());
+        var sources=Set.of("bot","nigun","news","shmil");
+        var all=WindowsCatalog.search(db,"ניגון",null,null,sources,false,()->false);
+        var groups=WindowsCatalog.search(db,"ניגון",null,null,sources,true,()->false);
+        assertTrue(all.size()>200);
+        assertTrue(groups.size()<=all.size());
+        LocalDate d=LocalDate.parse("2026-12-24");
+        var day=WindowsCatalog.search(db,"",d,d,Set.of("news"),false,()->false);
+        assertTrue(day.stream().anyMatch(x->x.title().contains("ביז אהער")));
+        assertTrue(day.stream().allMatch(x->x.day().equals(d.toString())));
+        System.out.printf("catalog=%d all=%d groups=%d day=%d%n",m.rows,all.size(),groups.size(),day.size());
+        assertTrue(WindowsCatalog.search(db,"בניין עדי עד",null,null,sources,false,()->false)
+                .stream().noneMatch(t->t.id().equals("n:8pb5k4")));
+        var library=new WindowsLibrary(dir);
+        assertEquals("ניגון",library.save("ניגון",all));
+        assertEquals("ניגון (2)",library.save("ניגון",groups));
+        assertEquals(all,library.open("ניגון"));
+        assertEquals(groups,library.open("ניגון (2)"));
+        assertTrue(all.stream().anyMatch(t->t.durationMs()>0));
+        assertEquals("שלישי",library.save("שלישי",groups));
+        assertEquals("ניגון (3)",library.rename("שלישי","ניגון"));
+        assertEquals(groups,library.open("ניגון (3)"));
+        assertEquals("שינוי",library.rename("ניגון (3)","שינוי"));library.remove("שינוי");
+        library.remove("ניגון");
+        assertEquals(List.of("ניגון (2)"),library.names());
+        library.record(all.get(0),db);
+        assertTrue(new WindowsLibrary(dir).downloaded().containsKey(all.get(0).key()));
+        Files.writeString(db,"broken");
+        assertNull(new WindowsCatalog(dir).snapshot());
+    }
+}
