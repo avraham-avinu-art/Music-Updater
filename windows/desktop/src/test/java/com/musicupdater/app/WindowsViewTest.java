@@ -46,6 +46,13 @@ public class WindowsViewTest {
         SwingUtilities.invokeAndWait(()->{
             WindowsView.theme();
             var v=new WindowsView();
+            var field=new javax.swing.JTextField("5120");
+            var presets=(javax.swing.JPanel)WindowsView.quotaPresets(field,1024,5120,10240,20480).getComponent(0);
+            assertEquals(WindowsView.ACTIVE,presets.getComponent(1).getBackground());
+            ((javax.swing.JButton)presets.getComponent(3)).doClick(0);
+            assertEquals("20480",field.getText());
+            field.setText("12345");
+            assertEquals(WindowsView.BG,presets.getComponent(3).getBackground());
             v.priority("news");
             v.ranks.get(1).setSelectedIndex(4);
             assertEquals("news,bot",v.priority());

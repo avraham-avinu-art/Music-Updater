@@ -212,6 +212,24 @@ final class WindowsView extends JPanel {
         return new WindowsLimits(current.daily(),current.monthly(),current.reset(),Integer.parseInt(maximumMb.getText().strip()),
             Integer.parseInt(deferMb.getText().strip()),Arrays.asList(excluded.getText().split(",")));
     }
+    static JPanel quotaPresets(JTextField field,int... sizes){
+        JButton[] buttons=new JButton[sizes.length];
+        for(int i=0;i<sizes.length;i++){
+            int size=sizes[i];
+            var button=actionButton(size<1024?"quota_mb":"quota_gb",false,size<1024?size:size/1024);
+            button.addActionListener(e->field.setText(Integer.toString(size)));
+            buttons[i]=button;
+        }
+        Runnable mark=()->{
+            for(int i=0;i<sizes.length;i++){
+                boolean active=Integer.toString(sizes[i]).equals(field.getText().strip());
+                buttons[i].setBackground(active?ACTIVE:BG);
+                buttons[i].setForeground(active?ACCENT:INK);
+            }
+        };
+        onText(field,mark);mark.run();
+        return band(buttons);
+    }
     private static void limitField(JPanel group,String key,JTextField field){
         input(field);field.setHorizontalAlignment(SwingConstants.CENTER);
         JLabel title=label(tr(key),INK,16);title.setLabelFor(field);title.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -464,8 +482,8 @@ final class WindowsView extends JPanel {
     private boolean isNavigation(String key){
         return java.util.Arrays.asList("home","search","library","sources","journal","settings").contains(key);
     }
-    static JButton actionButton(String key,boolean nav){
-        JButton b=new JButton(tr(key.startsWith("back_")?"back_settings":key)){
+    static JButton actionButton(String key,boolean nav,Object... values){
+        JButton b=new JButton(tr(key.startsWith("back_")?"back_settings":key,values)){
             @Override protected void paintComponent(Graphics g){
                 ((Graphics2D)g).setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
@@ -875,11 +893,11 @@ final class WindowsView extends JPanel {
         duplicates.add(band(scheduleHint("words_help")));input(excluded);duplicates.add(band(excluded));
         duplicates.add(band(button("apply_filters")));
         JPanel packages=card();
-        packages.add(band(section("archive_options","entry_folder")));
+        packages.add(band(section("archive_options","entry_archive")));
         line(packages,archives);line(packages,unpack);line(packages,removeZip);
         packages.add(band(scheduleHint("archive_help")));
         archiveControls();
-        JPanel reference=card();reference.add(band(section("reference_section","entry_folder")));
+        JPanel reference=card();reference.add(band(section("reference_section","entry_folder_scan")));
         line(reference,compareBytes);
         reference.add(band(scheduleHint("reference_note")));
         reference.add(band(scheduleHint("reference_fallback")));
@@ -888,7 +906,10 @@ final class WindowsView extends JPanel {
         referenceBusy(false);
         JPanel quota=card();quota.add(band(section("quota","entry_network_quota")));
         usageLine.setHorizontalAlignment(SwingConstants.RIGHT);quota.add(band(usageLine));
-        limitField(quota,"daily_limit",dailyMb);limitField(quota,"monthly_limit",monthlyMb);
+        limitField(quota,"daily_limit",dailyMb);
+        quota.add(quotaPresets(dailyMb,100,500,1024,2048));
+        limitField(quota,"monthly_limit",monthlyMb);
+        quota.add(quotaPresets(monthlyMb,1024,5120,10240,20480));
         limitField(quota,"reset_limit",resetDay);
         quota.add(band(scheduleHint("quota_hint")));quota.add(band(button("apply_quota")));
         JPanel catalogPanel=card();
@@ -910,8 +931,8 @@ final class WindowsView extends JPanel {
         preference(menu,"schedule","entry_time",updates);
         preference(menu,"storage","entry_folder",storage);
         preference(menu,"filtering","entry_shield",duplicates);
-        preference(menu,"reference_section","entry_folder",reference);
-        preference(menu,"archive_options","entry_folder",packages);
+        preference(menu,"reference_section","entry_folder_scan",reference);
+        preference(menu,"archive_options","entry_archive",packages);
         preference(menu,"quota","entry_network_quota",quota);
         preference(menu,"appearance","entry_theme",appearance);
         preference(menu,"computer","nav_settings",computer);
@@ -948,7 +969,7 @@ final class WindowsView extends JPanel {
         }
         src.add(grid);
         JPanel ordering=card();
-        ordering.add(band(section("preferred_source","nav_sources")));
+        ordering.add(band(section("preferred_source","entry_switch_source")));
         ordering.add(band(scheduleHint("priority_help")));
         for(int i=0;i<4;i++){
             int slot=i;
@@ -1011,7 +1032,7 @@ final class WindowsView extends JPanel {
         library.setFixedCellWidth(800);library.setFixedCellHeight(82);
         JPanel fileCard=listCard();
         JLabel fileName=label("",INK,16),filePath=label("",FAINT,14);
-        fileName.setIcon(icon("entry_folder","b69fff",20));
+        fileName.setIcon(icon("track_note","b69fff",20));
         fileName.setHorizontalTextPosition(SwingConstants.LEFT);
         for(JLabel field:List.of(fileName,filePath)){
             field.putClientProperty("html.disable",Boolean.TRUE);

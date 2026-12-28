@@ -582,7 +582,7 @@ public final class WindowsApp {
         LocalDate today=LocalDate.now(WindowsCatalog.ZONE);
         WindowsLimits rules=limits;
         LocalDate start=o.from==null?today.minusDays(o.days):o.from;
-        var rows=start.isAfter(today)?List.<Track>of():rules.updates(WindowsCatalog.search(snap.db(),"",start,today,
+        var rows=start.isAfter(today)?List.<Track>of():rules.prioritize(WindowsCatalog.search(snap.db(),"",start,today,
                 o.sources,o.grouped,o.exact,o.smaller,o.preferred,rules,o.archives,cancel::get));
         ui(()->{home=rows;if(view.screen.equals("home"))display(rows);});
         if(problem!=null)status(problem);

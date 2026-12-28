@@ -292,4 +292,6 @@
 <string name="fixed_start">עדכון מתאריך קבוע</string>
 <string name="priority_help">כשסינון הכפילויות פעיל ושיר מופיע בכמה מקורות, תוצג הגרסה מהמקור הראשון שזמין לפי הסדר שבחרתם.</string>
 <string name="priority_slot">עדיפות %d</string>
+<string name="quota_mb">‏%d מ״ב</string>
+<string name="quota_gb">‏%d ג״ב</string>
 </resources>

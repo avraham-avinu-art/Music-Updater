@@ -30,8 +30,8 @@ public class WindowsLimitsTest {
         var big=song("שירים",7*MB);
         var unknown=song("חדש",0);
         var songs=List.of(big,song("שִיר - חדש",888),small,song("live!",55),unknown,song("album",9*MB));
-        assertEquals(List.of(small,unknown,big),limits.updates(songs));
-        assertEquals(songs,WindowsLimits.DEFAULT.updates(songs));
+        assertEquals(List.of(small,unknown,big),limits.prioritize(songs.stream().filter(limits::accept).toList()));
+        assertEquals(songs,WindowsLimits.DEFAULT.prioritize(songs.stream().filter(WindowsLimits.DEFAULT::accept).toList()));
         var news=new WindowsCatalog.Track("news","1","","title","",0,MB,1,"audio/mpeg","","");
         var bot=new WindowsCatalog.Track("bot","2","","title","",0,2*MB,1,"audio/mpeg","","");
         assertTrue(WindowsCatalog.prefer(bot,news,"shmil,bot,news",true));
