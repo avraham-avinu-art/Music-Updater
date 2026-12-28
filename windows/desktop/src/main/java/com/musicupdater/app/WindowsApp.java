@@ -37,6 +37,8 @@ public final class WindowsApp {
     private volatile WindowsDestination dest;
     private volatile boolean automatic;
     private volatile long nextCheck;
+    private volatile WindowsSchedule timetable;
+    private volatile boolean inWindow;
     private final JFrame frame=new JFrame(tr("app"));
     private final FileChannel lockFile;
     private List<Track> home=List.of(),search=List.of();
@@ -61,8 +63,18 @@ public final class WindowsApp {
         });
         setupTray(icon);loadSettings();bind();
         if(!startup||tray==null)frame.setVisible(true);
-        worker.scheduleWithFixedDelay(this::tick,5,5,TimeUnit.SECONDS);
-        if(automatic)autoUpdate();else refresh(catalog.snapshot()==null);
+        // ScheduledExecutor suppresses all subsequent ticks after an uncaught
+        // exception, including the next volume reconnect event.
+        worker.scheduleWithFixedDelay(()->{
+            try{tick();}catch(RuntimeException failed){status("error");}
+        },5,5,TimeUnit.SECONDS);
+        if(automatic){
+            autoUpdate();
+            if(!inWindow&&catalog.snapshot()!=null)run(()->{
+                recent(false);
+                if(automatic&&!inWindow)status("waiting_schedule");
+            });
+        }else refresh(catalog.snapshot()==null);
     }
     private void setupTray(Image image){
         if(!SystemTray.isSupported())return;
@@ -91,6 +103,9 @@ public final class WindowsApp {
         view.auto.setSelected(dest!=null&&prefs.getBoolean("auto",false));
         view.startup.setSelected(prefs.getBoolean("startup",false));
         view.filter.setSelected(prefs.getBoolean("filter",true));
+        timetable=new WindowsSchedule(prefs.getInt("weekdays",127),prefs.getInt("startSlot",0),
+                prefs.getInt("endSlot",0),prefs.getInt("interval",60));
+        view.schedule(timetable);
         view.days.setValue(Math.max(0,Math.min(365,prefs.getInt("days",1))));
         view.sources.forEach((k,b)->b.setSelected(prefs.getBoolean(k,true)));options();
     }
@@ -103,7 +118,11 @@ public final class WindowsApp {
         Set<String> sources=new LinkedHashSet<>();
         view.sources.forEach((k,b)->{prefs.putBoolean(k,b.isSelected());if(b.isSelected())sources.add(k);});
         settings=new Options(Set.copyOf(sources),view.filter.isSelected(),(int)view.days.getValue());
-        automatic=view.auto.isSelected();view.automatic(automatic);prefs.putBoolean("auto",automatic);
+        automatic=view.auto.isSelected();
+        view.automatic(automatic);
+        if(automatic&&!timetable.allows(LocalDateTime.now()))showWindow(false);
+        if(!automatic&&view.status.getText().equals(tr("waiting_schedule")))view.status.setText(" ");
+        prefs.putBoolean("auto",automatic);
         prefs.putBoolean("filter",settings.grouped);prefs.putInt("days",settings.days);
         if(!automatic)reconnect.cancel();
     }
@@ -205,6 +224,10 @@ public final class WindowsApp {
         a.get("all").addActionListener(e->manual(view.rows.tracks));
         a.get("select").addActionListener(e->manual(Arrays.stream(view.results.getSelectedRows()).mapToObj(view.rows.tracks::get).toList()));
         a.get("choose").addActionListener(e->selectFolder());
+        for(var day:view.weekdays)day.addActionListener(e->{
+            if(Arrays.stream(view.weekdays).anyMatch(AbstractButton::isSelected))saveSchedule();
+        });
+        for(var field:List.of(view.startAt,view.endAt,view.period))field.addActionListener(e->saveSchedule());
         view.days.addChangeListener(e->options());
         view.filter.addActionListener(e->{options();checkCopies();});
         view.sources.values().forEach(b->b.addActionListener(e->options()));
@@ -405,6 +428,11 @@ public final class WindowsApp {
         Set<String> known=new HashSet<>(library.downloaded().keySet());
         for(Track t:rows){
             if(cancel.get()||auto&&!automatic){status("stopped");return;}
+            if(auto&&!timetable.allows(LocalDateTime.now())){
+                nextCheck=System.nanoTime();
+                showWindow(false);
+                status("waiting_schedule");return;
+            }
             position++;
             if(!retry&&(auto||settings.grouped)&&known.contains(t.key())){skipped++;continue;}
             if(target.locate(WindowsDestination.SYSTEM).isEmpty()){
@@ -425,8 +453,30 @@ public final class WindowsApp {
         }
         status("done",saved,failed,skipped);
     }
+    private void saveSchedule(){
+        WindowsSchedule plan=view.schedule();
+        if(plan.equals(timetable))return;
+        prefs.putInt("weekdays",plan.mask());prefs.putInt("startSlot",plan.start());
+        prefs.putInt("endSlot",plan.end());prefs.putInt("interval",plan.minutes());
+        timetable=plan;
+        nextCheck=System.nanoTime();
+        if(automatic)showWindow(plan.allows(LocalDateTime.now()));
+    }
+    private void showWindow(boolean active){
+        inWindow=active;
+        ui(()->{
+            view.actions.get("update_now").setVisible(!automatic||!inWindow);
+            if(automatic&&!inWindow&&!running.get())view.status.setText(tr("waiting_schedule"));
+        });
+    }
     private void tick(){
         if(!automatic||running.get())return;
+        boolean allowed=timetable.allows(LocalDateTime.now());
+        if(allowed!=inWindow){
+            showWindow(allowed);
+            if(allowed&&timetable.minutes()<1440)nextCheck=System.nanoTime();
+        }
+        if(!allowed)return;
         if(reconnect.pending()){
             reconnect.poll(dest,WindowsDestination.SYSTEM).ifPresent(path->{
                 prefs.put("path",path.toString());
@@ -437,10 +487,12 @@ public final class WindowsApp {
     }
     private void autoUpdate(){
         if(!automatic)return;
-        if(running.get()){nextCheck=System.nanoTime();return;}
-        nextCheck=System.nanoTime()+TimeUnit.HOURS.toNanos(1);
+        boolean active=timetable.allows(LocalDateTime.now());
+        showWindow(active);
+        if(!active||running.get()){nextCheck=System.nanoTime();return;}
+        nextCheck=System.nanoTime()+TimeUnit.MINUTES.toNanos(timetable.minutes());
         run(()->{
-            if(!automatic)return;
+            if(!automatic||!timetable.allows(LocalDateTime.now()))return;
             if(dest==null||dest.locate(WindowsDestination.SYSTEM).isEmpty()){
                 reconnect.missed();status("waiting");return;
             }

@@ -89,6 +89,22 @@ public class WindowsViewTest {
                         for(String item:java.util.List.of("schedule","storage","filtering","computer")){
                             v.actions.get(item).doClick(0);layout(v);
                             assertTrue(v.actions.get("back_"+item).getParent().getParent().getParent().isVisible());
+                            if(item.equals("schedule")){
+                                v.schedule(new WindowsSchedule(1,0,0,60));
+                                v.weekdays[0].doClick(0);
+                                assertTrue(v.weekdays[0].isSelected());
+                                var plan=new WindowsSchedule(63,33,88,120);
+                                v.schedule(plan);
+                                assertEquals(plan,v.schedule());
+                                layout(v);
+                                assertTrue(v.period.getWidth()>=v.period.getPreferredSize().width);
+                                BufferedImage screen=new BufferedImage(size[0],size[1],BufferedImage.TYPE_INT_RGB);
+                                Graphics2D pen=screen.createGraphics();v.printAll(pen);pen.dispose();
+                                try{
+                                    Path path=Files.createDirectories(Path.of("build","screens"));
+                                    javax.imageio.ImageIO.write(screen,"PNG",path.resolve("schedule"+size[0]+".png").toFile());
+                                }catch(Exception e){throw new IllegalStateException(e);}
+                            }
                             v.actions.get("back_"+item).doClick(0);layout(v);
                         }
                     }
