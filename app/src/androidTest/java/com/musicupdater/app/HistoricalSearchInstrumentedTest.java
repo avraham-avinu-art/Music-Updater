@@ -225,6 +225,28 @@ public final class HistoricalSearchInstrumentedTest {
             assertFalse(store.applySearchDetails(query,song,10000,9000,now,()->true));
         }finally{store.clearSearch();}
     }
+    @Test public void repeatedRowsWithinAndAcrossBatchesRetainMeasurements()throws Exception{
+        Store db=Store.get(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        String query="qa batch";
+        java.util.List<Song> rows=new java.util.ArrayList<>();
+        for(int i=0;i<130;i++){
+            Song row=new Song();
+            row.source="nigun";row.id="qa:batch-"+(i==1||i==128?0:i);
+            row.url="https://example.org/"+row.id+".mp3";row.title="Song "+i;
+            if(i==0)row.size=75000;
+            rows.add(row);
+        }
+        try{
+            db.beginSearch(query);
+            db.appendSearchResults(query,rows,null,"");
+            Song refreshed=db.searchSizeCandidate(query,"qa:batch-0");
+            assertEquals(75000,refreshed.size);
+            assertEquals("Song 128",refreshed.title);
+            AppSettings settings=new AppSettings();settings.filterDuplicates=false;
+            assertEquals(128,db.visibleSearchCount(settings,query));
+            assertEquals(0,db.visibleSearchCount(settings,"stale query"));
+        }finally{db.clearSearch();}
+    }
     @Test public void savedResultsIncludeEveryPageAndSurviveClearingAndRenaming() throws Exception {
         Store db=Store.get(InstrumentationRegistry.getInstrumentation().getTargetContext());
         String query="qa saved list";
@@ -494,6 +516,7 @@ public final class HistoricalSearchInstrumentedTest {
                 store.beginSearch(query);
                 store.appendSearchResults(query,java.util.Arrays.asList(archived,live),null,"");
                 store.finishSearch(query,"complete","fixture");
+                assertEquals(1,store.visibleSearchCount(settings,query));
                 Store.SongPage page=store.nativeSearchPage(settings,0,"relevance");
                 assertEquals(2,page.info.getInt("rawTotal"));
                 assertEquals(1,page.info.getInt("total"));

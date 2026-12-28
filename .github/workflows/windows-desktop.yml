@@ -1,0 +1,60 @@
+name: Windows desktop verification
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/windows-desktop]
+    paths: ['windows/desktop/**', '.github/workflows/windows-desktop.yml']
+permissions:
+  contents: read
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Download the signed public catalog for offline tests
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP catalog
+          gh release download catalog-latest --pattern catalog.json --pattern catalog.sqlite.gz -D $fixture
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "WINDOWS_CATALOG_FIXTURE=$fixture" >> $env:GITHUB_ENV
+      - name: Test offline search, file validation, storage and desktop layouts
+        shell: pwsh
+        run: .\gradlew.bat -p windows/desktop --no-daemon test installDist
+      - name: Package and exercise the actual Windows launcher
+        shell: pwsh
+        working-directory: windows/desktop
+        run: |
+          jpackage --type app-image --input build/install/MusicUpdater/lib --dest build/package --name MusicUpdater --main-jar MusicUpdater.jar --main-class com.musicupdater.app.WindowsApp --add-modules java.desktop,java.sql,java.prefs,java.naming,jdk.crypto.ec,jdk.unsupported,jdk.charsets
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $exe = Resolve-Path build/package/MusicUpdater/MusicUpdater.exe
+          $env:WINDOWS_SCREEN_REPORT = (Resolve-Path build/screens).Path
+          $p = Start-Process -FilePath $exe -ArgumentList @('--smoke-test', ('"' + $env:WINDOWS_CATALOG_FIXTURE + '"')) -PassThru
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw 'Launcher timeout' }
+          if ($p.ExitCode -ne 0) { throw "Launcher exit code $($p.ExitCode)" }
+          Compress-Archive -Path build/package/MusicUpdater -DestinationPath build/MusicUpdater-windows-x64.zip
+          Get-FileHash build/MusicUpdater-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-test-report
+          path: |
+            windows/desktop/build/screens/
+            windows/desktop/build/test-results/test/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-app-test-only
+          path: windows/desktop/build/MusicUpdater-windows-x64.zip

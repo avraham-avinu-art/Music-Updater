@@ -15,6 +15,7 @@ import org.json.JSONObject;
 /** Authenticated, bounded catalog transport. It never replaces a live archive.
  * A verified staged SQLite file is handed to the archive transaction separately. */
 final class CatalogDeliveryPackage {
+    static final String SCHEMA="20261203-ready-v29";
     static final String FORMAT="music-updater-catalog-v1";
     static final String CERTIFICATE_SHA256="bc2d55ac34f9558f399586ea60e02f3e9b8d11e38146f1d613cfb56cf77d83f4";
     static final String RELEASE_BASE="https://github.com/avraham-avinu-art/Music-Updater/releases/download/";
@@ -26,10 +27,10 @@ final class CatalogDeliveryPackage {
         final String generation,dbSha256,gzipSha256,catalogCommit,scanCommit,buildCommit;
         final long publishedAt,verifiedAt,dbBytes,gzipBytes,rows;
         Manifest(JSONObject j,long now) throws Exception {
-            if(!FORMAT.equals(j.getString("format"))||!CatalogAnalysis.SNAPSHOT_FORMAT.equals(j.getString("schema")))
+            if(!FORMAT.equals(j.getString("format"))||!SCHEMA.equals(j.getString("schema")))
                 throw new GeneralSecurityException("Incompatible catalog schema");
             generation=j.getString("generation");
-            if(!generation.matches(java.util.regex.Pattern.quote(CatalogAnalysis.SNAPSHOT_FORMAT)+"-[0-9a-f]{64}"))
+            if(!generation.matches(java.util.regex.Pattern.quote(SCHEMA)+"-[0-9a-f]{64}"))
                 throw new GeneralSecurityException("Invalid generation");
             dbSha256=hexField(j,"dbSha256",64);gzipSha256=hexField(j,"gzipSha256",64);
             catalogCommit=hexField(j,"catalogCommit",40);scanCommit=hexField(j,"scanCommit",40);buildCommit=hexField(j,"buildCommit",40);
