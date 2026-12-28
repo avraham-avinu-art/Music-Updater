@@ -89,7 +89,7 @@ final class WindowsReferences {
                 if(r.next()){original=r.getString(1);digest=r.getString(2);}
             }
         }catch(SQLException ignored){return null;}
-        String generated=WindowsDownloads.safeName(track.name())+".mp3";
+        String generated=WindowsDownloads.safeName(track.name())+WindowsDownloads.extension(track);
         for(Path file:files){
             if(stop.getAsBoolean())return null;
             String name=file.getFileName().toString();

@@ -68,7 +68,7 @@
 <string name="exit">יציאה</string>
 <string name="background">מזעור לאזור ההודעות</string>
 <string name="first_error">לא ניתן לפתוח את מסד הנתונים המקומי</string>
-<string name="format">התצוגה וההורדה בגרסת הניסיון מוגבלות לקובצי MP3 מהקטלוג הציבורי.</string>
+<string name="format">התצוגה וההורדה בגרסת הניסיון מוגבלות לקובצי MP3 ו־M4A מהקטלוג הציבורי.</string>
 <string name="empty_library">כאן יופיעו השירים שהורדתם או מצאתם בסריקה</string>
 <string name="saved_help">שמרו את רשימת התוצאות המלאה ופתחו אותה גם ללא חיבור לרשת.</string>
 <string name="cancel">ביטול</string>
@@ -234,14 +234,14 @@
 <string name="limit_file">גודל קובץ מרבי במ״ב</string>
 <string name="defer_file">דחייה לסוף התור מעל מ״ב</string>
 <string name="words_help">מילים וביטויים לסינון בעדכונים בלבד, בהפרדה בפסיקים. אפס בשדות הנפח מבטל את ההגבלה.</string>
-<string name="quota_hint">אפס מבטל את המכסה. נספרים רק קובצי שירים שנשמרו בהצלחה במחשב מגרסה זו ואילך.</string>
+<string name="quota_hint">אפס מבטל את המכסה. נספרים רק קובצי שירים שנשמרו בהצלחה במחשב מגרסת ניסיון 8 ואילך.</string>
 <string name="quota_full">מכסת ההורדות נוצלה במלואה.</string>
 <string name="apply_quota">שמירת המכסות</string>
 <string name="apply_filters">שמירת הגדרות הסינון</string>
 <string name="limits_saved">ההגדרות נשמרו</string>
 <string name="invalid_limits">הזינו נפח שלם ולא שלילי, יום בין 1 ל־31 ועד 100 ביטויים באורך עד 64 תווים.</string>
 <string name="hebrew_dates">הצגת תאריכים עבריים</string>
-<string name="dates_help">בחיפוש לפי תאריך מוצג גם התאריך העברי המתאים לטווח שהוקלד.</string>
+<string name="dates_help">כשהאפשרות פעילה, בוחרים יום, חודש ושנה עבריים בחיפוש. החלפת לוח השנה שומרת על הטווח שנבחר.</string>
 <string name="appearance">תצוגה</string>
 <string name="row_density">צפיפות רשימת השירים</string>
 <string name="compact">צפופה</string>
@@ -272,4 +272,11 @@
 <string name="stop_reference">עצירת הסריקה</string>
 <string name="clear_reference">איפוס זיכרון הסריקה</string>
 <string name="confirm_clear_reference">לנקות את רשימת הקבצים שנסרקו? השירים עצמם יישארו במחשב.</string>
+<string name="desktop_version">@DESKTOP_VERSION@</string>
+<string name="current_desktop">הגרסה הנוכחית: %s</string>
+<string name="desktop_check">בדיקת עדכון לתוכנה</string>
+<string name="desktop_current">מותקנת הגרסה העדכנית של התוכנה.</string>
+<string name="desktop_available">גרסת ניסיון %d זמינה. המתקין אינו חתום. לפתוח את דף ההורדה ב־GitHub?</string>
+<string name="desktop_check_failed">לא ניתן לבדוק כעת אם יש עדכון לתוכנה.</string>
+<string name="desktop_open_failed">לא ניתן לפתוח את דף ההורדה בדפדפן.</string>
 </resources>

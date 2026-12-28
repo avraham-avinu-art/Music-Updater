@@ -44,3 +44,9 @@ jobs:
             adb install -r deliver/native-debug.apk
             adb install -r deliver/native-tests.apk
             bash .github/catalog/search-frame.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: search-timing-${{ matrix.api }}-${{ github.run_attempt }}
+          path: online/
+          retention-days: 7

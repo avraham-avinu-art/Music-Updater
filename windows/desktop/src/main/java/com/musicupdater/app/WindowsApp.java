@@ -331,6 +331,21 @@ public final class WindowsApp {
             retryCatalogAfter=0;
         });
         a.get("check_catalog").addActionListener(e->refresh(true));
+        a.get("desktop_check").addActionListener(e->run(()->{
+            try{
+                int latest=WindowsUpdates.check(cancel::get);
+                if(cancel.get()){status("stopped");return;}
+                if(latest<=WindowsUpdates.installed()){status("desktop_current");return;}
+                ui(()->{
+                    if(WindowsDialogs.confirm(frame,"desktop_check",tr("desktop_available",latest))){
+                        worker.execute(()->{
+                            try{Desktop.getDesktop().browse(WindowsUpdates.release(latest));}
+                            catch(Exception failed){status("desktop_open_failed");}
+                        });
+                    }
+                });
+            }catch(Exception ex){status(cancel.get()?"stopped":"desktop_check_failed");}
+        }));
         a.get("refresh").addActionListener(e->refresh(true));
         a.get("find").addActionListener(e->find());
         a.get("save").addActionListener(e->{

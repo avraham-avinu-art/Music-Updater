@@ -12,9 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      REV: a8fb8560142ccf6a1904d27707b7ccf9adaf81e3
-      RUN: '52335102397'
-      TAG: windows-preview-8
+      REV: 63a01b06adad5e7da495e25d29d781ff2b1f1111
+      RUN: '52352632283'
+      TAG: windows-preview-10
       FILE: MusicUpdater-Setup-x64.exe
     steps:
       - uses: actions/checkout@v4
@@ -25,7 +25,7 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq '.object.sha')" = "$REV"
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = false ]; then exit 0; fi
           gh run download "$RUN" -n desktop-app-test-only
-          echo "e46b779c7ad4e588ecefec411d0da3b0d1babc847c9235fb6a4d27d696d7aa0e  $FILE" > SHA256SUMS.txt
+          echo "6feb4c9a43408579de508f24de3a9523fbcc4abcc61a665a056a4ecbff06d278  $FILE" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           gh release upload "$TAG" "$FILE" SHA256SUMS.txt
           gh release download "$TAG" -D checked

@@ -80,11 +80,14 @@ public final class SongSearch {
     // literal-only rows. Original metadata and alternative parsed names coexist.
     static boolean preparedDocument(String text) { return text != null && text.startsWith("\n"); }
     static boolean sameDocumentInputs(Song song,JSONObject saved){
-        String filename=saved.optString("fileName");
-        if(filename.isEmpty())filename=saved.optString("sourceTitle");
-        if(filename.isEmpty())filename=saved.optString("title");
-        return song.title.equals(saved.optString("title"))&&song.artist.equals(saved.optString("artist"))
-                &&song.album.equals(saved.optString("album"))&&song.identityFilename().equals(filename);
+        return sameDocumentInputs(song,saved.optString("title"),saved.optString("artist"),
+                saved.optString("album"),saved.optString("sourceTitle"),saved.optString("fileName"));
+    }
+    static boolean sameDocumentInputs(Song song,String title,String artist,String album,String sourceTitle,String filename){
+        if(filename.isEmpty())filename=sourceTitle;
+        if(filename.isEmpty())filename=title;
+        return song.title.equals(title)&&song.artist.equals(artist)
+                &&song.album.equals(album)&&song.identityFilename().equals(filename);
     }
     static String document(Song song) {
         JSONObject a=CatalogAnalysis.prepare(song);

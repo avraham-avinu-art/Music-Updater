@@ -17,8 +17,23 @@ for mode in online offline; do
   fi
   sleep 6
   adb logcat -c
+  # Preserve evidence while the activity is still running. Instrumentation
+  # tears down its window before the shell can inspect a failed assertion.
+  (
+    for n in 1 2 3; do
+      sleep 5
+      adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp|ANR in ' >"online/$mode-focus-$n.txt" || true
+    done
+  ) &
+  observer=$!
   adb shell am instrument -w -r -e timing "$mode" -e class com.musicupdater.app.SearchTimingTest com.musicupdater.app.test/androidx.test.runner.AndroidJUnitRunner | tee "online/$mode.txt"
+  wait "$observer"
   adb logcat -d -s NativeQA:I CatalogQA:I MusicUpdater:W
-  grep -E '^OK \(1 test\)' "online/$mode.txt" || result=1
+  if ! grep -E '^OK \(1 test\)' "online/$mode.txt"; then
+    result=1
+    cat online/"$mode"-focus-*.txt
+    adb logcat -d -s ActivityManager:E AndroidRuntime:E >"online/$mode-errors.txt" || true
+    adb exec-out screencap -p >"online/$mode-after-failure.png" || true
+  fi
 done
 exit "$result"
