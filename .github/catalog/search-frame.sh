@@ -16,13 +16,14 @@ for mode in online offline; do
     bash scripts/qa/set-mobile-data.sh disable
   fi
   sleep 6
+  python3 scripts/qa/check-launcher-dialog.py "$mode-launcher"
   adb logcat -c
   # Preserve evidence while the activity is still running. Instrumentation
   # tears down its window before the shell can inspect a failed assertion.
   (
     for n in 1 2 3; do
       sleep 5
-      adb shell dumpsys window windows | grep -E 'mCurrentFocus|mFocusedApp|ANR in ' >"online/$mode-focus-$n.txt" || true
+      adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|ANR in ' >"online/$mode-focus-$n.txt" || true
     done
   ) &
   observer=$!
