@@ -21,6 +21,11 @@ done
 adb shell dumpsys power | grep -E "mWakefulness=Awake|Display Power: state=ON"
 adb install -r deliver/native-debug.apk
 adb install -r deliver/native-tests.apk
+# Exercise a populated browser on the shortest disposable CI emulator.
+if [[ "$PIXELS" == 480x640 && "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 30 ]]; then
+  adb shell appops set --uid "$pkg" MANAGE_EXTERNAL_STORAGE allow
+  adb shell mkdir -p /sdcard/Music/ /sdcard/Download/ /sdcard/Podcasts/
+fi
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 33 ]; then adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS; fi
 sdk="$(adb shell getprop ro.build.version.sdk | tr -d '\r')"
 # Do not use protected broadcasts on old Android versions. Disable the

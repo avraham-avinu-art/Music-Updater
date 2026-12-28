@@ -882,6 +882,31 @@ public final class ResponsiveNativeInstrumentedTest {
             }catch(Exception ex){throw new AssertionError(ex);}
         });
     }
+    private void checkSavedListBack(MainActivity activity,File dir) throws Exception {
+        NativeUi ui=actualUi(activity);
+        AtomicReference<android.app.AlertDialog> opened=new AtomicReference<>();
+        try(android.database.MatrixCursor cursor=new android.database.MatrixCursor(new String[]{"id","name","query","sort"})){
+            cursor.addRow(new Object[]{-1L,"י״א טבת תשפ״ו - י״ט טבת תשפ״ו","test","relevance"});
+            cursor.moveToFirst();
+            Store.SavedList list=new Store.SavedList(cursor);
+            ins.runOnMainSync(()->opened.set(ui.openBookmark(list)));
+        }
+        ins.waitForIdleSync();
+        android.app.AlertDialog dialog=opened.get();
+        try {
+            captureWindow(dir,"saved-list-actions");
+            ins.runOnMainSync(()->{
+                assertEquals(AppText.close,dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).getText().toString());
+                View delete=find(dialog.getWindow().getDecorView(),v->label(v,AppText.saved_search_delete));
+                assertNotNull(delete);
+                assertNotSame(delete,dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE));
+                dialog.onBackPressed();
+            });
+            ins.waitForIdleSync();
+            assertFalse(dialog.isShowing());
+        } finally {ins.runOnMainSync(dialog::dismiss);}
+    }
+
     private void checkDestinationChoice(MainActivity a,File dir) throws Exception {
         View change=waitView(a,v->"settings-change-destination".equals(v.getTag()));
         String prior=AppSettings.load(context).treeUri;
@@ -903,11 +928,27 @@ public final class ResponsiveNativeInstrumentedTest {
         ins.runOnMainSync(dialog::cancel);
         ins.waitForIdleSync();
         assertEquals(prior,AppSettings.load(context).treeUri);
-        if(SharedMusicDirectory.hasAccess(a)){
+        { // Even the permission error must leave the entire footer visible.
             NativeUi ui=actualUi(a);
             AtomicReference<LocalFolderPicker> picker=new AtomicReference<>();
             ins.runOnMainSync(()->picker.set(LocalFolderPicker.show(a,ui,false,f->fail("Unexpected selection"))));
-            try { ins.waitForIdleSync();SystemClock.sleep(600);captureWindow(dir,"local-directory-browser"); }
+            try {
+                ins.waitForIdleSync();SystemClock.sleep(600);captureWindow(dir,"local-directory-browser");
+                java.lang.reflect.Field browser=LocalFolderPicker.class.getDeclaredField("dialog");
+                browser.setAccessible(true);
+                android.app.AlertDialog browserDialog=(android.app.AlertDialog)browser.get(picker.get());
+                ins.runOnMainSync(()->{
+                    View root=browserDialog.getWindow().getDecorView();
+                    for(String title:new String[]{AppText.cancel,AppText.local_folder_picker_show_6,AppText.local_folder_picker_show_7}){
+                        View action=find(root,v->v instanceof Button && title.contentEquals(((Button)v).getText()));
+                        assertNotNull(title,action);
+                        if(action.getVisibility()==View.GONE)continue;
+                        Rect bounds=new Rect();
+                        assertTrue(title,action.getGlobalVisibleRect(bounds));
+                        assertTrue(title,bounds.height()>=action.getHeight()-1);
+                    }
+                });
+            }
             finally { ins.runOnMainSync(()->picker.get().close()); }
         }
     }
@@ -1348,6 +1389,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertEquals(AppText.saved_searches,bookmark.getContentDescription());
                         assertTrue(bookmark.getWidth()>=48*bookmark.getResources().getDisplayMetrics().density-1);
                     });
+                    checkSavedListBack(a,dir);
                     View modes=waitView(a,v->"reference-search-mode".equals(v.getTag()));
                     ins.runOnMainSync(()->{
                         assertTrue(((ViewGroup)modes).getChildAt(0).isSelected());
@@ -1427,10 +1469,11 @@ public final class ResponsiveNativeInstrumentedTest {
                         checkPanelIcon(root,"מצב השימוש הכללי",R.drawable.entry_usage_overview,seen);
                     }
                     else if(section==2){
-                        checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_time,seen);
-                        checkPanelIcon(root,AppText.search_options,R.drawable.nav_search,seen);
-                        checkPanelIcon(root,"בירור נפח ומשך הקבצים",R.drawable.entry_usage,seen);
-                        checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_download_preferences,seen);
+                        checkPanelIcon(root,AppText.settings_download_preferences,R.drawable.entry_download,seen);
+                        checkPanelIcon(root,AppText.search_options,R.drawable.entry_date,seen);
+                        checkPanelIcon(root,AppText.fallback_title,R.drawable.entry_switch_source,seen);
+                        checkPanelIcon(root,AppText.file_metadata_title,R.drawable.entry_file_info,seen);
+                        checkPanelIcon(root,AppText.schedule_h3,R.drawable.entry_file_filter,seen);
                         View merged=tagged(root,"version-and-size-preferences");
                         assertNotNull("Missing combined version/size settings card",merged);
                         assertEquals(1,countTagged(root,"version-and-size-preferences"));
@@ -1439,7 +1482,6 @@ public final class ResponsiveNativeInstrumentedTest {
                         assertNotNull("Maximum size must be in combined card",find(merged,v->label(v,AppText.quotas_max_file_mb+" (MB)")));
                         assertNull("Old independent size card remains",find(root,v->label(v,"סדר וסינון לפי נפח קובץ")));
                         checkPanelIcon(root,AppText.archive_title,R.drawable.entry_archive,seen);
-                        checkPanelIcon(root,AppText.page_options,R.drawable.nav_home,seen);
                     }
                     else if(section==3){
                         checkPanelIcon(root,"תיקיית שמירה וגישה לאחסון",R.drawable.entry_folder,seen);assertEquals("Duplicate storage card",1,countTagged(root,"storage-destination-card"));
@@ -1447,6 +1489,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         checkPanelIcon(root,AppText.storage_h2_2,R.drawable.entry_album_folders,seen);
                     }
                     else if(section==4){
+                        checkPanelIcon(root,AppText.page_options,R.drawable.entry_list_rows,seen);
                         checkPanelIcon(root,AppText.settings_appearance,R.drawable.entry_theme,seen);
                         checkPanelIcon(root,AppText.settings_display_options,R.drawable.entry_display_scale,seen);
                     }
@@ -1475,7 +1518,7 @@ public final class ResponsiveNativeInstrumentedTest {
                         View conditions=tagged(root,"schedule-conditions-card");
                         assertNotNull(conditions);
                         checkCompactSettingsRows(conditions,current,"compact-toggle-row",360);
-                        assertNull("Time-window explanation under unrelated condition",find(conditions,v->label(v,AppText.schedule_p)));
+                        assertNull("Time-window explanation under unrelated condition",find(conditions,v->label(v,AppText.schedule_p_2)));
                     }else if(section==1){
                         assertEquals("General usage summary duplicated or missing",1,countTagged(root,"general-usage-card"));
                         assertTrue("Usage total duplicated",countTagged(root,"general-usage-total")<=1);
@@ -1500,6 +1543,8 @@ public final class ResponsiveNativeInstrumentedTest {
                     }else if(section==5){
                         checkPanelIcon(root,AppText.settings_download_title_filter,R.drawable.entry_word_filter,seen);
                         checkPanelIcon(root,AppText.duplicate_checks,R.drawable.entry_shield,seen);
+                        assertNotNull(find(root,v->label(v,AppText.duplicate_level)));
+                        assertNotNull(find(root,v->label(v,AppText.duplicate_audio)));
                         checkPanelIcon(root,AppText.reference_scan_title,R.drawable.entry_folder_scan,seen);
                         View folder=tagged(root,"reference-folder-button");assertTrue(folder instanceof Button);completeText((Button)folder);
                         assertNotNull(tagged(root,"reference-scan-status"));

@@ -1,5 +1,7 @@
 # מעדכן music
 
+[הורדת הקטלוג היומי](https://github.com/avraham-avinu-art/Music-Updater/releases/download/catalog-latest/catalog.sqlite.gz) · [פרטי הקטלוג והחתימה](https://github.com/avraham-avinu-art/Music-Updater/releases/tag/catalog-latest)
+
 מעדכן music מוצא מוזיקה חדשה במקורות שבחרתם, מוריד אותה לפי ההגדרות שלכם ומסדר את הקבצים בתיקיות. אפשר לקבוע שעות עדכון, להגביל את נפח ההורדות ולמנוע הורדה של שירים שכבר קיימים או הורדו בעבר דרך האפליקציה.
 
 **נדרשים Android 8.0 ומעלה וחיבור לאינטרנט.**
