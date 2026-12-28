@@ -96,7 +96,7 @@ final class WindowsReferences {
             if(!compareBytes){
                 if(name.equalsIgnoreCase(original)||name.equalsIgnoreCase(generated))return file;
             }else if(digest!=null&&digest.matches("(?i)[0-9a-f]{32}")){
-                try(InputStream in=Files.newInputStream(file)){
+                try(InputStream in=Files.newInputStream(file,LinkOption.NOFOLLOW_LINKS)){
                     var before=WindowsCopies.Stamp.read(file);
                     var md=java.security.MessageDigest.getInstance("MD5");
                     byte[] block=new byte[65536];
@@ -115,8 +115,9 @@ final class WindowsReferences {
             if(stop.getAsBoolean())throw new InterruptedIOException();
             try{
                 var before=WindowsCopies.Stamp.read(file);
-                if(Files.mismatch(file,temp)==-1&&before.current()){remember(track,before);return true;}
-            }catch(IOException|SecurityException missing){/* Try remaining same-size files. */}
+                if(WindowsCopies.sameContents(file,temp,stop)&&before.current()){remember(track,before);return true;}
+            }catch(InterruptedIOException stopped){throw stopped;}
+            catch(IOException|SecurityException missing){/* Try remaining same-size files. */}
         }
         return false;
     }

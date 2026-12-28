@@ -45,4 +45,33 @@ public class WindowsCopiesTest {
         assertEquals(Set.of(b.toString()),copies.keySet());
         assertEquals(a,copies.get(b.toString()).keep().path());
     }
+    @Test public void walkMetadataSkipsUniqueSizesAndIgnoresReplacedFiles()throws Exception{
+        var a=file("first.mp3","music");
+        var b=file("second.mp3","music");
+        file("other.mp3","other recording");
+        List<WindowsCopies.Stamp> scanned=new ArrayList<>();
+        var scan=WindowsFolderScan.scan(tmp.getRoot().toPath(),()->false,n->{},scanned::add);
+        var fresh=WindowsCopies.find(scan.paths(),()->false);
+        var found=WindowsCopies.findScanned(scanned,()->false);
+        assertEquals(1,found.size());
+        assertEquals(fresh.keySet(),found.keySet());
+        assertTrue(WindowsCopies.findScanned(scanned,()->true).isEmpty());
+        Files.writeString(b,"new recording");
+        assertTrue(WindowsCopies.findScanned(scanned,()->false).isEmpty());
+        assertEquals("music",Files.readString(a));
+    }
+    @Test public void blockComparisonChecksCancellationAndTailBytes()throws Exception{
+        byte[] data=new byte[3*65536];
+        Path a=Files.write(tmp.newFile("first.mp3").toPath(),data);
+        Path b=Files.write(tmp.newFile("second.mp3").toPath(),data);
+        assertTrue(WindowsCopies.sameContents(a,b,()->false));
+        int[] polls={0};
+        assertThrows(java.io.InterruptedIOException.class,
+                ()->WindowsCopies.sameContents(a,b,()->++polls[0]==3));
+        Files.write(b,new byte[]{1},StandardOpenOption.APPEND);
+        assertFalse(WindowsCopies.sameContents(a,b,()->false));
+        data[data.length-1]=1;
+        Files.write(b,data);
+        assertFalse(WindowsCopies.sameContents(a,b,()->false));
+    }
 }

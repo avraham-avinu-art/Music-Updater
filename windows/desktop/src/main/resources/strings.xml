@@ -105,7 +105,6 @@
 <string name="criteria">אפשרויות חיפוש</string>
 <string name="search_results">תוצאות החיפוש</string>
 <string name="search_empty">כאן יופיעו תוצאות החיפוש</string>
-<string name="saved_title">רשימות תוצאות שמורות</string>
 <string name="enabled_source">נכלל בחיפוש ובעדכונים</string>
 <string name="disabled_source">המקור כבוי</string>
 <string name="library_count">%d מתוך %d שירים בספרייה</string>
