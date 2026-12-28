@@ -32,4 +32,17 @@ public class WindowsCopiesTest {
         assertFalse(pair.recycle(f->{called.set(true);return true;},()->false));
         assertFalse(called.get());
     }
+    @Test public void equalSamplesNeverProveEqualFiles() throws Exception {
+        byte[] bytes=new byte[1024*1024];
+        Path a=Files.write(tmp.newFile("a.mp3").toPath(),bytes);
+        Path b=Files.write(tmp.newFile("b.mp3").toPath(),bytes);
+        bytes[bytes.length-1]=1;
+        Path tail=Files.write(tmp.newFile("tail.mp3").toPath(),bytes);
+        bytes[bytes.length/2]=1;
+        Path middle=Files.write(tmp.newFile("middle.mp3").toPath(),bytes);
+        var files=List.of(a.toString(),tail.toString(),middle.toString(),b.toString());
+        var copies=WindowsCopies.find(files,()->false);
+        assertEquals(Set.of(b.toString()),copies.keySet());
+        assertEquals(a,copies.get(b.toString()).keep().path());
+    }
 }

@@ -68,7 +68,7 @@
 <string name="exit">יציאה</string>
 <string name="background">מזעור לאזור ההודעות</string>
 <string name="first_error">לא ניתן לפתוח את מסד הנתונים המקומי</string>
-<string name="format">התצוגה וההורדה בגרסת הניסיון מוגבלות לקובצי MP3 ו־M4A מהקטלוג הציבורי.</string>
+<string name="format">המקורות מציגים שירי MP3 ו־M4A מהקטלוג הציבורי. אפשר להוסיף קובצי ZIP לחיפוש ולעדכונים בהגדרות.</string>
 <string name="empty_library">כאן יופיעו השירים שהורדתם או מצאתם בסריקה</string>
 <string name="saved_help">שמרו את רשימת התוצאות המלאה ופתחו אותה גם ללא חיבור לרשת.</string>
 <string name="cancel">ביטול</string>
@@ -279,4 +279,12 @@
 <string name="desktop_available">גרסת ניסיון %d זמינה. המתקין אינו חתום. לפתוח את דף ההורדה ב־GitHub?</string>
 <string name="desktop_check_failed">לא ניתן לבדוק כעת אם יש עדכון לתוכנה.</string>
 <string name="desktop_open_failed">לא ניתן לפתוח את דף ההורדה בדפדפן.</string>
+<string name="archive_options">קבצים דחוסים</string>
+<string name="archives">הכללת קובצי ZIP בחיפוש ובעדכונים</string>
+<string name="unpack">חילוץ השירים לתיקייה נפרדת</string>
+<string name="remove_zip">מחיקת קובץ ה־ZIP לאחר חילוץ מוצלח</string>
+<string name="archive_help">אפשר לחלץ שירי MP3 ו־M4A לתיקייה בשם הפרסום. אם בחרתם חלוקה לחודשים, התיקייה תישמר בחודש המתאים. ללא חילוץ יישמר קובץ ה־ZIP בלבד.</string>
+<string name="archive_disabled">כדי להוריד קובץ ZIP יש להפעיל את האפשרות בהגדרות הקבצים הדחוסים.</string>
+<string name="archive_play">להשמעה יש להוריד את הקובץ ולחלץ את השירים.</string>
+<string name="zip_type">ZIP</string>
 </resources>

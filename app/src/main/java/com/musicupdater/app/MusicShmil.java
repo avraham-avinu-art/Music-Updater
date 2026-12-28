@@ -24,6 +24,8 @@ final class MusicShmil {
     static final String URL = "https://music.newsupdates.click/";
     private static final int MAX_HTML_CHARS = 6 * 1024 * 1024;
     private static final Pattern DECLARATION = Pattern.compile("(?m)^[\\t ]*(?:let|const|var)\\s+songsData\\s*=\\s*");
+    private static final Pattern DATE_ONLY=Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+    private static final Pattern DISPLAY_GAPS=Pattern.compile("[_\\s]+");
     private static final Pattern ID = Pattern.compile("[0-9]{1,20}");
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.ROOT)
             .withResolverStyle(ResolverStyle.STRICT);
@@ -128,9 +130,10 @@ final class MusicShmil {
         if (value == null) return null;
         String id = text(value, "id"), title = displayText(text(value, "title"));
         if (!ID.matcher(id).matches() || title.isEmpty() || SourceRepository.explicitVideo(title, "")) return null;
-        String url = audioUrl(text(value, "download_url"), title);
-        if (url.isEmpty()) url = audioUrl(text(value, "play_url"), title);
-        if (url.isEmpty()) return null;
+        AudioLink link = audioUrl(text(value, "download_url"), title);
+        if (link==null) link = audioUrl(text(value, "play_url"), title);
+        if (link==null) return null;
+        String url=link.url;
 
         Song song = new Song();
         song.size = Math.max(0, value.optLong("size", value.optLong("sizeBytes", 0)));
@@ -149,7 +152,7 @@ final class MusicShmil {
             int separator = title.indexOf(" - ");
             if (separator > 0) song.artist = title.substring(0, separator).trim();
         }
-        song.url = url; song.driveId = SourceRepository.driveFileId(url);
+        song.url = url; song.driveId = link.driveId;
         if (!song.driveId.isEmpty()) {
             song.resourceKey = SourceRepository.queryValue(url, "resourcekey");
             song.url = SourceRepository.driveDownloadUrl(song.driveId, song.resourceKey);
@@ -175,18 +178,21 @@ final class MusicShmil {
         return song.driveId.isEmpty() ? CoreRules.canonicalUrl(song.url) : "drive:" + song.driveId;
     }
 
-    private static String audioUrl(String value, String title) {
+    private record AudioLink(String url,String driveId) {}
+
+    private static AudioLink audioUrl(String value, String title) {
         String url = publicUrl(value);
-        if (url.isEmpty() || SourceRepository.explicitVideo(url, "")) return "";
+        if (url.isEmpty() || SourceRepository.explicitVideo(url, "")) return null;
         // Only an advertised audio file or a Drive file is accepted. YouTube/video pages
         // and malformed extensions never become audio through a guessed download route.
         // The source's legacy Drive titles include their real filename extension:
         // it has MP3, MP4, and even PDF rows in the same array.
-        if (!SourceRepository.driveFileId(url).isEmpty()) return (SourceRepository.isAudio(title, "") || CompressedFile.is(title,"")) ? url : "";
+        String driveId=SourceRepository.driveFileId(url);
+        if (!driveId.isEmpty()) return (SourceRepository.isAudio(title, "") || CompressedFile.is(title,"")) ? new AudioLink(url,driveId) : null;
         try {
             return new URL(url).getHost().equalsIgnoreCase("music.newsupdates.click")
-                    && (SourceRepository.isAudio(url, "") || CompressedFile.is(url,"")) ? url : "";
-        } catch (Exception invalid) { return ""; }
+                    && (SourceRepository.isAudio(url, "") || CompressedFile.is(url,"")) ? new AudioLink(url,driveId) : null;
+        } catch (Exception invalid) { return null; }
     }
 
     private static String publicUrl(String value) {
@@ -197,7 +203,7 @@ final class MusicShmil {
 
     private static LocalDate uploadDay(String value) {
         try {
-            if (value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) return LocalDate.parse(value);
+            if (DATE_ONLY.matcher(value).matches()) return LocalDate.parse(value);
             return LocalDateTime.parse(value, TIMESTAMP).toLocalDate();
         } catch (DateTimeParseException invalid) { return null; }
     }
@@ -205,7 +211,7 @@ final class MusicShmil {
     private static String text(JSONObject value, String key) {
         return value.isNull(key) ? "" : value.optString(key, "").trim();
     }
-    private static String displayText(String value) { return value.replaceAll("_+", " ").replaceAll("\\s+", " ").trim(); }
+    private static String displayText(String value) { return DISPLAY_GAPS.matcher(value).replaceAll(" ").trim(); }
     private static IOException schemaError(Exception cause) {
         return new UserMessage.Io(AppText.music_shmil_ioexception, cause);
     }

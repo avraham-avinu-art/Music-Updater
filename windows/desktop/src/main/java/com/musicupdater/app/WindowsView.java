@@ -51,6 +51,11 @@ final class WindowsView extends JPanel {
         return new WindowsSchedule(mask,startAt.getSelectedIndex(),endAt.getSelectedIndex(),
                 WindowsSchedule.PERIODS.get(period.getSelectedIndex()));
     }
+    final JCheckBox archives=check("archives"),unpack=check("unpack"),removeZip=check("remove_zip");
+    void archiveControls(){
+        unpack.setEnabled(archives.isSelected());
+        removeZip.setEnabled(archives.isSelected()&&unpack.isSelected());
+    }
     final JCheckBox hebrewDates=check("hebrew_dates"),preferSmaller=check("smaller_files"),exactGroups=check("exact_groups");
     static final List<String> preferenceKeys=List.of("no_preference","nigun","news","shmil","bot");
     final JComboBox<String> preferred=new JComboBox<>(preferenceKeys.stream().map(WindowsView::tr).toArray(String[]::new));
@@ -806,6 +811,11 @@ final class WindowsView extends JPanel {
         limitField(duplicates,"limit_file",maximumMb);limitField(duplicates,"defer_file",deferMb);
         duplicates.add(band(scheduleHint("words_help")));input(excluded);duplicates.add(band(excluded));
         duplicates.add(band(button("apply_filters")));
+        JPanel packages=card();
+        packages.add(band(section("archive_options","entry_folder")));
+        line(packages,archives);line(packages,unpack);line(packages,removeZip);
+        packages.add(band(scheduleHint("archive_help")));
+        archiveControls();
         JPanel reference=card();reference.add(band(section("reference_section","entry_folder")));
         line(reference,compareBytes);
         reference.add(band(scheduleHint("reference_note")));
@@ -838,6 +848,7 @@ final class WindowsView extends JPanel {
         preference(menu,"storage","entry_folder",storage);
         preference(menu,"filtering","entry_shield",duplicates);
         preference(menu,"reference_section","entry_folder",reference);
+        preference(menu,"archive_options","entry_folder",packages);
         preference(menu,"quota","entry_network_quota",quota);
         preference(menu,"appearance","entry_theme",appearance);
         preference(menu,"computer","nav_settings",computer);
