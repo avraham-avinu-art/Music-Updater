@@ -1,0 +1,32 @@
+name: Publish verified Windows preview
+on:
+  push:
+    branches: [codex/windows-desktop]
+    paths: [.github/workflows/windows-preview.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REV: 3e538b5024598a2c4fe3fb6a6079a8a7122869c9
+      RUN: '52229596593'
+      TAG: windows-preview-1
+      FILE: MusicUpdater-Windows-x64-preview-1.zip
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify tested package and publish unsigned trial once
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$RUN" --json headSha,conclusion --jq '.headSha+" "+.conclusion')" = "$REV success"
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          gh run download "$RUN" -n desktop-app-test-only
+          mv MusicUpdater-windows-x64.zip "$FILE"
+          echo "31afcc4db7747bd80c5f3ba7ba774a4b495c3e44be25243c68db8cb3ea9860ac  $FILE" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$TAG" --target "$REV" --prerelease --title 'מעדכן מיוזיק ל־Windows x64 · גרסת ניסיון 1 · ללא חתימה' --notes-file docs/windows-preview-1.md "$FILE" SHA256SUMS.txt
+          gh release download "$TAG" -D checked
+          cmp "$FILE" "checked/$FILE"
