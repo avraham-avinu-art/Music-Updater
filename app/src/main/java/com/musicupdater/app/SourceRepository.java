@@ -82,6 +82,9 @@ public final class SourceRepository {
     private final SharedPreferences history;
     private final Context appContext;
     private final TextFetcher textFetcher;
+    // Debug only. Each provider owns its repository. Never log URLs or search terms.
+    private long textRequestNanos;
+    private int textRequests;
     private final String searchKey;
     private static final ZoneId PUBLIC_CALENDAR_ZONE = ZoneId.of("Asia/Jerusalem");
     private long activeSearchFrom;
@@ -509,6 +512,8 @@ public final class SourceRepository {
     }
     private void loadOne(Result result, String id, String label, boolean enabled, Loader loader, SearchProgress progress, Batch localRows) throws Exception {
         long sourceStarted=System.nanoTime();
+        long loaderStarted=0,loaderEnded=0;
+        if(BuildConfig.DEBUG){textRequestNanos=0;textRequests=0;}
         NetClient.checkCancelled(cancelled);
         Batch batch = newBatch(id);
         if (!retainSearchSongs && progress != null) batch.streamedIds = new HashSet<>();
@@ -604,9 +609,13 @@ public final class SourceRepository {
                     // Subsequent transfers renew the shorter idle timer as data arrives.
                     boundNameTransfers=bounded;
                     try{
+                        if(BuildConfig.DEBUG)loaderStarted=System.nanoTime();
                         loader.load(batch);
                         NetClient.checkCancelled(cancelled);
-                    }finally{boundNameTransfers=false;}
+                    }finally{
+                        if(BuildConfig.DEBUG)loaderEnded=System.nanoTime();
+                        boundNameTransfers=false;
+                    }
                     if (archive != null) {
                         boolean complete = (search || localHistory) && (!name||nameDeltaFrom>0) && !batch.partial
                                 && batch.successfulPages > 0 && !"bot".equals(id);
@@ -669,6 +678,13 @@ public final class SourceRepository {
         if ("drive".equals(id)) state.put("folders", batch.folders);
         long elapsedMs=java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-sourceStarted);
         state.put("elapsedMs",elapsedMs);
+        if(BuildConfig.DEBUG&&appContext!=null&&loaderStarted!=0){
+            android.util.Log.i("CatalogQA","SOURCE_PHASES source="+id
+                    +" beforeLoaderMs="+(loaderStarted-sourceStarted)/1_000_000
+                    +" loaderMs="+(loaderEnded-loaderStarted)/1_000_000
+                    +" textRequests="+textRequests+" textRequestMs="+textRequestNanos/1_000_000
+                    +" afterLoaderMs="+(System.nanoTime()-loaderEnded)/1_000_000);
+        }
         if(appContext!=null&&enabled)android.util.Log.i("CatalogQA","SOURCE_SCAN source="+id+" elapsedMs="+elapsedMs
                 +" scanned="+batch.scanned+" matched="+batch.count()+" live="+attemptedLive+" status="+status);
         result.statuses.put(state);
@@ -713,6 +729,7 @@ public final class SourceRepository {
         NetClient.checkCancelled(cancelled);
         String blocked=searchNetworkBlockedReason();
         if(!blocked.isEmpty())throw new InterruptedIOException(blocked);
+        long requestStarted=BuildConfig.DEBUG?System.nanoTime():0;
         try{
             NetClient.CatalogProgress stop=new TransferProgress(
                     ()->cancelled.getAsBoolean()||!searchNetworkBlockedReason().isEmpty(),
@@ -723,6 +740,8 @@ public final class SourceRepository {
         }catch(IOException failure){
             nextSearchNetworkCheck=0;searchNetworkBlockedReason();
             throw failure;
+        }finally{
+            if(BuildConfig.DEBUG){textRequests++;textRequestNanos+=System.nanoTime()-requestStarted;}
         }
     }
 
