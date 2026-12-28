@@ -271,7 +271,12 @@ public final class SyncSession {
                                 hasPublishedRows[0]|=!pendingSearchRows.isEmpty();
                                 store.appendSearchResults(songId,pendingSearchRows,statuses,message);
                                 if(searchSizes!=null)searchSizes.published(pendingSearchRows);
-                                pendingSearchRows.clear();lastPublication[0]=now;
+                                // Time spent waiting for Store or writing this batch must not
+                                // force the very next result into a transaction of its own.
+                                if(BuildConfig.DEBUG)android.util.Log.i("CatalogQA","SEARCH_WRITE rows="+pendingSearchRows.size()
+                                        +" elapsedMs="+(android.os.SystemClock.elapsedRealtime()-now));
+                                pendingSearchRows.clear();
+                                lastPublication[0]=android.os.SystemClock.elapsedRealtime();
                             }
                             if (statuses != null) state("searching", message, 0, true);
                         });
