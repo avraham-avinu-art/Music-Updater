@@ -11,6 +11,28 @@ public class WindowsViewTest {
         parent.doLayout();
         for(Component child:parent.getComponents())if(child instanceof Container && child.isVisible())layout((Container)child);
     }
+    @Test public void libraryLayoutOnlyRendersVisibleRows()throws Exception{
+        SwingUtilities.invokeAndWait(()->{
+            var view=new WindowsView();
+            var files=new String[5000];
+            for(int i=0;i<files.length;i++)files[i]="album/song "+i+".mp3";
+            int[] calls={0};
+            var original=view.library.getCellRenderer();
+            view.library.setCellRenderer((list,value,index,selected,focus)->{
+                calls[0]++;return original.getListCellRendererComponent(list,value,index,selected,focus);
+            });
+            view.libraryFiles(files);view.library.getPreferredSize();
+            view.libraryQuery.setText("song 4");view.library.getPreferredSize();
+            assertEquals(1111,view.library.getModel().getSize());
+            view.libraryQuery.setText("");view.library.getPreferredSize();
+            assertEquals(0,calls[0]);
+            view.library.setSize(800,520);
+            var image=new BufferedImage(800,520,BufferedImage.TYPE_INT_RGB);
+            var g=image.createGraphics();
+            try{g.setClip(0,0,800,520);view.library.paint(g);}finally{g.dispose();}
+            assertTrue(calls[0]>0&&calls[0]<=8);
+        });
+    }
     @Test public void layouts()throws Exception{
         SwingUtilities.invokeAndWait(()->{
             WindowsView.theme();
@@ -22,7 +44,10 @@ public class WindowsViewTest {
             v.libraryQuery.setText("SECOND");assertEquals(1,v.library.getModel().getSize());
             v.libraryQuery.setText("");assertEquals(2,v.library.getModel().getSize());
             v.libraryFiles(new String[0]);
-            v.showScreen("journal");v.failures(v.rows.tracks);
+            var fixture=v.rows.tracks;v.showScreen("journal");v.failures(fixture);
+            v.completed(java.util.List.of(new WindowsLibrary.Entry("news","test","a.mp3",1)));
+            v.actions.get("completed").doClick(0);assertEquals(1,v.history.getModel().getSize());
+            assertFalse(v.actions.get("retry").isVisible());v.actions.get("failed_tab").doClick(0);
             v.journalQuery.setText("אין התאמה");assertEquals(0,v.rows.getRowCount());
             v.journalQuery.setText("מלכות");assertEquals(1,v.rows.getRowCount());
             v.journalQuery.setText("");v.showScreen("home");
