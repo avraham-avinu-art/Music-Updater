@@ -86,6 +86,7 @@ public final class WindowsApp {
         view.sources.forEach((k,b)->b.setSelected(prefs.getBoolean(k,true)));options();
     }
     private void folder(String path){
+        view.actions.get("choose").setText(tr("replace_folder"));
         view.folder.setToolTipText(path);
         view.folder.setText(path.length()>39?"…"+path.substring(path.length()-38):path);
     }
@@ -93,7 +94,7 @@ public final class WindowsApp {
         Set<String> sources=new LinkedHashSet<>();
         view.sources.forEach((k,b)->{prefs.putBoolean(k,b.isSelected());if(b.isSelected())sources.add(k);});
         settings=new Options(Set.copyOf(sources),view.filter.isSelected(),(int)view.days.getValue());
-        automatic=view.auto.isSelected();prefs.putBoolean("auto",automatic);
+        automatic=view.auto.isSelected();view.automatic(automatic);prefs.putBoolean("auto",automatic);
         prefs.putBoolean("filter",settings.grouped);prefs.putInt("days",settings.days);
         if(!automatic)reconnect.cancel();
     }
@@ -129,7 +130,7 @@ public final class WindowsApp {
         a.get("home").addActionListener(e->display(home));
         a.get("search").addActionListener(e->display(search));
         a.get("journal").addActionListener(e->{
-            display(List.of());worker.execute(this::reloadFailures);
+            view.failures(List.of());worker.execute(this::reloadFailures);
         });
         a.get("retry").addActionListener(e->{
             var selected=Arrays.stream(view.results.getSelectedRows()).mapToObj(view.rows.tracks::get).toList();
@@ -139,11 +140,16 @@ public final class WindowsApp {
         });
         a.get("library").addActionListener(e->run(()->{
             String[] paths=library.downloaded().values().toArray(String[]::new);
-            ui(()->view.library.setListData(paths));
+            ui(()->view.libraryFiles(paths));
         }));
         a.get("open_folder").addActionListener(e->{
             String value=view.library.getSelectedValue();
             if(value!=null)run(()->Desktop.getDesktop().open(Path.of(value).getParent().toFile()));
+        });
+        a.get("auto_toggle").addActionListener(e->view.auto.doClick());
+        a.get("update_now").addActionListener(e->{
+            if(dest==null){selectFolder(this::updateNow);return;}
+            updateNow();
         });
         a.get("refresh").addActionListener(e->refresh(true));
         a.get("find").addActionListener(e->find());
@@ -187,7 +193,11 @@ public final class WindowsApp {
         view.filter.addActionListener(e->options());
         view.sources.values().forEach(b->b.addActionListener(e->options()));
         view.auto.addActionListener(e->{
-            if(view.auto.isSelected()&&dest==null){view.auto.setSelected(false);status("no_folder");return;}
+            if(view.auto.isSelected()&&dest==null){
+                view.auto.setSelected(false);
+                selectFolder(()->{view.auto.setSelected(true);options();autoUpdate();});
+                return;
+            }
             options();if(automatic)autoUpdate();
         });
         view.startup.addActionListener(e->{
@@ -205,7 +215,16 @@ public final class WindowsApp {
         ui(()->view.showSaved(names));
         if(names.isEmpty())status("no_saved");
     }
-    private void selectFolder(){
+    private void updateNow(){
+        run(()->{
+            List<Track> fresh=recent(true);
+            if(!cancel.get())download(fresh,false);
+        });
+    }
+    private void selectFolder(){selectFolder(null);}
+    private void selectFolder(Runnable after){
+        if(after!=null&&JOptionPane.showConfirmDialog(frame,tr("choose_help"),tr("choose"),
+                JOptionPane.OK_CANCEL_OPTION,JOptionPane.INFORMATION_MESSAGE)!=JOptionPane.OK_OPTION)return;
         if(running.get()){status("wait");return;}
         JFileChooser chooser=new JFileChooser();
         chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
@@ -216,6 +235,8 @@ public final class WindowsApp {
             prefs.put("volume",target.volume());prefs.put("relative",target.relative());prefs.put("path",p.toString());
             dest=target;reconnect.cancel();
             ui(()->folder(p.toString()));
+            // Queue after the current worker has released the busy flag.
+            if(after!=null)worker.execute(()->ui(after));
         });
     }
     private void find(){
@@ -268,7 +289,7 @@ public final class WindowsApp {
         try{
             var list=library.failures();
             ui(()->{if(view.screen.equals("journal")){
-                display(list);if(list.isEmpty())view.status.setText(tr("no_failures"));
+                view.failures(list);view.status.setText(" ");
             }});
         }catch(java.sql.SQLException e){status("first_error");}
     }

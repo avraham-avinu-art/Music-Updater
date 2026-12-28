@@ -12,7 +12,14 @@ import static com.musicupdater.app.WindowsCatalog.Track;
 final class WindowsView extends JPanel {
     static final Color BG=new Color(0x0c1019), EDGE=new Color(0x495d77), PANEL=new Color(0x202938), INK=new Color(0xf3f1ff),
             FAINT=new Color(0xbac5d9),ACCENT=new Color(0xb69fff),ACTIVE=new Color(0x2b2740);
-    static final Font BASE=new Font("Dialog",Font.PLAIN,15);
+    private static Font bundled(int weight){
+        try(var in=WindowsView.class.getResourceAsStream("/hebrew"+weight+".ttf")){
+            Font font=Font.createFont(Font.TRUETYPE_FONT,Objects.requireNonNull(in));
+            GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(font);
+            return font.deriveFont(15f);
+        }catch(Exception e){throw new ExceptionInInitializerError(e);}
+    }
+    static final Font BASE=bundled(400),BOLD=bundled(700);
     static final Properties labels=load();
     private static Properties load(){
         try(var in=WindowsView.class.getResourceAsStream("/strings.xml")){
@@ -38,6 +45,33 @@ final class WindowsView extends JPanel {
     final JPanel sortBar=new JPanel(new FlowLayout(FlowLayout.CENTER,8,4));
     final JLabel status=label("",FAINT,14),folder=label(tr("none"),FAINT,15),counter=label("",ACCENT,15),
             heading=label(tr("recent"),INK,25),version=label(tr("no_catalog"),FAINT,14);
+    final JLabel subtitle=label("",FAINT,14),resultHeading=label("",INK,19),emptyState=label("",FAINT,16);
+    final JTextField libraryQuery=new JTextField(),journalQuery=new JTextField();
+    final JPanel journalTools=card();
+    private final CardLayout preferences=new CardLayout();
+    private final JPanel preferencePages=new JPanel(preferences);
+    private final JLabel brand=new JLabel();
+    private List<Track> failed=List.of();
+    void failures(List<Track> data){
+        failed=List.copyOf(data);filterFailures();
+    }
+    private void filterFailures(){
+        if(!screen.equals("journal"))return;
+        String text=journalQuery.getText().strip().toLowerCase(Locale.ROOT);
+        rows.tracks=failed.stream().filter(t->t.name().toLowerCase(Locale.ROOT).contains(text)).toList();
+        rows.fireTableDataChanged();
+        emptyState.setText(tr(failed.isEmpty()?"no_failures":"empty"));
+        counter.setText(tr("count",rows.getRowCount()));
+    }
+    private static void onText(JTextField field,Runnable change){
+        field.getDocument().addDocumentListener(new javax.swing.event.DocumentListener(){
+            public void changedUpdate(javax.swing.event.DocumentEvent e){change.run();}
+            public void insertUpdate(javax.swing.event.DocumentEvent e){change.run();}
+            public void removeUpdate(javax.swing.event.DocumentEvent e){change.run();}
+        });
+    }
+    private List<String> files=List.of();
+    final JLabel libraryCount=label("",new Color(0x68dfcd),21);
     final JList<String> library=new JList<>(),savedLists=new JList<>();
     final JPanel savedDetails=column();
     final Table rows=new Table();
@@ -74,7 +108,7 @@ final class WindowsView extends JPanel {
     };
     final CardLayout screens=new CardLayout(),criteria=new CardLayout();
     final JPanel pages=new JPanel(screens),searchFields=new JPanel(criteria),filters=card();
-    final JPanel quick=card(),saveBar=card(),downloadBar=card();
+    final JPanel quick=card(new Color(0x302744),new Color(0x211e35)),saveBar=card(),downloadBar=card();
     boolean dates;
     String screen="home";
     private static JSpinner date(){
@@ -84,7 +118,7 @@ final class WindowsView extends JPanel {
     }
     static LocalDate day(JSpinner s){return ((Date)s.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();}
     static JLabel label(String name,Color fg,int size){
-        var l=new JLabel(name);l.setForeground(fg);l.setFont(BASE.deriveFont(size>=15?Font.BOLD:Font.PLAIN,(float)size));return l;
+        var l=new JLabel(name);l.setForeground(fg);l.setFont((size>=15?BOLD:BASE).deriveFont((float)size));return l;
     }
     static JCheckBox check(String name){
         JCheckBox c=new JCheckBox(tr(name));
@@ -98,7 +132,7 @@ final class WindowsView extends JPanel {
         });
         c.setIconTextGap(14);c.setHorizontalTextPosition(SwingConstants.RIGHT);
         c.setHorizontalAlignment(SwingConstants.RIGHT);
-        c.setOpaque(false);c.setForeground(INK);c.setFont(BASE.deriveFont(Font.BOLD));return c;
+        c.setOpaque(false);c.setForeground(INK);c.setFont(BOLD);return c;
     }
     @Override public void paint(Graphics graphics){
         Graphics2D g=(Graphics2D)graphics.create();
@@ -128,11 +162,12 @@ final class WindowsView extends JPanel {
         }
         JPanel row=row();for(Component c:children)row.add(c);p.add(row);
     }
-    static JPanel card(){
+    static JPanel card(){return card(new Color(0x2b344a),new Color(0x1c303b));}
+    static JPanel card(Color start,Color end){
         JPanel p=new JPanel(){
             @Override protected void paintComponent(Graphics g){
                 Graphics2D pen=(Graphics2D)g.create();
-                pen.setPaint(new GradientPaint(0,0,new Color(0x30364e),getWidth(),getHeight(),new Color(0x202438)));
+                pen.setPaint(new GradientPaint(0,0,start,getWidth()/2f,getHeight(),end));
                 pen.fillRoundRect(0,0,getWidth()-1,getHeight()-1,32,32);
                 pen.setColor(EDGE);pen.drawRoundRect(0,0,getWidth()-1,getHeight()-1,32,32);pen.dispose();
             }
@@ -144,28 +179,28 @@ final class WindowsView extends JPanel {
         return new ImageIcon(img.getImage().getScaledInstance(size,size,Image.SCALE_SMOOTH));
     }
     JButton button(String key){
-        JButton b=new JButton(tr(key)){
+        JButton b=new JButton(tr(key.startsWith("back_")?"back_settings":key)){
             @Override protected void paintComponent(Graphics g){
                 g.setColor(getModel().isRollover()?getBackground().brighter():getBackground());
                 boolean nav=navigation.containsKey(key);
                 if(nav){
                     if(getBackground().equals(ACTIVE)||getModel().isRollover()||isFocusOwner())
-                        g.fillRoundRect(getWidth()/2-30,0,60,30,23,23);
+                        g.fillRoundRect(6,0,getWidth()-12,getHeight(),22,22);
                 }else g.fillRoundRect(0,0,getWidth(),getHeight(),17,17);
                 if(!nav&&!getBackground().equals(ACCENT)){g.setColor(isFocusOwner()||getBackground().equals(ACTIVE)?ACCENT:EDGE);g.drawRoundRect(1,1,getWidth()-3,getHeight()-3,17,17);}
                 super.paintComponent(g);
             }
         };
         b.setContentAreaFilled(false);b.setRolloverEnabled(true);
-        b.setFont(BASE.deriveFont(Font.BOLD));
+        b.setFont(BOLD);
         b.setForeground(INK);b.setBackground(BG);b.setFocusPainted(false);
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         b.setBorder(new EmptyBorder(8,6,8,6));
         String drawable=switch(key){
-            case "refresh"->"action_refresh";case "find"->"nav_search";case "choose"->"entry_folder";
+            case "update_now"->"entry_download";case "refresh"->"action_refresh";case "find"->"nav_search";case "choose"->"entry_folder";
             case "save","saved"->"action_bookmark";case "select","all"->"entry_download";default->"";
         };
-        if(!drawable.isEmpty())b.setIcon(icon(drawable,List.of("refresh","find","select").contains(key)?"101624":"b69fff",18));
+        if(!drawable.isEmpty())b.setIcon(icon(drawable,List.of("update_now","find","select").contains(key)?"101624":"b69fff",18));
         actions.put(key,b);return b;
     }
     void highlight(String key,boolean enabled){
@@ -179,36 +214,86 @@ final class WindowsView extends JPanel {
             UIManager.put(key,INK);
         UIManager.put("OptionPane.yesButtonText",tr("ok"));UIManager.put("OptionPane.noButtonText",tr("cancel"));
         UIManager.put("OptionPane.okButtonText",tr("ok"));UIManager.put("OptionPane.cancelButtonText",tr("cancel"));
-        UIManager.put("OptionPane.messageFont",BASE);UIManager.put("OptionPane.buttonFont",BASE.deriveFont(Font.BOLD));
+        UIManager.put("OptionPane.messageFont",BASE);UIManager.put("OptionPane.buttonFont",BOLD);
+    }
+    private static JLabel section(String key,String glyph){
+        JLabel title=label(tr(key),INK,19);
+        title.setHorizontalAlignment(SwingConstants.RIGHT);
+        title.setIcon(icon(glyph,"b69fff",22));
+        title.setHorizontalTextPosition(SwingConstants.LEFT);
+        title.setIconTextGap(10);
+        return title;
+    }
+    private static void input(JTextField field){
+        field.setFont(BOLD.deriveFont(16f));field.setHorizontalAlignment(JTextField.RIGHT);
+        field.setPreferredSize(new Dimension(270,46));field.setBackground(BG);field.setForeground(INK);field.setCaretColor(INK);
+        field.setBorder(new EmptyBorder(7,14,7,14){
+            public void paintBorder(Component c,Graphics g,int x,int y,int w,int h){
+                g.setColor(c.hasFocus()?ACCENT:EDGE);g.drawRoundRect(x,y,w-1,h-1,20,20);
+            }
+        });
+    }
+    void libraryFiles(String[] paths){
+        files=List.copyOf(Arrays.asList(paths));filterLibrary();
+    }
+    private void filterLibrary(){
+        String q=libraryQuery.getText().strip().toLowerCase(Locale.ROOT);
+        String[] visible=files.stream().filter(path->q.isEmpty()||java.nio.file.Path.of(path).getFileName()
+                .toString().toLowerCase(Locale.ROOT).contains(q)).toArray(String[]::new);
+        library.setListData(visible);
+        libraryCount.setText(tr("library_count",visible.length,files.size()));
+    }
+    private void preference(JPanel menu,String key,String icon,JPanel pane){
+        JButton entry=button(key);
+        entry.setIcon(icon(icon,"b69fff",24));entry.setHorizontalAlignment(SwingConstants.RIGHT);
+        entry.setIconTextGap(14);entry.setFont(BOLD.deriveFont(18f));entry.setBackground(PANEL);
+        entry.setBorder(new EmptyBorder(12,14,12,14));entry.setPreferredSize(new Dimension(300,76));
+        entry.setHorizontalTextPosition(SwingConstants.LEFT);
+        entry.addActionListener(e->preferences.show(preferencePages,key));
+        menu.add(entry);
+        JButton back=button("back_"+key);back.addActionListener(e->preferences.show(preferencePages,"menu"));
+        JPanel detail=column();detail.add(band(back));detail.add(Box.createVerticalStrut(10));detail.add(pane);
+        preferencePages.add(topAligned(detail),key);
     }
     WindowsView(){
         super(new BorderLayout(0,4));setBackground(BG);
         JPanel rail=new JPanel(new GridLayout(1,6,6,0));
-        rail.setBackground(new Color(0x111927));rail.setBorder(new EmptyBorder(5,10,5,10));
+        rail.setBackground(new Color(0x111927));rail.setBorder(new EmptyBorder(7,18,7,18));
         for(String key:List.of("home","search","library","journal","sources","settings")){
             JButton b=button(key);b.setHorizontalTextPosition(SwingConstants.CENTER);
             b.setVerticalTextPosition(SwingConstants.BOTTOM);b.setBorder(new EmptyBorder(4,12,3,12));
-            b.setFont(BASE.deriveFont(Font.BOLD,14f));
+            b.setFont(BOLD.deriveFont(14f));
             rail.add(b);navigation.put(key,b);b.addActionListener(e->showScreen(key));
         }
         add(rail,BorderLayout.SOUTH);
         JPanel content=new JPanel(new BorderLayout(0,12));content.setOpaque(false);content.setBorder(new EmptyBorder(12,20,0,20));
-        JPanel head=new JPanel(new BorderLayout());head.setOpaque(false);head.add(heading,BorderLayout.EAST);head.add(version,BorderLayout.WEST);
+        JPanel head=new JPanel(new BorderLayout());head.setOpaque(false);JPanel titles=new JPanel(new GridLayout(0,1));titles.setOpaque(false);
+        heading.setHorizontalAlignment(SwingConstants.RIGHT);subtitle.setHorizontalAlignment(SwingConstants.RIGHT);
+        titles.add(heading);titles.add(subtitle);head.add(titles,BorderLayout.EAST);head.add(version,BorderLayout.WEST);
         content.add(head,BorderLayout.NORTH);content.add(pages,BorderLayout.CENTER);pages.setOpaque(false);
         content.add(status,BorderLayout.SOUTH);add(content,BorderLayout.CENTER);
-        JPanel listing=new JPanel(new BorderLayout(14,0));listing.setOpaque(false);
+        JPanel listing=new JPanel(new BorderLayout(14,0){
+            @Override public void layoutContainer(Container c){
+                var controls=getLayoutComponent(BorderLayout.EAST);
+                int width=Math.max(374,Math.min(660,Math.min(c.getWidth()-562,c.getWidth()*46/100)));
+                if(controls!=null&&controls.getPreferredSize().width!=width)controls.setPreferredSize(new Dimension(width,400));
+                super.layoutContainer(c);
+            }
+        });listing.setOpaque(false);
         JPanel top=column();
         var logo=new ImageIcon(Objects.requireNonNull(getClass().getResource("/banner.png")));
-        var banner=new JLabel(new ImageIcon(logo.getImage().getScaledInstance(306,102,Image.SCALE_SMOOTH)));
-        banner.setHorizontalAlignment(SwingConstants.CENTER);
-        quick.add(band(banner));
+        brand.setIcon(new ImageIcon(logo.getImage().getScaledInstance(240,80,Image.SCALE_SMOOTH)));
+        brand.setHorizontalAlignment(SwingConstants.CENTER);head.add(brand,BorderLayout.CENTER);
         JLabel recent=label(tr("recent"),INK,20);recent.setHorizontalAlignment(SwingConstants.CENTER);
-        quick.add(band(recent));quick.add(band(button("refresh")));highlight("refresh",true);
+        quick.add(band(recent));quick.add(band(hint("home_help")));quick.add(band(button("refresh")));
+        quick.add(band(button("update_now")));highlight("update_now",true);
+        quick.add(band(button("auto_toggle")));
         top.add(quick);
-        filters.add(band(button("by_name"),button("by_date")));
-        query.setFont(BASE.deriveFont(Font.BOLD));query.setHorizontalAlignment(JTextField.RIGHT);
-        query.setPreferredSize(new Dimension(270,34));query.setBackground(BG);query.setForeground(INK);query.setCaretColor(INK);
-        query.setBorder(new CompoundBorder(BorderFactory.createLineBorder(FAINT),new EmptyBorder(4,8,4,8)));
+        journalTools.add(band(section("journal_search","nav_journal")));
+        input(journalQuery);journalTools.add(band(journalQuery));
+        onText(journalQuery,this::filterFailures);top.add(journalTools);
+        filters.add(band(section("criteria","nav_search")));filters.add(band(button("by_name"),button("by_date")));
+        input(query);
         JPanel name=column();name.add(band(label(tr("query"),FAINT,14)));name.add(band(query));
         JPanel range=column();range.add(band(label(tr("from"),FAINT,14),label(tr("to"),FAINT,14)));
         range.add(band(from,to));
@@ -216,7 +301,7 @@ final class WindowsView extends JPanel {
         for(JSpinner spinner:List.of(from,to,days)){
             JTextField field=((JSpinner.DefaultEditor)spinner.getEditor()).getTextField();
             field.setHorizontalAlignment(JTextField.CENTER);field.setBackground(BG);field.setForeground(INK);
-            field.setCaretColor(ACCENT);field.setFont(BASE.deriveFont(Font.BOLD));
+            field.setCaretColor(ACCENT);field.setFont(BOLD);
             spinner.setBorder(BorderFactory.createLineBorder(EDGE));
             spinner.setBackground(BG);
         }
@@ -237,9 +322,29 @@ final class WindowsView extends JPanel {
         results.setDefaultRenderer(Object.class,new WindowsSongCard());
         while(results.getColumnCount()>1)results.removeColumn(results.getColumnModel().getColumn(1));
         JScrollPane table=scroll(results);
-        listing.add(table,BorderLayout.CENTER);
+        table.setOpaque(false);table.getViewport().setOpaque(false);
+        results.setOpaque(false);
+        JPanel resultPanel=card();
+        resultPanel.setLayout(new BorderLayout(0,6));
+        resultHeading.setHorizontalAlignment(SwingConstants.RIGHT);
+        resultHeading.setHorizontalTextPosition(SwingConstants.LEFT);
+        resultHeading.setIconTextGap(9);
+        resultPanel.add(band(resultHeading),BorderLayout.NORTH);
+        JPanel contentRows=new JPanel(new CardLayout());contentRows.setOpaque(false);
+        emptyState.setHorizontalAlignment(SwingConstants.CENTER);
+        emptyState.setVerticalTextPosition(SwingConstants.BOTTOM);
+        emptyState.setHorizontalTextPosition(SwingConstants.CENTER);emptyState.setIconTextGap(14);
+        contentRows.add(table,"tracks");contentRows.add(emptyState,"empty");
+        Runnable refreshRows=()->{
+            boolean hasRows=rows.getRowCount()>0;
+            ((CardLayout)contentRows.getLayout()).show(contentRows,hasRows?"tracks":"empty");
+            downloadBar.setVisible(hasRows||actions.get("stop")!=null&&actions.get("stop").isVisible());
+        };
+        rows.addTableModelListener(e->refreshRows.run());refreshRows.run();
+        resultPanel.add(contentRows);
+        listing.add(resultPanel,BorderLayout.CENTER);
         counter.setHorizontalAlignment(SwingConstants.CENTER);
-        order.setFont(BASE.deriveFont(Font.BOLD));order.setBackground(BG);order.setForeground(INK);
+        order.setFont(BOLD);order.setBackground(BG);order.setForeground(INK);
         order.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
         order.getAccessibleContext().setAccessibleName(tr("sort"));
         order.setPreferredSize(new Dimension(155,34));
@@ -257,7 +362,7 @@ final class WindowsView extends JPanel {
         downloadBar.add(band(counter,button("stop")));
         downloadBar.add(band(button("select"),button("all"),button("retry")));
         highlight("select",true);
-        saveBar.add(band(button("save")));saveBar.add(band(button("saved")));saveBar.add(band(hint("saved_help")));
+        saveBar.add(band(section("saved_title","action_bookmark")));saveBar.add(band(button("save")));saveBar.add(band(button("saved")));saveBar.add(band(hint("saved_help")));
         savedLists.setBackground(BG);savedLists.setForeground(INK);savedLists.setFont(BASE);
         savedLists.setSelectionBackground(ACTIVE);savedLists.setSelectionForeground(ACCENT);
         savedLists.setFixedCellHeight(34);savedLists.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -271,24 +376,57 @@ final class WindowsView extends JPanel {
         savedDetails.setVisible(false);saveBar.add(savedDetails);
         top.add(Box.createVerticalStrut(10));top.add(downloadBar);
         top.add(Box.createVerticalStrut(10));top.add(saveBar);
-        Component controls=topAligned(top);controls.setPreferredSize(new Dimension(390,400));
+        Component controls=topAligned(top);
+        controls.setPreferredSize(new Dimension(374,400));
         listing.add(controls,BorderLayout.EAST);pages.add(listing,"results");
-        JPanel prefs=card();JLabel caption=label(tr("updates"),INK,20);caption.setIcon(icon("entry_time","b69fff",24));line(prefs,caption);
-        line(prefs,button("choose"));folder.setPreferredSize(new Dimension(372,22));line(prefs,folder);line(prefs,auto);line(prefs,hint("auto_help"));
-        line(prefs,label(tr("days"),INK,15),days);JPanel computer=card();
-        JLabel pc=label(tr("computer"),INK,20);pc.setIcon(icon("nav_settings","b69fff",24));
-        line(computer,pc);line(computer,startup);line(computer,filter);
-        line(computer,hint("format"));
-        JPanel pair=new JPanel(new GridLayout(1,2,14,0));pair.setOpaque(false);pair.add(prefs);pair.add(computer);
-        pages.add(topAligned(pair),"settings");
-        JPanel src=card();
-        JLabel title=label(tr("sources_caption"),INK,20);title.setIcon(icon("nav_sources","b69fff",24));line(src,title);
-        line(src,label(tr("format"),FAINT,14));
+        JPanel updates=card(),storage=card(),computer=card(),duplicates=card();
+        updates.add(band(section("schedule","entry_time")));line(updates,auto);
+        updates.add(band(hint("auto_help")));
+        var editor=((JSpinner.DefaultEditor)days.getEditor()).getTextField();
+        editor.setFont(BOLD);editor.setBackground(BG);editor.setForeground(INK);editor.setCaretColor(INK);
+        editor.setHorizontalAlignment(JTextField.CENTER);days.setPreferredSize(new Dimension(84,34));
+        line(updates,label(tr("days"),INK,15),days);
+        storage.add(band(section("storage","entry_folder")));
+        storage.add(band(button("choose")));folder.setHorizontalAlignment(SwingConstants.CENTER);
+        storage.add(band(folder));
+        computer.add(band(section("computer","nav_settings")));line(computer,startup);
+        duplicates.add(band(section("filtering","entry_download")));line(duplicates,filter);
+        duplicates.add(band(hint("duplicate_help")));
+        JPanel menu=new JPanel(new GridLayout(2,2,14,14));menu.setOpaque(false);
+        preferencePages.setOpaque(false);preferencePages.add(topAligned(menu),"menu");
+        preference(menu,"schedule","entry_time",updates);
+        preference(menu,"storage","entry_folder",storage);
+        preference(menu,"filtering","entry_download",duplicates);
+        preference(menu,"computer","nav_settings",computer);
+        pages.add(preferencePages,"settings");
+        JPanel src=column();
+        src.add(band(section("sources_caption","nav_sources")));
+        JPanel grid=new JPanel(new GridLayout(2,2,14,14));grid.setOpaque(false);
+        grid.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
         for(String key:List.of("nigun","news","shmil","bot")){
-            JCheckBox box=check(key);box.setSelected(true);sources.put(key,box);line(src,box);
+            JCheckBox box=check(key);box.setSelected(true);sources.put(key,box);
+            JPanel source=card();
+            JLabel sourceTitle=section(key,switch(key){case "nigun"->"source_wave";case "bot"->"source_spark";default->"track_note";});
+            box.getAccessibleContext().setAccessibleName(box.getText());box.setText("");
+            sourceTitle.setLabelFor(box);
+            JPanel header=new JPanel(new BorderLayout());header.setOpaque(false);
+            header.add(sourceTitle,BorderLayout.EAST);header.add(box,BorderLayout.WEST);
+            sourceTitle.addMouseListener(new java.awt.event.MouseAdapter(){public void mouseClicked(java.awt.event.MouseEvent e){box.doClick();}});
+            source.add(band(header));
+            JLabel state=label("",FAINT,14);state.setHorizontalAlignment(SwingConstants.RIGHT);
+            Runnable update=()->state.setText(tr(box.isSelected()?"enabled_source":"disabled_source"));
+            box.addItemListener(e->update.run());update.run();
+            source.add(band(state));grid.add(source);
         }
+        src.add(grid);src.add(band(label(tr("format"),FAINT,14)));
         pages.add(topAligned(src),"sources");
         JPanel lib=new JPanel(new BorderLayout(0,10));lib.setOpaque(false);
+        JPanel summary=card(new Color(0x173735),new Color(0x202c42));
+        libraryCount.setHorizontalAlignment(SwingConstants.RIGHT);
+        summary.add(band(libraryCount));summary.add(band(section("filter_files","nav_library")));
+        input(libraryQuery);summary.add(band(libraryQuery));lib.add(summary,BorderLayout.NORTH);
+        onText(libraryQuery,this::filterLibrary);
+        filterLibrary();
         library.setCellRenderer((list,value,index,selected,focus)->{
             JPanel item=card();
             JLabel file=label(java.nio.file.Path.of(value).getFileName().toString(),selected?ACCENT:INK,16);
@@ -298,11 +436,17 @@ final class WindowsView extends JPanel {
         library.setBackground(BG);library.setForeground(INK);library.setFont(BASE);library.setFixedCellHeight(82);
         JPanel libraryPages=new JPanel(new CardLayout());
         libraryPages.add(scroll(library),"files");
-        JPanel empty=card();line(empty,label(tr("empty_library"),FAINT,16));libraryPages.add(topAligned(empty),"empty");
+        JPanel empty=card();JLabel missing=label(tr("empty_library"),FAINT,16);
+        missing.setHorizontalAlignment(SwingConstants.CENTER);empty.add(band(missing));libraryPages.add(topAligned(empty),"empty");
         libraryPages.setOpaque(false);
         Runnable change=()->((CardLayout)libraryPages.getLayout()).show(libraryPages,library.getModel().getSize()==0?"empty":"files");
-        library.addPropertyChangeListener("model",e->change.run());change.run();
-        lib.add(libraryPages,BorderLayout.CENTER);lib.add(button("open_folder"),BorderLayout.SOUTH);pages.add(lib,"library");
+        library.addPropertyChangeListener("model",e->{
+            missing.setText(tr(files.isEmpty()?"empty_library":"empty"));change.run();
+        });change.run();
+        lib.add(libraryPages,BorderLayout.CENTER);
+        JButton openFolder=button("open_folder");openFolder.setVisible(false);
+        library.addListSelectionListener(e->openFolder.setVisible(library.getSelectedIndex()>=0));
+        lib.add(openFolder,BorderLayout.SOUTH);pages.add(lib,"library");
         applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);
         busy(false);showScreen("home");
     }
@@ -340,7 +484,8 @@ final class WindowsView extends JPanel {
         return viewport;
     }
     static JLabel hint(String name){
-        JLabel text=label("<html><div style='width:250px;text-align:right'>"+tr(name)+"</div></html>",FAINT,14);
+        JLabel text=label("<html><div style='width:240px;text-align:right'>"+tr(name)+"</div></html>",FAINT,14);
+        text.setHorizontalAlignment(SwingConstants.RIGHT);
         text.setComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);return text;
     }
     static JScrollPane scroll(Component c){JScrollPane sc=new JScrollPane(c);sc.setBorder(null);sc.setViewportBorder(null);
@@ -359,8 +504,15 @@ final class WindowsView extends JPanel {
         if(!names.isEmpty())SwingUtilities.invokeLater(()->savedDetails.scrollRectToVisible(
                 new Rectangle(0,0,savedDetails.getWidth(),savedDetails.getHeight())));
     }
+    void automatic(boolean enabled){
+        actions.get("auto_toggle").setText(tr(enabled?"pause_auto":"auto_toggle"));
+        actions.get("update_now").setVisible(!enabled);
+    }
     void busy(boolean value){
         actions.get("stop").setVisible(value);
+        for(String key:List.of("update_now","refresh","find","select","all","retry"))
+            actions.get(key).setEnabled(!value);
+        downloadBar.setVisible(value||rows.getRowCount()>0);
         downloadBar.revalidate();downloadBar.repaint();
     }
     void mode(boolean range){
@@ -371,11 +523,18 @@ final class WindowsView extends JPanel {
     }
     void showScreen(String key){
         screen=key;boolean home=key.equals("home"),search=key.equals("search");
+        brand.setVisible(home);
+        if(key.equals("settings"))preferences.show(preferencePages,"menu");
         boolean journal=key.equals("journal");
         actions.get("select").setVisible(!journal);actions.get("all").setVisible(!journal);
         actions.get("retry").setVisible(journal);
-        sortBar.setVisible(search);quick.setVisible(home);filters.setVisible(search);saveBar.setVisible(search);
-        heading.setText(tr(journal?"failures":home?"app":key.equals("library")?"saved_here":key));
+        journalTools.setVisible(journal);sortBar.setVisible(search);quick.setVisible(home);filters.setVisible(search);saveBar.setVisible(search);
+        heading.setText(tr(home?"app":key));
+        subtitle.setText(tr("intro_"+key));
+        resultHeading.setText(tr(journal?"failures":home?"recent":"search_results"));
+        var symbol=icon(journal?"nav_journal":home?"entry_download":"nav_search","b69fff",22);
+        resultHeading.setIcon(symbol);emptyState.setIcon(symbol);
+        emptyState.setText(tr(journal?"no_failures":home?"empty":"search_empty"));
         navigation.forEach((name,b)->{b.setIcon(icon("nav_"+name,name.equals(key)?"b69fff":"b6c1cf",22));b.setForeground(name.equals(key)?ACCENT:FAINT);b.setBackground(name.equals(key)?ACTIVE:PANEL);});
         screens.show(pages,home||search||journal?"results":key);revalidate();repaint();
     }
