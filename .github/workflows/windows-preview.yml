@@ -12,10 +12,10 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      REV: 752a2c31769b8ad7f3776860b6bbb5608863d285
-      RUN: '52247629590'
-      TAG: windows-preview-3
-      FILE: MusicUpdater-Windows-x64-preview-3.zip
+      REV: b419ae1337fae0c3c31112e00f8487ec1e90f799
+      RUN: '52256155778'
+      TAG: windows-preview-4
+      FILE: MusicUpdater-Windows-x64-preview-4.zip
     steps:
       - uses: actions/checkout@v4
       - name: Verify tested package and publish unsigned trial once
@@ -26,7 +26,7 @@ jobs:
           if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = false ]; then exit 0; fi
           gh run download "$RUN" -n desktop-app-test-only
           mv MusicUpdater-windows-x64.zip "$FILE"
-          echo "281d0358912bc51e2edb0b29d3211b64d902045f371453bed4a38ce6ab4e14b4  $FILE" > SHA256SUMS.txt
+          echo "ad0af9bbee1965177a05a1e9b229aa5b58ca9e8a4a66896599efca5ff2009bfc  $FILE" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
           gh release upload "$TAG" "$FILE" SHA256SUMS.txt
           gh release download "$TAG" -D checked
