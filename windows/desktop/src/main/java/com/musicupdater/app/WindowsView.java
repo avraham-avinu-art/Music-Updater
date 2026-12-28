@@ -189,8 +189,17 @@ final class WindowsView extends JPanel {
     }
     static JPanel card(){return card(new Color(0x2b344a),new Color(0x1c303b));}
     static JPanel card(Color start,Color end){
+        return card(start,end,false);
+    }
+    static JPanel listCard(){
+        JPanel p=card(new Color(0x2b344a),new Color(0x1c303b),true);
+        p.setLayout(new GridLayout(0,1));
+        return p;
+    }
+    static JPanel card(Color start,Color end,boolean renderer){
         JPanel p=new JPanel(){
             @Override protected void paintComponent(Graphics g){
+                if(renderer)doLayout();
                 Graphics2D pen=(Graphics2D)g.create();
                 pen.setPaint(new GradientPaint(0,0,start,getWidth()/2f,getHeight(),end));
                 pen.fillRoundRect(0,0,getWidth()-1,getHeight()-1,32,32);
@@ -263,6 +272,19 @@ final class WindowsView extends JPanel {
         actions.get("stop_scan").setVisible(busy);
         actions.get("detach_folder").setVisible(!busy&&attached);
         scanInfo.getParent().revalidate();
+    }
+    Map<String,WindowsCopies.Pair> duplicates=Map.of();
+    void markCopies(Map<String,WindowsCopies.Pair> found){
+        duplicates=found;
+        updateRecycle();
+        library.repaint();
+    }
+    private void updateRecycle(){
+        String path=library.getSelectedValue();
+        var action=actions.get("recycle_copy");
+        action.setVisible(path!=null&&duplicates.containsKey(path));
+        action.getParent().revalidate();
+        action.getParent().repaint();
     }
     void libraryFiles(String[] paths){
         files=List.copyOf(Arrays.asList(paths));
@@ -370,11 +392,11 @@ final class WindowsView extends JPanel {
         contentRows.setOpaque(false);
         history.setFixedCellHeight(92);history.setFixedCellWidth(400);history.setBackground(PANEL);
         history.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        JPanel historyCard=card();
+        JPanel historyCard=listCard();
         JLabel historyName=label("",INK,16),historyMeta=label("",FAINT,14),historyPath=label("",FAINT,14);
         for(JLabel field:List.of(historyName,historyMeta,historyPath)){
             field.putClientProperty("html.disable",Boolean.TRUE);
-            field.setHorizontalAlignment(SwingConstants.RIGHT);historyCard.add(band(field));
+            field.setHorizontalAlignment(SwingConstants.RIGHT);historyCard.add(field);
         }
         var when=java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.systemDefault());
         history.setCellRenderer((list,item,n,selected,focus)->{
@@ -493,18 +515,20 @@ final class WindowsView extends JPanel {
         onText(libraryQuery,this::filterLibrary);
         filterLibrary();
         // A variable cell width makes Swing measure every file on every keystroke.
+        library.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         library.setFixedCellWidth(800);library.setFixedCellHeight(82);
-        JPanel fileCard=card();
+        JPanel fileCard=listCard();
         JLabel fileName=label("",INK,16),filePath=label("",FAINT,14);
         fileName.setIcon(icon("entry_folder","b69fff",20));
         fileName.setHorizontalTextPosition(SwingConstants.LEFT);
         for(JLabel field:List.of(fileName,filePath)){
             field.putClientProperty("html.disable",Boolean.TRUE);
             field.setHorizontalAlignment(SwingConstants.RIGHT);
-            fileCard.add(band(field));
+            fileCard.add(field);
         }
         library.setCellRenderer((list,value,index,selected,focus)->{
-            fileName.setText(java.nio.file.Path.of(value).getFileName().toString());
+            String trackName=java.nio.file.Path.of(value).getFileName().toString();
+            fileName.setText(this.duplicates.containsKey(value)?tr("copy_label",trackName):trackName);
             fileName.setForeground(selected?ACCENT:INK);
             filePath.setText(value);return fileCard;
         });
@@ -527,11 +551,12 @@ final class WindowsView extends JPanel {
         lib.add(libraryPages,BorderLayout.CENTER);
         JButton openFolder=button("open_folder");openFolder.setVisible(false);
         JButton playFile=button("play_file");
-        JPanel fileActions=band(openFolder,playFile);
+        JPanel fileActions=band(openFolder,playFile,button("recycle_copy"));
+        updateRecycle();
         fileActions.setVisible(false);
         library.addListSelectionListener(e->{
             boolean active=library.getSelectedIndex()>=0;
-            openFolder.setVisible(active);fileActions.setVisible(active);
+            updateRecycle();openFolder.setVisible(active);fileActions.setVisible(active);
         });
         lib.add(fileActions,BorderLayout.SOUTH);pages.add(lib,"library");
         applyComponentOrientation(ComponentOrientation.RIGHT_TO_LEFT);

@@ -126,7 +126,7 @@
 <string name="detach_folder">הסרת התיקייה מהרשימה</string>
 <string name="play_file">השמעה</string>
 <string name="missing_file">הקובץ אינו זמין. בדקו שהכונן מחובר ונסו לסרוק שוב.</string>
-<string name="scan_help">אפשר להציג שירים מתיקייה ומתיקיות המשנה שלה עד לסגירת התוכנה. הקבצים עצמם לא ישתנו.</string>
+<string name="scan_help">אפשר להציג שירים מתיקייה ומתיקיות המשנה שלה עד לסגירת התוכנה. כשהסינון פעיל, עותקים זהים יסומנו לאחר בדיקה ברקע.</string>
 <string name="scanning">סריקת התיקייה מתבצעת. נמצאו %d שירים</string>
 <string name="scan_complete">נמצאו %d שירים. פריטים שלא ניתן לקרוא — %d</string>
 <string name="scan_partial">הסריקה נעצרה. נשמרו ברשימה %d שירים. פריטים שלא ניתן לקרוא — %d</string>
@@ -136,4 +136,9 @@
 <string name="no_history">עדיין אין הורדות שהושלמו</string>
 <string name="play_history">השמעת הקובץ שנבחר</string>
 <string name="history_meta">%1$s · %2$s</string>
+<string name="copy_label">עותק זהה · %s</string>
+<string name="recycle_copy">העברה לסל המיחזור</string>
+<string name="confirm_copy">להעביר לסל המיחזור את הקובץ הבא?%n%s%n%nהעותק הזה יישאר בתיקייה שלו%n%s</string>
+<string name="trash_failed">לא ניתן להעביר את העותק לסל המיחזור. בדקו ששני הקבצים עדיין זמינים וזהים.</string>
+<string name="trashed">העותק הועבר לסל המיחזור</string>
 </resources>
