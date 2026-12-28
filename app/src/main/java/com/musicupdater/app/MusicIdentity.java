@@ -79,6 +79,13 @@ public final class MusicIdentity {
     // Each Android ICU matcher owns native memory. During a legacy archive
     // upgrade, reuse only non-recursive matchers on the migration thread.
     // Bracket scans call surface() recursively and must stay independent.
+    // Scope matcher reuse to one synchronous grouping pass. Nested callers
+    // must not discard a pool owned by a surrounding migration.
+    static <T> T withBatchMatchers(java.util.function.Supplier<T> action){
+        if(migrationMatchers.get()!=null)return action.get();
+        beginMigration();
+        try{return action.get();}finally{endMigration();}
+    }
     static void beginMigration(){migrationMatchers.set(new java.util.IdentityHashMap<>());}
     static void endMigration(){migrationMatchers.remove();}
     static Matcher batchMatcher(Pattern pattern,String value){

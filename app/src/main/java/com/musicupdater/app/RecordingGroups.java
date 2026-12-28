@@ -54,9 +54,17 @@ final class RecordingGroups {
     // Historical groups start together, but can still join compatible peers.
     // Device stamps, unlike these anchors, already include explicit separations.
     static List<Membership> compile(List<Song> input,Map<String,String> ready,Map<String,String> anchors){
+        return compile(input,ready,anchors,Collections.emptyMap());
+    }
+    static List<Membership> compile(List<Song> input,Map<String,String> ready,Map<String,String> anchors,
+                                    Map<Song,MusicIdentity.Profile> profiles){
         List<Member> records=new ArrayList<>(input.size());
         int n=0;
-        for(Song song:input)records.add(new Member(song,++n));
+        for(Song song:input){
+            Member member=new Member(song,++n);
+            member.profile=profiles.get(song);
+            records.add(member);
+        }
         records.sort(Comparator.comparing((Member m)->m.song.id).thenComparing(m->m.song.source));
         // Exact keys are provider identity or checksum, never the title alone.
 
@@ -111,6 +119,10 @@ final class RecordingGroups {
                 for(Member copy:a.members)smartFor.put(copy,b);
             }
         }
+        // With every member already anchored, every possible edge below
+        // would be rejected by the prepared/prepared guard.
+        if(anchors.isEmpty() && smartFor.size()==records.size())
+            return memberships(records,smartFor,exactFor);
         // Rank pair evidence independently of source order. Only keep plausible
         // edges, and recheck every cross-pair before joining two components.
         Map<String,List<Member>> artists=new HashMap<>(),titles=new HashMap<>();
@@ -150,6 +162,9 @@ final class RecordingGroups {
             a.members.addAll(b.members);
             for(Member m:b.members)smartFor.put(m,a);
         }
+        return memberships(records,smartFor,exactFor);
+    }
+    private static List<Membership> memberships(List<Member> records,Map<Member,Group> smartFor,Map<Member,Group> exactFor){
         records.sort(Comparator.comparingInt(m->m.number));
         List<Membership> result=new ArrayList<>(records.size());
         for(Member member:records)result.add(new Membership(member.song,smartFor.get(member).id,exactFor.get(member).id));
