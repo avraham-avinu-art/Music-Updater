@@ -2256,7 +2256,11 @@ public final class SourceRepository {
             catch (Exception malformed) { /* The caller separately validates public URLs. */ }
         }
         if (path == null) return "";
-        path = path.split("[?#]", 2)[0];
+        int query=path.indexOf('?'), fragment=path.indexOf('#');
+        int cut=query<0?fragment:fragment<0?query:Math.min(query,fragment);
+        if(cut>=0)path=path.substring(0,cut);
+        // '+' is a literal path character, not a form field space.
+        if(path.indexOf('%')<0)return path;
         try { return URLDecoder.decode(path.replace("+", "%2B"), "UTF-8"); }
         catch (Exception malformed) { return path; }
     }

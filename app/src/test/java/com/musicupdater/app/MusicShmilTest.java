@@ -18,6 +18,21 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.Assert.*;
 
 public final class MusicShmilTest {
+    @Test public void pathDetectionIgnoresMisleadingQueryAndKeepsEncodedExtensions() throws Exception {
+        assertTrue(SourceRepository.explicitVideo("clip+mix.mp4#song.mp3?x", ""));
+        assertTrue(SourceRepository.explicitVideo("clip%2Emp4?download=music.mp3", ""));
+        assertEquals("audio/mpeg",SourceRepository.guessMime("mix+.mp3?name=clip.mp4#x",""));
+        JSONObject item=new JSONObject().put("id","42").put("title","One_ __Two")
+                .put("artist","A__ B").put("created_at","2026-12-18")
+                .put("download_url","https://music.newsupdates.click/clip.mp4?name=track.mp3")
+                .put("play_url","https://music.newsupdates.click/song%2Emp3");
+        Song result=MusicShmil.song(item);
+        assertNotNull(result);
+        assertEquals("One Two",result.title);
+        assertEquals("A B",result.artist);
+        assertEquals(item.getString("play_url"),result.url);
+    }
+
     @Test public void initialServerJsonWinsOverTheLaterDemoFallbackAndEscapedDelimiters() throws Exception {
         JSONObject item = record(1109, "Artist - A \"quoted\" title ]; \\ backslash", "2026-11-29 20:09:57");
         String page = html(new JSONArray().put(item)) + "<script>songsData = [{id:1,title:'demo',audio:'audio1.mp3'}];</script>";
