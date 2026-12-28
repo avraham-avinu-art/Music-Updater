@@ -166,9 +166,8 @@ public final class WindowsApp {
     }
     private void play(Track track){
         run(()->{
-            String path=library.downloaded().get(track.key());
-            Path local=path==null?null:Path.of(path);
-            if(!WindowsDownloads.playable(local,track)){
+            Path local=library.playableCopy(track);
+            if(local==null){
                 if(hasReferences)local=references.match(track,catalog.snapshot()==null?null:catalog.snapshot().db(),compareBytes,cancel::get);
                 if(!WindowsDownloads.playable(local,track)){status("play_cache");local=WindowsDownloads.preview(track,cancel::get);}
             }

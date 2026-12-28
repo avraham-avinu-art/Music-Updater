@@ -55,12 +55,85 @@ final class WindowsView extends JPanel {
     static final List<String> preferenceKeys=List.of("no_preference","nigun","news","shmil","bot");
     final JComboBox<String> preferred=new JComboBox<>(preferenceKeys.stream().map(WindowsView::tr).toArray(String[]::new));
     final JComboBox<String> density=new JComboBox<>(new String[]{tr("compact"),tr("normal"),tr("spacious")});
-    final JLabel fromHebrew=label("",ACCENT,14),toHebrew=label("",ACCENT,14);
-    private JPanel hebrewLine;
+    private JPanel pickerRow(String key,JPanel picker){
+        JPanel row=new JPanel(new BorderLayout(6,0));row.setOpaque(false);
+        row.add(label(tr(key),FAINT,14),BorderLayout.LINE_START);row.add(picker);return row;
+    }
+    static final class HebrewPicker extends JPanel {
+        final JComboBox<String> year=new JComboBox<>(),month=new JComboBox<>(),number=new JComboBox<>();
+        final List<Integer> years=new ArrayList<>(),starts=new ArrayList<>();
+        final JSpinner model;
+        boolean syncing;
+        HebrewPicker(JSpinner model){
+            super(new BorderLayout(5,0));
+            this.model=model;
+            setOpaque(false);
+            var all=WindowsMonths.years();
+            for(int y:new LinkedHashSet<>(all.headMap(all.lastKey()).values())){
+                years.add(y);
+                year.addItem(HebrewYearFormatter.format(y));
+            }
+            for(var c:List.of(year,month,number)){
+                styleChoice(c);
+                c.setPreferredSize(new Dimension(c==number?65:90,34));
+                c.addActionListener(e->{if(!syncing)select(c);});
+            }
+            add(number,BorderLayout.LINE_START);
+            add(month,BorderLayout.CENTER);
+            add(year,BorderLayout.LINE_END);
+        }
+        void select(JComboBox<String> changed){
+            int index=Math.max(0,number.getSelectedIndex());
+            if(changed==year){
+                int prior=month.getSelectedIndex();
+                populate(years.get(year.getSelectedIndex()));
+                syncing=true;
+                month.setSelectedIndex(Math.min(prior,starts.size()-1));
+                syncing=false;
+            }
+            int start=starts.get(month.getSelectedIndex());
+            int end=WindowsMonths.years().higherKey(start);
+            LocalDate selected=LocalDate.ofEpochDay(Math.min(start+index,end-1));
+            model.setValue(Date.from(selected.atStartOfDay(ZoneId.systemDefault()).toInstant()));
+            sync();
+        }
+        void populate(int y){
+            syncing=true;
+            starts.clear();month.removeAllItems();
+            var all=WindowsMonths.years();
+            for(var entry:all.headMap(all.lastKey()).entrySet())if(entry.getValue()==y){
+                starts.add(entry.getKey());
+                String label=WindowsMonths.monthLabel(entry.getKey());
+                month.addItem(label.substring(0,label.lastIndexOf(' ')));
+            }
+            syncing=false;
+        }
+        boolean sync(){
+            int day=(int)WindowsView.day(model).toEpochDay();
+            var all=WindowsMonths.years();
+            if(day<all.firstKey()||day>=all.lastKey())return false;
+            int start=all.floorKey(day),y=all.get(start);
+            if(!starts.contains(start))populate(y);
+            syncing=true;
+            year.setSelectedIndex(years.indexOf(y));
+            month.setSelectedIndex(starts.indexOf(start));
+            int length=all.higherKey(start)-start;
+            if(number.getItemCount()!=length){
+                number.removeAllItems();
+                for(int i=1;i<=length;i++)number.addItem(HebrewYearFormatter.format(i));
+            }
+            number.setSelectedIndex(day-start);
+            syncing=false;
+            return true;
+        }
+    }
+    HebrewPicker fromHebrew,toHebrew;
+    private JPanel hebrewLine,datesPanel;
     void calendarLabels(){
         boolean hebrew=hebrewDates.isSelected();
         rows.hebrew=hebrew;sourceRows.hebrew=hebrew;
-        fromHebrew.setText(WindowsMonths.date(day(from),true));toHebrew.setText(WindowsMonths.date(day(to),true));
+        hebrew=hebrew&&fromHebrew.sync()&&toHebrew.sync();
+        datesPanel.setVisible(!hebrew);
         hebrewLine.setVisible(hebrew);
         repaint();
     }
@@ -541,10 +614,10 @@ final class WindowsView extends JPanel {
         filters.add(band(section("criteria","nav_search")));filters.add(band(button("by_name"),button("by_date")));
         input(query);
         JPanel name=column();name.add(band(label(tr("query"),FAINT,14)));name.add(band(query));
-        JPanel range=column();range.add(band(label(tr("from"),FAINT,14),label(tr("to"),FAINT,14)));
-        range.add(band(from,to));
-        fromHebrew.setHorizontalAlignment(SwingConstants.CENTER);toHebrew.setHorizontalAlignment(SwingConstants.CENTER);
-        hebrewLine=band(fromHebrew,toHebrew);range.add(hebrewLine);
+        JPanel range=column();datesPanel=column();datesPanel.add(band(label(tr("from"),FAINT,14),label(tr("to"),FAINT,14)));
+        datesPanel.add(band(from,to));range.add(datesPanel);
+        fromHebrew=new HebrewPicker(from);toHebrew=new HebrewPicker(to);
+        hebrewLine=column();hebrewLine.add(band(pickerRow("from",fromHebrew)));hebrewLine.add(band(pickerRow("to",toHebrew)));range.add(hebrewLine);
         from.addChangeListener(e->calendarLabels());to.addChangeListener(e->calendarLabels());
         hebrewDates.addItemListener(e->calendarLabels());calendarLabels();
         searchFields.setOpaque(false);searchFields.add(name,"name");searchFields.add(range,"range");

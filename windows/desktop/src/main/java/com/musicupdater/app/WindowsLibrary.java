@@ -25,6 +25,7 @@ final class WindowsLibrary {
                     while(columns.next())if(columns.getString("name").equals("bytes"))measured=true;
                 }
                 if(!measured)s.execute("ALTER TABLE completed ADD COLUMN bytes INTEGER NOT NULL DEFAULT 0");
+                s.execute("CREATE INDEX IF NOT EXISTS completed_track ON completed(source,id,event DESC)");
                 s.execute("CREATE INDEX IF NOT EXISTS completed_at ON completed(at)");
                 s.execute("INSERT INTO completed(source,id,path,name,at) SELECT source,id,path,name,at FROM downloads WHERE NOT EXISTS(SELECT 1 FROM completed) ORDER BY at");
                 c.commit();
@@ -169,6 +170,25 @@ final class WindowsLibrary {
             while(r.next())out.add(new Entry(r.getString(1),r.getString(2),r.getString(3),r.getLong(4)));
         }
         return List.copyOf(out);
+    }
+    // A later manual download may have been removed while an earlier copy still exists.
+    Path playableCopy(Track track)throws SQLException{
+        try(Connection c=connect();PreparedStatement p=c.prepareStatement(
+                "SELECT path FROM completed WHERE source=? AND id=? ORDER BY event DESC")){
+            p.setString(1,track.source());
+            p.setString(2,track.id());
+            try(ResultSet matches=p.executeQuery()){
+                while(matches.next()){
+                    String stored=matches.getString(1);
+                    if(stored==null)continue;
+                    try{
+                        Path file=Path.of(stored);
+                        if(file.isAbsolute()&&file.getFileName()!=null&&WindowsDownloads.playable(file,track))return file;
+                    }catch(InvalidPathException|SecurityException unavailable){ /* Try the previous copy. */ }
+                }
+            }
+        }
+        return null;
     }
     Map<String,String> downloaded()throws SQLException{
         Map<String,String> out=new LinkedHashMap<>();

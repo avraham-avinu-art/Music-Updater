@@ -90,4 +90,32 @@ public class OrderedSourceScanTest {
                 stopped::get,()->disconnected.set(true),x->published.incrementAndGet()));
         assertTrue(disconnected.get());assertEquals(0,active.get());assertEquals(0,published.get());
     }
+
+    @Test public void interactiveSearchStartsFourProvidersAndPublishesInPriorityOrder() throws Exception {
+        CountDownLatch ready=new CountDownLatch(4);
+        List<OrderedSourceScan.StreamTask<Integer,Integer>> tasks=new ArrayList<>();
+        List<Integer> events=new ArrayList<>();
+        for(int i=0;i<5;i++){
+            final int id=i;
+            tasks.add(emit->{
+                ready.countDown();
+                assertTrue(ready.await(5,TimeUnit.SECONDS));
+                emit.accept(id);
+                return id+10;
+            });
+        }
+        OrderedSourceScan.runStreaming(tasks,4,()->true,()->false,()->{},events::add,events::add);
+        assertEquals(Arrays.asList(0,10,1,11,2,12,3,13,4,14),events);
+    }
+
+    @Test public void lowQuotaLimitsInteractiveSearchToOneProvider() throws Exception {
+        AtomicInteger committed=new AtomicInteger();
+        List<OrderedSourceScan.StreamTask<Integer,Integer>> tasks=new ArrayList<>();
+        for(int i=0;i<4;i++){
+            final int id=i;
+            tasks.add(emit->{assertEquals(id,committed.get());return id;});
+        }
+        OrderedSourceScan.runStreaming(tasks,4,()->false,()->false,()->{},page->{},id->committed.incrementAndGet());
+        assertEquals(4,committed.get());
+    }
 }
