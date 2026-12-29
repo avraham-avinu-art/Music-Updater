@@ -1,17 +1,22 @@
 {
   "sources": {
     "shmil": {
-      "rows": 984,
-      "secondaryRequests": 0
+      "rows": 987,
+      "secondaryRequests": 0,
+      "duplicateCandidates": 1,
+      "missingDuration": 3,
+      "publishedSizeKnown": 3
     },
     "nigun": {
-      "rows": 9774,
-      "secondaryRequests": 47,
+      "rows": 9778,
+      "secondaryRequests": 51,
+      "recovered_size": 4,
       "http_404": 1,
       "http_502": 46,
       "duplicateCandidates": 20,
       "missingAnySize": 44,
-      "missingDuration": 1
+      "missingDuration": 1,
+      "exactSizeKnown": 4
     },
     "news": {
       "rows": 5208
@@ -418,8 +423,30 @@
   ],
   "recentUnresolved": {
     "nigun": [],
-    "news": [],
-    "shmil": []
+    "shmil": [
+      {
+        "id": "shmil:1188",
+        "date": 1798495200000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1187",
+        "date": 1798495200000,
+        "missing": [
+          "durationMs"
+        ]
+      },
+      {
+        "id": "shmil:1186",
+        "date": 1798495200000,
+        "missing": [
+          "durationMs"
+        ]
+      }
+    ],
+    "news": []
   },
   "duplicateCandidates": [
     {
@@ -629,8 +656,22 @@
           "id": "h:7bfd63a6eb06e66c62a1daaa"
         }
       ]
+    },
+    {
+      "source": "shmil",
+      "id": "shmil:1186",
+      "alternatives": [
+        {
+          "source": "nigun",
+          "id": "n:gl694q"
+        },
+        {
+          "source": "bot",
+          "id": "s:72831"
+        }
+      ]
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1798517689621
+  "checkedAt": 1798584773049
 }
