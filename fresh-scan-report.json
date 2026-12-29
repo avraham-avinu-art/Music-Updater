@@ -22,29 +22,29 @@
       "unsupported_origin": 7
     },
     "news": {
-      "after_both": 5202,
-      "after_durationMs": 5178,
-      "after_size": 5202,
-      "before_durationMs": 5178,
-      "before_size": 5202,
+      "after_both": 5208,
+      "after_durationMs": 5184,
+      "after_size": 5208,
+      "before_durationMs": 5184,
+      "before_size": 5208,
       "duration_not_applicable": 24,
-      "exact_size": 5198,
+      "exact_size": 5204,
       "missing_durationMs": 0,
       "missing_either": 0,
       "missing_size": 0,
       "new_durationMs": 0,
       "new_size": 0,
       "published_size_only": 4,
-      "rows": 5202
+      "rows": 5208
     },
     "nigun": {
-      "after_both": 9726,
-      "after_durationMs": 9769,
-      "after_size": 9726,
-      "before_durationMs": 9769,
-      "before_size": 9726,
+      "after_both": 9730,
+      "after_durationMs": 9773,
+      "after_size": 9730,
+      "before_durationMs": 9773,
+      "before_size": 9730,
       "duration_not_applicable": 0,
-      "exact_size": 9723,
+      "exact_size": 9727,
       "missing_at_start": 44,
       "missing_durationMs": 1,
       "missing_either": 44,
@@ -53,14 +53,14 @@
       "new_size": 0,
       "published_metadata_pending": 44,
       "published_size_only": 3,
-      "rows": 9770
+      "rows": 9774
     },
     "shmil": {
-      "after_both": 980,
-      "after_durationMs": 980,
-      "after_size": 980,
-      "before_durationMs": 980,
-      "before_size": 980,
+      "after_both": 984,
+      "after_durationMs": 984,
+      "after_size": 984,
+      "before_durationMs": 984,
+      "before_size": 984,
       "duration_not_applicable": 0,
       "exact_size": 754,
       "missing_durationMs": 0,
@@ -68,8 +68,8 @@
       "missing_size": 0,
       "new_durationMs": 0,
       "new_size": 0,
-      "published_size_only": 226,
-      "rows": 980
+      "published_size_only": 230,
+      "rows": 984
     }
   },
   "drive_policy": "public-temporary-download",
@@ -96,7 +96,7 @@
   ],
   "requests": {},
   "retry_at_ms": {},
-  "started_at_ms": 1798427301753,
+  "started_at_ms": 1798519466370,
   "unattempted": {
     "archive": 0,
     "drive": 0,
