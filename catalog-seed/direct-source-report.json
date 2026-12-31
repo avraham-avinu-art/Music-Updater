@@ -6,19 +6,15 @@
     },
     "nigun": {
       "rows": 9786,
-      "secondaryRequests": 55,
-      "recovered_size": 8,
+      "secondaryRequests": 47,
       "http_404": 1,
       "http_502": 46,
       "duplicateCandidates": 20,
       "missingAnySize": 44,
-      "missingDuration": 1,
-      "exactSizeKnown": 8
+      "missingDuration": 1
     },
     "news": {
-      "rows": 5212,
-      "missingDuration": 4,
-      "missingAnySize": 4
+      "rows": 5212
     }
   },
   "nigunUnresolved": [
@@ -422,40 +418,7 @@
   ],
   "recentUnresolved": {
     "nigun": [],
-    "news": [
-      {
-        "id": "h:8088f23d6727b03f0f9fc9e8",
-        "date": 1798640279600,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:2b7e454e0eb4d6eb94eb23f7",
-        "date": 1798640279600,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:3a5708ea5bf894cfbeeb7ef2",
-        "date": 1798640279600,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      },
-      {
-        "id": "h:c511e53a6727f945f5e92d66",
-        "date": 1798640279600,
-        "missing": [
-          "durationMs",
-          "size"
-        ]
-      }
-    ],
+    "news": [],
     "shmil": []
   },
   "duplicateCandidates": [
@@ -669,5 +632,5 @@
     }
   ],
   "mediaDownloads": 0,
-  "checkedAt": 1798671490301
+  "checkedAt": 1798684772080
 }
