@@ -38,13 +38,13 @@
       "rows": 5212
     },
     "nigun": {
-      "after_both": 9742,
-      "after_durationMs": 9785,
-      "after_size": 9742,
-      "before_durationMs": 9785,
-      "before_size": 9742,
+      "after_both": 9749,
+      "after_durationMs": 9792,
+      "after_size": 9749,
+      "before_durationMs": 9792,
+      "before_size": 9749,
       "duration_not_applicable": 0,
-      "exact_size": 9739,
+      "exact_size": 9746,
       "missing_at_start": 44,
       "missing_durationMs": 1,
       "missing_either": 44,
@@ -53,14 +53,14 @@
       "new_size": 0,
       "published_metadata_pending": 44,
       "published_size_only": 3,
-      "rows": 9786
+      "rows": 9793
     },
     "shmil": {
-      "after_both": 987,
-      "after_durationMs": 987,
-      "after_size": 987,
-      "before_durationMs": 987,
-      "before_size": 987,
+      "after_both": 988,
+      "after_durationMs": 988,
+      "after_size": 988,
+      "before_durationMs": 988,
+      "before_size": 988,
       "duration_not_applicable": 0,
       "exact_size": 754,
       "missing_durationMs": 0,
@@ -68,8 +68,8 @@
       "missing_size": 0,
       "new_durationMs": 0,
       "new_size": 0,
-      "published_size_only": 233,
-      "rows": 987
+      "published_size_only": 234,
+      "rows": 988
     }
   },
   "drive_policy": "public-temporary-download",
@@ -96,7 +96,7 @@
   ],
   "requests": {},
   "retry_at_ms": {},
-  "started_at_ms": 1798689508676,
+  "started_at_ms": 1798775601230,
   "unattempted": {
     "archive": 0,
     "drive": 0,
