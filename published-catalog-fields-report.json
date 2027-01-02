@@ -1,30 +1,34 @@
 {
-  "checkedAt": 1798775590322,
+  "checkedAt": 1798860818173,
   "mediaRequests": 0,
   "publishedSizesAcceptedAsComplete": true,
-  "recoveredObservations": 8,
+  "recoveredObservations": 26,
   "sources": {
     "bot": {
       "conflictingIdentityFields": 75,
-      "rows": 10349
+      "recovered_durationMs": 11,
+      "recovered_size": 12,
+      "rows": 10361
     },
     "news": {
       "archiveRows": 24,
       "conflictingIdentityFields": 3,
       "displaySizeOnly": 4,
-      "rows": 5212
+      "recovered_durationMs": 2,
+      "recovered_size": 2,
+      "rows": 5214
     },
     "nigun": {
       "conflictingIdentityFields": 409,
-      "displaySizeOnly": 4,
-      "recovered_durationMs": 7,
-      "recovered_size": 7,
-      "rows": 9793
+      "displaySizeOnly": 5,
+      "recovered_durationMs": 8,
+      "recovered_size": 8,
+      "rows": 9799
     },
     "shmil": {
-      "displaySizeOnly": 234,
-      "recovered_durationMs": 1,
-      "rows": 988
+      "displaySizeOnly": 238,
+      "recovered_durationMs": 4,
+      "rows": 992
     }
   }
 }
