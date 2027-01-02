@@ -1,48 +1,29 @@
 [
   {
     "source": "bot",
-    "id": "s:72867",
-    "url": "https://shir-bot.ze-kal.top/song/72867/",
+    "id": "s:72871",
+    "url": "https://shir-bot.ze-kal.top/song/72871/",
     "revision": "",
-    "title": "אודה השם",
-    "date": "2026-12-31",
+    "title": "פון פריש",
+    "date": "2027-01-01",
     "dateRule": "single-release-day"
   },
   {
     "source": "bot",
-    "id": "s:72866",
-    "url": "https://shir-bot.ze-kal.top/song/72866/",
+    "id": "s:72870",
+    "url": "https://shir-bot.ze-kal.top/song/72870/",
     "revision": "",
-    "title": "יהודי הוא פלא",
-    "date": "2026-12-31",
+    "title": "מנוחה ושמחה",
+    "date": "2027-01-01",
     "dateRule": "single-release-day"
   },
   {
     "source": "bot",
-    "id": "s:72865",
-    "url": "https://shir-bot.ze-kal.top/song/72865/",
+    "id": "s:72863",
+    "url": "https://shir-bot.ze-kal.top/song/72863/",
     "revision": "",
-    "title": "סט אלטרנטיבי 7",
-    "durationPending": "needs-independent-audio-source",
-    "date": "2026-12-31",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:72861",
-    "url": "https://shir-bot.ze-kal.top/song/72861/",
-    "revision": "",
-    "title": "לא איש דברים אנכי",
-    "date": "2026-12-29",
-    "dateRule": "single-release-day"
-  },
-  {
-    "source": "bot",
-    "id": "s:72860",
-    "url": "https://shir-bot.ze-kal.top/song/72860/",
-    "revision": "",
-    "title": "דתפתח ליבאי באורייתא",
-    "date": "2026-12-27",
+    "title": "מחרוזת כה שימשה",
+    "date": "2027-01-01",
     "dateRule": "single-release-day"
   }
 ]
