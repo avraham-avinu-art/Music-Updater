@@ -3,18 +3,18 @@
     "musicbrainz": "http-503",
     "itunes": "batch-limit"
   },
-  "uniqueEligibleQueries": 6849,
-  "queryProviderAttempts": 5070,
+  "uniqueEligibleQueries": 6854,
+  "queryProviderAttempts": 5190,
   "callsThisRun": {
     "musicbrainz": 1,
     "itunes": 120
   },
   "counts": {
     "bot": {
-      "attempted": 5150,
+      "attempted": 5280,
       "bothProvidersAttempted": 5,
-      "matchedAudioEdition": 59,
-      "consistentReleaseDayCandidate": 56,
+      "matchedAudioEdition": 62,
+      "consistentReleaseDayCandidate": 59,
       "releaseDayConflict": 3
     },
     "nigun": {
@@ -24,15 +24,15 @@
   },
   "providerCooldown": {
     "musicbrainz": {
-      "until": 1798775413,
+      "until": 1798860707,
       "reason": "http-503"
     }
   },
-  "recordsWithMatches": 59,
+  "recordsWithMatches": 62,
   "parts": [
     {
       "file": "matches-0001.json",
-      "rows": 59
+      "rows": 62
     }
   ],
   "policy": "Exact artist and title, audio recordings only. Edition durations and release days are not proof of original file identity or upload day. No source database fields changed."
